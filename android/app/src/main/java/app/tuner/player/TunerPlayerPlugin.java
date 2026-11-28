@@ -269,6 +269,7 @@ public class TunerPlayerPlugin extends Plugin {
         JSObject subs = call.getObject("subs");   // the subtitle settings (PORT-NATIVE.md 2.1)
         if (subs != null) i.putExtra("subs", subs.toString());
         i.putExtra("api", call.getString("api", ""));   // the provider's player_api.php, for the account check
+        i.putExtra("look", "rapt".equals(call.getString("look", "")) ? "rapt" : "classic");   // the app's look (js/look.js; Rapt build plan 4)
         Boolean bug = call.getBoolean("scoreBug");
         if (bug != null) i.putExtra("scoreBug", bug.booleanValue());
         i.putExtra("session", session);

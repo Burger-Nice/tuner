@@ -366,6 +366,7 @@ public class PlayerActivity extends AppCompatActivity {
         String ua = x.getString("ua", "");
         customUa = !ua.isEmpty();
         apiUrl = x.getString("api", "");
+        look = x.getString("look", "classic");
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -2913,6 +2914,8 @@ public class PlayerActivity extends AppCompatActivity {
     private int limitTries, notFound, broken;
     private long nextTryAt, lastNetTune;
     private String apiUrl = "";
+    /** The app's look, "classic" or "rapt", sent with every play (js/look.js; Rapt build plan 4). Nothing uses it yet. */
+    String look = "classic";
     private boolean customUa;
 
     /** Error reports: a stream the player gave up on, as safe facts only (design/ui-v1/error-reports/SPEC.md D10): what
