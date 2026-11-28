@@ -127,3 +127,22 @@ export function scrollList(root) {
   }
 }
 export { focus };
+
+// ---------- small parts shared by screens and sheets (from screens/addons.js) ----------
+export const PUZZLE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5a2 2 0 1 1 4 0V6h3.5a1 1 0 0 1 1 1v3.5H17a2 2 0 1 0 0 4h1.5V18a1 1 0 0 1-1 1H14v-1.5a2 2 0 1 0-4 0V19H6.5a1 1 0 0 1-1-1v-3.5H7a2 2 0 1 0 0-4H5.5V7a1 1 0 0 1 1-1H10z"/></svg>';
+export const SPIN = '<svg class="ic ad-spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
+// Text fields open the TV keyboard on OK (as on the sign-in screen); Enter on it moves on, Back closes it.
+export function fieldKeys(root, order, after) {
+  let opening = false;
+  root.addEventListener('click', (e) => {
+    const f = e.target.closest('input.field'); if (!f || !f.readOnly) return;
+    opening = true; f.readOnly = false; f.blur(); f.focus(); opening = false;
+    try { f.setSelectionRange(f.value.length, f.value.length); } catch {}
+  });
+  root.addEventListener('keydown', (e) => {
+    const f = e.target.closest?.('input.field'); if (!f || f.readOnly) return;
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); f.readOnly = true; const i = order.indexOf(f.id); focus(i >= 0 && i < order.length - 1 ? root.querySelector('#' + order[i + 1]) : after()); }
+    if (e.key === 'Escape' || e.keyCode === 4) { e.preventDefault(); e.stopPropagation(); f.readOnly = true; focus(f); }
+  }, true);
+  root.addEventListener('focusout', (e) => { const f = e.target.closest?.('input.field'); if (f && !f.readOnly && !opening) f.readOnly = true; });
+}

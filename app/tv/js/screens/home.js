@@ -18,7 +18,8 @@ import { openOverlay, contextMenu, toast, scrollList, confirmMenu } from '../ui.
 import { cleanCh, chName } from '../names.js';
 import { resumeItem, openTitle } from '../actions.js';
 import { launchOpen, launchDone } from '../launch.js';
-import { gameMenu } from '../nba/hub.js';
+import { ringFor, ringName } from '../ring.js';
+import { gameMenu } from '../gamemenu.js';
 import { tipsIn } from '../nba/common.js';
 import { morningGame, WINDOW, findReplays, replaysOf, programmeView, heroRow, videoMask, sourceCaption } from '../catchup.js';
 import { heroAct, heroHold, resumeGame, watchFromTipoff, playProgramme } from '../replay.js';
@@ -26,10 +27,12 @@ import { resumeAddonItem } from '../titlecopies.js';
 import { checkCopies } from '../subs.js';
 import { anyStreamAddon } from '../imdb.js';
 import * as R from '../rows.js';
+import { lineData, resetLineData, loadLineData, buildLines, shownRows, rowItems, lastChannel, homeHidden, imdbOfItem } from '../homeplan.js';
 import * as SH from '../shelves.js';
 import * as TM from '../tmdb.js';
 import * as AD from '../addons.js';
 import { analyse, known, capFor, glowOf, logoInfo, logoHtml, logoFailed, logoKnown, logoCors } from '../art.js';
+import { createPicture, posterUrl, bgUrl } from '../canvas.js';
 
 // ---------- geometry (SPEC 3) ----------
 const LINE_Y = 92, SLOT = 42, CARD_H = 192, OPEN = CARD_H + 8 - SLOT;   // the lit line opens 158 px in place
@@ -40,8 +43,7 @@ const maxPos = (type) => Math.floor((852 - CARD[type][0] * 1.05) / CARD[type][2]
 const MOUNT = { poster: 8, wide: 6, channel: 6, door: 6, note: 1, game: 4 }, NEAR_UP = 1, NEAR_DOWN = 3;
 
 let el, mq, rw, pic, mode = 'mq', lines = [], lit = 0, leftLine = 0, cards = [];
-let rows = [], fi = 0, mem = {}, mounted = {}, page = null, colT = 0, picT = 0, picKey = '', wantKey = '';
-let lineData = { day: -1, film: null, cold: null, shows: [], hist: null };
+let rows = [], fi = 0, mem = {}, mounted = {}, page = null, colT = 0;
 let behind = false, drawnOnce = false, touched = false;   // touched: he has pressed a key on Home since it opened
 // Focus that Home moves itself is not "focus from elsewhere": the tvfocus handler leaves it alone (a remount's restore
 // of the old card used to set the remembered card back, so a Right was lost every time the row mounted more cards)
@@ -131,14 +133,7 @@ const short = (n) => ({ 'Trail Blazers': 'Blazers', Timberwolves: 'Wolves', Mave
 const pct = (p) => (p?.d ? Math.min(100, (p.t / p.d) * 100) : 0);
 const endsAt = (min) => hm(Date.now() + min * 60e3);
 const dur = (min) => (min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m` : `${min} min`);
-const lastChannel = () => catalog.live?.byId.get(store.get(scoped('lastLive'), '')) || null;
-const homeHidden = () => new Set(store.get(scoped('homeHidden'), []));
-const late = () => new Date().getHours() >= 23 || new Date().getHours() < 4;
-const posterUrl = (u) => sized(String(u || '').replace(/\/poster\/(medium|large)\//, '/poster/small/'), 342);
-const bgUrl = (u) => sized(String(u || '').replace(/\/background\/large\//, '/background/medium/'), 1280);
 // The zap ring is the group you tuned from: favourites when it's a favourite, else every channel.
-export const ringFor = (ch) => (isFav(ch) ? favList('live').map((f) => catalog.live?.byId.get(f.id) || f) : catalog.live?.items || [ch]);
-export const ringName = (ch) => (isFav(ch) ? 'Saved' : 'All channels');
 const tune = (ch) => ch && playLive(ch, ringFor(ch), ringName(ch));
 // a channel's name short enough for a line of facts: "US: ESPN HD" -> ESPN HD, "NBA 01: Memphis Grizzlies @ …" -> NBA 01
 const chShort = (n) => { let s = cleanCh(n); const m = s.match(/^([^:]{2,10}):\s/); if (m && s.length > 22) s = m[1]; return s.length > 24 ? `${s.slice(0, 22).replace(/\s+\S*$/, '')}…` : s; };
@@ -212,22 +207,7 @@ function contPicture({ kind, imdb, name, year, tmdb, still, poster, meta }) {
   if (still) return { kind: 'img', url: sized(still, 1280), key: `s:${still}` };
   return poster ? { kind: 'glow', url: poster, key: `gl:${poster}` } : { kind: 'flat', key: 'flat' };
 }
-const imdbOfItem = (it) => (it.kind === 'episode' ? it.imdbSeries || (/^tt/.test(it.id) ? String(it.id).split(':')[0] : '') : /^tt\d+$/.test(it.id) ? it.id : '');
 
-// ---------- the game (home-v2 3.2; catch-up 5.1) ----------
-// Your team's game leads from 3 h before tip-off to 30 min after the final; then the morning after (a hidden game with
-// a replay). Earlier on a game day it is the lineup's last line.
-function heroGame() {
-  if (settings().heroGame === false) return null;
-  const g = myGame();
-  if (g) {
-    if (g.state === 'in' || heldLive(g)) return g;
-    if (g.state === 'pre' && g.date - Date.now() < 3 * 3600e3) return g;
-    if (g.state === 'post' && Date.now() - g.date < WINDOW + 3600e3 && (!g._finalAt || Date.now() - g._finalAt < 30 * 60e3)) { g._finalAt = g._finalAt || Date.now(); return g; }
-  }
-  return morningGame();
-}
-const gameDayGame = () => (settings().heroGame === false ? null : heroGame() || myGame());
 const gameShort = (g) => `${short(g.away.name)} at ${short(g.home.name)}`;
 // the record as he may see it: stamped "as of tip-off" while the game is on or hidden (SPEC 8)
 function recLine(t, g) {
@@ -236,34 +216,6 @@ function recLine(t, g) {
   return g.state !== 'pre' && (show(g).hidden || g.state === 'in') ? `${r} · as of tip-off` : r;
 }
 
-// ---------- the lineup (SPEC 3, 4) ----------
-function buildLines() {
-  const out = [];
-  const g = gameDayGame(), lead = !!heroGame();
-  const hide = homeHidden();
-  const cont = continueRows().filter((p) => !hide.has(`${p.item.kind}:${p.item.id}`))[0];
-  const films = anyStreamAddon();
-  const cold = lineData.hist === false && !cont;
-  if (cold) {
-    if (films && lineData.cold) out.push({ kind: 'film', it: lineData.cold, cold: true });
-    const ch = lastChannel();
-    if (ch) out.push({ kind: 'ch', ch });
-    out.push({ kind: 'pick' });
-  } else {
-    if (cont) out.push({ kind: 'cont', p: cont });
-    const contShow = cont?.item.kind === 'episode' ? imdbOfItem(cont.item) : '';
-    const nw = lineData.shows.find((f) => f.fresh && f.count && f.next && f.imdb !== contShow);
-    if (nw) out.push({ kind: 'new', f: nw });
-    const shortEp = late() ? lineData.shows.find((f) => f.next && f.imdb !== contShow && f !== nw && (f.meta?.runtime || 99) < 45) : null;
-    if (shortEp) out.push({ kind: 'short', f: shortEp });
-    else if (films && lineData.film) out.push({ kind: 'film', it: lineData.film });
-    if (out.length < 3) { const ch = lastChannel(); if (ch) out.push({ kind: 'ch', ch }); }
-    if (out.length < (films ? 2 : 1) && !g) out.push({ kind: 'pick' });   // (always a line to land on)
-  }
-  const base = out.slice(0, 3);
-  if (g) { if (lead) base.unshift({ kind: 'game', g }); else base.push({ kind: 'game', g }); }
-  return base;
-}
 const lineKey = (l) => `line:${l.kind}`;
 
 // What each line says: { name, facts (the 42 px line), ey, big name or logo, meta, line, bar, verb, play, right, hold, picture }
@@ -447,73 +399,8 @@ function drawNote() {
   if (show) { box.style.top = `${y}px`; box.innerHTML = 'Add your TMDB key for better rows · Account &gt; Provider'; }
 }
 
-// ---------- the picture (two layers, a 200 ms crossfade after a 600 ms rest; SPEC 3, 9) ----------
-function wantPicture(spec, { now = false } = {}) {
-  if (!spec) return;   // (Pick what you like: the picture stays)
-  const key = spec.key || spec.kind;
-  if (key === wantKey && !now) return;
-  wantKey = key;
-  clearTimeout(picT);
-  picT = setTimeout(() => applyPicture(spec), now ? 0 : 600);
-}
-function applyPicture(spec) {
-  const key = spec.key || spec.kind;
-  if (key === picKey) return;
-  picKey = key;
-  const target = mode === 'rows' ? 0.22 : 0.3;
-  const field = pic.querySelector('.hf-field'), flat = pic.querySelector('.hf-flat');
-  const layers = [...pic.querySelectorAll('.hf-bd')];
-  const imgOf = (x) => x.querySelector('img') || x.appendChild(document.createElement('img'));   // (always one per layer)
-  const setCap = (a) => { pic.style.setProperty('--capa', capFor(a, target).toFixed(2)); pic.style.setProperty('--amb', a ? glowOf(a, 1) : 'transparent'); };
-  const showOnly = (which) => { field.classList.toggle('vis', which === 'field'); flat.classList.toggle('vis', which === 'flat'); if (which !== 'img') layers.forEach((x) => x.classList.remove('vis')); };
-  if (spec.kind === 'img') {
-    const showing = layers.find((x) => x.classList.contains('vis') && imgOf(x).getAttribute('src') === spec.url);
-    if (showing && !field.classList.contains('vis') && !flat.classList.contains('vis')) { const a = known(spec.url); setCap(a); return; }
-    const next = layers.find((x) => !x.classList.contains('vis')) || layers[1];
-    const img = imgOf(next);
-    const swap = () => {
-      if (picKey !== key) return;
-      layers.forEach((x) => x.classList.toggle('vis', x === next));
-      showOnly('img');
-      const a = known(spec.url); setCap(a);
-      if (!a) analyse(spec.url).then((b) => { if (picKey === key) setCap(b); });
-    };
-    next.style.setProperty('--pos', spec.pos || '70% 40%');
-    if (img.getAttribute('src') === spec.url && img.complete) swap();
-    else {
-      // (decoded off the main thread before the fade: a 1280 px backdrop decoded in the fade's first frame stalled it)
-      const fail = () => { if (picKey === key) { showOnly('flat'); flat.innerHTML = ''; } };
-      img.onload = null; img.onerror = null; img.src = spec.url;
-      if (img.decode) img.decode().then(swap, () => { if (img.getAttribute('src') !== spec.url) return; if (img.complete && img.naturalWidth) swap(); else fail(); });
-      else { img.onload = swap; img.onerror = fail; }
-    }
-    return;
-  }
-  if (spec.kind === 'game') {
-    setHtml(field, fieldHtml(spec.g, spec.quiet), false);
-    field.classList.toggle('quiet', settings().gameNight === 'quiet');   // (Account > NBA > Game night: quiet)
-    showOnly('field');
-    pic.style.setProperty('--capa', '0');
-    return;
-  }
-  // flat: a channel's logo on its colour; a title without a backdrop: its poster upright on a glow of its colour
-  pic.style.setProperty('--capa', '0'); pic.style.setProperty('--amb', 'transparent');
-  if (spec.kind === 'glow') {
-    // no backdrop anywhere: the screen takes the poster's colour as a glow, and nothing is drawn as a card
-    flat.style.setProperty('--flat', 'var(--a-bg-0)');
-    flat.innerHTML = '<div class="glow wide"></div>';
-    analyse(spec.url).then((a) => { if (picKey === key) { flat.querySelector('.glow')?.style.setProperty('--g', glowOf(a, 0.9)); pic.style.setProperty('--amb', a ? glowOf(a, 1) : 'transparent'); } });
-  } else if (spec.kind === 'poster') {
-    flat.style.setProperty('--flat', 'var(--a-bg-0)');
-    flat.innerHTML = `<div class="glow"></div><span class="pst"><img src="${esc(posterUrl(spec.url))}" alt=""></span>`;
-    analyse(spec.url).then((a) => { if (picKey === key) flat.querySelector('.glow')?.style.setProperty('--g', glowOf(a, 0.9)); });
-  } else if (spec.logo || spec.name) {
-    flat.style.setProperty('--flat', 'var(--a-bg-1)');
-    flat.innerHTML = `<div class="wm">${spec.logo ? `<img src="${esc(spec.logo)}" alt="" onerror="this.replaceWith(document.createTextNode(${JSON.stringify(initials(spec.name || ''))}))">` : esc(initials(spec.name || ''))}</div>`;
-    if (spec.logo) analyse(spec.logo).then((a) => { if (picKey === key && a) flat.style.setProperty('--flat', glowOf(a, 1)); });
-  } else { flat.style.setProperty('--flat', 'var(--a-bg-1)'); flat.innerHTML = ''; }
-  showOnly('flat');
-}
+// ---------- the picture (two layers, a 200 ms crossfade after a 600 ms rest; SPEC 3, 9): js/canvas.js ----------
+const wantPicture = (spec, o) => pic.want(spec, o);
 // Game night: the picture is the two teams (their real primaries, darkened for chalk), the crests, the score group
 function fieldHtml(g, quiet) {
   const a = teamPalette(g.away), h = teamPalette(g.home);
@@ -536,66 +423,6 @@ function fieldHtml(g, quiet) {
 }
 
 // ---------- the rows (SPEC 3, 4, 6) ----------
-// What a row shows now: its items (kept in the page) or, for the live rows, what the app has
-function rowItems(r) {
-  if (r.live === 'yourshows') {
-    const hide = homeHidden();
-    const cont = continueRows().filter((p) => !hide.has(`${p.item.kind}:${p.item.id}`)).slice(0, 12).map((p) => ({ cont: p }));
-    const have = new Set(cont.map((c) => imdbOfItem(c.cont.item)).filter(Boolean));
-    const fresh = lineData.shows.filter((f) => f.next && f.count && !have.has(f.imdb)).map((f) => ({ show: f }));
-    return [...cont, ...fresh].slice(0, 16);
-  }
-  if (r.live === 'nba') return nba.today.slice(0, 15);
-  if (r.live === 'saved') {
-    const started = (it) => { const p = progressOf({ kind: 'movie', id: it.imdb }); return p && (p.done || inProgress(p)); };
-    return [...SH.savedItems('movie'), ...SH.savedItems('series')].filter((it) => it.poster && !started(it));
-  }
-  if (r.live === 'library') return doors();
-  if (r.live === 'channels') {
-    const live = catalog.live; if (!live) return [];
-    const out = [], seen = new Set(), add = (ch) => { if (ch && !seen.has(ch.id) && !ch._sep) { seen.add(ch.id); out.push(ch); } };
-    favList('live').forEach((f) => add(live.byId.get(f.id)));
-    S.recents.forEach((id) => add(live.byId.get(id)));
-    return out.slice(0, 16);
-  }
-  if (r.live === 'noaddons') return [{ note: true }];
-  return r.items || [];
-}
-// Browse your library: the doors to the Movies and Series shelves (home-v2 4.4)
-function doors() {
-  const p = R.pageNow(), key = TM.hasKey();
-  const gs = [...new Set((p?.rows || []).filter((r) => r.kind === 'genre' && r.genre && r.genre !== 'Anime').map((r) => r.genre))].slice(0, 3);
-  return [
-    { label: 'Popular films', kind: 'movie', shelf: 'popular' }, { label: 'Popular series', kind: 'series', shelf: 'popular' },
-    ...(key ? [{ label: 'Top rated films', kind: 'movie', shelf: 'top' }] : []),
-    ...gs.map((g) => ({ label: SH.Plural(g), kind: 'movie', shelf: `g:${g}` })),
-    { label: 'Anime', kind: 'series', shelf: 'anime' }, ...(key ? [{ label: 'In Icelandic', kind: 'movie', shelf: 'iceland' }] : []),
-    { label: 'New this year', kind: 'movie', shelf: 'new' },
-  ];
-}
-function liveReason(r, items) {
-  if (r.live === 'yourshows') return `Where you are, and what is new · ${items.length} show${items.length === 1 ? '' : 's'}`;
-  if (r.live === 'nba') {
-    const gs = items, n = gs.length, lv = gs.filter((g) => g.state === 'in' || heldLive(g)).length, fin = gs.filter((g) => g.state === 'post').length, pre = gs.filter((g) => g.state === 'pre');
-    if (!lv && !fin && pre.length) { const t0 = Math.min(...pre.map((g) => g.date)), first = pre.filter((g) => g.date === t0).length; return `${n} game${n > 1 ? 's' : ''} · ${first} at ${hm(t0)} · ${n - first} later · none started`; }
-    return [`${n} game${n > 1 ? 's' : ''}`, lv ? `${lv} live` : '', fin ? `${fin} final` : '', pre.length ? `${pre.length} later` : ''].filter(Boolean).join(' · ');
-  }
-  if (r.live === 'saved') return `${items.length} title${items.length === 1 ? '' : 's'} you have not started`;
-  if (r.live === 'library') return 'OK opens the shelf';
-  if (r.live === 'channels') return 'Saved and recent';
-  if (r.live === 'noaddons') return 'Add a Stremio add-on for films and series';
-  return r.reason || '';
-}
-const NAMES = { yourshows: 'Your shows', nba: 'Tonight in the NBA', saved: 'Saved', library: 'Browse your library', channels: 'Channels', noaddons: 'Films and series' };
-// The rows on the page now: the engine's, the live ones that have something; an empty row is absent
-function shownRows() {
-  const p = page?.rows || [];
-  return p.map((r) => {
-    const items = rowItems(r);
-    if (!items.length) return null;
-    return { ...r, name: r.live ? NAMES[r.live] : r.name, reason: r.live ? liveReason(r, items) : r.reason, list: items, more: r.see && r.type === 'poster' };
-  }).filter(Boolean);
-}
 const rowLen = (r) => r.list.length + (r.more ? 1 : 0);
 // the cards
 function posterCard(it, i, near) {
@@ -645,7 +472,7 @@ function cardsHtml(r, upto, near) {
   return h;
 }
 function drawStack() {
-  rows = shownRows();
+  rows = shownRows(page);
   let y = 0;
   const html = rows.map((r, i) => {
     const top = y; y += rowH(r.type); r.top = top;
@@ -862,7 +689,7 @@ function colHtml(r, x) {
 function setMode(m) {
   mode = m;
   el.querySelector('.hf').dataset.mode = m;
-  picKey = ''; wantKey = '';
+  pic.reset();
   barPill();
 }
 function enterRows(i = 0, viaP = false) {
@@ -1125,22 +952,6 @@ function refreshRows(force) {
   R.buildPage({ force }).then((p) => { if (!p || !el) return; if (mode !== 'rows' || !page || page.preview || el.hidden) applyPage(p); else pendingPage = p; }).catch(() => {});
 }
 let pendingPage = null;
-// The lineup's slow parts (what is new in his shows, the film for tonight), kept for the next start
-async function loadLineData() {
-  if (!S.acc) return;
-  const acc = S.acc.id, day = R.dayNo();
-  const saved = store.get(scoped('hfLine'), null);
-  if (saved && saved.day === day && lineData.day !== day) { lineData = { ...lineData, ...saved, hist: lineData.hist ?? saved.hist }; }
-  const hist = await R.hasHistory();
-  if (S.acc?.id !== acc) return;
-  lineData.hist = hist;
-  const [shows, film, cold] = await Promise.all([R.followed().catch(() => []), hist ? R.filmTonight().catch(() => null) : null, hist ? null : R.coldPick().catch(() => null)]);
-  if (S.acc?.id !== acc) return;
-  const slimF = (f) => ({ imdb: f.imdb, name: f.name, at: f.at, next: f.next, count: f.count, fresh: f.fresh, meta: f.meta && { name: f.meta.name, logo: f.meta.logo, background: f.meta.background, poster: f.meta.poster, runtime: f.meta.runtime, year: f.meta.year, description: f.meta.description, genres: f.meta.genres } });
-  lineData = { day, shows: shows.map(slimF), film, cold, hist };
-  store.set(scoped('hfLine'), lineData);
-  softRedraw();
-}
 // a redraw that keeps the lit line and the row he is on; nothing under the TV player
 const softSoon = () => whenIdle(softRedraw);   // (data landing: once the remote is quiet)
 function softRedraw(full) {
@@ -1150,7 +961,7 @@ function softRedraw(full) {
   if (full || mode !== 'rows') { if (!pendingPage) { const keep = rows[fi]?.id; drawStack(); const i = rows.findIndex((r) => r.id === keep); fi = i >= 0 ? i : 0; } }
   if (mode === 'rows') {
     // live rows (Your shows, the NBA, Channels) redraw their cards in place; focus follows the item (data-key)
-    const now = rows.some((r) => r.live && mounted[r.id] !== undefined) ? shownRows() : [];
+    const now = rows.some((r) => r.live && mounted[r.id] !== undefined) ? shownRows(page) : [];
     rows.forEach((r) => { if (r.live && mounted[r.id] !== undefined) { const fresh = now.find((x) => x.id === r.id); if (fresh) { r.list = fresh.list; r.reason = fresh.reason; mounted[r.id] = undefined; } } });
     mountRows(); placeRows();
   }
@@ -1174,7 +985,7 @@ export default {
         <div class="hf-cap"></div><div class="hf-sx"></div><div class="hf-sy"></div><div class="hf-st"></div><div class="hf-grain"></div><div class="hf-sr"></div><div class="hf-sb"></div></div>
       <div class="hf-mq"><div class="hf-lineup" data-col></div><div class="hf-note" hidden></div><div class="hf-peek"></div></div>
       <div class="hf-rw"><div class="hf-col"></div><div class="hf-index"></div><div class="hf-stack"></div></div></div>`;
-    mq = root.querySelector('.hf-mq'); rw = root.querySelector('.hf-rw'); pic = root.querySelector('.hf');
+    mq = root.querySelector('.hf-mq'); rw = root.querySelector('.hf-rw'); pic = createPicture(root.querySelector('.hf'), { target: () => (mode === 'rows' ? 0.22 : 0.3), fieldHtml });
     root.addEventListener('click', (e) => {
       const ln = e.target.closest('.hf-e');
       if (ln) return lineAct(lines[+ln.dataset.li], 'ok');
@@ -1215,7 +1026,7 @@ export default {
     on('rows-stale', () => { if (current() !== 'home') refreshRows(); });
     on('tmdb', () => refreshRows(true));
     on('addons', () => { if (current() !== 'home') refreshRows(); });
-    on('session', () => { page = null; rows = []; lines = []; lineData = { day: -1, film: null, cold: null, shows: [], hist: null }; mem = {}; fi = 0; metas.clear(); });
+    on('session', () => { page = null; rows = []; lines = []; resetLineData(); mem = {}; fi = 0; metas.clear(); });
     setInterval(redraw, 30000);
   },
   async enter(root, params, { fresh }) {
@@ -1223,7 +1034,7 @@ export default {
     if (fresh) { if (mode === 'rows') setMode('mq'); lit = 0; touched = false; if (pendingPage) { page = pendingPage; pendingPage = null; rows = []; } }
     draw();   // (the lineup at once: the router focuses its lit line on the next frame)
     if (!page) { const p = await R.cachedPage().catch(() => null); if (p && !page) { page = p; draw(); } }
-    loadLineData().catch(() => {});
+    loadLineData(softRedraw).catch(() => {});
     if (R.pageStale()) refreshRows();
     ensure('live').then(() => softRedraw()).catch(() => {});
     const g = myGame(); if (g) findFeeds(g);

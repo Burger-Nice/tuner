@@ -7,16 +7,14 @@
 import { esc, ic, dot } from '../util.js';
 import { S, settings, on } from '../state.js';
 import * as A from '../addons.js';
-import { openOverlay, toast, contextMenu, scrollList, closeTop } from '../ui.js';
+import { openOverlay, toast, contextMenu, scrollList, closeTop, SPIN, PUZZLE, fieldKeys } from '../ui.js';
 import { focus } from '../focus.js';
 import { qrSvg } from '../qr.js';
 import { native } from '../native.js';
 import * as TMDB from '../tmdb.js';
 
-const PUZZLE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5a2 2 0 1 1 4 0V6h3.5a1 1 0 0 1 1 1v3.5H17a2 2 0 1 0 0 4h1.5V18a1 1 0 0 1-1 1H14v-1.5a2 2 0 1 0-4 0V19H6.5a1 1 0 0 1-1-1v-3.5H7a2 2 0 1 0 0-4H5.5V7a1 1 0 0 1 1-1H10z"/></svg>';
 const LINK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 const KEYS = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>';
-export const SPIN = '<svg class="ic ad-spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
 const BANG = `<span class="ad-bang">${ic('bang')}</span>`;
 const toggle = (on) => `<span class="onoff">${on ? 'On' : 'Off'}</span><span class="tg${on ? ' on' : ''}"><i></i></span>`;
 const hm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -243,22 +241,6 @@ function stremioEmail() {
   });
   draw(); focus(step.querySelector('#adEmail'));
 }
-// Text fields open the TV keyboard on OK (as on the sign-in screen); Enter on it moves on, Back closes it.
-export function fieldKeys(root, order, after) {
-  let opening = false;
-  root.addEventListener('click', (e) => {
-    const f = e.target.closest('input.field'); if (!f || !f.readOnly) return;
-    opening = true; f.readOnly = false; f.blur(); f.focus(); opening = false;
-    try { f.setSelectionRange(f.value.length, f.value.length); } catch {}
-  });
-  root.addEventListener('keydown', (e) => {
-    const f = e.target.closest?.('input.field'); if (!f || f.readOnly) return;
-    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); f.readOnly = true; const i = order.indexOf(f.id); focus(i >= 0 && i < order.length - 1 ? root.querySelector('#' + order[i + 1]) : after()); }
-    if (e.key === 'Escape' || e.keyCode === 4) { e.preventDefault(); e.stopPropagation(); f.readOnly = true; focus(f); }
-  }, true);
-  root.addEventListener('focusout', (e) => { const f = e.target.closest?.('input.field'); if (f && !f.readOnly && !opening) f.readOnly = true; });
-}
-
 // ---------- what came from Stremio (add-stremio-found) ----------
 async function found() {
   const ov = full(`<div data-step><div class="abs t-head" style="left:48px;top:48px">Your Stremio add-ons</div><div class="abs t-body" style="left:48px;top:96px;display:flex;gap:10px;align-items:center">${SPIN}Reading your add-on list…</div></div>`);
@@ -561,5 +543,5 @@ export function confirm(r, from, done) {
     },
   });
 }
-export { PUZZLE, LINK, sheet as openAddonSheet };
+export { SPIN, PUZZLE, LINK, fieldKeys, sheet as openAddonSheet };   // (SPIN, PUZZLE and fieldKeys live in ui.js now)
 on('addon-toast', (m) => toast(m, 4000));

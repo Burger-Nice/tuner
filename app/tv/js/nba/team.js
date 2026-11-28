@@ -13,7 +13,7 @@ import { playLive, watching } from '../player.js';
 import { push, go, current } from '../router.js';
 import { focus } from '../focus.js';
 import { toast, contextMenu, confirmMenu, radioMenu } from '../ui.js';
-import { ringFor, ringName } from '../screens/home.js';
+import { ringFor, ringName } from '../ring.js';
 import nbaHost, { openSection } from '../screens/nba.js';
 import { tc, names, tileDate, whenWord, shortDay, tipsIn, gameName, sideOf, revealBtn, reveal, pinView, espnMeta } from './common.js';
 import { openPlayer, seasonOf, ordinalOf, posName } from './player.js';

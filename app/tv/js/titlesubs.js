@@ -12,7 +12,7 @@ import { isDub, readName, rank, providerCopy } from './copies.js';
 import { prefLangs, langOf } from './catalog.js';
 import { openOverlay, scrollList } from './ui.js';
 import { whichFilm, tagsHtml } from './titlecopies.js';
-import { SPIN } from './screens/addons.js';
+import { SPIN } from './ui.js';
 import { TICK } from './quality.js';
 
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];

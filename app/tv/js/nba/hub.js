@@ -11,10 +11,11 @@ import { playLive, watching } from '../player.js';
 import { push } from '../router.js';
 import { focus } from '../focus.js';
 import { toast, contextMenu } from '../ui.js';
-import { ringFor, ringName } from '../screens/home.js';
+import { ringFor, ringName } from '../ring.js';
 import { findReplays, replaysOf, dayHasReplay } from '../catchup.js';
 import { heroAct as replayAct, heroHold, watchFromTipoff } from '../replay.js';
 import { tc, gameName, reveal as revealIt, downCard, stateCard } from './common.js';
+import { gameMenu } from '../gamemenu.js';   // (Hold OK on a game card; shared with Home)
 
 let el, ctx, offset = 0, games = [], loading = false, err = '', lookT = 0;
 
@@ -112,26 +113,6 @@ function heroAct(act, b) {
   if (act === 'box') return push('game', { id: g.id });
   if (act === 'plays') return push('game', { id: g.id, tab: 'plays' });
 }
-// Hold OK on a game card (and Home's Tonight row): its teams' pages, then the game (SPEC 1).
-// With a replay (catch-up 5.4): Watch from tip-off first (a live game: Watch live, then From tip-off), the teams' pages,
-// the game, and Reveal last for a hidden game; the 292 px menu placed below, above or beside the card.
-export function gameMenu(card, g) {
-  if (!g) return;
-  const rp = g.state !== 'pre' && replaysOf(g)?.length;
-  const rows = [
-    { lead: tc(g.away, 's24'), label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) },
-    { lead: tc(g.home, 's24'), label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) },
-    { icon: 'score', label: 'Open the game', run: () => push('game', { id: g.id }) },
-  ];
-  if (!rp) return contextMenu(card, rows.map((r) => ({ ...r, lead: undefined, icon: r.icon || 'chevR' })));
-  if (g.state === 'in') {
-    const ch = bestChannel(g);
-    rows.unshift({ icon: 'play', label: 'Watch live', run: () => (ch ? playLive(ch, ringFor(ch), ringName(ch)) : push('game', { id: g.id })) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
-  } else rows.unshift({ icon: 'play', label: 'Watch from tip-off', run: () => watchFromTipoff(g) });
-  if (show(g).hidden) rows.push({ lead: `${ic('eyeOff', 'xs')}`, label: `Reveal ${gameName(g)}`, run: () => revealIt({ dataset: { g: g.id } }) });
-  return contextMenu(card, rows, { cls: 'cu-w' });
-}
-
 export default {
   id: 'games',
   label: () => 'Games',

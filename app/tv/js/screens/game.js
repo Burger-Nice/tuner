@@ -8,7 +8,7 @@ import { playLive, watching } from '../player.js';
 import { current, push } from '../router.js';
 import { focus } from '../focus.js';
 import { toast, contextMenu } from '../ui.js';
-import { ringFor, ringName } from './home.js';
+import { ringFor, ringName } from '../ring.js';
 import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, nightLabel } from '../catchup.js';
 import { watchFromTipoff, resumeGame, backToLive, sourcesSheet, chooseVideo, lookAgain, pickChannel } from '../replay.js';
 import { behindReplay, shielded, replayPick, liveByClock, replayProgress, holdGame, boxTable, teamStatsOf } from '../games.js';

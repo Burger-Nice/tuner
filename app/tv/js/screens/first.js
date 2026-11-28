@@ -6,7 +6,7 @@ import { S, settings, saveSettings } from '../state.js';
 import { ensure, catalog } from '../catalog.js';
 import { signIn, switchTo } from '../session.js';
 import { setShield, favTeam } from '../games.js';
-import { teamSheet } from './account.js';
+import { teamSheet } from '../teamsheet.js';
 import * as R from '../rows.js';
 import { go, current } from '../router.js';
 import { focus } from '../focus.js';

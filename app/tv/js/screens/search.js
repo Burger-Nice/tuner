@@ -13,10 +13,10 @@ import { push, go, current } from '../router.js';
 import { focus } from '../focus.js';
 import { openDetail, playMasked } from '../actions.js';
 import { videoMask, programmeView } from '../catchup.js';
-import { ringFor, ringName } from './home.js';
+import { ringFor, ringName } from '../ring.js';
 import * as AD from '../addons.js';
 import { providerByImdb } from '../imdb.js';
-import { SPIN } from './addons.js';
+import { SPIN } from '../ui.js';
 
 const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
 let el, q = '', keptAt = 0, res = null;

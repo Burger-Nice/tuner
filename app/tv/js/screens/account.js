@@ -21,6 +21,7 @@ import * as R from '../rows.js';
 import * as acct from '../account/acct.js';
 import * as Y from '../account/sync.js';
 import { localOnly } from '../account/flow.js';
+import { teamSheet } from '../teamsheet.js';
 // When Home's rows were worked out and from what (Account > Home rows)
 function rowsLine() {
   const pg = R.pageNow();
@@ -387,14 +388,3 @@ export default {
     return true;
   },
 };
-
-// All 30 teams, and None (no hero game, no alert). Also opened from the first-run choices.
-export function teamSheet(done) {
-  const cur = favTeam() || 'none';
-  const row = (v, l) => `<div class="lr fx" tabindex="-1" data-act="${v}"><span class="rd${v === cur ? ' on' : ''}"></span><span class="grow">${esc(l)}</span></div>`;
-  const ov = openOverlay(`<div class="sheet"><h3>Your team</h3><div class="sheet-body"><div class="inner" data-col>${row('none', 'None')}${TEAMS.map((t) => row(t.abbr, `${t.city} ${t.name}`)).join('')}</div></div></div>`, {
-    focusSel: `[data-act="${cur}"]`,
-    onClick: (abbr) => { ov.close(); saveSettings({ nbaTeam: abbr }); emit('nba'); done?.(abbr); },
-  });
-  scrollList(ov.el);
-}

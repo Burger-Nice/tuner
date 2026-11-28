@@ -17,7 +17,7 @@ import { native } from './native.js';
 import { playerArt } from './art.js';
 import { ctx as playing, playVod, playerCommand } from './player.js';
 import { openOverlay, toast, scrollList } from './ui.js';
-import { SPIN, PUZZLE, fieldKeys } from './screens/addons.js';
+import { SPIN, PUZZLE, fieldKeys } from './ui.js';
 import { focus } from './focus.js';
 
 // The pill-row slot's third text (RANKING.md / subtitles SPEC 4.2): the subtitles work sets slotHooks.subtitles =

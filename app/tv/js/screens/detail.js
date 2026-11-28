@@ -13,7 +13,7 @@ import { titleCopies, copiesMenu, slotHooks } from '../titlecopies.js';
 import { titleSubs } from '../titlesubs.js';
 import { keyOf } from '../util.js';
 import * as AD from '../addons.js';
-import { SPIN } from './addons.js';
+import { SPIN } from '../ui.js';
 import { savedMatch } from '../imdb.js';
 
 let el, t = null, ver = null, info = null, season = null, epFocus = null, my = 0;
