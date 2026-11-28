@@ -3,25 +3,16 @@ import { $, sleep, ic, remote } from './util.js';
 import { S, on, emit, settings, store } from './state.js';
 import { setBase, move, focus, entryOf, inLayer, topLayer } from './focus.js';
 import { closeTop, overlayKey, toast } from './ui.js';
-import { register, go, pop, nav, current, screenDef, screenEl, focusTab, setBar, barHidden, refresh } from './router.js';
+import { register, go, pop, nav, current, screenDef, screenEl, focusTab, setBar, barHidden, refresh, useBar } from './router.js';
 import { staleGuides } from './guide.js';
 import { native } from './native.js';
 import { resume } from './session.js';
 import { startNba, myGame, nba, liveShown } from './games.js';
 import { watching } from './player.js';
 import { busy, ensure } from './catalog.js';
-import home, { gameLit } from './screens/home.js';
-import live from './screens/live.js';
-import lib from './screens/lib.js';
-import detail from './screens/detail.js';
-import nbaHub from './screens/nba.js';
-import game from './screens/game.js';
-import team from './screens/team.js';
-import search from './screens/search.js';
-import saved from './screens/saved.js';
-import account from './screens/account.js';
-import first from './screens/first.js';
-import { launchOpen, launchReady, launchKey } from './launch.js';
+import { CLASSIC, lookParts } from './looks.js';
+import { look, started as lookStarted, failed as lookFailed, noteOnce as lookNote } from './look.js';
+import { launchOpen, launchReady, launchKey, launchDone } from './launch.js';
 import { sfx } from './sfx.js';
 import { initSubs } from './subs.js';
 import * as acct from './account/acct.js';
@@ -43,7 +34,8 @@ function fit() { const z = window.innerWidth / 960; document.body.style.zoom = M
 fit();
 window.addEventListener('resize', fit);
 
-[home, live, lib('movie'), lib('series'), detail, nbaHub, game, team, search, saved, account, first].forEach(register);
+// The screens: Classic's (js/looks.js); in Rapt its own replace them by name once they have loaded (start, below).
+CLASSIC.forEach(register);
 // (Account > About > Try Rapt, the Rapt test page, is loaded and registered by account.js when it's chosen: js/rapt/try.js)
 
 // ---------- keys ----------
@@ -154,7 +146,7 @@ window.addEventListener('popstate', () => {});
 busy.showing = (k) => { const c = current(); return c === k || (k !== 'live' && c === 'detail'); };
 // No big catalog refresh while your team is playing (seconds of work and a lot of memory, mid-game).
 busy.gameOn = () => !nba.stale && myGame()?.state === 'in';
-on('nba', () => setBar({ live: liveShown(myGame()), liveQuiet: gameLit() }));   // (hidden, its room kept, while Home's lit line is the game: home-final SPEC 8)   // (behind in its replay: on the clock, catch-up 7.2)
+on('nba', () => setBar({ live: liveShown(myGame()), liveQuiet: !!screenDef('home')?.gameLit?.() }));   // (hidden, its room kept, while Home's lit line is the game: home-final SPEC 8)   // (behind in its replay: on the clock, catch-up 7.2)
 let offlineT = 0;   // the Offline bar's retry
 on('session', () => {
   // a new session starts online: an Offline bar from the last one (or from before signing out) goes
@@ -196,13 +188,19 @@ if (native) {
 
 async function start() {
   initSubs();   // the subtitle settings' move from subLang (design/ui-v1/subtitles/SPEC.md 6.2), once
+  const parts = lookParts();   // (Rapt: its own screens and bar, loading while the bridge answers; null in Classic)
   await Promise.race([Promise.resolve(native?.ready), sleep(1500)]);
+  if (parts) {
+    // (if they don't load, this start goes on in Classic's and counts as a failed Rapt start: js/look.js)
+    try { const l = await parts; l.screens.forEach(register); if (l.bar) useBar(l.bar); } catch (e) { console.error(e); lookFailed(); }
+  }
   if (resume()) {
     // Home's first look needs the channel list (last channel, On now); the saved copy loads inside the launch.
     await Promise.race([ensure('live').catch(() => null), sleep(700)]);
     go('home');
-  } else go('first');
+  } else { go('first'); lookStarted(); }   // (Home says so itself when it has drawn)
   requestAnimationFrame(() => requestAnimationFrame(launchReady));   // drawn: the launch can wipe to it
+  launchDone.then(() => { const n = lookNote(); if (n) toast(n, 6000); });   // a start that fell back to Classic says so, once
   startLater();   // (signed in to airglow: the first sync after Home is drawn)
 }
 start();
@@ -210,6 +208,6 @@ start();
 // Lets the CI emulator test drive the app. Only present in test builds.
 if (window.TUNER_TEST) {
   window.__tunerTest = {
-    go, back, state: () => ({ tv: true, bridge: !!native, screen: current(), focus: document.activeElement?.dataset?.tab || document.activeElement?.className || '', acc: !!S.acc, games: nba.today.length, watching: watching() }),
+    go, back, state: () => ({ tv: true, look, bridge: !!native, screen: current(), focus: document.activeElement?.dataset?.tab || document.activeElement?.className || '', acc: !!S.acc, games: nba.today.length, watching: watching() }),
   };
 }

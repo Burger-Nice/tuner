@@ -68,11 +68,22 @@ export function refresh(name = current()) { const s = screens.get(name); if (s?.
 const topbar = $('#topbar');
 let barState = { live: false, liveQuiet: false, update: false, avatar: '', offline: false };
 export function setBar(patch) { barState = { ...barState, ...patch }; drawBar(); }
-export function drawBar() {
-  const sel = nav.stack.length ? null : nav.tab;
+// What the bar draws is the look's: Classic's below unless a look has its own (useBar). Every look's bar draws into the
+// same #topbar (data-row="topbar") with buttons that are .fx, carry data-tab and mark the chosen one .sel, so focus.js's
+// top-bar rules, the dwell and OK below, Back and focusTab work the same for each.
+// ctx: { sel (the tab shown; null under a pushed page), tab (nav.tab), state (the bar's state: live, offline…), tabs }
+function classicBar({ sel }) {
   const t = (k, l) => `<button class="tab fx${k === 'search' ? ' srch' : ''}${k === (sel || nav.tab) ? ' sel' : ''}" tabindex="-1" data-tab="${k}">${k === 'search' ? ic('search') : ''}${l}${k === 'nba' && barState.live ? `<span class="a-live compact"${barState.liveQuiet ? ' style="visibility:hidden"' : ''}>Live</span>` : ''}</button>`;
   const html = `${brandImg('mark-small.svg', 'mk')}<div class="tabs">${TABS.map(([k, l]) => t(k, l)).join('')}</div>
     <div class="tb-r">${barState.offline ? `<span class="offline-bar" id="offline">${ic('wifiOff', 'sm')}<b>Offline</b></span>` : ''}<button class="avatar fx${nav.tab === 'account' ? ' sel' : ''}" tabindex="-1" data-tab="account" style="box-sizing:content-box">${barState.avatar ? esc(barState.avatar) : '<svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px;margin-top:8px" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.4-4.4 4.4-6.5 8-6.5s6.6 2.1 8 6.5"/></svg>'}${barState.update ? '<i class="udot"></i>' : ''}</button></div>`;
+  return html;
+}
+let barHtml = classicBar;
+// A look's own bar: { html(ctx) } (as rapt/screens.js exports it); null puts Classic's back.
+export function useBar(b) { barHtml = b?.html || classicBar; topbar._html = null; if (nav.tab) drawBar(); }
+export function drawBar() {
+  const sel = nav.stack.length ? null : nav.tab;
+  const html = barHtml({ sel, tab: nav.tab, state: { ...barState }, tabs: TABS });
   if (topbar._html !== html) {
     const had = topbar.contains(document.activeElement) ? document.activeElement.dataset.tab : null;
     topbar.innerHTML = html; topbar._html = html;

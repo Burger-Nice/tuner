@@ -18,6 +18,7 @@ import { openOverlay, contextMenu, toast, scrollList, confirmMenu } from '../ui.
 import { cleanCh, chName } from '../names.js';
 import { resumeItem, openTitle } from '../actions.js';
 import { launchOpen, launchDone } from '../launch.js';
+import { started as lookStarted } from '../look.js';
 import { ringFor, ringName } from '../ring.js';
 import { gameMenu } from '../gamemenu.js';
 import { tipsIn } from '../nba/common.js';
@@ -369,6 +370,7 @@ function placeLines() {
     n.style.transform = `translateY(${y}px)`;
   });
   if (mode === 'mq') { const v = lines[lit]?.v; if (v) wantPicture(v.picture, { now: !drawnOnce }); }
+  if (!drawnOnce) lookStarted();   // (Home drawn: this start is not a failed one; js/look.js)
   drawnOnce = true;
   barPill();
 }
@@ -1043,6 +1045,7 @@ export default {
   key: onKey,
   back: onBack,
   leave() { setBar({ live: liveShown(myGame()), liveQuiet: false }); },
+  gameLit,   // (main.js: the NBA tab's LIVE pill stays hidden while this is true)
   toTop() { if (mode === 'rows') setMode('mq'); lit = 0; placeLines(); },
 };
 // What's on now on the Channels row and the channel line: a couple at a time, after the launch

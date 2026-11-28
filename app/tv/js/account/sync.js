@@ -418,6 +418,7 @@ export function start() {
 
 // A synced key changed on this device: note when (the merge's local time), sync 5 s later
 const SYNCED = /^(accounts|tmdbKey|nbaSeen|settings|u:[^:]+:(addons|stremio|picks|hiddenRows|rowsOff|notInterested|forget|imdb|skipShows|plays)|a:[^:]+:(favs|favOrder|progress))$/;
+export const synced = (k) => SYNCED.test(k);   // (a store key, without tuner.: whether it syncs; tests/tv/look.js)
 Core.store.onChange = Core.cache.onChange = (k) => {
   if (applying || !acct.me() || !SYNCED.test(k)) return;
   changed()[k] = Date.now(); try { localStorage.setItem(CKEY(), JSON.stringify(chg)); } catch { /* full */ }

@@ -4,6 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>airglow</title>
+<script id="look-start">
+// The look, before anything else loads (design/brand-v7/rapt/BUILD-PLAN.md 1; js/look.js says what each key is).
+// Classic unless this device chose Rapt. A Rapt start is counted until its first screen is drawn; after two that never
+// got there it starts in Classic and says so once, and while the release's android.json says raptOff it starts in Classic.
+// The build (scripts/build-web.js) names each look's own modules in TUNER_LOOKFILES; only this look's are preloaded.
+(function () {
+  var look = 'classic';
+  try {
+    var ls = window.localStorage, get = function (k) { try { return JSON.parse(ls.getItem(k)); } catch (e) { return null; } };
+    if (get('tuner.look') === 'rapt') {
+      var tries = +get('tuner.lookTries') || 0, off = get('tuner.lookOff');
+      if (off) { if (off !== 'told') { ls.setItem('tuner.lookOff', '"told"'); ls.setItem('tuner.lookNote', '"off"'); } }
+      else if (tries >= 2) { ls.setItem('tuner.look', '"classic"'); ls.removeItem('tuner.lookTries'); ls.setItem('tuner.lookNote', '"failed"'); }
+      else { ls.setItem('tuner.lookTries', String(tries + 1)); look = 'rapt'; }
+    }
+  } catch (e) { look = 'classic'; }
+  document.documentElement.setAttribute('data-look', look);
+  var files = (window.TUNER_LOOKFILES || {})[look] || [];
+  for (var i = 0; i < files.length; i++) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = files[i]; document.head.appendChild(l); }
+})();
+</script>
 <link rel="preload" href="tv/brand/fonts/outfit-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="tv/brand/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tv/brand/fonts.css">
