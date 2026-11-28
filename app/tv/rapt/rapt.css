@@ -85,7 +85,7 @@ html.rep .rapt .r-row{transition:none}
 .rapt .r-empty{position:absolute;left:0;bottom:40px;font-size:var(--fs-fact);font-weight:500;color:var(--t2)}
 
 /* ---------- the readout: the numbers this test is for (a status plate, never focused) */
-.rapt .r-read{position:absolute;right:48px;top:110px;width:300px;background:var(--plate);border-radius:var(--r-m);padding:10px 14px;font-size:var(--fs-read);font-weight:500;color:var(--t2);line-height:1.3;font-variant-numeric:tabular-nums}
+.rapt .r-read{position:absolute;right:48px;top:110px;width:300px;background:var(--plate);border-radius:var(--r-m);padding:10px 14px;font-size:var(--fs-read);font-weight:500;color:var(--t2);line-height:1.2;font-variant-numeric:tabular-nums}
 .rapt .r-read b{color:var(--w);font-weight:700}
 .rapt .r-read div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 

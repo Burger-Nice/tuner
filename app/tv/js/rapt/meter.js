@@ -62,6 +62,7 @@ export function lines(root, extra) {
     h ? `JS heap <b>${h.used}</b> of ${h.limit} MB` : 'Memory: not reported here',
     extra.speech,
     extra.sound,
+    ...(extra.launch || []),
   ];
 }
 
@@ -75,5 +76,7 @@ export function reportFacts(root, extra) {
     raptHeapMb: h ? h.used : undefined, raptHeapLimitMb: h ? h.limit : undefined,
     raptSpeech: extra.speech, raptSounds: extra.sounds, raptSoundPath: extra.soundPath,
     raptFilms: extra.films, raptSeries: extra.series, raptPlays: extra.plays,
+    // the last launch sound: the path that played it, ms from the animation's start to the play call, the ticks' dB
+    raptLaunchPath: extra.launch?.path, raptLaunchCallMs: extra.launch?.ms ?? undefined, raptLaunchTicksDb: extra.launch?.ticks,
   };
 }

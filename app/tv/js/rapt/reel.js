@@ -28,7 +28,7 @@ export async function playReel(root) {
   root.classList.add('rl-on');
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (run !== me) return;
-    if (reduce) root.classList.add('rl-rm'); else { root.classList.add('rl-run'); raptSound.launch(); }
+    if (reduce) root.classList.add('rl-rm'); else { const t0 = performance.now(); root.classList.add('rl-run'); raptSound.launch(t0); }
     watch('launch', T.hold + T.wipe + 100);
     later(() => { me.ready = true; }, T.ready);
     later(finish, T.hold);

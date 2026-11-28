@@ -1,5 +1,6 @@
 // Try Rapt (design/brand-v7/rapt/BUILD-PLAN.md section 2; app/tv/js/rapt/try.js): opens Account > About > Try Rapt
-// with the remote's keys, moves along both shelves, opens Type and the launch, switches the sounds, and checks:
+// with the remote's keys, moves along both shelves, opens Type and the launch, switches the sounds and the launch's
+// ticks, plays the launch sound through Web Audio and through a stand-in SoundPool plugin, and checks:
 // one focused element on the page, the picture changes after focus rests, text and focus inside the safe area
 // (x 48-912, y 27-513), Classic's sounds come back when the page is left, and no console errors.
 // Run: tests/tv/serve.sh, then node tests/tv/drive.js <out dir> rapt-try   (exits 1 when a check fails)
@@ -15,7 +16,7 @@ module.exports = async ({ p, shot, key, log }) => {
 
   // the fake add-ons (Cinemeta's catalogs: his Films and Series), signed in to the fake provider
   await C({ p, key }, { addons: true });
-  await ev(() => localStorage.removeItem('tuner.raptSounds'));   // (the default: the new set)
+  await ev(() => { localStorage.removeItem('tuner.raptSounds'); localStorage.removeItem('tuner.raptTicks'); });   // (the defaults: the new set, ticks +12 dB)
 
   // Account > About > Try Rapt, by keys: Back to the groups, down to About, right into its rows, down to the last
   const openPage = async (pic, until = () => !!document.querySelector('[data-screen="rapt"]:not([hidden]) .r-shelf[data-shelf="0"] .r-p')) => {
@@ -203,14 +204,28 @@ module.exports = async ({ p, shot, key, log }) => {
   await key('Enter', 1, 400);
   ok((await level()) === 'off' && /new set/.test((await st()).read), 'and back to the new set');
 
+  // the launch's Ticks switch: +12 dB first, then +16, the original file, +8 and round to +12 (kept on this TV)
+  await key('ArrowRight', 2, 250);
+  const pillText = () => ev(() => document.activeElement?.textContent || '');
+  s = await st(); ok(s.key === 'ticks' && /Ticks · \+12 dB/.test(await pillText()) && /Launch ticks \+12 dB/.test(s.read), `the Ticks pill, +12 dB by default (${await pillText()})`);
+  const seenTicks = [];
+  for (let i = 0; i < 4; i++) { await key('Enter', 1, 300); seenTicks.push([(await pillText()).replace('Ticks · ', ''), await ev(() => localStorage.getItem('tuner.raptTicks'))]); }
+  ok(seenTicks.map((x) => x.join('=')).join(' ') === '+16 dB=16 Original=0 +8 dB=8 +12 dB=12', `Ticks goes round the four and is kept (${seenTicks.map((x) => x.join('=')).join(' ')})`);
+  s = await st(); ok(s.key === 'ticks' && s.focusN === 1 && /Launch ticks \+12 dB/.test(s.read), 'focus stays on Ticks, the readout says +12 dB');
+  bad = await safe(); ok(!bad.length, `safe area with the Ticks pill${bad.length ? ': ' + bad.join(' | ') : ''}`);
+  await shot('ticks');
+
   // the readout
   s = await st();
   ok(/Fades \d+ · worst \d+ · avg [\d.]+ ms/.test(s.read) && /Pictures held \d+ big/.test(s.read) && /Speech recognition/.test(s.read), `the readout: ${s.read.replace(/\n/g, ' / ')}`);
   ok(/Fades [1-9]/.test(s.read), 'fades were measured');
+  const cut = () => ev(() => [...document.querySelectorAll('[data-screen="rapt"] .r-read div')].filter((d) => d.scrollWidth > d.clientWidth + 1).map((d) => d.textContent));
+  const gap = await ev(() => { const r = document.querySelector('[data-screen="rapt"] .r-read'), n = document.querySelector('[data-screen="rapt"] .r-shelf:not([hidden]) .r-next'); return Math.round(n.getBoundingClientRect().top - r.getBoundingClientRect().bottom); });
+  ok(gap >= 4, `the readout ends above the shelf's "Series" (${gap} px apart)`);
   await shot('readout');
 
   // Type: the six sizes on a plate; Back closes it and focus comes back
-  await key('ArrowRight', 2, 250);
+  await key('ArrowRight', 1, 250);
   s = await st(); ok(s.key === 'type', 'the Type pill');
   await key('Enter', 1, 500);
   const sizes = await ev(() => [...document.querySelectorAll('[data-screen="rapt"] .r-dlg .r-ty span')].map((e) => parseFloat(getComputedStyle(e).fontSize)));
@@ -222,8 +237,13 @@ module.exports = async ({ p, shot, key, log }) => {
   s = await st(); ok(s.open && s.key === 'type', 'Back closes the plate, focus back on Type');
 
   // the launch: Reel inside the page
-  await key('ArrowLeft', 1, 250);
+  // its sound here goes through Web Audio (no plugin in a browser), the +12 dB file, played in the animation's first frame
+  await key('ArrowLeft', 2, 250);
   s = await st(); ok(s.key === 'launch', 'the Launch pill');
+  ok(/Launch sound: not played yet\nLaunch ticks \+12 dB/.test(s.read), 'before a launch the readout says not played yet');
+  const wavs = [];
+  const onReq = (r) => { if (/reel-settle/.test(r.url())) wavs.push(r.url().split('/').pop()); };
+  p.on('request', onReq);
   await key('Enter', 1, 0);
   await wait(100); await shot('launch-reel');   // (shot() waits 450 ms first: about 550 ms in)
   await wait(300); await shot('launch-lockup');   // (about 1300 ms)
@@ -231,6 +251,13 @@ module.exports = async ({ p, shot, key, log }) => {
   await wait(1200);
   ok(await ev(() => !document.querySelector('[data-screen="rapt"]').classList.contains('rl-on')), 'the launch ended and left the page as it was');
   s = await st(); ok(s.focusN === 1 && s.inPage, 'one focused element after the launch');
+  p.off('request', onReq);
+  ok(!(await cut()).length, `every readout line whole after the launch${(await cut()).length ? ': ' + (await cut()).join(' | ') : ''}`);
+  const ln = /Launch sound: Web Audio\nCalled at (\d+) ms · ticks \+12 dB/.exec(s.read);
+  ok(!!ln && +ln[1] <= 50, `the readout: the launch sound through Web Audio, called ${ln ? ln[1] : '?'} ms after the animation started, ticks +12 dB`);
+  ok(!wavs.length, `the launch's file was loaded before Launch, none fetched after it (${wavs.join(', ') || 'none'})`);
+  const pre = await ev(() => performance.getEntriesByType('resource').map((r) => r.name.split('/').pop()).filter((n) => /reel-settle/.test(n)));
+  ok(pre.includes('reel-settle-up12.wav') && !pre.some((n) => !/^reel-settle(-up(8|12|16))?\.wav$/.test(n)), `the launch files come from tv/sounds/rapt (${[...new Set(pre)].join(', ')})`);
   await shot('after-launch');
 
   // Play: OK on a poster asks the add-ons for the best copy and hands it to the player, as Home's Play now does (in a
@@ -259,14 +286,63 @@ module.exports = async ({ p, shot, key, log }) => {
   await p.reload(); await wait(4000);
   await openPage(false);
   const titles = await ev(() => [...document.querySelectorAll('[data-screen="rapt"] .r-p')].length);
-  await key('ArrowUp', 2, 300); await key('ArrowRight', 4, 200);
+  await key('ArrowUp', 2, 300); await key('ArrowRight', 1, 200);
+  ok((await st()).key === 'launch', 'a launch first, for the report');
+  await key('Enter', 1, 0); await wait(2600);
+  await key('ArrowRight', 4, 200);
   ok((await st()).key === 'report', 'the Send a report pill');
   await key('Enter', 1, 300);
   let sent = '';
   for (let i = 0; i < 20 && !/raptFadeMax/.test(sent); i++) { await wait(500); sent = (await fetch(`${INGEST}/_got`).then((r) => r.json()).catch(() => [])).map((x) => x.bytes).join('\n'); }   // (what the app sent; not the browser's own request headers)
   ok(/raptFadeMax/.test(sent) && /raptPosters/.test(sent) && /raptSounds/.test(sent), "the report carries the readout's numbers");
+  ok(/"raptLaunchPath":"webaudio"/.test(sent) && /"raptLaunchCallMs":\d+/.test(sent) && /"raptLaunchTicksDb":12/.test(sent), `the report carries the launch sound's path, call time and ticks (${(sent.match(/"raptLaunch(Path|CallMs|TicksDb)":[^,}]*/g) || []).join(' ')})`);
   const leaked = ['127.0.0.1:8899', 'tt90', 'addon/', 'http://127', 'image', '.jpg', 'Breaking Bad', 'Tenzing', 'Glacier'].filter((x) => sent.includes(x));
   ok(!leaked.length, `no title, link or address in the report (${titles} titles on the page)${leaked.length ? ': ' + leaked.join(', ') : ''}`);
+
+  // On the TV the launch sound goes through SoundPool, like the key sounds: a stand-in plugin (window.TUNER_NATIVE with
+  // the parts the app calls at start-up) records what's loaded and played. The chosen file is loaded when the page opens,
+  // played in the animation's first frame, and Web Audio never fetches it.
+  await p.addInitScript(() => {
+    const loaded = new Set();
+    window.__sp = { loads: [], plays: [] };
+    const nope = async () => { throw new Error('not in this test'); };
+    window.TUNER_NATIVE = {
+      platform: 'test', ready: Promise.resolve({ version: '0', code: 0, tv: true }), info: () => ({ version: '0', code: 0, tv: true }), version: async () => '0',
+      updates: { status: () => ({ state: 'idle' }), check: () => {}, install: () => {}, onStatus: () => {} },
+      sfx: {
+        load: (names) => { window.__sp.loads.push(...names); return new Promise((r) => setTimeout(() => { names.forEach((n) => loaded.add(n)); r({ loaded: [...loaded] }); }, 30)); },
+        play: (name, rate, gain) => { window.__sp.plays.push({ name, gain, t: performance.now(), run: !!document.querySelector('[data-screen="rapt"].rl-run') }); },
+      },
+      player: { play: async () => ({ ok: false }), stop: async () => {}, command: async () => ({}), onEvent: async () => ({ remove() {} }) },
+      diag: { check: nope, stop: async () => {} }, phone: { start: nope, stop: async () => {}, onEvent: async () => ({ remove() {} }) },
+      openApp: async () => ({ ok: false }), reports: async () => {}, lastCause: async () => null, lastPlay: async () => ({}),
+      secret: { get: nope, set: nope, clear: async () => {} }, onBack: () => {}, onResume: () => {}, exit: () => {},
+    };
+  });
+  await p.reload(); await wait(4000);
+  await openPage(false);
+  const fetched = [];
+  const onReq2 = (r) => { if (/reel-settle/.test(r.url())) fetched.push(r.url().split('/').pop()); };
+  p.on('request', onReq2);
+  ok(await ev(() => window.__sp.loads.includes('rapt/reel-settle-up12')), `SoundPool was asked for the +12 dB launch when the page opened (${(await ev(() => window.__sp.loads.filter((n) => /reel/.test(n)))).join(', ')})`);
+  await key('ArrowUp', 2, 300); await key('ArrowRight', 1, 200);
+  ok((await st()).key === 'launch', 'the Launch pill (with the stand-in plugin)');
+  await key('Enter', 1, 0); await wait(2600);
+  const sp = await ev(() => window.__sp.plays.filter((x) => /reel/.test(x.name)));
+  s = await st();
+  const ln2 = /Launch sound: SoundPool\nCalled at (\d+) ms · ticks \+12 dB/.exec(s.read);
+  ok(sp.length === 1 && sp[0].name === 'rapt/reel-settle-up12' && sp[0].gain === 1 && sp[0].run, `SoundPool played the +12 dB launch once, as the animation started (${JSON.stringify(sp.map((x) => x.name))})`);
+  ok(!!ln2 && +ln2[1] <= 5, `the readout: SoundPool, called ${ln2 ? ln2[1] : '?'} ms after the animation started`);
+  ok(!(await cut()).length, 'every readout line whole after a SoundPool launch');
+  ok(!fetched.length, `Web Audio fetched no launch file (${fetched.join(', ') || 'none'})`);
+  // the switch: the next choice is loaded into SoundPool at once, and that is what the next launch plays
+  await key('ArrowRight', 1, 200); await key('Enter', 1, 300);
+  ok(await ev(() => window.__sp.loads.includes('rapt/reel-settle-up16')), 'Ticks +16 dB: loaded into SoundPool when chosen');
+  await key('ArrowLeft', 1, 200); await key('Enter', 1, 0); await wait(2600);
+  const sp2 = await ev(() => window.__sp.plays.filter((x) => /reel/.test(x.name)).map((x) => x.name));
+  ok(sp2.join() === 'rapt/reel-settle-up12,rapt/reel-settle-up16' && /SoundPool\nCalled at \d+ ms · ticks \+16 dB/.test((await st()).read), `the next launch plays +16 dB (${sp2.join(', ')})`);
+  p.off('request', onReq2);
+  await ev(() => localStorage.removeItem('tuner.raptTicks'));
 
   const real = errs.filter((e) => !/Failed to load resource/.test(e));
   ok(!real.length, `no console errors${real.length ? ': ' + real.join(' | ') : ''}`);

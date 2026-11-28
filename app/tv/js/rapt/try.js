@@ -4,6 +4,7 @@
 //   - the full-screen picture of the focused title: 250 ms rest, 300 ms cross-fade, dimmed by a black layer
 //   - Funnel Display (bundled) at the six sizes (Type), the focus pair (fill on text, ring on pictures), focus.js
 //   - the new sounds through the same instant path as today's (Sounds: switches between the two sets)
+//   - the launch's sound through SoundPool too, its ticks at four levels (Ticks: +12 dB, +16, the original, +8)
 //   - Play into the native player; the Reel launch; a readout (frame times, pictures held, heap, speech recognition)
 //   - Send a report: the readout's numbers only (report-scrub.js 'manual')
 // Styles: tv/rapt/rapt.css, loaded the first time the page opens, every rule under .rapt.
@@ -19,7 +20,7 @@ import * as SH from '../shelves.js';
 import * as AD from '../addons.js';
 import { analyse, known, capFor } from '../art.js';
 import { reportsAvailable, sendNow } from '../reports.js';
-import { raptSound } from './sound.js';
+import { raptSound, TICKS } from './sound.js';
 import * as M from './meter.js';
 import { reelHtml, markSvg, playReel, reelKey, reelRunning, reelStop } from './reel.js';
 
@@ -58,10 +59,12 @@ function loadCss() {
 // ---------- markup ----------
 const pill = (a, label, cls = '') => `<span class="r-pill fx${cls}" tabindex="-1" data-a="${a}">${label}</span>`;
 const soundsLabel = () => `Sounds · <b>${v2() ? 'New' : 'Today\'s'}</b>`;
+const ticksWord = (db) => (db ? `+${db} dB` : 'Original');
+const ticksLabel = () => `Ticks · <b>${ticksWord(raptSound.ticks())}</b>`;
 function frame() {
   return `<div class="r-art"><div class="r-bd"><img alt=""></div><div class="r-bd"><img alt=""></div><div class="r-cap"></div><div class="r-scrim"></div></div>
     <nav class="r-menu" data-row>${markSvg('r-mk')}${MENU.map((m, i) => `<span class="r-mi fx${i ? '' : ' on'}" tabindex="-1" data-a="menu">${m}</span>`).join('')}<span class="r-clock"></span></nav>
-    <div class="r-lane" data-row><span class="r-lab">Try Rapt</span>${pill('sounds', soundsLabel())}${pill('launch', 'Launch')}${pill('type', 'Type')}${pill('reset', 'Reset numbers')}${pill('report', 'Send a report')}</div>
+    <div class="r-lane" data-row><span class="r-lab">Try Rapt</span>${pill('sounds', soundsLabel())}${pill('launch', 'Launch')}${pill('ticks', ticksLabel())}${pill('type', 'Type')}${pill('reset', 'Reset numbers')}${pill('report', 'Send a report')}</div>
     <section class="r-block"></section>
     <div class="r-read"></div>
     ${shelves.map((s, i) => `<section class="r-shelf" data-shelf="${i}"${i ? ' hidden' : ''}><div class="r-name">${s.label}<span></span></div><div class="r-next">${i ? '▲ Films' : '▼ Series'}</div><div class="r-clip"><div class="r-row" data-row></div></div><div class="r-empty">Getting your ${s.label.toLowerCase()}…</div></section>`).join('')}
@@ -250,15 +253,23 @@ function speechLine() {
   return `Speech recognition: <b>${s === true ? 'available' : s === false ? 'not available' : 'not reported'}</b>`;
 }
 const soundPath = () => (v2() ? raptSound.path() : sfx.status().native ? 'soundpool' : 'webaudio');
+// the last launch: the path that played it, how long after the animation's start the play call was made; its ticks
+// (two lines: one doesn't fit the readout)
+function launchLine() {
+  const l = raptSound.launched();
+  const how = !l ? 'not played yet' : l.path === 'none' ? '<b>didn\'t play</b>' : `<b>${l.path === 'soundpool' ? 'SoundPool' : 'Web Audio'}</b>`;
+  const ticks = `ticks <b>${ticksWord(l ? l.ticks : raptSound.ticks())}</b>`;
+  return [`Launch sound: ${how}`, l?.ms != null ? `Called at <b>${l.ms}</b> ms · ${ticks}` : `Launch ${ticks}`];
+}
 function soundLine() { return `Sounds: <b>${v2() ? 'new set' : 'today\'s'}</b> · ${soundPath() === 'soundpool' ? 'SoundPool' : soundPath() === 'webaudio' ? 'Web Audio' : soundPath()}`; }
 function drawRead() {
   if (!root || root.hidden || watching()) return;   // (nothing redrawn behind the player)
-  const h = M.lines(root, { speech: speechLine(), sound: soundLine() }).map((l) => `<div>${l}</div>`).join('');
+  const h = M.lines(root, { speech: speechLine(), sound: soundLine(), launch: launchLine() }).map((l) => `<div>${l}</div>`).join('');
   if (readEl._h !== h) { readEl.innerHTML = h; readEl._h = h; }
 }
 function facts() {
   const s = native?.info?.().speech;
-  return M.reportFacts(root, { speech: typeof s === 'boolean' ? s : undefined, sounds: set, soundPath: soundPath(), films: shelves[0].items.length, series: shelves[1].items.length, plays });
+  return M.reportFacts(root, { speech: typeof s === 'boolean' ? s : undefined, sounds: set, soundPath: soundPath(), films: shelves[0].items.length, launch: raptSound.launched(), series: shelves[1].items.length, plays });
 }
 
 // ---------- Type: the six sizes on a plate (a layer: focus stays in it, Back closes it) ----------
@@ -288,6 +299,13 @@ function act(a, el) {
   if (a === 'details') { if (shown) SH.openItem(shown); return; }
   if (a === 'menu') return toast('The menu is only drawn on this test page. Back leaves it.', 3000);
   if (a === 'launch') return playReel(root);
+  if (a === 'ticks') {
+    // the launch's ticks, round the four: +12 dB (the default), +16, the original file, +8
+    raptSound.setTicks(TICKS[(TICKS.indexOf(raptSound.ticks()) + 1) % TICKS.length]);
+    el.innerHTML = ticksLabel();
+    drawRead();
+    return;
+  }
   if (a === 'type') return openType();
   if (a === 'close') return closeType();
   if (a === 'reset') { M.resetStats(); drawRead(); return toast('The numbers start again', 2000); }

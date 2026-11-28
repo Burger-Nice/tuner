@@ -159,10 +159,14 @@ const ctx = { app: 'tv', side: 'js', screen: () => 'live', ua: 'Mozilla/5.0 (Lin
   const mf = { raptFades: 12, raptFadeMax: 41.4, raptFadeAvg: 16.73, raptFadeFrames: 230, raptMoveMax: 33, raptMoveAvg: 16.7, raptMoveFrames: 900,
     raptLaunchMax: 18, raptLaunchAvg: 16.6, raptSlowFrames: 2, raptBackdrops: 1, raptPosters: 14, raptHeapMb: 38, raptHeapLimitMb: 512,
     raptSpeech: false, raptSounds: 'v2', raptSoundPath: 'soundpool', raptFilms: 48, raptSeries: 48, raptPlays: 1,
+    raptLaunchPath: 'soundpool', raptLaunchCallMs: 2, raptLaunchTicksDb: 12,
     raptTitle: 'Sinners', raptArt: `https://image.tmdb.org/t/p/w1280/abc.jpg?api_key=${RD}`, raptUrl: LINK };
   const f = S.facts('manual', mf);
   ok(f.raptFades === 12 && f.raptFadeMax === 41.4 && f.raptFadeAvg === 16.73 && f.raptPosters === 14 && f.raptHeapMb === 38, 'rapt numbers kept');
   ok(f.raptSpeech === false && f.raptSounds === 'v2' && f.raptSoundPath === 'soundpool', 'rapt flag and fixed words kept');
+  ok(f.raptLaunchPath === 'soundpool' && f.raptLaunchCallMs === 2 && f.raptLaunchTicksDb === 12, 'rapt launch sound facts kept');
+  const lb = S.facts('manual', { raptLaunchPath: `soundpool ${LINK}`, raptLaunchCallMs: '2 ms', raptLaunchTicksDb: 'loud' });
+  ok(lb.raptLaunchPath === 'other' && !('raptLaunchCallMs' in lb) && !('raptLaunchTicksDb' in lb), 'rapt launch facts off the schema: other, or dropped');
   ok(!('raptTitle' in f) && !('raptArt' in f) && !('raptUrl' in f), 'off-schema rapt facts dropped');
   ok(S.facts('manual', { raptSounds: `v2 ${HOST}`, raptSoundPath: LINK, raptFadeMax: '41', raptSpeech: 'yes', raptHeapMb: Infinity }).raptSounds === 'other', 'a rapt word off the list becomes other');
   const bad = S.facts('manual', { raptSoundPath: LINK, raptFadeMax: '41', raptSpeech: 'yes', raptHeapMb: Infinity });
