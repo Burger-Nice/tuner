@@ -43,6 +43,13 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `js/art.js` the 32 px probe (the brightness cap, the glow) and logos cropped to their ink. Styles: `home.css`.
   - `js/screens/` home, live (the guide), nba (the NBA tab host), team, game, lib (Movies/Series: the add-on library,
     never the provider's VOD), detail, search, saved, account, first (sign-in).
+  - Two looks, Classic (today's) and Rapt (`design/brand-v7/rapt/BUILD-PLAN.md`): `tv.html`'s `look-start` script reads
+    the device-only `tuner.look` and sets `<html data-look>` (not a `.rapt` class: Try Rapt's styles are scoped under
+    `.rapt`); `js/look.js` the look, the failed-start count, the `raptOff` flag from `android.json`, the one notice;
+    `js/looks.js` the screens per look (Rapt's by name from `js/rapt/screens.js`, loaded only in Rapt; Classic's for the
+    rest); `router.js` `useBar` a look's own top bar. Logic both looks use lives outside the screen files: `ring.js`,
+    `gamemenu.js`, `teamsheet.js`, `homeplan.js` (Home's lines and rows), `canvas.js` (the crossfading picture).
+    Test: `node tests/tv/look-test.js <outdir>`.
   - Styles: `ui.css` (the design kit) and `app.css` (app-specific), `launch.css`, `nba*.css` (the NBA pages).
 - Error reports (Sentry; `design/ui-v1/error-reports/SPEC.md` and its "As built"): the rule is that no link, provider or
   add-on address, channel identity or secret ever leaves the device.

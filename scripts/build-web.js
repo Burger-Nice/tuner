@@ -55,18 +55,30 @@ fs.writeFileSync(index, html
   .replace('<script src="vendor/sentry.js"></script>', `${head.join('\n')}\n<script src="vendor/sentry.js"></script>`));
 // The TV's modules: their whole static import graph is named up front (modulepreload), so the WebView asks for all 60
 // at once instead of finding them a level at a time (each import waits for the file that names it).
+// The looks (design/brand-v7/rapt/BUILD-PLAN.md 1): a look's own modules are loaded only in that look (js/looks.js
+// imports its entry dynamically), so they aren't in main's graph. Each look's graph, less main's, goes to the page as
+// TUNER_LOOKFILES, and tv.html's start script preloads only the chosen look's (Classic's are main's own).
+const LOOKS = { rapt: 'tv/js/rapt/screens.js' };
 {
-  const seen = new Set();
-  const walk = (f) => {
-    if (seen.has(f)) return;
+  const walk = (f, seen, skip = new Set()) => {
+    if (seen.has(f) || skip.has(f)) return;
     seen.add(f);
-    for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\s*(?:import|export)\s[^'"]*?from\s*['"](\.[^'"]+)['"]|^\s*import\s*['"](\.[^'"]+)['"]/gm)) walk(path.resolve(path.dirname(f), m[1] || m[2]));
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\s*(?:import|export)\s[^'"]*?from\s*['"](\.[^'"]+)['"]|^\s*import\s*['"](\.[^'"]+)['"]/gm)) walk(path.resolve(path.dirname(f), m[1] || m[2]), seen, skip);
   };
+  const rel = (f) => path.relative(path.join(root, 'app'), f).split(path.sep).join('/');
   const entry = target === 'tv' ? 'tv/js/main.js' : 'phone/main.js';
   const main = path.join(root, 'app', entry);
-  walk(main);
-  const links = [...seen].filter((f) => f !== main && fs.existsSync(f)).map((f) => `<link rel="modulepreload" href="${path.relative(path.join(root, 'app'), f).split(path.sep).join('/')}">`);
-  fs.writeFileSync(index, fs.readFileSync(index, 'utf8').replace(`<script type="module" src="${entry}"></script>`, `${links.join('\n')}\n<script type="module" src="${entry}"></script>`));
+  const seen = new Set();
+  walk(main, seen);
+  const links = [...seen].filter((f) => f !== main && fs.existsSync(f)).map((f) => `<link rel="modulepreload" href="${rel(f)}">`);
+  let page = fs.readFileSync(index, 'utf8').replace(`<script type="module" src="${entry}"></script>`, `${links.join('\n')}\n<script type="module" src="${entry}"></script>`);
+  if (target === 'tv') {
+    const files = {};
+    for (const [look, e] of Object.entries(LOOKS)) { const own = new Set(); walk(path.join(root, 'app', e), own, seen); files[look] = [...own].filter((f) => fs.existsSync(f)).map(rel); }
+    if (!page.includes('<script id="look-start">')) throw new Error('tv.html has no look-start script');
+    page = page.replace('<script id="look-start">', `<script>window.TUNER_LOOKFILES = ${JSON.stringify(files)};</script>\n<script id="look-start">`);
+  }
+  fs.writeFileSync(index, page);
 }
 if (process.env.TUNER_TEST) {
   fs.copyFileSync(path.resolve(root, process.env.TUNER_TEST), path.join(out, 'test-boot.js'));
