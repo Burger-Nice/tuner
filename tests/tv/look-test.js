@@ -1,6 +1,6 @@
 // The look (design/brand-v7/rapt/BUILD-PLAN.md 1, stage 1; app/tv/js/look.js, looks.js, tv.html's start script):
 // Classic by default; Rapt set through storage starts and draws exactly as Classic (no Rapt screens yet); the look's
-// keys never sync; a Rapt start is counted until Home draws, and after two failed starts the app starts in Classic and
+// keys never sync; a Rapt start is counted until it comes up (any first screen, or behind a play taken over), and after two failed starts the app starts in Classic and
 // says so once; the release's raptOff flag forces Classic (and says so once); the screen list falls back to Classic's
 // screen by screen; the player is told the look with every play; the build preloads only the chosen look's files.
 // Run: tests/tv/serve.sh (the fake servers and app/ on 8777), then node tests/tv/look-test.js <out dir>  (exit 1 on a FAIL)
@@ -28,7 +28,8 @@ const NBA = { 'tuner.nbaBase': 'http://127.0.0.1:8899/espn', 'tuner.nbaWebBase':
     if (sessionStorage.getItem('fakeNative')) {
       window.__plays = [];
       window.TUNER_NATIVE = {
-        platform: 'test', ready: Promise.resolve({ version: '', code: 0, tv: true }), info: () => ({ version: '', code: 0, tv: true }), version: async () => '',
+        // (fakePlaying: the player is still up with that session, as when the page reloads behind it)
+        platform: 'test', ready: Promise.resolve({ version: '', code: 0, tv: true, playing: +sessionStorage.getItem('fakePlaying') || 0 }), info: () => ({ version: '', code: 0, tv: true, playing: +sessionStorage.getItem('fakePlaying') || 0 }), version: async () => '',
         updates: { status: () => ({ state: 'idle' }), check: () => {}, install: () => {}, onStatus: () => {} },
         player: { play: async (o) => { window.__plays.push(JSON.parse(JSON.stringify(o))); return { ok: true, session: window.__plays.length }; }, stop: () => {}, command: () => Promise.resolve(), onEvent: () => ({ remove() {} }) },
         onBack: () => {}, onResume: () => {}, exit: () => {},
@@ -130,6 +131,50 @@ const NBA = { 'tuner.nbaBase': 'http://127.0.0.1:8899/espn', 'tuner.nbaWebBase':
   await p.unroute('**/tv/js/rapt/screens.js');
   errs.splice(0);   // (the aborted loads' own errors)
 
+  // ---------- 4b. a start that comes up behind a play is not a failed one (Home doesn't draw while something plays) ----------
+  // The page reloads behind the full-screen player (Android ends it for memory) and takes the play over again
+  // (player.js playingNow): it came up, so it doesn't count, however many times it happens during one film.
+  const film = JSON.stringify({ session: 1, index: 0, items: [{ kind: 'movie', id: 'tt0000001', name: 'A film', url: 'http://127.0.0.1:8899/movie/demo/demo/1.mp4' }], at: Date.now() });
+  await setLs({ 'tuner.look': '"rapt"', 'tuner.lookTries': null, 'tuner.lookNote': null, 'tuner.playingNow': film });
+  await ev(() => { sessionStorage.setItem('fakeNative', '1'); sessionStorage.setItem('fakePlaying', '1'); });
+  const behindPlay = async () => {
+    await p.reload();
+    const counted = await ls('tuner.lookTries');
+    await launched();
+    await p.waitForFunction(() => window.__tunerTest?.state().watching, null, { timeout: 20000 });
+    await p.waitForTimeout(800);
+    return { counted, tries: await ls('tuner.lookTries'), look: await ev(() => document.documentElement.dataset.look), lines: await ev(() => document.querySelectorAll('[data-screen="home"] .hf-e').length) };
+  };
+  const r1 = await behindPlay();
+  check('a reload behind a play: the start is counted while it starts', r1.counted === '1', r1.counted);
+  check('a reload behind a play: the play is taken over and Home does not draw', r1.look === 'rapt' && r1.lines === 0, JSON.stringify(r1));
+  check('a reload behind a play: it came up, so the count is cleared', r1.tries === null, r1.tries);
+  const r2 = await behindPlay(), r3 = await behindPlay();
+  check('two more reloads behind the play: never counted as failed', r2.tries === null && r3.tries === null && r3.look === 'rapt', `${r2.tries} ${r3.tries} ${r3.look}`);
+  check('…and no fallback notice', !/didn.t start twice/.test(await toastText()) && (await ls('tuner.look')) === '"rapt"');
+  // A start behind a play that really breaks still counts, and two of them fall back
+  await p.route('**/tv/js/main.js', (r) => r.abort());
+  await p.reload(); await p.waitForTimeout(800);
+  await p.reload(); await p.waitForTimeout(800);
+  check('behind a play, two starts that never come up: counted twice', (await ls('tuner.lookTries')) === '2', await ls('tuner.lookTries'));
+  await p.unroute('**/tv/js/main.js');
+  await p.reload(); await launched();
+  check('…and the next start is Classic', await ev(() => document.documentElement.dataset.look) === 'classic' && (await ls('tuner.look')) === '"classic"');
+  await ev(() => { sessionStorage.removeItem('fakeNative'); sessionStorage.removeItem('fakePlaying'); });
+  await setLs({ 'tuner.playingNow': null, 'tuner.lookNote': null });
+  // A Rapt screen that throws as it opens (its code loaded, but it didn't bring the app up) counts, twice falls back
+  await setLs({ 'tuner.look': '"rapt"', 'tuner.lookTries': null });
+  await p.route('**/tv/js/rapt/screens.js', (r) => r.fulfill({ contentType: 'text/javascript', body: "export const screens = { home: { name: 'home', enter() { throw new Error('a broken Rapt Home'); } } }; export const bar = null;" }));
+  await p.reload(); await p.waitForTimeout(3500);
+  check('a Rapt Home that throws: the start counts as failed', (await ls('tuner.lookTries')) === '1', await ls('tuner.lookTries'));
+  await p.reload(); await p.waitForTimeout(3500);
+  check('…twice', (await ls('tuner.lookTries')) === '2', await ls('tuner.lookTries'));
+  await p.unroute('**/tv/js/rapt/screens.js');
+  await p.reload(); await launched(); await homeDrawn();
+  check('…and the next start is Classic, Home drawn', await ev(() => document.documentElement.dataset.look) === 'classic');
+  await setLs({ 'tuner.lookNote': null });
+  errs.splice(0);   // (the aborted loads' and the broken Home's own errors)
+
   // ---------- 5. the remote flag ----------
   await setLs({ 'tuner.look': '"rapt"', 'tuner.lookTries': null, 'tuner.lookOff': 'true', 'tuner.lookNote': null });
   await p.reload();
@@ -209,6 +254,19 @@ const NBA = { 'tuner.nbaBase': 'http://127.0.0.1:8899/espn', 'tuner.nbaWebBase':
     check('build: Rapt\'s own files are named for Rapt only', files && files.rapt?.includes('tv/js/rapt/screens.js'), JSON.stringify(files));
     check('build: Rapt\'s files are not in the always-preloaded list', files && files.rapt.every((f) => !static_.includes(f)) && static_.includes('tv/js/screens/home.js') && static_.includes('tv/js/looks.js'));
     check('build: the start script comes before every other script', www.indexOf('TUNER_LOOKFILES') < www.indexOf('id="look-start"') && www.indexOf('id="look-start"') < www.indexOf('<script', www.indexOf('id="look-start"') + 20) && www.indexOf('<link rel="stylesheet"') > www.indexOf('id="look-start"'));
+  }
+
+  // ---------- 9. the Stremio sync notices: shown by ui.js (all three apps load it), not by a TV screen ----------
+  check('TV: the Stremio sync notice shows', await ev(async () => {
+    const St = await import('/tv/js/state.js');
+    St.emit('addon-toast', 'Stremio sync test notice');
+    const t = document.getElementById('toast');
+    return !!t && !t.hidden && t.textContent === 'Stremio sync test notice';
+  }));
+  {
+    const js = path.join(__dirname, '../../app/tv/js');
+    const n = (f) => (fs.readFileSync(path.join(js, f), 'utf8').match(/on\('addon-toast'/g) || []).length;
+    check('the notice has one listener, in ui.js (none in screens/addons.js)', n('ui.js') === 1 && n('screens/addons.js') === 0);
   }
 
   check('no console errors', !errs.length, errs.join(' | '));

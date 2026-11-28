@@ -283,6 +283,13 @@ const OVERFLOW = (sel) => {
   check('Home: the Marquee card and its lines', home.card.length > 5, `${home.lines} lines · ${home.card.replace(/\s+/g, ' ').slice(0, 80)}`);
   check('Home: rows under it', home.rows >= 1, `${home.rows} rows`);
   check('the tab bar shows', home.tabs);
+  // the Stremio sync's notices ('addon-toast', from the TV's addons.js) are shown here too (ui.js has the listener)
+  check('iPhone: the Stremio sync notice shows', await ev(async () => {
+    const St = await import('/tv/js/state.js');
+    St.emit('addon-toast', 'Stremio sync test notice');
+    const t = document.getElementById('toast');
+    return !!t && !t.hidden && t.textContent === 'Stremio sync test notice';
+  }), await text('#toast'));
   await shot('home');
   await ev(() => document.querySelector('#ph-screens > section:not([hidden])').scrollTo({ top: 700 }));
   await p.waitForTimeout(400);

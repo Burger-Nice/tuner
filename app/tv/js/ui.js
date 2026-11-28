@@ -3,6 +3,7 @@
 import { $, esc, ic, focusPath, findPath } from './util.js';
 import { pushLayer, popLayer, focus, entryOf } from './focus.js';
 import { sfx } from './sfx.js';
+import { on } from './state.js';
 
 let toastT;
 // Toasts never take focus and never bind a key.
@@ -14,6 +15,9 @@ export function toast(msg, ms = 2800) {
   clearTimeout(toastT);
   toastT = setTimeout(() => (t.hidden = true), ms);
 }
+// The Stremio sync's notices (addons.js emits them): here, not in a screen, so the TV, iPhone and Windows apps all show
+// them, each in its own #toast.
+on('addon-toast', (m) => toast(m, 4000));
 
 const stack = [];   // open overlays: { el, opener, onClose }
 export const overlayOpen = () => stack.length > 0;

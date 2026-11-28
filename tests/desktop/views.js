@@ -68,6 +68,13 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   await p.waitForTimeout(1500);
   const home = await ev(() => ({ lines: document.querySelectorAll('.hm-lineup > *').length, card: !!document.querySelector('.hm-card'), rows: document.querySelectorAll('.pg-home .row').length, side: document.querySelectorAll('#dk-side .sb-i').length, rail: document.documentElement.classList.contains('side-rail') }));
   check('Home: the lineup with its lit card, the rows, the sidebar', home.card && home.lines >= 1 && home.rows >= 1 && home.side === 6 && !home.rail, JSON.stringify(home));
+  // the Stremio sync's notices ('addon-toast', from the TV's addons.js) are shown here too (ui.js has the listener)
+  check('Windows: the Stremio sync notice shows', await ev(async () => {
+    const St = await import('/tv/js/state.js');
+    St.emit('addon-toast', 'Stremio sync test notice');
+    const t = document.getElementById('toast');
+    return !!t && !t.hidden && t.textContent === 'Stremio sync test notice';
+  }), await ev(() => document.getElementById('toast')?.textContent || ''));
   await shot('home');
   // hover a line: its card opens in place after 150 ms
   const l2 = await p.$('.hm-lineup .e[data-line]');

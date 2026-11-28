@@ -198,8 +198,10 @@ async function start() {
     // Home's first look needs the channel list (last channel, On now); the saved copy loads inside the launch.
     await Promise.race([ensure('live').catch(() => null), sleep(700)]);
     go('home');
-  } else { go('first'); lookStarted(); }   // (Home says so itself when it has drawn)
-  requestAnimationFrame(() => requestAnimationFrame(launchReady));   // drawn: the launch can wipe to it
+  } else go('first');
+  // drawn: the launch can wipe to it, and this start is not a failed one (js/look.js), whichever screen came first: Home,
+  // the first-run screen, or Home behind a play the page took over again (Home doesn't draw while something plays)
+  requestAnimationFrame(() => requestAnimationFrame(() => { lookStarted(); launchReady(); }));
   launchDone.then(() => { const n = lookNote(); if (n) toast(n, 6000); });   // a start that fell back to Classic says so, once
   startLater();   // (signed in to airglow: the first sync after Home is drawn)
 }

@@ -3,7 +3,8 @@
 // (<html data-look>); this module is what the rest of the app asks. The keys are this device's own: none of them is a
 // synced key (account/sync.js SYNCED, the settings' SHARED list) or copied at the first sign-in (account/merge.js).
 //   tuner.look       'classic' (the default) or 'rapt': the choice, from the next start
-//   tuner.lookTries  Rapt starts that haven't drawn their first screen yet; two and the next start is Classic
+//   tuner.lookTries  Rapt starts that haven't come up yet (main.js start() drew its first screen, whichever it was);
+//                    two in a row and the next start is Classic
 //   tuner.lookOff    true (or 'told') while the release's android.json says raptOff: Rapt is off on every TV
 //   tuner.lookNote   what to tell once after a start that fell back to Classic ('failed' or 'off')
 // (A page without the start script, like the iPhone's, is Classic.)
@@ -17,8 +18,10 @@ export const isRapt = () => look === 'rapt';
 // What the switch says (the look from the next start); choose() sets it and starts the count afresh.
 export const chosen = () => (get(KEYS.look) === 'rapt' ? 'rapt' : 'classic');
 export function choose(v) { put(KEYS.look, v === 'rapt' ? 'rapt' : 'classic'); put(KEYS.tries, null); }
-// This start drew its first screen: it doesn't count as a failed start (unless the look's own parts failed to load,
-// failed(), and it went on in Classic's).
+// This start came up (main.js: its first screen shown and drawn, Home, the first-run screen or Home behind a play taken
+// over again): it doesn't count as a failed start, unless the look's own parts failed to load, failed(), and it went on
+// in Classic's. (That counts even when it was a passing failure: it only takes two in a row to fall back, and the next
+// start that comes up clears it.)
 let broken = false;
 export function failed() { broken = true; }
 export function started() { if (!broken && get(KEYS.tries) != null) put(KEYS.tries, null); }

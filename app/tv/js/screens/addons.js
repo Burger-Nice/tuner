@@ -544,4 +544,4 @@ export function confirm(r, from, done) {
   });
 }
 export { SPIN, PUZZLE, LINK, fieldKeys, sheet as openAddonSheet };   // (SPIN, PUZZLE and fieldKeys live in ui.js now)
-on('addon-toast', (m) => toast(m, 4000));
+// (the Stremio sync's notices, 'addon-toast', are shown by ui.js, which all three apps load)
