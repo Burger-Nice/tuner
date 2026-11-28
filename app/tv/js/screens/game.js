@@ -59,11 +59,11 @@ function draw() {
   const status = behindReplay(g0) && shielded(g0) && g.state !== 'pre' ? `${liveByClock(g0) ? liveP() : ''}<span class="t-label t-2">You're in ${esc(replayProgress(g0.id)?.item?.pos?.chapter || 'the replay')}</span>`   // (7.2: never the live clock)
     : g.state === 'in' ? `${liveP()}<span class="t-label t-2">${esc(clockText(g))}</span>${!v.hidden && v.delayed != null ? `<span class="synced">${ic('clock')}${v.synced != null ? `Synced · ${v.synced} s behind live` : `Delayed ${v.delayed} s (default)`}</span>` : ''}` : `<span class="t-label t-2">${g.state === 'pre' ? `Tip-off ${new Date(g.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}` : `${v.hidden ? 'Ended' : 'Final'}${dot}${esc(night)}`}</span>`;
   // catch-up (5.5): the tab row's watch buttons, and the shield cards
-  const reps = replaysOf(g0), best = reps?.[0] || null, behind = behindReplay(g0);
+  const reps = replaysOf(g0), best = reps?.[0] || null, inReplay = behindReplay(g0);
   const until = best?.kind === 'channel' ? keptUntil(best.windowStart, best.days) : '';
   let watch = g.state !== 'post' ? `<span class="btn fx" tabindex="-1" data-act="watch">${ic('play')}Watch live</span>` : '';
   // (Back to live while the game could still be on, by the clock; after tip-off + 3 h 30: From tip-off, N5)
-  if (behind && g.state !== 'pre') watch = `<span class="btn fx" tabindex="-1" data-act="resume" data-hold>${ic('play')}Resume</span>${liveByClock(g0) ? '<span class="btn2 fx" tabindex="-1" data-act="golive">Back to live</span>' : `<span class="btn2 fx" tabindex="-1" data-act="tipoff">${ic('tipoff')}From tip-off</span>`}`;
+  if (inReplay && g.state !== 'pre') watch = `<span class="btn fx" tabindex="-1" data-act="resume" data-hold>${ic('play')}Resume</span>${liveByClock(g0) ? '<span class="btn2 fx" tabindex="-1" data-act="golive">Back to live</span>' : `<span class="btn2 fx" tabindex="-1" data-act="tipoff">${ic('tipoff')}From tip-off</span>`}`;
   else if (g.state === 'in' && best) watch += `<span class="btn2 fx" tabindex="-1" data-act="tipoff" data-hold>${ic('tipoff')}From tip-off</span>`;
   else if (g.state === 'post' && !v.hidden && best) watch = `${until ? `<span class="t-cap" style="margin-left:auto">Replays until ${esc(until)}</span>` : ''}<span class="btn fx" tabindex="-1" data-act="again" data-hold>${ic('play')}Watch again</span>`;
   // no replay found by itself: he can say which channel showed it (its replays), or pick a video
@@ -74,7 +74,7 @@ function draw() {
   const name = `${esc(g.away.name)} at ${esc(g.home.name)}`;
   const card = (title, text, btns, cap) => `<div class="state big cu-state" style="margin:28px auto 0"><div class="ico">${ic('eyeOff')}</div><b>${title}</b><p>${text}</p><div class="row-flex" data-row>${btns}</div>${cap ? `<div class="t-cap">${cap}</div>` : ''}</div>`;
   const revealB = `<span class="btn2 fx" tabindex="-1" data-act="reveal">Reveal ${name}</span>`;
-  if (v.hidden && behind) body = card(`${name} is hidden`, 'You’re behind in its replay: it counts as seen at the replay’s final buzzer.', `<span class="btn fx" tabindex="-1" data-act="resume" data-hold>${ic('play')}Resume</span>${revealB}`, '');
+  if (v.hidden && inReplay) body = card(`${name} is hidden`, 'You’re behind in its replay: it counts as seen at the replay’s final buzzer.', `<span class="btn fx" tabindex="-1" data-act="resume" data-hold>${ic('play')}Resume</span>${revealB}`, '');
   else if (v.hidden && g.state === 'post' && best) {
     const pick = replayPick(g0.id);
     const what = best.kind === 'channel' ? `${esc(best.name)}${dot}replays until ${esc(until)}` : `${esc(best.name)}${pick?.kind === 'video' ? '' : `${dot}${esc(best.detail)}`}`;
