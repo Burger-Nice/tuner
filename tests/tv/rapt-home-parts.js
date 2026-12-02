@@ -1,0 +1,255 @@
+// The parts of tests/tv/rapt-home.js that run in Rapt (Home, its menu, its sheets, the states, game days, the launch and
+// sounds). Called with the page already in Rapt, signed in, with home-common.js's owner-like history.
+const HC = require('./home-common.js');
+
+// The design's automatic checks (final/kit.js) that apply to the live page: one focused thing, nothing he reads outside
+// the safe area (x 48–912, y 27–513) or under 17 px (the keycap is a mark), gold only on a time, red only for live.
+const kitChecks = () => {
+  const bad = [], z = parseFloat(document.body.style.zoom) || 1;
+  const visRect = (el, r) => {
+    let b = { l: r.left, t: r.top, r: r.right, btm: r.bottom };
+    for (let o = el; o && o !== document.body; o = o.parentElement) {
+      const cs = getComputedStyle(o);
+      if (o.hidden || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null;
+      if (cs.overflow !== 'visible' && o !== el) { const c = o.getBoundingClientRect(); b = { l: Math.max(b.l, c.left), t: Math.max(b.t, c.top), r: Math.min(b.r, c.right), btm: Math.min(b.btm, c.bottom) }; }
+    }
+    return b.r - b.l > 1 && b.btm - b.t > 1 ? b : null;
+  };
+  const roots = [document.querySelector('[data-screen="home"]:not([hidden])'), document.getElementById('topbar'), document.getElementById('overlays'), document.querySelector('#toast:not([hidden])')];
+  for (const root of roots) {
+    if (!root) continue;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const t = n.textContent.trim(); if (!t) continue;
+      const e = n.parentElement; if (e.closest('.r-ini')) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      for (const r of rg.getClientRects()) {
+        const b = visRect(e, r); if (!b) continue;
+        const [x, y, x2, y2] = [b.l / z, b.t / z, b.r / z, b.btm / z];
+        // (a display title hangs 2-3 px left of the edge on purpose: final.css's margin-left:-3px, the letters' side bearing)
+        const big = parseFloat(getComputedStyle(e).fontSize) >= 44 ? 4 : 0;
+        if (x < 47.5 - big || x2 > 912.5 || y < 26.5 || y2 > 513.5) bad.push(`outside the safe area: "${t.slice(0, 24)}" ${x | 0},${y | 0}–${x2 | 0},${y2 | 0}`);
+        const fs = parseFloat(getComputedStyle(e).fontSize);
+        if (fs < 17 && !e.closest('.r-key')) bad.push(`under 17 px: "${t.slice(0, 24)}" ${fs}px`);
+        const col = getComputedStyle(e).color;
+        if (/245, 177, 18/.test(col) && !/\d:\d\d/.test(t)) bad.push(`gold on something not a time: "${t.slice(0, 24)}"`);
+        break;
+      }
+    }
+  }
+  const a = document.activeElement;
+  if (a && a !== document.body) {
+    const r = a.getBoundingClientRect();
+    if (r.left / z < 44 || r.right / z > 916 || r.top / z < 23 || r.bottom / z > 517) bad.push(`the focused thing is outside the safe area: ${a.className} ${r.left / z | 0},${r.top / z | 0}–${r.right / z | 0},${r.bottom / z | 0}`);
+  }
+  // one focused thing: the focused element, and nothing else drawn filled as focus
+  const filled = [...document.querySelectorAll('.rapt .r-pill, .rapt .r-mi, .rapt .r-li')].filter((x) => x !== a && getComputedStyle(x).backgroundColor === 'rgb(244, 242, 238)');
+  if (filled.length) bad.push(`more than one focused thing: ${filled.map((x) => x.textContent.trim()).join(', ')}`);
+  return bad;
+};
+
+module.exports = async (ctx, T) => {
+  const { p, shot, key } = ctx;
+  const { check, ev, S, act } = T;
+  const home = () => ev(async () => (await import('/tv/js/router.js')).screenDef('home').state());
+  const waitHome = async (min = 2, ms = 25000) => { for (let t = 0; t < ms; t += 400) { const h = await home().catch(() => null); if (h && h.shelves.length >= min && h.focused) return h; await p.waitForTimeout(400); } return home(); };
+  const kit = async (label) => { const bad = await ev(kitChecks); check(`kit checks: ${label}`, !bad.length, bad.slice(0, 3).join(' ; ')); };
+  const bgSrc = () => ev(() => [...document.querySelectorAll('[data-screen="home"] .r-bd')].find((x) => x.classList.contains('vis'))?.querySelector('img')?.getAttribute('src') || '');
+  const block = () => S('[data-screen="home"] .r-block');
+  const toHome = async () => { await ev(() => window.__tunerTest.go('home')); await p.waitForTimeout(700); };
+
+  // ---------- Home draws ----------
+  await toHome();
+  let h = await waitHome(3);
+  console.log('shelves:', h.shelves.map((s) => `${s.name} (${s.n})`).join(' · '));
+  check('Rapt Home is Rapt\'s screen (the canvas, the block, one shelf)', await ev(() => !!document.querySelector('[data-screen="home"].rapt .r-art') && document.querySelectorAll('[data-screen="home"] .r-shelf').length === 1));
+  check('the menu is Rapt\'s, Home current', await ev(() => document.querySelector('#topbar.r-bar .r-mi.on')?.textContent === 'Home'));
+  check('the first shelf is Tonight (Classic Home\'s lineup), then Classic\'s rows', h.shelves[0]?.id === 'tonight' && h.shelves.length >= 4, h.shelves.map((s) => s.name).join(', '));
+  check('the first shelf holds Continue watching (Severance)', await ev(() => !!document.querySelector('[data-screen="home"] .r-row [data-key^="c:episode:"]')));
+  check('the rows include the engine\'s (a genre row) and Classic\'s live rows (Tonight in the NBA)', h.shelves.some((s) => /for you|comedy/i.test(s.name)) && h.shelves.some((s) => s.name === 'Tonight in the NBA'));
+  check('Home opens on an item, the keycap shown', /^[gcnt]/.test(await act()) && await ev(() => getComputedStyle(document.querySelector('[data-screen="home"] .r-ok')).visibility === 'visible'));
+  await kit('Home as it opens');
+  await shot('rapt-home');
+
+  // ---------- moving: across, the picture after the rest; between shelves; Back ----------
+  // (to the first poster that is a title or something he is in)
+  for (let i = 0; i < 4 && !/^c:/.test(await act()); i++) await key('ArrowRight', 1, 120);
+  await p.waitForTimeout(900);
+  const bg1 = await bgSrc(), b1 = await block();
+  await key('ArrowRight', 1, 60);
+  const quick = await bgSrc(), b2 = await block();
+  await p.waitForTimeout(900);
+  const bg2 = await bgSrc();
+  check('Right: the title block follows at once', b1 !== b2, `${b1.slice(0, 40)} -> ${b2.slice(0, 40)}`);
+  check('the picture waits for the rest, then follows', quick === bg1 && (bg2 !== bg1 || !bg2), `${bg1.slice(-30)} / ${quick.slice(-30)} / ${bg2.slice(-30)}`);
+  check('the focused item is second from the left', await ev(() => { const a = document.activeElement, prev = a.previousElementSibling; return !prev || Math.abs(prev.getBoundingClientRect().left / (parseFloat(document.body.style.zoom) || 1) - 48) < 2; }));
+  await key('ArrowDown', 1, 500);
+  h = await home();
+  check('Down: the next shelf, one at a time', h.cur === 1 && await ev(() => document.querySelectorAll('[data-screen="home"] .r-row').length === 1));
+  check('the row map shows while moving between shelves', await ev(() => document.querySelector('[data-screen="home"] .r-map.vis .on')?.textContent || '') === h.shelves[1].name);
+  check('below the first shelf the actions row is OK, one pill and "Hold OK · more"', await ev(() => { const r = document.querySelector('[data-screen="home"] .r-act'); return r.querySelectorAll('.r-pill').length === 1 && /Hold\s*OK\s*· more/.test(r.textContent) && !r.querySelector('.fx'); }));
+  await kit('the second shelf');
+  await shot('rapt-home-shelf2');
+  await p.waitForTimeout(1800);
+  check('the row map goes 1.5 s after the rest', await ev(() => !document.querySelector('[data-screen="home"] .r-map.vis')));
+  await key('ArrowRight', 3, 150);
+  await key('ArrowDown', 1, 400);
+  await key('ArrowUp', 1, 400);
+  check('Up: the shelf above, where he was on it', (await home()).cur === 1 && (await ev(() => +document.activeElement.dataset.i)) === 3);
+  await key('Escape', 1, 400);
+  check('Back below the first shelf: the first shelf', (await home()).cur === 0 && /\bfx\b/.test(await ev(() => document.activeElement.className)) && await ev(() => !!document.activeElement.closest('.r-row')));
+  await key('ArrowUp', 1, 300);
+  check('Up from the first shelf: the actions', await ev(() => !!document.activeElement.closest('.r-block') && document.activeElement.classList.contains('r-pill')));
+  check('on an action the keycap goes', await ev(() => getComputedStyle(document.querySelector('[data-screen="home"] .r-ok')).visibility === 'hidden'));
+  await kit('on the actions');
+  await key('ArrowUp', 1, 300);
+  check('Up from the actions: the menu', await ev(() => document.activeElement?.dataset.tab === 'home'));
+  await key('ArrowDown', 1, 300);   // (back where he was: the actions)
+  await key('Escape', 1, 400);
+  check('Back on an action: the shelf', await ev(() => !!document.activeElement.closest('.r-row')));
+  await key('Escape', 1, 400);
+  check('Back on the first shelf: the menu', await ev(() => document.activeElement?.dataset.tab === 'home'));
+  await key('ArrowDown', 1, 400);
+
+  // ---------- the menu: every section and back ----------
+  const walked = [];
+  for (const [tab, scr] of [['series', 'series'], ['movie', 'movie'], ['nba', 'nba'], ['live', 'live'], ['search', 'search'], ['saved', 'saved'], ['account', 'account']]) {
+    await toHome(); await key('Escape', 1, 300);   // (Back from a shelf: the menu)
+    await ev((t) => document.querySelector(`#topbar [data-tab="${t}"]`).focus(), tab);
+    await key('Enter', 1, 1200);
+    const at = await T.screen();
+    const bar = await ev(() => !!document.querySelector('#topbar.r-bar .r-mi.on') && document.querySelector('#topbar .r-mi.on').dataset.tab);
+    // Back until Home (Classic's own screens take a Back or two of their own first: a lane, a section)
+    let backs = 0;
+    while (backs < 5 && (await T.screen()) !== 'home') { await key('Escape', 1, 600); backs++; }
+    const back = `${await T.screen()}${backs}`;
+    walked.push(`${tab}:${at}:${bar}:${back}`);
+    if (tab === 'nba') await shot('rapt-menu-nba');
+  }
+  console.log('menu walk:', walked.join(' '));
+  check('the menu opens every section (Classic\'s screen under Rapt\'s menu)', walked.every((w) => { const [t, at, bar] = w.split(':'); return at === t && bar === t; }), walked.join(' '));
+  check('and Back comes Home from each', walked.every((w) => /:home\d$/.test(w)), walked.join(' '));
+  check('Home is drawn again after the walk, on an item', !!(await waitHome(2)).focused && await ev(() => !!document.activeElement.closest('[data-screen="home"]')));
+
+  // ---------- the item menu, and each action with undo ----------
+  await toHome();
+  h = await home();
+  const rowAt = h.shelves.findIndex((s) => /for you/i.test(s.name));
+  for (let i = 0; i < rowAt; i++) await key('ArrowDown', 1, 350);
+  await key('ArrowRight', 1, 300);
+  const before = await home();
+  const title = await ev(() => document.querySelector('[data-screen="home"] .r-block h1').textContent);
+  await HC.hold(p); await p.waitForTimeout(400);
+  const menu = await ev(() => [...document.querySelectorAll('#overlays .r-menu-plate .r-li')].map((x) => x.textContent));
+  check('Hold OK: the item\'s menu, ending with the row\'s two', /Save/.test(menu.join()) && menu.includes('Not interested') && menu.slice(-2).join() === 'Why this row?,Hide this row', menu.join(' | '));
+  await kit('the item menu');
+  await shot('rapt-item-menu');
+  // Not interested, then Put it back
+  for (let i = 0; i < 8 && (await ev(() => document.activeElement.textContent)) !== 'Not interested'; i++) await key('ArrowDown', 1, 120);
+  await key('Enter', 1, 500);
+  check('Not interested: the block says so, Put it back focused', /Not interested/.test(await block()) && (await ev(() => document.activeElement.dataset.a)) === 'putback', await block());
+  check('the poster greys in its place', await ev(() => !!document.querySelector('[data-screen="home"] .r-row .r-gone')));
+  await kit('Put it back');
+  await shot('rapt-notinterested');
+  await key('Enter', 1, 600);
+  const notWanted = await ev(async () => { const S = await import('/tv/js/shelves.js'); return Object.keys(S.notInterested()).length; });
+  check('Put it back: the title is back, nothing kept as not wanted', notWanted === 0 && (await ev(() => document.querySelector('[data-screen="home"] .r-block h1').textContent)) === title && !(await ev(() => document.querySelector('.r-gone'))), `${notWanted}`);
+  // Not interested, let go: after 6 s the gap closes, focus at that place; the title is under Hidden
+  await HC.hold(p); await p.waitForTimeout(300);
+  for (let i = 0; i < 8 && (await ev(() => document.activeElement.textContent)) !== 'Not interested'; i++) await key('ArrowDown', 1, 120);
+  await key('Enter', 1, 300);
+  await p.waitForTimeout(6600);
+  const after = await home();
+  const sh = after.shelves.find((s) => s.id === before.shelves[rowAt].id);
+  check('after 6 s the gap closes and focus stays at that place', sh && sh.n === before.shelves[rowAt].n - 1 && await ev(() => !!document.activeElement.closest('.r-row')), `${sh?.n} vs ${before.shelves[rowAt].n}`);
+  check('Hidden is the last shelf, with the title', after.shelves[after.shelves.length - 1]?.id === 'hidden', after.shelves.map((s) => s.name).join(', '));
+  // Hide this row, put back with Back
+  await HC.hold(p); await p.waitForTimeout(300);
+  for (let i = 0; i < 8 && (await ev(() => document.activeElement.textContent)) !== 'Hide this row'; i++) await key('ArrowDown', 1, 120);
+  await key('Enter', 1, 500);
+  check('Hide this row: the block says hidden, Put it back', /Hidden/.test(await block()) && (await ev(() => document.activeElement.dataset.a)) === 'putback', await block());
+  await shot('rapt-rowhidden');
+  await key('Escape', 1, 600);
+  const hr = await ev(async () => Object.keys((await import('/tv/js/rows.js')).hiddenRows()).length);
+  check('Back puts the row back', hr === 0 && (await home()).shelves.some((s) => s.id === before.shelves[rowAt].id), `${hr}`);
+  // Why this row?
+  await HC.hold(p); await p.waitForTimeout(300);
+  for (let i = 0; i < 8 && (await ev(() => document.activeElement.textContent)) !== 'Why this row?'; i++) await key('ArrowDown', 1, 120);
+  await key('Enter', 1, 900);
+  const why = await S('#overlays .r-dlg2');
+  check('Why this row?: its reason, Keep the row focused, Hide this row beside it', /%|watch|picked|like/i.test(why || '') && (await ev(() => document.activeElement.dataset.act)) === 'keep' && /Hide this row/.test(why || ''), why);
+  await kit('Why this row?');
+  await shot('rapt-why');
+  await key('Enter', 1, 400);
+  check('Keep the row closes it, the row stays', !(await ev(() => document.querySelector('#overlays .r-dlg2'))) && (await home()).shelves.some((s) => s.id === before.shelves[rowAt].id));
+  // Save from the menu: the notice
+  await HC.hold(p); await p.waitForTimeout(300);
+  await key('Enter', 1, 1500);
+  const note = await S('#toast');
+  check('Save: the notice, Rapt\'s plate at the top right', /^(Saved|Removed) · /.test(note || '') && await ev(() => { const t = document.getElementById('toast'), r = t.getBoundingClientRect(), z = parseFloat(document.body.style.zoom) || 1; return t.classList.contains('r-notice') && r.right / z <= 913 && r.top / z >= 60; }), note);
+  await kit('the notice');
+  await shot('rapt-notice');
+  // the Hidden shelf: Suggest it again
+  await toHome();
+  h = await home();
+  for (let i = 0; i < h.shelves.length; i++) await key('ArrowDown', 1, 200);
+  check('the Hidden shelf: OK on a title suggests it again', /Suggest it again/.test(await block()), await block());
+  await key('Enter', 1, 600);
+  check('and it is gone from Hidden', !(await home()).shelves.some((s) => s.id === 'hidden'), (await home()).shelves.map((s) => s.name).join(', '));
+  await key('Escape', 1, 300);
+
+  // ---------- the states ----------
+  const force = (k) => ev(async (k) => (await import('/tv/js/router.js')).screenDef('home').force(k), k);
+  for (const k of ['loading', 'empty', 'offline', 'error']) {
+    await force(k); await p.waitForTimeout(500);
+    const b = await block();
+    const want = { loading: /Getting your Home/, empty: /No films or series yet/, offline: /Your TV is offline/, error: /didn.t come/ }[k];
+    check(`state: ${k}`, want.test(b), b);
+    if (k !== 'loading') check(`state: ${k} opens on its first pill, no keycap`, await ev(() => document.activeElement.classList.contains('r-pill') && document.activeElement.classList.contains('first')));
+    await kit(`state ${k}`);
+    await shot(`rapt-state-${k}`);
+  }
+  await force(null); await p.waitForTimeout(500);
+  // offline with what Rapt remembers: the fact says so
+  await ev(async () => { const s = await import('/tv/js/state.js'); s.S.offline = true; s.emit('offline'); });
+  await p.waitForTimeout(800);
+  check('offline with Home kept: "Needs a connection to play"', /Needs a connection to play/.test(await block()), await block());
+  await shot('rapt-offline-kept');
+  await ev(async () => { const s = await import('/tv/js/state.js'); s.S.offline = false; s.emit('online'); });
+
+  // ---------- game day: the game first; with "Your team first" off, not ----------
+  await toHome(); await p.waitForTimeout(600);
+  h = await home();
+  check('game day: the game is the first item, and Home opens on it', /^g:/.test(h.shelves[0]?.keys?.[0]) && /^g:/.test(h.focused), h.focused);
+  check('game day: OK is Watch (one press)', /^(Watch|Resume)/.test(await ev(() => document.querySelector('[data-screen="home"] .r-pill.first')?.textContent || '')), await ev(() => document.querySelector('[data-screen="home"] .r-pill.first')?.textContent));
+  check('game day: scores show', await ev(() => document.querySelectorAll('[data-screen="home"] .r-duel b').length === 2));
+  check('game day: his team\'s crest is the large one', await ev(() => /mem/i.test(document.querySelector('[data-screen="home"] .r-field.vis .r-crest')?.getAttribute('src') || '')));
+  await kit('game day');
+  await shot('rapt-gameday');
+  await ev(async () => { const s = await import('/tv/js/state.js'); s.saveSettings({ heroGame: false }); });
+  await ev(() => window.__tunerTest.go('live')); await p.waitForTimeout(400); await toHome(); await p.waitForTimeout(800);
+  h = await home();
+  check('"Your team first" off: no game in Tonight', !/^g:/.test(h.focused) && !(await ev(() => !!document.querySelector('[data-screen="home"] .r-row [data-key^="g:"]'))), h.focused);
+  await ev(async () => { const s = await import('/tv/js/state.js'); s.saveSettings({ heroGame: true }); });
+
+  // ---------- a first evening: Pick what you like ----------
+  await HC({ p, key }, { history: false });
+  await T.launched(); await toHome();
+  h = await waitHome(1);
+  check('a first evening: Tonight offers Pick what you like', (h.shelves[0]?.keys || []).includes('pick') || h.shelves[0]?.n > 3, h.shelves.map((x) => `${x.name}:${(x.keys || []).join('/')}`).join(' '));
+  for (let i = 0; i < 8 && (await act()) !== 'pick'; i++) await key('ArrowRight', 1, 200);
+  check('its block: Pick what you like', /Pick what you like/.test(await block()), await block());
+  await key('Enter', 1, 900);
+  check('OK opens the picker: eighteen genres, six across, focus on the first', await ev(() => document.querySelectorAll('#overlays .r-picker .r-g').length === 18 && document.activeElement.dataset.v === 'Comedy'));
+  await p.waitForTimeout(3500);
+  check('the lit genre’s first titles show under it', await ev(() => document.querySelectorAll('#overlays .r-pvrow .r-p').length > 0));
+  await kit('the picker');
+  await key('Enter', 1, 250); await key('ArrowRight', 1, 250); await key('Enter', 1, 250); await key('ArrowRight', 1, 250); await key('Enter', 1, 500);
+  check('three picked: the line says so, focus goes to Start my rows', /3 of 3 picked/.test(await S('#overlays .r-pk-h')) && (await ev(() => document.activeElement.dataset.act)) === 'done', await S('#overlays .r-pk-h'));
+  await shot('rapt-picker');
+  await key('Enter', 1, 800);
+  const picks = await ev(async () => (await import('/tv/js/rows.js')).picked());
+  check('Start my rows: the picks are kept and the picker closes', picks.join() === 'Comedy,Drama,Crime' && !(await ev(() => document.querySelector('#overlays .r-picker'))), picks.join());
+};
+module.exports.kitChecks = kitChecks;

@@ -1,5 +1,5 @@
 // The look (design/brand-v7/rapt/BUILD-PLAN.md 1, stage 1; app/tv/js/look.js, looks.js, tv.html's start script):
-// Classic by default; Rapt set through storage starts and draws exactly as Classic (no Rapt screens yet); the look's
+// Classic by default; Rapt set through storage starts with its own Home and menu (stage 2), the rest Classic's; the look's
 // keys never sync; a Rapt start is counted until it comes up (any first screen, or behind a play taken over), and after two failed starts the app starts in Classic and
 // says so once; the release's raptOff flag forces Classic (and says so once); the screen list falls back to Classic's
 // screen by screen; the player is told the look with every play; the build preloads only the chosen look's files.
@@ -41,7 +41,7 @@ const NBA = { 'tuner.nbaBase': 'http://127.0.0.1:8899/espn', 'tuner.nbaWebBase':
   const ls = (k) => ev((k) => localStorage.getItem(k), k);
   const setLs = (o) => ev((o) => { for (const [k, v] of Object.entries(o)) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } }, o);
   const launched = () => p.waitForFunction(() => !document.getElementById('app').classList.contains('l-on'), null, { timeout: 20000 });
-  const homeDrawn = () => p.waitForFunction(() => window.__tunerTest?.state().screen === 'home' && !!document.querySelector('[data-screen="home"] .hf-e'), null, { timeout: 20000 });
+  const homeDrawn = () => p.waitForFunction(() => window.__tunerTest?.state().screen === 'home' && !!document.querySelector('[data-screen="home"] .hf-e, [data-screen="home"].rapt .r-row .fx, [data-screen="home"].rapt .r-block .fx'), null, { timeout: 20000 });
   const toastText = () => ev(() => { const t = document.getElementById('toast'); return t && !t.hidden ? t.textContent : ''; });
   const shot = (n) => p.screenshot({ path: path.join(out, `${n}.png`) });
   // What a start drew: the look, each screen's def (Classic's names), the top bar's markup and Home's structure
@@ -49,7 +49,7 @@ const NBA = { 'tuner.nbaBase': 'http://127.0.0.1:8899/espn', 'tuner.nbaWebBase':
     look: document.documentElement.dataset.look, state: window.__tunerTest.state().look,
     bar: document.getElementById('topbar').innerHTML,
     home: [...document.querySelectorAll('[data-screen="home"] .hf > div')].map((d) => d.className).join(' '),
-    lines: [...document.querySelectorAll('[data-screen="home"] .hf-e')].length,
+    lines: [...document.querySelectorAll('[data-screen="home"] .hf-e, [data-screen="home"].rapt .r-row .fx')].length,
   }));
 
   // ---------- 1. the default: Classic ----------
@@ -71,9 +71,9 @@ const NBA = { 'tuner.nbaBase': 'http://127.0.0.1:8899/espn', 'tuner.nbaWebBase':
     await key('Escape', 1, 500); seen.push(await ev(() => `back:${window.__tunerTest.state().screen}`));
     return seen.join(' ');
   };
-  const classicWalk = await walk();
+  const classicWalk = await walk();   // (Rapt's menu has its own order, so its walk is checked on its own below)
 
-  // ---------- 2. Rapt set through storage: it starts and behaves as Classic ----------
+  // ---------- 2. Rapt set through storage: its own Home and menu (stage 2), every other screen Classic's ----------
   await setLs({ 'tuner.look': '"rapt"' });
   await p.reload();
   check('Rapt chosen: the page is marked Rapt', await ev(() => document.documentElement.dataset.look) === 'rapt');
@@ -82,16 +82,16 @@ const NBA = { 'tuner.nbaBase': 'http://127.0.0.1:8899/espn', 'tuner.nbaWebBase':
   const rapt = await drawn();
   check('Rapt: the app reports the look', rapt.state === 'rapt', rapt.state);
   check('Rapt: Home drawn clears the count', (await ls('tuner.lookTries')) === null, await ls('tuner.lookTries'));
-  check('Rapt: the same top bar as Classic', rapt.bar === classic.bar);
-  check('Rapt: the same Home as Classic (Classic Home, its lineup)', rapt.home === classic.home && rapt.lines === classic.lines, `${rapt.home} / ${rapt.lines} lines`);
-  check('Rapt: every screen is Classic\'s', await ev(async () => {
+  check('Rapt: its own top bar (the menu)', rapt.bar !== classic.bar && /r-mi/.test(rapt.bar) && !/class="tab /.test(rapt.bar));
+  check('Rapt: its own Home, drawn', rapt.lines > 0 && !/hf-mq/.test(rapt.home), `${rapt.home} / ${rapt.lines} items`);
+  check('Rapt: every other screen is Classic\'s', await ev(async () => {
     const L = await import('/tv/js/looks.js'), R = await import('/tv/js/router.js');
-    return L.CLASSIC.every((s) => R.screenDef(s.name) === s);
+    return L.CLASSIC.every((s) => (s.name === 'home' ? R.screenDef('home') !== s : R.screenDef(s.name) === s));
   }));
   const raptWalk = await walk();
-  check('Rapt: the tabs, dwell and Back behave as Classic', raptWalk === classicWalk, raptWalk);
+  check('Rapt: the menu\'s dwell and Back work as Classic\'s tabs (its order: Home, Series, Films, NBA, Live, Search, Saved)', /^series:series movie:movie nba:nba live:live search:search saved:saved back:home:\w* back:home/.test(raptWalk), raptWalk);
   await shot('02-rapt-home');
-  check('Rapt: no styles from the Try Rapt page (no .rapt on the page)', await ev(() => !document.documentElement.classList.contains('rapt') && !document.querySelector('[data-screen="home"] .rapt')));
+  check('Rapt: its styles stay on its own parts (never on the page as a whole)', await ev(() => !document.documentElement.classList.contains('rapt') && !document.body.classList.contains('rapt') && !document.getElementById('app').classList.contains('rapt')));
 
   // ---------- 3. never synced ----------
   check('the look\'s keys never sync', await ev(async () => {
@@ -143,7 +143,7 @@ const NBA = { 'tuner.nbaBase': 'http://127.0.0.1:8899/espn', 'tuner.nbaWebBase':
     await launched();
     await p.waitForFunction(() => window.__tunerTest?.state().watching, null, { timeout: 20000 });
     await p.waitForTimeout(800);
-    return { counted, tries: await ls('tuner.lookTries'), look: await ev(() => document.documentElement.dataset.look), lines: await ev(() => document.querySelectorAll('[data-screen="home"] .hf-e').length) };
+    return { counted, tries: await ls('tuner.lookTries'), look: await ev(() => document.documentElement.dataset.look), lines: await ev(() => document.querySelectorAll('[data-screen="home"] .hf-e, [data-screen="home"].rapt .r-row .fx').length) };
   };
   const r1 = await behindPlay();
   check('a reload behind a play: the start is counted while it starts', r1.counted === '1', r1.counted);
@@ -213,18 +213,22 @@ const NBA = { 'tuner.nbaBase': 'http://127.0.0.1:8899/espn', 'tuner.nbaWebBase':
       && mixed[0] === fake && mixed.slice(1, names.length).every((s, i) => s === L.CLASSIC[i + 1]) && mixed[names.length] === extra && mixed.length === names.length + 1
       && names.join() === 'home,live,movie,series,detail,nba,game,team,search,saved,account,first';
   }));
-  check('Rapt\'s parts in stage 1: every screen Classic\'s, Classic\'s bar', await ev(async () => {
+  check('Rapt\'s parts in stage 2: its Home and menu, every other screen Classic\'s', await ev(async () => {
     const L = await import('/tv/js/looks.js');
     const r = await L.lookParts('rapt');
-    return L.lookParts('classic') === null && r.bar === null && r.screens.length === L.CLASSIC.length && r.screens.every((s, i) => s === L.CLASSIC[i]);
+    return L.lookParts('classic') === null && typeof r.bar?.html === 'function' && r.screens.length === L.CLASSIC.length && r.screens.every((s, i) => (i === 0 ? s !== L.CLASSIC[0] && s.name === 'home' : s === L.CLASSIC[i]));
   }));
   check('a look\'s own top bar draws into #topbar, and Classic\'s comes back', await ev(async () => {
     const R = await import('/tv/js/router.js');
+    // (this page is Rapt: its menu is the bar; Classic's is drawn with useBar(null), then the menu put back)
+    const menu = document.documentElement.dataset.look === 'rapt' ? (await import('/tv/js/rapt/menu.js')).bar : null;
     const before = document.getElementById('topbar').innerHTML;
     R.useBar({ html: ({ sel, tab }) => `<button class="tab fx sel" tabindex="-1" data-tab="${sel || tab}">X</button>` });
     const own = document.querySelectorAll('#topbar .tab').length === 1;
     R.useBar(null);
-    return own && document.getElementById('topbar').innerHTML === before;
+    const classic = !!document.querySelector('#topbar .tab.srch') && document.querySelectorAll('#topbar .tab').length === 7;
+    R.useBar(menu);
+    return own && classic && document.getElementById('topbar').innerHTML === before;
   }));
 
   // ---------- 7. the player is told the look ----------

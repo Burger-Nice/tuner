@@ -15,10 +15,25 @@ function tick() {
   clockT = setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
 }
 
+// The notice (ui.js's toast) in Rapt's style, its first phrase bold ("Saved · Solo Leveling is first in Saved"), as
+// batch4 notice-full draws it. Set up with the bar's first draw: this start is Rapt's.
+function notice() {
+  const t = document.getElementById('toast');
+  if (!t || t.classList.contains('r-notice')) return;
+  t.classList.add('rapt', 'r-notice');
+  new MutationObserver(() => {
+    const s = t.querySelector('.toast');
+    if (!s || s.querySelector('b') || !s.textContent.includes(' · ')) return;
+    const [a, ...rest] = s.textContent.split(' · ');
+    const b = document.createElement('b'); b.textContent = a;
+    s.replaceChildren(b, ` · ${rest.join(' · ')}`);
+  }).observe(t, { childList: true });
+}
+
 export const bar = {
   html({ sel, tab, state }) {
     const top = document.getElementById('topbar');
-    if (top && !top.classList.contains('r-bar')) { top.classList.add('rapt', 'r-bar'); setTimeout(tick, 0); }
+    if (top && !top.classList.contains('r-bar')) { top.classList.add('rapt', 'r-bar'); notice(); setTimeout(tick, 0); }
     const on = sel || tab;
     const items = SECTIONS.map(([k, l]) => `<button class="r-mi fx${k === on ? ' sel on' : ''}" tabindex="-1" data-tab="${k}">${esc(l)}${k === 'nba' && state.live ? `<i class="r-live${state.liveQuiet ? ' quiet' : ''}" aria-label="live"></i>` : ''}${k === 'account' && state.update ? '<i class="r-udot" aria-label="update ready"></i>' : ''}</button>`).join('');
     // (Offline: a word by the clock, never focused, while the provider can't be reached)
