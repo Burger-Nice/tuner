@@ -412,6 +412,7 @@ function drawState() {
   setHtml(blockEl, `<div class="r-k">${esc(k)}</div><h1>${esc(t)}</h1><div class="r-m">${m}</div>${pills.length ? `<div class="r-act" data-row>${pills.map(([a, l], i) => `<span class="r-pill fx${i ? '' : ' first'}" tabindex="-1" data-a="st:${a}">${esc(l)}</span>`).join('')}</div>` : ''}`);
   setHtml(shelfEl, st === 'loading' ? `<div class="r-name">Tonight<span>getting your rows</span></div><div class="r-clip"><div class="r-row">${'<div class="r-p r-sk"></div>'.repeat(10)}</div></div>` : '');
   pic?.want({ kind: 'flat', key: 'flat' });
+  mapEl?.classList.remove('vis');
 }
 function drawMap() {
   const from = Math.max(0, Math.min(cur - 2, shelves.length - 6));   // (six names at most: the map stays under the menu)

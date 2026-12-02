@@ -4,7 +4,11 @@
 //   sfx.init()  sfx.mode('on' | 'quiet' | 'off')  sfx.launch(t0)  sfx.play(name)  sfx.request(name)  sfx.dir(k, repeat)
 //   sfx.focused(el)  sfx.zone('player' | 'ui')
 import { native } from './native.js';
-const BASE = 'tv/sounds/';
+// The look's set: Classic's (design/sound-v1), or in the Rapt look (tv.html's start script marks the page) the new set
+// (design/sound-v2: tv/sounds/rapt/, SoundPool's names rapt/<name>), with focus at one pitch in every direction and no
+// launch here (Rapt's launch plays its own: js/rapt/launch.js). A page without the mark (the iPhone's, Windows) is Classic.
+const RAPT = document.documentElement.dataset.look === 'rapt';
+const BASE = RAPT ? 'tv/sounds/rapt/' : 'tv/sounds/', PRE = RAPT ? 'rapt/' : '';
 // p = priority inside one key press (the highest wins), cd = minimum ms between two plays of the same sound
 const DEF = {
   'launch-full': { p: 5 }, 'launch-brief': { p: 4 },
@@ -41,8 +45,8 @@ export const sfx = {
     window.addEventListener('blur', () => { keysDown = 0; });
     // the launch first; the reduced-motion one only when that's what will play
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const order = [reduce ? 'launch-brief' : 'launch-full', ...Object.keys(DEF).filter((n) => !n.startsWith('launch'))];
-    if (native?.sfx) native.sfx.load(order.filter((n) => !n.startsWith('launch'))).then((r) => { nat = new Set(Array.isArray(r?.loaded) ? r.loaded : []); }).catch(() => {});
+    const order = [...(RAPT ? [] : [reduce ? 'launch-brief' : 'launch-full']), ...Object.keys(DEF).filter((n) => !n.startsWith('launch'))];
+    if (native?.sfx) native.sfx.load(order.filter((n) => !n.startsWith('launch')).map((n) => PRE + n)).then((r) => { nat = new Set((Array.isArray(r?.loaded) ? r.loaded : []).map(String).filter((n) => n.startsWith(PRE)).map((n) => n.slice(PRE.length))); }).catch(() => {});
     for (const n of order) loading[n] = fetch(`${BASE}${n}.wav`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((buf) => { bufs[n] = buf; }).catch(() => {});
   },
   mode(m) { if (m in LEVEL) level = m; },
@@ -64,7 +68,7 @@ export const sfx = {
     const now = performance.now();
     if (now - (last[name] ?? -1e9) < (cd ?? d.cd ?? 0)) return false;
     last[name] = now;
-    if (viaNative) { native.sfx.play(name, rate, LEVEL[level] * gain); return true; }
+    if (viaNative) { native.sfx.play(PRE + name, rate, LEVEL[level] * gain); return true; }
     const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, v = LEVEL[level] * gain;
     s.buffer = b; s.playbackRate.value = rate;
     // Started part-way into the file (a late launch): fade in over 4 ms so it can't click.
@@ -80,7 +84,7 @@ export const sfx = {
   // ahead of the picture is noticed sooner than one behind it.
   // The owner's choice: the long launch (with the warm swell and the breath), and no sound on the wipe.
   async launch(t0, name = 'launch-full') {
-    if (!ctx || !LEVEL[level]) return false;
+    if (!ctx || !LEVEL[level] || RAPT) return false;
     await Promise.race([loading[name], new Promise((r) => setTimeout(r, 400))]);
     if (ctx.state === 'suspended') await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 150))]);
     const late = (performance.now() - t0) / 1000 + 0.5 * ((ctx.outputLatency || 0) + (ctx.baseLatency || 0));
@@ -111,7 +115,7 @@ export const sfx = {
       lastRepeatTick = now; gain *= REPEAT_GAIN;
     }
     // no two ticks identical, without going out of tune: +/- 5 cents and +/- 0.7 dB
-    const rate = (RATE[dirKey] || 1) * (1 + (Math.random() - 0.5) * 0.006);
+    const rate = (RAPT ? 1 : RATE[dirKey] || 1) * (1 + (Math.random() - 0.5) * 0.006);
     gain *= Math.pow(10, ((Math.random() - 0.5) * 1.4) / 20);
     sfx.play('focus', { rate, gain });
   },

@@ -7,17 +7,18 @@
 // it plays through SoundPool too (the clip is 2.6 s of 48 kHz mono, about 250 kB decoded: far under SoundPool's 1 MB a
 // clip), loaded when the page opens and started in the frame the animation starts, with nothing awaited first. Web Audio
 // is the fallback (the browser, or a SoundPool that refused it), lined up as sfx.launch does: the time already gone is
-// skipped from the start of the file. Its ticks come at four levels (make-reel-levels.js): the page's Ticks switch.
+// skipped from the start of the file. Its ticks are raised by +12 dB, the level picked on the TV on 28 Nov
+// (make-reel-levels.js makes it); the short start (the app's other starts of the day) is the knock alone, reel-short.
+// Rapt's launch in the app (js/rapt/launch.js) plays through here too.
 import { native } from '../native.js';
-import { settings, store } from '../state.js';
+import { settings } from '../state.js';
 import { watching } from '../player.js';
 
 const NAMES = ['focus', 'select', 'back', 'open', 'close', 'toggle-on', 'toggle-off'];
 const GAP = { focus: 0, select: 120, back: 150, open: 200, close: 200, 'toggle-on': 150, 'toggle-off': 150 };
 const LEVEL = { on: 1, quiet: 0.5, off: 0 };
 const HELD_GATE = 125, HELD_GAIN = 0.6;
-export const TICKS = [0, 8, 12, 16];   // dB the launch's ticks are raised by (0: the original file)
-const TICKS_DEFAULT = 12;
+const TICKS = 12;                      // dB the launch's ticks are raised by (DECISIONS.md "Launch sound")
 const MAX_SKIP = 0.6;                  // s: a Web Audio launch later than this (the knock is at 660 ms) doesn't play
 
 let nat = null;            // the names SoundPool has loaded (null: not asked yet)
@@ -29,8 +30,7 @@ let launched = null;       // the last launch: { path: 'soundpool' | 'webaudio' 
 
 const level = () => LEVEL[settings().sounds || 'on'] ?? 1;
 const quiet = () => !level() || document.hidden || watching();
-const launchName = (db) => (db ? `reel-settle-up${db}` : 'reel-settle');
-const ticksNow = () => { const v = +store.get('raptTicks', TICKS_DEFAULT); return TICKS.includes(v) ? v : TICKS_DEFAULT; };
+const launchName = (short) => (short ? 'reel-short' : `reel-settle-up${TICKS}`);
 const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
 
 export const raptSound = {
@@ -66,14 +66,13 @@ export const raptSound = {
   },
 
   // ---- the launch ----
-  ticks: ticksNow,
-  setTicks(db) { if (!TICKS.includes(db)) return; store.set('raptTicks', db); raptSound.preloadLaunch(); },
+  ticks: () => TICKS,
   // What the last launch did, for the readout and the report (null before the first)
   launched: () => launched,
   // t0: performance.now() in the frame the animation starts. Never waits: SoundPool plays at once; Web Audio plays at
   // once when it's ready, otherwise as soon as it is, with the time gone skipped (past MAX_SKIP it doesn't play).
-  launch(t0 = performance.now()) {
-    const db = ticksNow(), n = launchName(db);
+  launch(t0 = performance.now(), { short = false } = {}) {
+    const db = short ? 0 : TICKS, n = launchName(short);
     const done = (path) => { launched = { path, ms: path === 'none' ? null : Math.round(performance.now() - t0), ticks: db }; return path !== 'none'; };
     if (quiet()) return done('none');
     if (natLaunch.has(n)) { native.sfx.play(`rapt/${n}`, 1, level()); return done('soundpool'); }
@@ -95,9 +94,9 @@ export const raptSound = {
     return true;
   },
   // The chosen launch file, loaded ahead: into SoundPool on the TV (Web Audio only if SoundPool refuses it), Web Audio here
-  preloadLaunch() {
+  preloadLaunch({ short = false } = {}) {
     raptSound.init();
-    const n = launchName(ticksNow()), web = () => { if (ctx && !bufs[n]) load(n, `tv/sounds/rapt/${n}.wav`); };
+    const n = launchName(short), web = () => { if (ctx && !bufs[n]) load(n, `tv/sounds/rapt/${n}.wav`); };
     if (!native?.sfx) return web();
     if (askedLaunch.has(n)) { if (natLaunch.has(n)) return; return web(); }
     askedLaunch.add(n);

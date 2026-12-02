@@ -1,16 +1,16 @@
-// The Reel launch sound with its ticks raised (Try Rapt's "Ticks" switch). The owner, on the TV's own speakers: the
+// The Reel launch sound with its ticks raised (+12 dB, picked on the TV on 28 Nov; the app plays reel-settle-up12.wav). The owner, on the TV's own speakers: the
 // scrolling ticks "aren't really there", and the clicks themselves must not change. So only their level changes: every
 // sample before the knock is multiplied by one gain (+8, +12 or +16 dB), which falls smoothly back to 1 (a raised-cosine
 // ramp) in the silence just before the knock, so the join can't click. The knock and the ending are the original
 // samples, untouched. Every peak stays under -14 dBFS (design/sound-v2/SOUND.md's ceiling); nothing is limited.
-// Run from the repo: node app/tv/sounds/rapt/make-reel-levels.js   (reads reel-settle.wav, writes reel-settle-up<dB>.wav
-// beside it and prints the measured peaks of each)
+// Run from the repo: node app/tv/sounds/rapt/make-reel-levels.js [source]   (reads the original Settle file, by default
+// design/brand-v7/rapt/launch3/sound/reel-settle.wav, writes reel-settle-up12.wav here and prints its measured peaks)
 const fs = require('fs');
 const path = require('path');
 
 const DIR = __dirname;
-const SRC = path.join(DIR, 'reel-settle.wav');
-const LEVELS = [8, 12, 16];
+const SRC = process.argv[2] || path.join(DIR, '../../../../design/brand-v7/rapt/launch3/sound/reel-settle.wav');
+const LEVELS = [12];
 const CEILING = -14;      // dBFS
 const RAMP_MS = 60;       // the gain's way back to 1, ending...
 const GUARD_MS = 8;       // ...this long before the knock's first sample
@@ -56,7 +56,7 @@ if (lastTick >= rampStart) throw new Error(`the ramp (${ms(rampStart).toFixed(1)
 const measure = (x) => ({ ticks: dbfs(peak(x, 0, knock)), knock: dbfs(peak(x, knock, ending)), ending: dbfs(peak(x, ending, x.length)), all: dbfs(peak(x, 0, x.length)) });
 const row = (name, m) => console.log(`${name.padEnd(24)} ticks ${m.ticks.toFixed(1).padStart(6)}   knock ${m.knock.toFixed(1).padStart(6)}   ending ${m.ending.toFixed(1).padStart(6)}   file peak ${m.all.toFixed(1).padStart(6)} dBFS`);
 console.log(`${path.basename(SRC)}: ${rate} Hz, ${ms(s.length).toFixed(0)} ms; last tick sound ${ms(lastTick).toFixed(1)} ms, knock ${ms(knock).toFixed(1)} ms; ramp ${ms(rampStart).toFixed(1)}-${ms(rampEnd).toFixed(1)} ms`);
-row('reel-settle.wav', measure(s));
+row('the original', measure(s));
 for (const db of LEVELS) {
   const g = 10 ** (db / 20), out = new Float64Array(s.length);
   for (let i = 0; i < s.length; i++) {
