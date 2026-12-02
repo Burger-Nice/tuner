@@ -23,6 +23,12 @@
   document.documentElement.setAttribute('data-look', look);
   var files = (window.TUNER_LOOKFILES || {})[look] || [];
   for (var i = 0; i < files.length; i++) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = files[i]; document.head.appendChild(l); }
+  // Rapt's styles (every rule under .rapt, its classes r-), its font, before the first frame; Classic loads none of them
+  if (look === 'rapt') {
+    var f = document.createElement('link'); f.rel = 'preload'; f.as = 'font'; f.type = 'font/woff2'; f.crossOrigin = ''; f.href = 'tv/rapt/fonts/funnel-display-latin-wght-normal.woff2'; document.head.appendChild(f);
+    var css = ['tv/rapt/rapt.css', 'tv/rapt/look.css'];
+    for (var j = 0; j < css.length; j++) document.write('<link rel="stylesheet" href="' + css[j] + '">');
+  }
 })();
 </script>
 <link rel="preload" href="tv/brand/fonts/outfit-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>

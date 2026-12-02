@@ -22,6 +22,7 @@ import * as acct from '../account/acct.js';
 import * as Y from '../account/sync.js';
 import { localOnly } from '../account/flow.js';
 import { teamSheet } from '../teamsheet.js';
+import { look, switchTo as switchLook, raptOff } from '../look.js';
 // When Home's rows were worked out and from what (Account > Home rows)
 function rowsLine() {
   const pg = R.pageNow();
@@ -192,6 +193,7 @@ function body() {
     return `<div class="t-title" style="margin-bottom:10px">Updates</div>${row('info', 'Version', esc(v || 'This build'))}${st}`;
   }
   return `<div class="t-title" style="margin-bottom:10px">About</div>
+    ${row('look', 'Look', more(LOOKS[look][0]), LOOKS[look][1])}
     ${row('info', 'airglow', esc(native?.info().version || ''), 'An ad-free player for your own TV provider')}
     ${row('info', 'Scores', 'ESPN', 'Live scores, box scores and plays')}
     ${row('info', 'Ratings', 'IMDb', 'From IMDb\'s free datasets, updated weekly')}
@@ -255,6 +257,21 @@ function tickSheet(title, cur, done, cap = 'In the order you tick them') {
   });
   drawL(); focus(ov.el.querySelector('.lr')); scrollList(ov.el);
 }
+// The look (js/look.js): Classic (today's) or Rapt (the new one, being built). Each start is one look, so a switch
+// starts the app again in the other; nothing he saved or set changes, and the same row brings him back.
+const LOOKS = {
+  classic: ['Classic', 'Today’s look. Rapt is the new one: Home and its menu so far, the rest still Classic'],
+  rapt: ['Rapt', 'The new look: Home and its menu so far, the rest still Classic. Switch back here any time'],
+};
+function pickLook() {
+  radioMenu({ title: 'Look', value: look, rows: [{ v: 'classic', l: 'Classic', sub: 'Today’s look' }, { v: 'rapt', l: 'Rapt', sub: 'The new look, being built' }], style: 'right:48px;top:120px;width:420px', onPick: (v) => {
+    if (v === look) return;
+    if (v === 'rapt' && raptOff()) { toast('The new look is switched off for now', 4000); return; }
+    confirmMenu({ title: v === 'rapt' ? 'Switch to Rapt?' : 'Switch to Classic?',
+      text: `The app starts again in ${v === 'rapt' ? 'the new look' : 'the Classic look'}. Nothing you saved or set changes. To come back: Account, About, Look.`,
+      yes: v === 'rapt' ? 'Switch to Rapt' : 'Switch to Classic', no: look === 'rapt' ? 'Stay in Rapt' : 'Stay in Classic', onYes: () => switchLook(v) });
+  } });
+}
 // Try Rapt: its code is loaded only when the row is chosen (most launches never open it), then registered as a screen;
 // the page opens once its stylesheet is in (try.js ready), and only if he is still here
 let raptLoad = null;
@@ -305,6 +322,7 @@ function act(a) {
     });
   }
   else if (a === 'rapt') openRapt();   // the Rapt test page (js/rapt/try.js)
+  else if (a === 'look') pickLook();
   else if (a === 'team') teamSheet(draw);
   else if (a === 'shield') radioMenu({ title: 'Spoiler shield', value: shieldMode(), rows: [{ v: 'off', l: 'Off', sub: 'Scores everywhere' }, { v: 'mine', l: 'My team', sub: 'Your team\'s games hidden' }, { v: 'all', l: 'All games', sub: 'Every game hidden' }], extra: '<div class="t-cap" style="padding:8px 8px 2px">Reveal a game with its Reveal score button. Watching it counts as revealing it.</div>', onPick: (v) => { setShield(v); draw(); } });
   else if (a === 'replays') radioMenu({ title: 'Replays play', value: s.replaysPlay || 'channel', rows: Object.entries(REPLAYS).map(([v, [l, sub]]) => ({ v, l, sub })), style: 'right:48px;top:120px;width:420px',

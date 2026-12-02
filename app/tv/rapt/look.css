@@ -1,0 +1,31 @@
+/* Rapt, the look (design/brand-v7/rapt/BUILD-PLAN.md 1, stage 2): its menu, Home, Home's sheets, states and the notice.
+   Loaded by tv.html's start script only when the look is Rapt, after rapt.css (the tokens, the font, the canvas, the
+   focus pair, the title block and the shelf, shared with Account > About > Try Rapt).
+   One scheme for all of Rapt: every rule is under .rapt and every class is r- prefixed, so nothing here reaches Classic
+   and Classic's .menu, .pill, .key, .art or .scrim can't reach in. A Rapt screen's section carries .rapt (and its own
+   r-<screen> class); the top bar carries .rapt.r-bar while Rapt's menu is in it; a Rapt sheet's plate carries .rapt.
+   As in rapt.css: focus is real :focus; art is dimmed by a black layer's opacity, never a filter; only transform and
+   opacity animate. */
+
+/* ---------- the menu, in the app's top bar (js/rapt/menu.js; final.css .menu). Over Classic's .topbar box: its place
+   and size are the design's (y 27, 34 high), the words 18 px; the section shown is bold with a rule under it, the
+   focused one fills (the rule kept inside the fill) */
+.topbar.rapt.r-bar{left:48px;right:48px;top:27px;height:34px;gap:4px;background:none;font-size:var(--fs-menu);font-weight:500;color:var(--t2);z-index:6}
+.r-bar .r-mk{width:28px;height:28px;margin-right:14px;flex:none;position:relative;top:1.5px}
+.r-bar .r-mi{position:relative;font:inherit;color:inherit;background:none;border:0;padding:5px 10px;border-radius:var(--r-pill);white-space:nowrap;line-height:normal;outline:0}
+.r-bar .r-mi.on{color:var(--w);font-weight:700;box-shadow:inset 0 -2px 0 var(--w);border-radius:0;padding:5px 2px;margin:0 8px}
+.r-bar .r-mk+.r-mi{margin-left:4px}
+.r-bar .r-mk+.r-mi.on{margin-left:12px}
+.r-bar .r-mi.fx:focus{background:var(--w);color:var(--ink)}
+.r-bar .r-mi.on.fx:focus{border-radius:var(--r-pill);padding:5px 10px;margin:0;box-shadow:inset 0 -2px 0 var(--ink)}
+.r-bar .r-mk+.r-mi.on.fx:focus{margin-left:4px}
+.r-bar .r-live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--live,#E5342B);margin-left:6px;vertical-align:2px}
+.r-bar .r-live.quiet{visibility:hidden}
+.r-bar .r-udot{position:absolute;right:2px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--w)}
+.r-bar .r-mi.fx:focus .r-udot{background:var(--ink)}
+.r-bar .r-end{margin-left:auto;display:flex;align-items:center;gap:16px;white-space:nowrap}
+.r-bar .r-clock{font-variant-numeric:tabular-nums;color:var(--w)}
+.r-bar .r-off{color:var(--w);font-weight:700}
+
+/* the tokens rapt.css doesn't have yet (final.css :root): the court's navy, gold (a time), live red */
+.rapt{--navy:#12173F;--navylit:#1E2A6E;--navydeep:#07091C;--beale:#5D76A9;--arc:rgba(93,118,169,.2);--gold:#F5B112;--live:#E5342B}

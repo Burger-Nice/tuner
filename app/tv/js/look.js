@@ -18,6 +18,9 @@ export const isRapt = () => look === 'rapt';
 // What the switch says (the look from the next start); choose() sets it and starts the count afresh.
 export const chosen = () => (get(KEYS.look) === 'rapt' ? 'rapt' : 'classic');
 export function choose(v) { put(KEYS.look, v === 'rapt' ? 'rapt' : 'classic'); put(KEYS.tries, null); }
+// Account's Look row: the look is fixed for a start (every screen, the bar, the launch, the sounds and the player are
+// that look's), so switching chooses it and starts the page again, as the next start would. Nothing stored changes.
+export function switchTo(v) { choose(v); setTimeout(() => location.reload(), 60); }
 // This start came up (main.js: its first screen shown and drawn, Home, the first-run screen or Home behind a play taken
 // over again): it doesn't count as a failed start, unless the look's own parts failed to load, failed(), and it went on
 // in Classic's. (That counts even when it was a passing failure: it only takes two in a row to fall back, and the next
