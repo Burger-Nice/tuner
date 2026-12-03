@@ -451,7 +451,15 @@ function focusItem() {
 }
 function toShelf(i) {
   if (i < 0 || i >= shelves.length || i === cur) return;
-  if (undo) endUndo(false);
+  // (ending an undo can take a shelf out and add Hidden: the target is the shelf he asked for, found again after)
+  if (undo) {
+    const id = shelves[i].id, from = shelves[cur]?.id, down = i > cur;
+    endUndo(false);
+    i = shelves.findIndex((s) => s.id === id);
+    if (i < 0) { const at = shelves.findIndex((s) => s.id === from); i = at < 0 ? cur : at + (down ? 1 : -1); }
+    i = Math.max(0, Math.min(i, shelves.length - 1));
+    if (!shelves[i]) return;
+  }
   cur = i;
   drawShelf(); drawBlock(); drawMap();
   focusItem();
