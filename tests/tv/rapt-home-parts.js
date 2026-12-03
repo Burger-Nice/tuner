@@ -198,6 +198,7 @@ module.exports = async (ctx, T) => {
   await key('Enter', 1, 600);
   check('and it is gone from Hidden', !(await home()).shelves.some((s) => s.id === 'hidden'), (await home()).shelves.map((s) => s.name).join(', '));
   await key('Escape', 1, 300);
+  await fixChecks(ctx, T);
 
   // ---------- the states ----------
   const force = (k) => ev(async (k) => (await import('/tv/js/router.js')).screenDef('home').force(k), k);
@@ -252,4 +253,117 @@ module.exports = async (ctx, T) => {
   const picks = await ev(async () => (await import('/tv/js/rows.js')).picked());
   check('Start my rows: the picks are kept and the picker closes', picks.join() === 'Comedy,Drama,Crime' && !(await ev(() => document.querySelector('#overlays .r-picker'))), picks.join());
 };
+
+// The review of 3 Dec: focus after the undo's 6 s, P+ / P− after a Hide, Back in the menu, Put it back pressed twice,
+// Suggest it again, the picker closed at once, the details lookups. Each of these failed on the code before the fixes.
+async function fixChecks(ctx, T) {
+  const { p, key } = ctx;
+  const { check, ev, S, act } = T;
+  const home = () => ev(async () => (await import('/tv/js/router.js')).screenDef('home').state());
+  const inBar = () => ev(() => !!document.activeElement?.closest('#topbar'));
+  const perr = [];
+  p.on('pageerror', (e) => perr.push(e.message));
+  const hiddenIds = () => ev(async () => Object.keys((await import('/tv/js/rows.js')).hiddenRows()));
+  const unhide = async (id) => { await ev(async (id) => (await import('/tv/js/rows.js')).unhideRow(id), id); };
+  const menuPick = async (label) => {
+    await HC.hold(p); await p.waitForTimeout(400);
+    for (let i = 0; i < 8 && (await ev(() => document.activeElement.textContent)) !== label; i++) await key('ArrowDown', 1, 120);
+    await key('Enter', 1, 500);
+  };
+  // Home, on the first "for you" row's second poster
+  const toRow = async () => {
+    await ev(() => window.__tunerTest.go('home')); await p.waitForTimeout(700);
+    let h = await home();
+    for (let i = 0; i < 12 && h.cur > 0; i++) { await key('PageUp', 1, 300); h = await home(); }
+    const at = h.shelves.findIndex((s) => /for you/i.test(s.name));
+    for (let i = 0; i < at; i++) await key('ArrowDown', 1, 350);
+    await key('ArrowLeft', 4, 100); await key('ArrowRight', 1, 400);
+    h = await home();
+    return { at, h, id: h.shelves[at].id };
+  };
+
+  // 1. the undo running out while he is in the menu leaves him there
+  let { at, h, id } = await toRow();
+  await menuPick('Hide this row');
+  await key('ArrowUp', 1, 400);
+  const up = await inBar();
+  await p.waitForTimeout(6700);
+  check('Put it back running out leaves focus where he is (the menu)', up && await inBar() && !(await home()).undo, `${up} ${await act()}`);
+  await unhide(id);
+
+  // 3. Back in the menu does what the key map says (Home: leaves the app), with a lower shelf current or an undo showing
+  ({ at, h, id } = await toRow());
+  await ev(async () => (await import('/tv/js/focus.js')).focus(document.querySelector('#topbar [data-tab="home"]')));
+  await key('Escape', 1, 500);
+  check('Back in the menu with a lower shelf current: no jump into the shelf', await inBar() && (await home()).cur === at, `${await act()} cur ${(await home()).cur}`);
+  ({ at, h, id } = await toRow());
+  await menuPick('Hide this row');
+  await key('ArrowUp', 1, 400);
+  await key('Escape', 1, 500);
+  check('Back in the menu with Put it back showing: nothing put back, focus stays', await inBar() && (await home()).undo === 'row' && (await hiddenIds()).includes(id), `${await act()} ${(await home()).undo}`);
+  await key('ArrowDown', 1, 400);
+  if ((await act()) === 'putback') await key('Enter', 1, 600);
+  if ((await hiddenIds()).includes(id)) await unhide(id);
+
+  // 2. P+ right after Hide this row: the next shelf, none skipped
+  ({ at, h, id } = await toRow());
+  const nextId = h.shelves[at + 1]?.id;
+  await menuPick('Hide this row');
+  await key('PageDown', 1, 500);
+  let s = await home();
+  check('P+ after Hide this row: the next shelf, none skipped', !!nextId && s.shelves[s.cur]?.id === nextId && s.focused, `${s.shelves[s.cur]?.id} vs ${nextId}`);
+  await unhide(id);
+
+  // 4. Put it back pressed twice: the second press doesn't open the title it lands on
+  ({ at, h, id } = await toRow());
+  const t4 = h.focused;
+  await menuPick('Not interested');
+  await key('Enter', 2, 120);
+  await p.waitForTimeout(1200);
+  s = await home();
+  check('Put it back pressed twice: put back, nothing opened or played', (await T.screen()) === 'home' && s.focused === t4 && !s.undo, `${await T.screen()} ${s.focused} vs ${t4}`);
+
+  // 5. Not interested stays out of its row through a redraw; Suggest it again puts it back in its row at once,
+  // even when the page has been built again without it
+  ({ at, h, id } = await toRow());
+  const t5 = h.focused;
+  await menuPick('Not interested');
+  await p.waitForTimeout(6700);
+  await ev(() => window.__tunerTest.go('live')); await p.waitForTimeout(400);
+  ({ at, h, id } = await toRow());
+  check('Not interested: the title stays out of its row when Home is drawn again', !h.shelves[at].all.includes(t5), t5);
+  await ev(async () => { await (await import('/tv/js/rows.js')).buildPage({ force: true }); });
+  await p.waitForTimeout(800);
+  s = await home();
+  for (let i = s.cur; i < s.shelves.length - 1; i++) await key('ArrowDown', 1, 300);
+  for (let i = 0; i < 12 && !/^ht:/.test(await act()); i++) await key('ArrowRight', 1, 150);
+  const sug = await S('[data-screen="home"] .r-block');
+  await key('Enter', 1, 700);
+  s = await home();
+  check('Suggest it again: the title is back in its row at once', /Suggest it again/.test(sug || '') && !!s.shelves.find((x) => x.id === id)?.all.includes(t5), `${t5} · ${sug}`);
+
+  // 6. the picker closed within its 250 ms rest: no error
+  const pe = perr.length;
+  await ev(async () => { window.__pk = (await import('/tv/js/rapt/sheets.js')).pickSheet(); });
+  await key('Escape', 1, 50);
+  await p.waitForTimeout(700);
+  const gone = await ev(() => ({ open: !!document.querySelector('#overlays .r-picker'), drawn: window.__pk.el.querySelector('.r-pv .r-name')?.innerHTML || '' }));
+  check('the picker closed at once: its preview does nothing after, throws nothing', perr.length === pe && !gone.open && !gone.drawn, `${perr.slice(pe).join(' ; ')} ${gone.drawn}`);
+
+  // 7. details lookups wait for focus to rest: holding Right along a shelf asks for nothing until it stops
+  await ev(() => window.__tunerTest.go('home')); await p.waitForTimeout(700);
+  s = await home();
+  const far = s.shelves.map((x, i) => ({ x, i })).filter(({ x }) => x.n > 12 && x.all.slice(0, 12).every((k) => /^t:\w+:tt/.test(k))).pop();
+  for (let i = 0; i < 20 && s.cur > 0; i++) { await key('PageUp', 1, 300); s = await home(); }
+  for (let i = 0; i < (far?.i ?? 0); i++) await key('ArrowDown', 1, 350);
+  await p.waitForTimeout(400);
+  const l0 = (await home()).lookups;
+  await key('ArrowRight', 8, 60);
+  const l1 = (await home()).lookups;
+  await p.waitForTimeout(1800);
+  s = await home();
+  check('holding Right: no details lookups until focus rests, then three at most', !!far && l1 === l0 && s.lookups > l0 && s.lookups - l0 <= 3, `${far?.x.name}: ${l0} -> ${l1} -> ${s.lookups} at ${s.cur} ${s.focused}`);
+  check('the lookups map keeps only what is still asking', s.enriching === 0 && s.metas <= 100, `${s.enriching} ${s.metas}`);
+}
 module.exports.kitChecks = kitChecks;
+module.exports.fixChecks = fixChecks;

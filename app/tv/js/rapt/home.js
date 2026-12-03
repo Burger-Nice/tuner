@@ -60,10 +60,12 @@ function metaOf(type, imdb) {
   return null;
 }
 const enriched = new Map();
+let lookups = 0;           // (tests) how many details lookups Home has started
 function enrich(x) {
   if (!x || x._d || enriched.has(x)) return;
   const imdb = x.imdb || (/^tt/.test(x.id) ? x.id : '');
   if (!imdb) { x._d = {}; return; }
+  lookups++;
   enriched.set(x, AD.meta(x.kind, imdb).then((m) => {
     x._d = m ? { runtime: m.runtime, genres: m.genres, rating: parseFloat(m.imdbRating) || 0, background: m.background, releaseInfo: m.releaseInfo } : {};
     if (!x.overview && m?.description) x.overview = m.description;
@@ -543,7 +545,7 @@ export default {
   gameLit,
   // (tests) what Home has
   force(k) { forced = k || null; draw(); if (!forced) focusItem(); },
-  state: () => ({ shelves: shelves.map((s) => ({ id: s.id, name: s.name, n: s.items.length, keys: s.items.slice(0, 3).map((x) => x.key) })), cur, focused: focused()?.it.key || '', loaded, pageErr }),
+  state: () => ({ shelves: shelves.map((s) => ({ id: s.id, name: s.name, n: s.items.length, keys: s.items.slice(0, 3).map((x) => x.key), all: s.items.map((x) => x.key) })), cur, focused: focused()?.it.key || '', loaded, pageErr, undo: undo?.kind || '', lookups, enriching: enriched.size, metas: metas.size }),
 };
 
 // The court (final.css .court): navy, the arc, his team's crest large at the right, the other team's the badge
