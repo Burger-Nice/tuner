@@ -73,6 +73,7 @@ export function pickSheet(done) {
     <div class="r-act" data-row><span class="r-pill fx" tabindex="-1" data-act="done">${esc(startL())}</span><span class="r-hint">OK picks or unpicks a genre</span></div>
     <div class="r-pv"><div class="r-name"></div><div class="r-pvrow"></div></div></div>`, {
     scrim: false, focusSel: '.r-g',
+    onClose: () => clearTimeout(previewT),
     onClick: (a, t) => {
       if (a === 'g') {
         const g = t.dataset.v;
@@ -97,12 +98,14 @@ export function pickSheet(done) {
     if (!g || g === lit) return;
     lit = g; clearTimeout(previewT);
     previewT = setTimeout(async () => {
+      if (lit !== g || !ov.el?.isConnected) return;   // (closed within the rest: nothing to draw, nothing to ask)
       const name = ov.el.querySelector('.r-pv .r-name'), row = ov.el.querySelector('.r-pvrow');
+      if (!name || !row) return;
       name.innerHTML = `${esc(g === 'Sci-Fi' ? 'Sci-fi' : g)}<span>what its row would start with</span>`;
       try {
         const pg = new SH.Pager(g === 'Anime' ? SH.shelves('series').find((s) => s.key === 'anime') || SH.genreShelf('series', 'Animation') : SH.genreShelf('movie', g));
         await pg.more();
-        if (lit !== g || !ov.el.isConnected) return;
+        if (lit !== g || !ov.el?.isConnected) return;
         row.innerHTML = pg.items.filter((x) => x.poster).slice(0, 10).map((x) => `<div class="r-p"><span class="r-ini">${esc(initials(x.name))}</span><img src="${esc(posterUrl(x.poster))}" alt="" decoding="async"></div>`).join('');
       } catch { if (lit === g) row.innerHTML = ''; }
     }, 250);
