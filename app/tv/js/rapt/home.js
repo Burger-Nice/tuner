@@ -53,15 +53,22 @@ const tune = (ch) => ch && playLive(ch, ringFor(ch), ringName(ch));
 // a channel's name short enough for a line of facts ("US: ESPN HD" -> ESPN HD; as Classic Home's)
 const chShort = (n) => { let s = cleanCh(n); const m = s.match(/^([^:]{2,10}):\s/); if (m && s.length > 22) s = m[1]; return s.length > 24 ? `${s.slice(0, 22).replace(/\s+\S*$/, '')}…` : s; };
 const short = (n) => ({ 'Trail Blazers': 'Blazers', Timberwolves: 'Wolves', Mavericks: 'Mavs', Cavaliers: 'Cavs' }[n] || n);
+// The details Home keeps for what it draws (Continue watching's episodes): the newest META_MAX, the oldest dropped
+// (addons.js keeps its own copies, so a dropped one comes back cheaply). The TV has killed the page for memory before.
+const META_MAX = 100;
 const metas = new Map();
 function metaOf(type, imdb) {
   if (!imdb) return null;
   const k = `${type}:${imdb}`;
   if (metas.has(k)) return metas.get(k) instanceof Promise ? null : metas.get(k) || null;
-  metas.set(k, AD.meta(type, imdb).then((m) => { metas.set(k, m || false); soon(); return m; }, () => metas.set(k, false)));
+  const keep = (v) => { if (metas.has(k)) metas.set(k, v); };   // (not when the session has cleared it meanwhile)
+  metas.set(k, AD.meta(type, imdb).then((m) => { keep(m || false); soon(); return m; }, () => keep(false)));
+  while (metas.size > META_MAX) metas.delete(metas.keys().next().value);
   return null;
 }
+// the lookups asking now (a title's details land on the title itself, as x._d)
 const enriched = new Map();
+let enrichT = 0;
 let lookups = 0;           // (tests) how many details lookups Home has started
 function enrich(x) {
   if (!x || x._d || enriched.has(x)) return;
@@ -72,7 +79,7 @@ function enrich(x) {
     x._d = m ? { runtime: m.runtime, genres: m.genres, rating: parseFloat(m.imdbRating) || 0, background: m.background, releaseInfo: m.releaseInfo } : {};
     if (!x.overview && m?.description) x.overview = m.description;
     if (focused()?.x === x) { drawBlock(); answerPicture(true); }
-  }, () => { x._d = {}; }));
+  }, () => { x._d = {}; }).finally(() => enriched.delete(x)));
 }
 
 // ---------- the items: what each says and does ----------
@@ -451,8 +458,14 @@ function answerPicture(now) {
   if (!f || undo) return;
   const v = view(f.it);
   if (v?.picture) pic.want(v.picture, { now: !!now && false });
-  if (f.it.t === 'title') enrich(f.it.x);
-  const s = f.s; for (const d of [1, 2]) { const n = s.items[f.j + d]; if (n?.t === 'title') enrich(n.x); }
+  // the details (runtime, genres, the backdrop) of the lit item and the next two, once focus rests as the picture does:
+  // holding Right along a shelf asks for nothing on the way
+  clearTimeout(enrichT);
+  enrichT = setTimeout(() => {
+    const g = focused(); if (!g || undo) return;
+    if (g.it.t === 'title') enrich(g.it.x);
+    for (const d of [1, 2]) { const n = g.s.items[g.j + d]; if (n?.t === 'title') enrich(n.x); }
+  }, REST);
 }
 function draw() {
   if (!el || el.hidden) return;
