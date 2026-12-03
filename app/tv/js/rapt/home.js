@@ -205,7 +205,7 @@ export function act(it, a) {
     case 'addons': return go('account', { group: 'addons' });
     case 'all': return go(it.r.see.kind, { shelf: it.r.see.shelf });
     case 'unhide': R.unhideRow(it.id); toast(`Back on Home · ${it.h.name || 'the row'}`); return refreshRows(true);
-    case 'suggest': unwant(it.x, it.keys); toast(`Suggested again · ${it.x.name}`); return redraw(true);
+    case 'suggest': return suggest(it);
     case 'watched': markWatched(it.p.item); return redraw(true);
     case 'remove': { const s = homeHidden(); s.add(`${it.p.item.kind}:${it.p.item.id}`); store.set(scoped('homeHidden'), [...s].slice(-200)); return redraw(true); }
     case 'notwanted': return notWanted(it);
@@ -223,12 +223,30 @@ function notWanted(it) {
   const x = it.x;
   R.notWanted(x);
   const keys = [x.imdb || SH.dkey(x), SH.dkey(x)];
-  const m = store.get(NW(), {}); m[keys[0]] = { kind: x.kind, id: x.id, imdb: x.imdb || '', name: x.name, poster: x.poster || '', year: x.year || '', keys }; store.set(NW(), m);
+  // (with the row it was in and its place there, so Suggest it again can put it back at once)
+  const m = store.get(NW(), {}); m[keys[0]] = { kind: x.kind, id: x.id, imdb: x.imdb || '', name: x.name, poster: x.poster || '', year: x.year || '', genres: x.genres || [], keys, row: it.r?.id || '', at: idx[shelves[cur]?.id] || 0 }; store.set(NW(), m);
   startUndo({ kind: 'title', it, keys });
 }
 function unwant(x, keys) {
   const m = SH.notInterested(); for (const k of keys || [x.imdb || SH.dkey(x), SH.dkey(x)]) delete m[k]; store.set(SH.hiddenKey(), m);
   const r = store.get(NW(), {}); for (const k of keys || []) delete r[k]; store.set(NW(), r);
+}
+// Suggest it again: a page built since Not interested left the title out of its row, so it goes back into that row now
+// (where it was), and the page is built again so the next start has it too
+function suggest(it) {
+  const x = it.x;
+  unwant(x, it.keys);
+  const r = page?.rows?.find((w) => w.id === x.row && Array.isArray(w.items));
+  const same = (y) => (x.imdb && y.imdb === x.imdb) || SH.dkey(y) === SH.dkey(x);
+  if (r && !r.items.some(same)) r.items.splice(Math.min(x.at || 0, r.items.length), 0, { kind: x.kind, id: x.id, imdb: x.imdb || undefined, name: x.name, poster: x.poster, year: x.year, genres: x.genres || [] });
+  toast(`Suggested again · ${x.name}`);
+  redraw(true);
+  refreshRows(true);
+}
+// the titles he said Not interested to, left out of the rows as Home draws them (the page may be older than that)
+function unwantedNow() {
+  const m = SH.notInterested(), now = Date.now();
+  return (x) => [x.imdb, SH.dkey(x)].some((k) => k && m[k] > now);
 }
 function hideRow(it) {
   const r = it.r; if (!r) return;
@@ -277,8 +295,8 @@ function lineupItems() {
     return { t: 'pick', key: 'pick' };
   });
 }
-function rowShelf(r) {
-  const items = r.list.map((x) => {
+function rowShelf(r, unw) {
+  const items = r.list.filter((x) => !(r.type === 'poster' && unw?.(x))).map((x) => {
     if (r.type === 'poster') return { t: 'title', x, key: `t:${x.kind}:${x.id}`, r };
     if (r.type === 'game') return { t: 'game', g: x, key: `g:${x.id}`, r };
     if (r.type === 'channel') return { t: 'ch', ch: x, key: `ch:${x.id}`, r };
@@ -305,7 +323,8 @@ function buildShelves() {
   const out = [];
   const L = S.acc ? lineupItems() : [];
   if (L.length) out.push({ id: 'tonight', name: 'Tonight', reason: '', items: L });
-  for (const r of shownRows(page)) { if (undo?.kind === 'row' && undo.row.id === r.id) continue; const s = rowShelf(r); if (s.items.length) out.push(s); }
+  const unw = unwantedNow();
+  for (const r of shownRows(page)) { if (undo?.kind === 'row' && undo.row.id === r.id) continue; const s = rowShelf(r, unw); if (s.items.length) out.push(s); }
   // (a title he has just said Not interested to stays greyed in its place until Put it back has gone)
   if (undo?.kind === 'title') { const sh = out.find((s) => s.id === undo.sid); if (sh && !sh.items.some((x) => x.x === undo.it.x)) sh.items.splice(Math.min(idx[sh.id] || 0, sh.items.length), 0, undo.it); }
   if (undo?.kind === 'row') { const at = Math.min(shelves.findIndex((s) => s.id === undo.row.id), out.length); if (at >= 0) out.splice(at, 0, shelves.find((s) => s.id === undo.row.id) || rowShelf({ ...undo.row, list: [] })); }
