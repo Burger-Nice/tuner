@@ -93,8 +93,8 @@ export function pickSheet(done) {
     },
   });
   // the lit genre's first titles, 250 ms after focus rests on it
-  ov.el.addEventListener('tvfocus', (e) => {
-    const g = e.target.dataset?.v; if (!g || g === lit) return;
+  const preview = (g) => {
+    if (!g || g === lit) return;
     lit = g; clearTimeout(previewT);
     previewT = setTimeout(async () => {
       const name = ov.el.querySelector('.r-pv .r-name'), row = ov.el.querySelector('.r-pvrow');
@@ -106,6 +106,8 @@ export function pickSheet(done) {
         row.innerHTML = pg.items.filter((x) => x.poster).slice(0, 10).map((x) => `<div class="r-p"><span class="r-ini">${esc(initials(x.name))}</span><img src="${esc(posterUrl(x.poster))}" alt="" decoding="async"></div>`).join('');
       } catch { if (lit === g) row.innerHTML = ''; }
     }, 250);
-  });
+  };
+  ov.el.addEventListener('tvfocus', (e) => preview(e.target.dataset?.v));
+  preview(ov.el.querySelector('.r-g')?.dataset.v);   // (the sheet opens on the first genre: its titles too)
   return ov;
 }
