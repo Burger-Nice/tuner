@@ -428,7 +428,7 @@ function drawBlock() {
     .map((p, i) => `<span class="r-pill${first ? ' fx' : ''}${i ? '' : ' first'}" tabindex="-1" data-a="${p.a}">${esc(p.l)}</span>`).join('');
   const hint = !first && menuOf(f.it, f.s).length ? '<span class="r-hold">Hold <i class="r-key">OK</i> · more</span>' : '';
   const title = v.score
-    ? `<div class="r-duel"><h1>${esc(v.game.away.name)}&nbsp;</h1><h1>at ${esc(v.game.home.name)}</h1><b class="${v.game.away.abbr === favTeam() ? 'us' : 'them'}">${esc(v.score[0])}</b><b class="${v.game.home.abbr === favTeam() ? 'us' : 'them'}">${esc(v.score[1])}</b></div>`
+    ? `<div class="r-duel"><h1>${esc(v.game.away.name)} at&nbsp;</h1><h1>${esc(v.game.home.name)}</h1><b class="${v.game.away.abbr === favTeam() ? 'us' : 'them'}">${esc(v.score[0])}</b><b class="${v.game.home.abbr === favTeam() ? 'us' : 'them'}">${esc(v.score[1])}</b></div>`
     : `<h1${String(v.title).length > 22 ? ' class="long"' : ''}>${esc(v.title)}</h1>`;
   const off = S.offline ? '<div class="r-m"><b>Needs a connection to play</b> · Rapt tries again every 30 s</div>' : `<div class="r-m">${factHtml(v)}</div>`;
   setHtml(blockEl, `<div class="r-k">${esc(v.kicker)}</div>${title}${off}<div class="r-act"${first ? ' data-row' : ''}><i class="r-key r-ok">OK</i>${pills}${hint}</div>`);

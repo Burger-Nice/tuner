@@ -225,6 +225,9 @@ module.exports = async (ctx, T) => {
   check('game day: the game is the first item, and Home opens on it', /^g:/.test(h.shelves[0]?.keys?.[0]) && /^g:/.test(h.focused), h.focused);
   check('game day: OK is Watch (one press)', /^(Watch|Resume)/.test(await ev(() => document.querySelector('[data-screen="home"] .r-pill.first')?.textContent || '')), await ev(() => document.querySelector('[data-screen="home"] .r-pill.first')?.textContent));
   check('game day: scores show', await ev(() => document.querySelectorAll('[data-screen="home"] .r-duel b').length === 2));
+  // (home-game.png: "Lakers at" over the first number, the home team's name over the second, each starting where its team's name does)
+  const duel = await ev(() => { const d = document.querySelector('[data-screen="home"] .r-duel'), [a, b] = d.querySelectorAll('h1'), [x, y] = d.querySelectorAll('b'), L = (e) => e.getBoundingClientRect().left; return { a: a.textContent, b: b.textContent, dx: Math.abs(L(y) - L(b)), d1: Math.abs(L(x) - L(a)) }; });
+  check('game day: each score under its own team\'s name', /\sat\s$/.test(duel.a) && !/^at\s/.test(duel.b) && duel.dx < 6 && duel.d1 < 8, JSON.stringify(duel));
   check('game day: his team\'s crest is the large one', await ev(() => /mem/i.test(document.querySelector('[data-screen="home"] .r-field.vis .r-crest')?.getAttribute('src') || '')));
   await kit('game day');
   await shot('rapt-gameday');
