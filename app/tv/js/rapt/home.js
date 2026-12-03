@@ -542,10 +542,12 @@ export default {
     if (k === 'chup') { toShelf(cur - 1); return true; }
     return false;
   },
-  // Back (KEYMAP): Put it back while it shows; on an action, the shelf; below the first shelf, the first shelf; there, the menu
+  // Back (KEYMAP): Put it back while it shows; on an action, the shelf; below the first shelf, the first shelf; there, the
+  // menu. On the menu Back is the menu's own (Home: leave the app), whatever shelf is current or undo shows
   back() {
-    if (undo) { endUndo(true); return true; }
     const a = document.activeElement;
+    if (document.getElementById('topbar')?.contains(a)) return false;
+    if (undo) { endUndo(true); return true; }
     if (blockEl.contains(a) && focused()) { focusItem(); return true; }
     if (cur > 0) { toShelf(0); return true; }
     return false;
