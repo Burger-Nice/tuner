@@ -41,6 +41,8 @@ const UNDO_MS = 6000;      // Put it back (batch4 KEYMAP-NOTES "Not interested, 
 let el, pic, blockEl, shelfEl, mapEl, stateEl;
 let shelves = [], cur = 0, idx = {}, page = null, pageErr = false, loaded = false;
 let undo = null;           // { kind: 'title' | 'row', sid, key, it, row, until, timer }
+const CALM = 700;          // after Put it back, OK on the item it lands on waits this long (a second press of Put it back; main.js's OK window)
+let calm = 0;
 let mapT = 0, behind = false, forced = null;   // forced: (tests) a state drawn whatever Home has
 
 // ---------- small helpers ----------
@@ -248,6 +250,7 @@ function endUndo(back) {
   if (back) {
     if (u.kind === 'title') unwant(u.it.x, u.keys); else R.unhideRow(u.row.id);
     toast(u.kind === 'title' ? `Put back · ${u.it.x.name}` : `Put back · ${u.row.name}`);
+    calm = Date.now() + CALM;
   }
   const at = idx[shelves[cur]?.id] || 0;
   if (!back && u.kind === 'title') shelves.forEach((s) => { s.items = s.items.filter((x) => !(x.t === 'title' && x.x === u.it.x)); });
@@ -504,6 +507,7 @@ export default {
         return act(focused()?.it, a);
       }
       const c = e.target.closest('.r-row > .fx');
+      if (c && Date.now() < calm) return;
       if (c) { const it = shelf()?.items[+c.dataset.i]; const v = view(it); if (it && v?.acts?.[0]) act(it, v.acts[0].a); }
     });
     root.addEventListener('tvhold', (e) => {
