@@ -239,10 +239,12 @@ function startUndo(u) {
   draw();
   focus(blockEl.querySelector('[data-a="putback"]'));
 }
-// back: true puts it back; false lets it go (the gap closes, focus stays at that place)
+// back: true puts it back; false lets it go (the gap closes, focus stays at that place). Focus moves to the shelf only
+// when it was on Home's block or shelf: the timer can end it while he is in the menu or a sheet, and leaves him there.
 function endUndo(back) {
   if (!undo) return false;
   const u = undo; undo = null; clearTimeout(u.timer);
+  const a = document.activeElement, here = !a || a === document.body || !a.isConnected || blockEl.contains(a) || shelfEl.contains(a);
   if (back) {
     if (u.kind === 'title') unwant(u.it.x, u.keys); else R.unhideRow(u.row.id);
     toast(u.kind === 'title' ? `Put back · ${u.it.x.name}` : `Put back · ${u.row.name}`);
@@ -253,7 +255,7 @@ function endUndo(back) {
   else if (shelves[cur]) idx[shelves[cur].id] = Math.min(at, Math.max(0, shelves[cur].items.length - 1));
   addHidden();
   draw();
-  focusItem();
+  if (here) focusItem();
   return true;
 }
 
