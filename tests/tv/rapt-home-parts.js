@@ -367,6 +367,9 @@ async function fixChecks(ctx, T) {
   s = await home();
   check('holding Right: no details lookups until focus rests, then three at most', !!far && l1 === l0 && s.lookups > l0 && s.lookups - l0 <= 3, `${far?.x.name}: ${l0} -> ${l1} -> ${s.lookups} at ${s.cur} ${s.focused}`);
   check('the lookups map keeps only what is still asking', s.enriching === 0 && s.metas <= 100, `${s.enriching} ${s.metas}`);
+  // (back to the first shelf's first item, where the rest of the test expects Home to be)
+  for (let i = 0; i < 20 && s.cur > 0; i++) { await key('PageUp', 1, 300); s = await home(); }
+  await key('ArrowLeft', 12, 80);
 }
 module.exports.kitChecks = kitChecks;
 module.exports.fixChecks = fixChecks;
