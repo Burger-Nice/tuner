@@ -13,7 +13,21 @@ How the app fits together, and how to build and test it, is in `CLAUDE.md`.
 A push to `main` builds the Windows, Android TV and iPhone apps and publishes them as a release in your fork
 (`.github/workflows/build.yml`). Version numbers are `0.4.<run number>`, and run numbers start again from 1 in a fork.
 
-## 2. The Android signing key (do this first)
+## 1b. Give Claude your own instructions
+
+`CLAUDE.md`, `CONTEXT.md` and `NEXT.md` describe the original owner: his TV, his team, his Sentry project, his accounts
+server and, under "Owner's rules", the name and email his commits use. Claude Code reads `CLAUDE.md` in every session, so
+on your fork it would follow those rules as they are, including committing under his name and email.
+
+Before you work on your fork with Claude:
+
+1. In `CLAUDE.md`, rewrite the first paragraph (who the app is for), "Owner's rules" (your own commit name and email,
+   your release rules) and "Known open items" (start it empty). Keep "How it fits together" and "Build, test, release":
+   they describe the code, and they stay true.
+2. Replace `CONTEXT.md` and `NEXT.md` with a few lines about your version, or delete them and remove the line that
+   points at them from `CLAUDE.md`.
+
+## 2. The Android signing key (before your first build)
 
 The file `android/tuner-release.keystore.enc` is the original owner's signing key, locked with a password you don't
 have. Your builds can't use it.
@@ -79,7 +93,27 @@ Nothing personal is stored here. You add your own on each device:
 - your Stremio add-ons
 - your own free TMDB key (Account > Provider), for better Home rows
 
-## 7. Make it yours
+## 7. Another sport instead of the NBA
+
+The NBA parts read ESPN's public JSON. ESPN serves other sports through the same addresses, with another path:
+`basketball/nba` becomes, for example, `soccer/eng.1` (the Premier League) or `soccer/uefa.champions`. Where the NBA
+lives:
+
+| Where | What |
+|---|---|
+| `app/nba.js` | ESPN's addresses, the team list with each team's colours (`TEAMS`), scores, standings, stats, news |
+| `app/tv/js/games.js` | today's games, the spoiler shield, which channels carry a game, the best channel |
+| `app/tv/js/league.js` | the team and league pages' data |
+| `app/tv/js/screens/nba.js`, `app/tv/js/nba/`, `screens/team.js`, `screens/game.js` | the TV's NBA tab and pages |
+| `app/phone/nba*.js`, `app/desktop/nba*.js` | the same on the iPhone and Windows |
+| `android/app/src/main/java/app/tuner/player/Espn.java`, `GamePanel.java` | the TV player's own ESPN reads (Sync) and its game panel |
+
+Football doesn't fit the NBA's shape everywhere: two halves and stoppage time instead of four quarters, draws, many
+leagues and cups at once, league tables with goal difference, and different stats. The design specs under
+`design/ui-v1/` (start with `nba-pages/SPEC.md`) say what each NBA screen is for; design the football version before
+building it.
+
+## 8. Make it yours
 
 - **The name and look:** the app's name, icon, TV banner and launch animation are under `design/` and
   `android/app/src/main/res/`. The package name `app.tuner` can stay.
