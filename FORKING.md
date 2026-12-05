@@ -3,7 +3,7 @@
 This repo is public, so you can fork it and build your own app from it. A fork builds and runs as it is, but a few
 things still point at the original owner's accounts. This page lists what to change, in the order that matters.
 
-How the app fits together, and how to build and test it, is in `CLAUDE.md`.
+What the app does is in `FEATURES.md`. How it fits together, and how to build and test it, is in `CLAUDE.md`.
 
 ## 1. Fork it and turn the builds on
 
