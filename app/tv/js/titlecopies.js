@@ -149,6 +149,8 @@ export function titleCopies(t, onChange) {
     changed();
     return true;
   };
+  // (one copy of the list, as Play would play it: with the others to hand over to)
+  tc.playThis = (c, opts = {}) => playCopy(t, c, tc, opts);
   tc.stopWait = () => { if (!tc.wait) return false; clearInterval(tc.wait.timer); tc.wait = null; changed(); return true; };
   // ---- series: episodes from both sources (SPEC 5.8) ----
   // rows: [{ season, ep, name, prov (provider episode) | null, vid (Cinemeta video) | null, soon (date) }]

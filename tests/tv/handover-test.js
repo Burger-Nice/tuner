@@ -136,6 +136,27 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok }); con
   a = await waitAnswer(m, 'copy', 11000);
   check('after a reload, a later episode\'s copy is found (its own ask)', a.length === 1 && a[0].link && a[0].key === e2?.key, JSON.stringify(a.map((x) => ({ ...x, key: !!x.key }))));
   await exit(s4);
+  await p.waitForTimeout(3200);
+
+  // ---- 5. Resume on a film's page, a provider copy part-watched: it plays with the other copies to hand over to ----
+  const name5 = await ev(async () => {
+    const [CA, IM, ST, AC] = await Promise.all(['catalog', 'imdb', 'state', 'actions'].map((m) => import(`/tv/js/${m}.js`)));
+    await CA.ensure('movie');
+    const t = CA.catalog.movie.titleById.get('5000') || CA.catalog.movie.titleById.get(5000);
+    if (!t) return '';
+    IM.pickMatch(t, 'tt9000001');
+    ST.recordProgress(t.versions[0], 1200, 7200, true);
+    AC.openDetail(t);
+    return t.name;
+  });
+  await p.waitForTimeout(9000);   // (the add-ons answer, Kestrel in 6 s)
+  const n5 = await ev(() => +sessionStorage.getItem('fakeSession') || 0);
+  await ev(() => document.querySelector('[data-screen="detail"] [data-act="play"]')?.click());
+  await p.waitForTimeout(1500);
+  pl = await lastPlay();
+  await p.screenshot({ path: `${out}/resume-provider.png` });
+  check('Resume of a provider copy plays it with the other copies to hand over to', name5 && pl && pl.session === n5 + 1 && String(pl.first).startsWith('cp:provider:') && pl.copies.length >= 2, `${name5 ? 'film found' : 'no film 5000'}; ${pl ? `${pl.copies.length} other copies, first ${String(pl.first).split(':')[1]}` : 'no play'}`);
+  if (pl) await exit(pl.session);
 
   await p.screenshot({ path: `${out}/end.png` });
   check('no page errors', !errs.length, errs.slice(0, 3).join(' | '));

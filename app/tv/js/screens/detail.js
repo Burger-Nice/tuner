@@ -339,7 +339,8 @@ function play(restart) {
   ts?.beforePlay();
   if (t.kind === 'movie') {
     const rv = !restart && resumeVer();
-    if (rv && inProgress(resumePoint()) && progressOf(rv) === resumePoint() && !tc?.waiting()) return playVod(rv);
+    // (resuming a provider copy: with the other copies to hand over to when it fails, as Play has)
+    if (rv && inProgress(resumePoint()) && progressOf(rv) === resumePoint() && !tc?.waiting()) { const c = tc?.active && tc.copies().find((x) => x.source === 'provider' && x.v === rv); return c ? tc.playThis(c) : playVod(rv); }
     if (tc?.active) { if (tc.waiting()) { tc.stopWait(); return tc.play({ now: true, restart }); } return tc.play({ restart }); }   // (OK during the wait plays the best so far)
     return playVod(ver, { restart });
   }
