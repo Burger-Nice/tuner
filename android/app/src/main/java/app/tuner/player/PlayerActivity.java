@@ -300,6 +300,7 @@ public class PlayerActivity extends AppCompatActivity {
             if (player != null && lp != null) lp.tick();
             if (player != null && !live && rp == null) {
                 long d = player.getDuration();
+                if (ho != null && ho.active()) ho.watch(player.getPlaybackState() == Player.STATE_BUFFERING && player.getPlayWhenReady(), bytesIn.get());   // (a copy stuck waiting for data: Handover)
                 if (ho != null && d != C.TIME_UNSET) ho.tick(player.getCurrentPosition(), d);
                 // (the next episode came after the end, then a seek took him back into this one: it follows as usual)
                 if (pendingNext != null && !endCard && player.getPlaybackState() != Player.STATE_ENDED) { Entry e = pendingNext; pendingNext = null; addNext(e); }
@@ -3460,6 +3461,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (stopped) { netBackPending = true; return; }   // nothing re-tunes until airglow is back in front
         if (chipUp && chipKind == CHIP_OFFLINE) hideChip();
         if (rp != null) { hideCard(false); rp.netBack(); return; }
+        if (!live && vodNetWait && player != null) { vodNetWait = false; hideCard(false); retryHere(); return; }   // (a film's copy that failed offline)
         boolean outage = cause != null && ("offline".equals(cause.id) || "no-internet".equals(cause.id) || "no-router".equals(cause.id) || "wifi-gone".equals(cause.id));
         boolean stuck = outage || (wasOffline && (reconnecting || rd.stalled || open instanceof FailedCard));
         wasOffline = false;
@@ -3702,7 +3704,11 @@ public class PlayerActivity extends AppCompatActivity {
     boolean hasNext() { return player != null && (player.hasNextMediaItem() || pendingNext != null); }
     void pausePlayer() { if (player != null) player.pause(); }
     /** Once more from where it stopped (after the player's own retries), before handing over. */
-    void retryHere() { if (player == null) return; player.prepare(); player.play(); }
+    void retryHere() { if (player == null) return; player.stop(); player.prepare(); player.play(); }   // (stop first: prepare() alone does nothing to a player that is stuck buffering rather than failed; the place is kept)
+    /** A film's copy failed while the TV was offline: the card says why, and it goes on from where it was once the network
+     * is back (netBack). Before, the play ended in the player's own error and nothing tried again. */
+    private boolean vodNetWait;
+    void waitNetwork() { vodNetWait = true; showCause(Diag.decide(rd, what(), title())); }
     /** The stream this TV has goes first, so the next copy (maybe the same provider account) isn't refused. */
     void releasePlayback() { if (player == null) return; if (played) Diag.closedAt = SystemClock.elapsedRealtime(); player.stop(); }
     void hideDiagCard() { hideCard(false); if (puck != null) puck.setVisibility(View.GONE); }
@@ -3721,7 +3727,7 @@ public class PlayerActivity extends AppCompatActivity {
         cur = e;
         rd.source = e.addon() ? e.source : "";
         resetDiag();
-        played = false; error = null; quality = ""; hdr = false; retries = 0;
+        played = false; error = null; quality = ""; hdr = false; retries = 0; vodNetWait = false;
         player.setMediaSources(sources(ring), i, Math.max(0, posMs));
         player.prepare();
         player.play();

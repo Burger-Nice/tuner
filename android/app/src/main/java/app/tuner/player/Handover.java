@@ -189,7 +189,9 @@ final class Handover {
         boolean timeout = a.timedOut() || e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT;
         boolean network = e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED || timeout;
         boolean sourceWide = !decoder && !parsing && (network || h >= 500 || h == 401 || h == 403 || h == 429 || h == 458 || h == 509 || (h == 0 && frames));
-        if (!a.online()) return false;   // the TV is offline: the diagnosis says so, and no copy would play either
+        // the TV is offline: no copy would play either. The place is kept, the diagnosis card says why, and this copy
+        // goes on from there once the network is back (it used to end here in the player's own error)
+        if (!a.online()) { a.waitNetwork(); return true; }
         long pos = a.positionMs();
         // after it played: the player's own retries first, once more from here, before calling it gone
         if (frames && sourceWide && !retried) { retried = true; a.retryHere(); return true; }
@@ -229,6 +231,21 @@ final class Handover {
         else showCard(title, line, next, at, "Next best in %d s: ", sourceName(next) + " · starts at " + clock(at), Math.max(3000, providerWait(next)));
         return true;
     }
+    /** From the 1 s tick: a copy that waits for data (buffering, play on) while next to nothing arrives is treated as one
+     * that timed out after 20 s (one that played is first tried once more from where it was). Without this a dead or hanging link
+     * waits for the player's own connect and read timeouts and retries (a minute or more), and a server that keeps the
+     * connection open but stops sending never ends at all. */
+    private long stuckSince, stuckBytes;
+    void watch(boolean waiting, long bytes) {
+        if (!waiting || card != null || notReady || waitKey != null || !a.online()) { stuckSince = 0; return; }
+        long now = SystemClock.uptimeMillis();
+        if (stuckSince == 0 || bytes - stuckBytes > 512 * 1024) { stuckSince = now; stuckBytes = bytes; return; }   // (data arriving: not stuck)
+        if (now - stuckSince < 20000) return;
+        stuckSince = 0;
+        if (left().isEmpty()) { if (frames && !retried) { retried = true; a.retryHere(); } return; }   // (no other copy: once more from here)
+        if (!error(new PlaybackException("stuck", null, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT))) a.retryHere();
+    }
+
     /** A Wi-Fi or internet cause from the diagnosis becomes the card's first line, and the app re-ranks with the speed. */
     private String slowLine() {
         String c = a.causeId();
@@ -296,6 +313,7 @@ final class Handover {
         if (askOnly) { a.showText("That copy has gone from " + sourceOf(key), 4000); return; }
         JSONObject next = pickNext(false);
         if (next == null || then == null) { chooseCard("That copy didn't play", "", startMs); return; }
+        if (card != null && cardNext != null) nextLabel = label(next);   // (the card's countdown names the copy it now waits for)
         ask(next.optString("key"), false, then);
     }
     /** Plays the copy that arrived, at. */
