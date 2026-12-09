@@ -427,7 +427,8 @@ async function fresher(x, lp, info, it) {
   const hit = () => AD.copiesOf(q).find((y) => y.key === x.key);
   if (!hit()) await waitKey(q, x.key, 7000);
   const y = hit();
-  return y && y.url ? y : x;
+  // (the same copy from a newer ask: what the ranking worked out for it stays with it)
+  return y && y.url ? (y === x ? x : Object.assign(y, { match: x.match, notReady: x.notReady, failed: x.failed, providerLenSec: x.providerLenSec })) : x;
 }
 
 // ---------- Up next for an add-on episode (skip SPEC 5.1, SPEC 8.4) ----------
