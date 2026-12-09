@@ -27,7 +27,27 @@ export function startSession(acc, src, info) {
   S.favOrder = store.get(scoped('favOrder'), []);
   S.progress = store.get(scoped('progress'), {});
   S.recents = store.get(scoped('recents'), []);
+  tidyNames();
   emit('session');
+}
+// Names saved before 9 Dec can carry a second name in another script ("The Batman باتمان", titles.js latinName):
+// the Latin-script name, in memory (the next save keeps it)
+function tidyNames() {
+  const fix = globalThis.Titles?.latinName;
+  if (!fix) return;
+  for (const p of Object.values(S.progress || {})) {
+    const it = p?.item;
+    if (!it || it.kind === 'rp') continue;
+    if (it._title) it._title = fix(it._title);
+    if (it.seriesName) it.seriesName = fix(it.seriesName);
+    if (it.kind === 'movie' && it.name && !it._title) it.name = fix(it.name);
+    if (it.copy?.title) it.copy.title = fix(it.copy.title);
+  }
+  for (const f of Object.values(S.favs || {})) {
+    if (!f || (f.kind !== 'movie' && f.kind !== 'series')) continue;
+    if (f._title) f._title = fix(f._title);
+    if (f.addon && f.name) f.name = fix(f.name);   // (a provider title's own name stays: it is what the provider calls it)
+  }
 }
 export function endSession() { S.epoch++; S.acc = S.src = S.info = null; emit('session'); }
 

@@ -59,6 +59,8 @@ export const hasConfig = (u) => { try { return new URL(u).pathname.split('/').so
 // HTML entities from Cinemeta ("Judith O&apos;Dea"): decoded here, escaped again where it is drawn (SPEC 4.3)
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 export const decode = (s) => String(s ?? '').replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()] ?? m));
+// A title's name as it is shown: entities decoded, and a second name in another script dropped (titles.js latinName)
+const titleName = (s) => { const n = decode(s); return globalThis.Titles?.latinName ? globalThis.Titles.latinName(n) : n; };
 const strip = (s) => decode(String(s ?? '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 
 // ---------- requests: at most 6 add-on requests in the air, app-wide (SPEC 5.4) ----------
@@ -297,6 +299,8 @@ export const orderOf = (a) => addons().indexOf(a) + 1;
 // The installed Cinemeta when there is one, else Stremio's own: it is airglow's source of IMDb details either way.
 const cinemetaAddon = () => enabled().find((a) => a.manifest.id === CINEMETA_ID) || { key: 'cinemeta', url: `${CINEMETA()}/manifest.json`, manifest: { id: CINEMETA_ID, name: 'Cinemeta', resources: ['catalog', 'meta', 'addon_catalog'], types: ['movie', 'series'], idPrefixes: ['tt'], catalogs: [] }, builtin: true };
 const metaMem = new Map();
+// (a meta kept before 9 Dec can still carry a second name in another script)
+const named = (v) => { if (v && v.name) v.name = titleName(v.name); return v; };
 const META_DAYS = 7;
 const EN_CHECK = 2;   // the English check's version a kept meta went through (2: 9 Nov, the stricter check, names on Cinemeta)
 // a memory cache that keeps its newest n entries
@@ -309,9 +313,9 @@ export async function meta(type, id, { maxAge = META_DAYS * 86400e3 } = {}) {
   // (a copy kept before the English check of 9 Nov whose text isn't English is fetched again, once: en marks the check)
   const ok = (r) => r && Date.now() - r.at < maxAge && (r.en >= EN_CHECK || metaIsEnglish(r.v));
   const hit = metaMem.get(ck);
-  if (ok(hit)) return hit.v;
+  if (ok(hit)) return named(hit.v);
   const saved = await window.Core.cache.get(`ad:meta3:${ck}`);
-  if (ok(saved)) { remember(metaMem, ck, saved, 300); return saved.v; }
+  if (ok(saved)) { remember(metaMem, ck, saved, 300); return named(saved.v); }
   const who = [...enabled().filter((a) => supports(a, 'meta', type, id)), ...(String(id).startsWith('tt') ? [cinemetaAddon()] : [])];
   for (const a of who) {
     try {
@@ -327,7 +331,7 @@ export async function meta(type, id, { maxAge = META_DAYS * 86400e3 } = {}) {
       return v;
     } catch {}
   }
-  return (hit || saved)?.v || null;   // (offline: the copy kept, however old)
+  return named((hit || saved)?.v) || null;   // (offline: the copy kept, however old)
 }
 // An add-on's details in another language (a localized meta add-on): the text comes from Cinemeta, in English (the
 // title, the description, the episodes' names and summaries); the pictures and the rest stay the add-on's.
@@ -400,7 +404,7 @@ function cleanMeta(m, type, a) {
   const arr = (x) => (Array.isArray(x) ? x : x ? String(x).split(',') : []).map((s) => decode(String(s).trim())).filter(Boolean);
   const year = +String(m.year || m.releaseInfo || '').match(/\d{4}/)?.[0] || 0;
   return {
-    id: m.id, imdb: m.imdb_id || (String(m.id).startsWith('tt') ? m.id : ''), type: m.type || type, name: decode(m.name), year,
+    id: m.id, imdb: m.imdb_id || (String(m.id).startsWith('tt') ? m.id : ''), type: m.type || type, name: titleName(m.name), year,
     releaseInfo: decode(m.releaseInfo || ''), released: m.released || '', description: decode(m.description || ''), runtime: minutes(m.runtime),
     genres: arr(m.genres || m.genre), cast: arr(m.cast).slice(0, 6), director: arr(m.director).slice(0, 2), imdbRating: m.imdbRating || '',
     poster: m.poster || '', background: m.background || '', logo: m.logo || '', country: decode(m.country || ''),
@@ -414,7 +418,7 @@ export async function cinemetaSearch(type, q) {
   const a = cinemetaAddon();
   try {
     const d = await getJSON(resUrl(a, 'catalog', type, 'top', { search: q }), { ms: 10000 });
-    return (d?.metas || []).map((m) => ({ id: m.imdb_id || m.id, name: decode(m.name), year: +String(m.releaseInfo || m.year || '').match(/\d{4}/)?.[0] || 0, type: m.type || type, poster: m.poster || '', releaseInfo: m.releaseInfo || '' }));
+    return (d?.metas || []).map((m) => ({ id: m.imdb_id || m.id, name: titleName(m.name), year: +String(m.releaseInfo || m.year || '').match(/\d{4}/)?.[0] || 0, type: m.type || type, poster: m.poster || '', releaseInfo: m.releaseInfo || '' }));
   } catch { return null; }
 }
 
@@ -434,7 +438,7 @@ export async function catalogPage(a, c, { genre, skip = 0, search } = {}) {
   const saved = !search && (await window.Core.cache.get(ck));
   const load = async () => {
     const d = await ask(a, 'catalog', c.type, c.id, extra, 10000);
-    const v = (d?.metas || []).filter((m) => m && m.id && m.name).map((m) => ({ id: m.imdb_id || m.id, type: m.type || c.type, name: decode(m.name), poster: m.poster || '', year: +String(m.releaseInfo || m.year || '').match(/\d{4}/)?.[0] || 0, releaseInfo: decode(m.releaseInfo || ''), released: m.released || '', genres: (m.genres || m.genre || []).map(decode), imdbRating: m.imdbRating || '', director: (Array.isArray(m.director) ? m.director : m.director ? [m.director] : []).map(decode),
+    const v = (d?.metas || []).filter((m) => m && m.id && m.name).map((m) => ({ id: m.imdb_id || m.id, type: m.type || c.type, name: titleName(m.name), poster: m.poster || '', year: +String(m.releaseInfo || m.year || '').match(/\d{4}/)?.[0] || 0, releaseInfo: decode(m.releaseInfo || ''), released: m.released || '', genres: (m.genres || m.genre || []).map(decode), imdbRating: m.imdbRating || '', director: (Array.isArray(m.director) ? m.director : m.director ? [m.director] : []).map(decode),
       // (what Home's rows and the library need, and nothing else: a series page's episodes stay out, SPEC 9)
       cast: (Array.isArray(m.cast) ? m.cast : []).slice(0, 4).map(decode), country: decode(m.country || ''), runtime: minutes(m.runtime), background: m.background || '', logo: m.logo || '', moviedb: +m.moviedb_id || 0, description: ((x) => (looksEnglish(x) ? x : ''))(decode(m.description || '').slice(0, 300)) }));
     const rec = { at: Date.now(), v };

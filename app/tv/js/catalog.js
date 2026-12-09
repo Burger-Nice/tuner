@@ -21,7 +21,7 @@ const cacheable = () => S.acc && (S.acc.type === 'xtream' || !!S.acc.url);
 // One version per kind, so changing how one kind is prepared doesn't redo the others. live 4: separator channels are
 // marked (_sep); a channel list saved before that is asked for again (its names were already cleaned, so the separators
 // can't be found in it any more).
-const PREP = { live: 4, movie: 3, series: 3 };
+const PREP = { live: 4, movie: 4, series: 4 };
 const MIN_PV = { live: 4 };
 const KEEP = new Set(['_s', '_sep', '_lang', '_q', '_hdr', '_sub', '_genres', '_hot', '_title', '_key', '_ck', '_cy', '_ir', '_iv', '_pop', '_top']);
 // Saved in parts of 5,000 with a breath between, read the same way: one record of 60,000 films froze the remote for
@@ -237,6 +237,7 @@ export function prettyTitle(raw) {
   s = s.replace(/[ᴴᴰ]+/g, ' ').replace(TAGS, ' ').replace(/\bS\d{1,2}(?:E\d{1,3})?\b(?:\s*-\s*S\d{1,2}\b)?|\bseason \d+\b/gi, ' ').replace(/\[\s*\]|\(\s*\)/g, ' ');
   // A bare year at the end is the release year, unless the name already had one in brackets ("Blade Runner 2049 (2017)").
   if (!bracketYear) s = s.replace(/\s((?:19|20)\d{2})\s*$/, ' ');
+  s = Titles.latinName(s);   // ("The Batman باتمان": the provider's second name in another script goes)
   s = s.replace(/\s{2,}/g, ' ').replace(/^[\s|:\-–—•▎┃]+|[\s|:\-–—•▎┃,]+$/g, '').trim();
   if (s && s === s.toUpperCase() && /[A-Z]{3}/.test(s)) s = sentence(s);
   return s || String(raw || '').trim();

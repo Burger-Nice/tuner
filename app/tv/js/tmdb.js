@@ -118,7 +118,7 @@ export function item(r, kind) {
   const date = r.release_date || r.first_air_date || '';
   const known = imdbMem.get(`${k}:${r.id}`);
   return {
-    kind: k, tmdb: r.id, imdb: known || '', id: known || `tm:${k}:${r.id}`, name: r.title || r.name || r.original_title || r.original_name || '',
+    kind: k, tmdb: r.id, imdb: known || '', id: known || `tm:${k}:${r.id}`, name: window.Titles.latinName(r.title || r.name || r.original_title || r.original_name || ''),
     year: +String(date).slice(0, 4) || 0, poster: img(r.poster_path, 342), background: img(r.backdrop_path, 1280),
     genres: genreNames(k, r.genre_ids || (r.genres || []).map((g) => g.id)), rating: Math.round((+r.vote_average || 0) * 10) / 10, votes: +r.vote_count || 0,
     overview: r.overview || '', lang: r.original_language || '', anime: (r.genre_ids || []).includes(16) && r.original_language === 'ja' ? 'maybe' : '', src: 'tmdb',
