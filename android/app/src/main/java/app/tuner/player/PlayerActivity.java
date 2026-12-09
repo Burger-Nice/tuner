@@ -3456,6 +3456,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (player.isPlaying()) showOfflineChip();   // picture still in hand (S15)
         else if (open == null) showCause(Diag.decide(rd, what(), title()));
     }
+    private boolean vodNetWait;   // a film's copy failed while the TV was offline: it goes on once the network is back (declared before netBack, which reads it)
     private final Runnable netBack = () -> {
         if (!rd.validated || !rd.connected || forced || isFinishing()) return;
         if (stopped) { netBackPending = true; return; }   // nothing re-tunes until airglow is back in front
@@ -3707,7 +3708,6 @@ public class PlayerActivity extends AppCompatActivity {
     void retryHere() { if (player == null) return; player.stop(); player.prepare(); player.play(); }   // (stop first: prepare() alone does nothing to a player that is stuck buffering rather than failed; the place is kept)
     /** A film's copy failed while the TV was offline: the card says why, and it goes on from where it was once the network
      * is back (netBack). Before, the play ended in the player's own error and nothing tried again. */
-    private boolean vodNetWait;
     void waitNetwork() { vodNetWait = true; showCause(Diag.decide(rd, what(), title())); }
     /** The stream this TV has goes first, so the next copy (maybe the same provider account) isn't refused. */
     void releasePlayback() { if (player == null) return; if (played) Diag.closedAt = SystemClock.elapsedRealtime(); player.stop(); }
