@@ -637,7 +637,8 @@ function ahead(r, j) {
   const near = (d) => { const o = rows[fi + d]; if (o) add(o, mem[o.id] || 0); };
   add(r, j); near(1); add(r, j + 1); add(r, j + 2); add(r, j - 1); near(-1); add(r, j + 3);
   // (the card he is on starts at once, whatever is in the air; the neighbours wait for a free slot)
-  if (want[0] === r.list[j]) enrich(want.shift()).catch(() => {});
+  // (nothing to look up and no card at j, a row that got shorter: nothing starts)
+  if (want.length && want[0] === r.list?.[j]) enrich(want.shift()).catch(() => {});
   aheadQ = want;
   pump();
 }
