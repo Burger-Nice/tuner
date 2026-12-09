@@ -406,6 +406,25 @@ window.TUNER_TEST = true;
         check('add-ons: a placeholder hands over to the next copy, with no progress saved', !!nr && nr.key === web.key && !saved && /notReady=false/.test(st2) && /auto=1/.test(st2) && !st2.includes(`key=${web.key} `),
           { notready: nr?.key, web: web?.key, saved: JSON.stringify(saved || null), state: st2, need: ev.filter((e) => e.type === 'need').map((e) => `${e.what}:${e.key || ''}`).join(' ') });
         for (let k = 0; k < 3 && state()?.watching; k++) await press(['BACK'], `player-addon-closed-${k + 4}`, 1500);
+        // a copy whose link takes the connection and never answers (a dead debrid link): handed over after about 20 s
+        // (Handover.watch; before, the player's own read timeouts and retries took about 90 s), and another copy plays
+        try {
+          await fetch(`${API}/_addons/hang?name=remux.mkv`);
+          delete ST.S.progress['movie:tt9000001'];
+          const n1 = ev.length, t0 = Date.now();
+          tc.pick(remux.key);
+          tc.play({ now: true, restart: true });
+          await until(() => ev.slice(n1).some((e) => e.type === 'copy-failed' && e.key === remux.key), 45000);
+          const cf = ev.slice(n1).find((e) => e.type === 'copy-failed' && e.key === remux.key);
+          await until(() => cf && ev.slice(n1).some((e) => e.type === 'track' && e.at > cf.at), 20000);
+          await wait(5000);
+          const st3 = await addonState('player-addon-hang-handed-over');
+          await shot('player-addon-hang-handed-over');
+          check('add-ons: a copy whose link never answers hands over within about 20 s, and another copy plays', !!cf && cf.at - t0 < 32000 && cf.cause === 'timeout' && /frames=true/.test(st3) && !st3.includes(`key=${remux.key} `),
+            { failedAfterMs: cf ? cf.at - t0 : -1, cause: cf?.cause, state: st3, need: ev.slice(n1).filter((e) => e.type === 'need').map((e) => `${e.what}:${e.key ? 'key' : ''}`).join(' ') });
+        } finally { await fetch(`${API}/_addons/hang?name=remux.mkv&off=1`).catch(() => {}); }
+        for (let k = 0; k < 3 && state()?.watching; k++) await press(['BACK'], `player-addon-closed-${k + 10}`, 1500);
+        tc.pick(null);
         off?.remove?.();
         tc.pick(null);
         // the phone page: on the TV's own address while it's open; a sent link comes back as an event; 5 wrong codes lock it
