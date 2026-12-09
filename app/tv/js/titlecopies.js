@@ -15,7 +15,7 @@ import { checkFor, checkedFor } from './subs.js';
 import { soundOfCopy, uncheckedWords, lenWords } from './quality.js';
 import { native } from './native.js';
 import { playerArt } from './art.js';
-import { ctx as playing, playVod, playerCommand } from './player.js';
+import { ctx as playing, playVod, playerCommand, takeOver } from './player.js';
 import { openOverlay, toast, scrollList } from './ui.js';
 import { SPIN, PUZZLE, fieldKeys } from './ui.js';
 import { focus } from './focus.js';
@@ -277,33 +277,53 @@ export async function resumeAddonItem(it, opts = {}) {
   asking = id;
   try { return await resumeAddonItem0(it, opts); } finally { if (asking === id) asking = ''; }
 }
+// An add-on item's copies from an ask, ranked (the ones that failed or weren't ready this session last)
+// (a copy whose name now says it's being downloaded, the debrid cache gone, isn't the same copy any more: 8.2)
+const addonList = (q, cp) => rank(AD.copiesOf(q).map((c) => Object.assign(c, { match: 'sure', notReady: c.claim.notReady || failed.get(c.key) === 'notready', failed: failed.get(c.key) === 'failed', providerLenSec: cp?.runtime || 0 })), { langs: prefLangs() });
+// Until the ask has the copy (key; with none, until it is done), at most ms (the player waits 12 s for a link)
+const waitKey = (q, key, ms) => new Promise((res) => {
+  const has = () => !!key && AD.copiesOf(q).some((c) => c.key === key);
+  if (has()) { res(); return; }
+  const off = q.on(() => { if (has()) { off(); res(); } });
+  q.done.then(() => { off(); res(); });
+  setTimeout(() => { off(); res(); }, ms);
+});
+// A row for an episode item (its Cinemeta id, season and number)
+const rowOfItem = (it) => (it?.kind === 'episode' ? { vid: { id: it.id }, season: it.season, ep: it.ep, name: it.name } : null);
+// An add-on item's title and copies context, from what the item itself carries (Continue watching; a page that came
+// back behind the player): its title, a tc that answers for this title, its row, the series' IMDb id
+function addonCtx(it, getAll) {
+  const cp = it.copy || {};
+  const t = { kind: cp.kind || 'movie', key: cp.tkey || it.id, id: cp.tid || it.id, name: cp.title || it._title || it.name, poster: it.poster, year: it.year, versions: [] };
+  const imdb = it.kind === 'episode' ? seriesImdb(it) : '';
+  const tc = { match: { id: it.kind === 'episode' ? imdb : it.id, level: 'sure' }, meta: cp.runtime ? { runtime: cp.runtime / 60 } : null, episodeCopies: () => getAll(), copies: () => getAll() };   // (its runtime: the placeholder rule)
+  const row = rowOfItem(it);
+  if (row) {
+    // Up next from Continue watching, Home's cards and rows: the next episode's copies, asked the same way (SPEC 8.4)
+    const epQ = new Map();
+    tc.askEpisode = (r) => { if (!r?.vid) return null; if (!epQ.has(r.vid.id)) epQ.set(r.vid.id, AD.askStreams('series', r.vid.id, { match: 'sure' })); return epQ.get(r.vid.id); };
+    tc.episodeCopies = (r) => { if (!r?.vid || r.vid.id === it.id) return getAll(); const q = epQ.get(r.vid.id); return q ? addonList(q, cp) : []; };
+    tc.forgetEpisode = (r) => { if (!r?.vid) return; epQ.delete(r.vid.id); AD.forgetStreams('series', r.vid.id); };
+  }
+  return { t, tc, row, imdb };
+}
 async function resumeAddonItem0(it, { restart } = {}) {
   const cp = it.copy;
   const q = AD.askStreams(it.kind === 'episode' ? 'series' : 'movie', it.id, { match: 'sure' });
   toast(cp.key ? 'Asking your add-ons for this copy…' : 'Asking your add-ons for the best copy…');
   // the copy he was watching, as soon as its add-on answers (not the slowest one); else every answer
+  // (one that failed this session isn't waited for: the best of the others plays)
   await new Promise((res) => {
-    const has = () => AD.copiesOf(q).some((c) => c.key === cp.key && !c.claim.notReady);
+    const has = () => failed.has(cp.key) || AD.copiesOf(q).some((c) => c.key === cp.key && !c.claim.notReady);
     const off = q.on(() => { if (has()) { off(); res(); } });
     if (has()) { off(); res(); }
     q.done.then(() => { off(); res(); });
   });
-  // (a copy whose name now says it's being downloaded, the debrid cache gone, isn't the same copy any more: 8.2)
-  const all = rank(AD.copiesOf(q).map((c) => Object.assign(c, { match: 'sure', notReady: c.claim.notReady, providerLenSec: cp.runtime || 0 })), { langs: prefLangs() });
-  const ready = all.filter((c) => !c.notReady);
-  const same = ready.find((c) => c.key === cp.key) || ready.find((c) => cp.binge && c.binge === cp.binge) || ready[0] || all[0];
+  const all = addonList(q, cp);
+  const ready = all.filter((c) => !c.notReady && !c.failed);
+  const same = ready.find((c) => c.key === cp.key) || ready.find((c) => cp.binge && c.binge === cp.binge) || ready[0] || all.find((c) => !c.notReady) || all[0];
   if (!same) { toast('None of your add-ons has a copy of this right now', 4000); return; }
-  const t = { kind: cp.kind || 'movie', key: cp.tkey || it.id, id: cp.tid || it.id, name: cp.title || it._title || it.name, poster: it.poster, year: it.year, versions: [] };
-  const imdb = it.kind === 'episode' ? seriesImdb(it) : '';
-  const tc = { match: { id: it.kind === 'episode' ? imdb : it.id, level: 'sure' }, meta: cp.runtime ? { runtime: cp.runtime / 60 } : null, episodeCopies: () => all, copies: () => all };   // (its runtime: the placeholder rule)
-  const row = it.kind === 'episode' ? { vid: { id: it.id }, season: it.season, ep: it.ep, name: it.name } : null;
-  if (row) {
-    // Up next from Continue watching, Home's cards and rows: the next episode's copies, asked the same way (SPEC 8.4)
-    const epQ = new Map();
-    tc.askEpisode = (r) => { if (!r?.vid) return null; if (!epQ.has(r.vid.id)) epQ.set(r.vid.id, AD.askStreams('series', r.vid.id, { match: 'sure' })); return epQ.get(r.vid.id); };
-    tc.episodeCopies = (r) => { if (!r?.vid || r.vid.id === it.id) return all; const q = epQ.get(r.vid.id); return q ? rank(AD.copiesOf(q).map((c) => Object.assign(c, { match: 'sure', notReady: c.claim.notReady || failed.get(c.key) === 'notready', failed: failed.get(c.key) === 'failed', providerLenSec: cp.runtime || 0 })), { langs: prefLangs() }) : []; };
-    tc.forgetEpisode = (r) => { if (!r?.vid) return; epQ.delete(r.vid.id); AD.forgetStreams('series', r.vid.id); };
-  }
+  const { t, tc, row, imdb } = addonCtx(it, () => all);
   const item = addonItem(t, same, tc, row);
   item._entry.copies = identities(all.filter((c) => c !== same));
   if (cp.key && same.key !== cp.key) toast(`That copy has gone · playing ${copyLine(same)} · ${same.source}`, 4000);   // (no key: Home's Play now, the best copy)
@@ -317,32 +337,96 @@ async function resumeAddonItem0(it, { restart } = {}) {
 // What the player asks for (PORT-NATIVE.md): need: copy (the link for a hand-over), copy-failed (band e for this
 // session), need: next (Up next keeps the source). The links go only to the player, never anywhere else.
 native?.player.onEvent((e) => {
-  const c = playing.cur;
-  if (!c || e.session !== c.session || !lastPlay || c.items[0] !== lastPlay.item) return;   // (another title played since)
-  if (e.type === 'need' && e.what === 'copy') {
-    // (the episode playing now: the first one, or one Up next added, each with its own copies)
-    const info = epInfo(lastPlay, c.items[e.index] || c.items[c.index]), list = info.list || [];
-    const now = info.playing || lastPlay.playing;
-    // key null with speedMbps: Diag just measured the Wi-Fi or internet; re-rank with it (band b) and take the best that fits
-    const x = e.key ? list.find((y) => y.key === e.key)
-      : rank(list.filter((y) => y.key !== now && !failed.has(y.key)), { langs: prefLangs(), runtime: (lastPlay.tc.meta?.runtime || 0) * 60, speedMbps: +e.speedMbps || 0 })[0];
-    if (!x) { playerCommand('copy', { key: e.key, error: 'gone' }); return; }
-    info.playing = x.key;
-    if (info.list === lastPlay.list) lastPlay.playing = x.key;
-    if (x.source === 'provider') {
-      const v = x.v, ep = v.kind === 'episode';   // (an episode hands over as an episode: its id, the series' name, its line)
-      playerCommand('copy', { key: x.key, entry: { id: `${ep ? 'episode' : 'movie'}:${v.id}`, url: v.url, title: ep ? v.seriesName || lastPlay.t.name : v._title || v.name, sub: ep ? `S${v.season} · E${v.ep} · ${v.name}` : '', source: 'provider', sourceKind: 'provider' } });
-      return;
-    }
-    const it = addonItem(lastPlay.t, x, lastPlay.tc, info.row);
-    playerCommand('copy', { key: x.key, entry: { id: `${it.kind}:${it.id}`, url: it.url, title: lastPlay.t.name, ...it._entry } });
-  } else if (e.type === 'copy-failed' || e.type === 'copy-notready') {
+  if (e.type === 'copy-failed' || e.type === 'copy-notready') {   // (kept for the session whatever the page knows of the play)
     failed.set(e.key, e.type === 'copy-notready' ? 'notready' : 'failed');
     emit('copies');
-  } else if (e.type === 'need' && e.what === 'next') {
-    answerNext(e, c, lastPlay).catch((er) => { console.error(er); playerCommand('queue-next', { none: 'unknown' }); });
+    return;
   }
+  if (e.type !== 'need' || (e.what !== 'copy' && e.what !== 'next')) return;
+  // (a page that came back behind the player takes its play over first: player.js keeps it on the device)
+  const c = takeOver(e.session);
+  if (!c || c.kind !== 'vod') return;
+  if (e.what === 'copy') answerCopy(e, c).catch((er) => { console.error(er); if (playing.cur === c) playerCommand('copy', { key: e.key, error: 'gone' }); });
+  else nextPlay(c).then((lp) => (lp ? answerNext(e, c, lp) : playerCommand('queue-next', { none: 'unknown' }))).catch((er) => { console.error(er); playerCommand('queue-next', { none: 'unknown' }); });
 });
+
+// The play a player event belongs to: the one started here, or (another press made a new item of the same title while
+// the player started; the page came back behind the player, lastPlay gone) one built again from what the kept item
+// carries. Before, either case left every need: copy and need: next unanswered: the player waited 12 s per copy, walked
+// its whole list and ended on the choose card, where no pick got an answer either.
+function playOf(c) {
+  const lp = lastPlay, first = c.items[0];
+  if (!lp || !first || !lp.item) return null;
+  if (lp.item === first) return lp;
+  if (lp.item.kind !== first.kind || String(lp.item.id) !== String(first.id)) return null;   // (another title played since)
+  if (lp.eps && !lp.eps.has(first)) lp.eps.set(first, epInfo(lp, lp.item));
+  lp.item = first;
+  return lp;
+}
+const rebuilt = new Map();   // session -> promise of its play (one ask, whichever need comes first)
+function nextPlay(c, key) {
+  const lp = playOf(c);
+  if (lp) return Promise.resolve(lp);
+  if (!rebuilt.has(c.session)) rebuilt.set(c.session, rebuildPlay(c, key).catch(() => null));
+  return rebuilt.get(c.session);
+}
+async function rebuildPlay(c, key) {
+  const first = c.items[0], cp = first?.copy;
+  if (!cp || cp.source === 'provider') return null;   // (a provider title's play: nothing here to ask)
+  const q = AD.askStreams(first.kind === 'episode' ? 'series' : 'movie', first.id, { match: 'sure' });
+  await waitKey(q, key, 8000);
+  const info = { row: rowOfItem(first), list: addonList(q, cp), q, cp };
+  const { t, tc, row, imdb } = addonCtx(first, () => info.list);
+  const lp = { tc, list: info.list, t, row, item: first, playing: cp.key, imdb, rowsP: row && imdb ? seriesRows(imdb).catch(() => null) : null, eps: new Map([[first, info]]), restored: true };
+  // (the episodes Up next added before: their own copies, asked when the player needs one)
+  for (const it of c.items.slice(1)) if (it?.copy && it.copy.source !== 'provider') lp.eps.set(it, { row: rowOfItem(it), list: null, cp: it.copy, playing: it.copy.key });
+  if (playing.cur !== c) return null;
+  lastPlay = lp;
+  return lp;
+}
+// need: copy → copy { key, entry } or { key, error: 'gone' }. The links go only to the player, never anywhere else.
+async function answerCopy(e, c) {
+  const lp = await nextPlay(c, e.key);
+  if (playing.cur !== c) return;   // (he left the player meanwhile)
+  if (!lp) { playerCommand('copy', { key: e.key, error: 'gone' }); return; }
+  // (the episode playing now: the first one, or one Up next added, each with its own copies)
+  const it = c.items[e.index] || c.items[c.index];
+  const info = epInfo(lp, it);
+  // (an item the page kept: its copies asked again; a list from a kept ask: what has arrived since)
+  if (!info.list && !info.q && info.cp) { info.q = AD.askStreams('series', it.id, { match: 'sure' }); await waitKey(info.q, e.key, 8000); }
+  if (info.q) { const was = info.list; info.list = addonList(info.q, info.cp); if (was === lp.list) lp.list = info.list; }
+  const list = info.list || [];
+  const now = info.playing || lp.playing;
+  // key null with speedMbps: Diag just measured the Wi-Fi or internet; re-rank with it (band b) and take the best that fits
+  let x = e.key ? list.find((y) => y.key === e.key)
+    : rank(list.filter((y) => y.key !== now && !failed.has(y.key)), { langs: prefLangs(), runtime: (lp.tc.meta?.runtime || 0) * 60, speedMbps: +e.speedMbps || 0 })[0];
+  if (!x) { playerCommand('copy', { key: e.key, error: 'gone' }); return; }
+  x = await fresher(x, lp, info, it);
+  if (playing.cur !== c) return;
+  info.playing = x.key;
+  if (info.list === lp.list) lp.playing = x.key;
+  if (x.source === 'provider') {
+    const v = x.v, ep = v.kind === 'episode';   // (an episode hands over as an episode: its id, the series' name, its line)
+    playerCommand('copy', { key: x.key, entry: { id: `${ep ? 'episode' : 'movie'}:${v.id}`, url: v.url, title: ep ? v.seriesName || lp.t.name : v._title || v.name, sub: ep ? `S${v.season} · E${v.ep} · ${v.name}` : '', source: 'provider', sourceKind: 'provider' } });
+    return;
+  }
+  // (the item keeps the copy now playing: Continue watching resumes this one, not the one that failed)
+  if (it?.copy && it.copy.source !== 'provider') Object.assign(it.copy, { source: x.source, addonKey: x.addonKey, key: x.key, binge: x.binge, filename: x.filename, size: x.size });
+  const ai = addonItem(lp.t, x, lp.tc, info.row);
+  playerCommand('copy', { key: x.key, entry: { id: `${ai.kind}:${ai.id}`, url: ai.url, title: lp.t.name, ...ai._entry } });
+}
+// A hand-over can come an hour or more after the list was asked for (debrid links expire: addons.js keeps an ask 30 min).
+// The same ask while it's fresh, else the add-ons asked again for this copy's link (at most 7 s); the kept link otherwise.
+async function fresher(x, lp, info, it) {
+  if (x.source === 'provider') return x;
+  const id = info.row?.vid?.id || (it?.kind === 'movie' && it.copy ? it.id : '') || (it?.kind === 'movie' ? lp.tc?.match?.id : '');
+  if (!id) return x;
+  const q = AD.askStreams(info.row?.vid ? 'series' : 'movie', id, { match: lp.tc?.match?.level === 'likely' ? 'likely' : 'sure' });
+  const hit = () => AD.copiesOf(q).find((y) => y.key === x.key);
+  if (!hit()) await waitKey(q, x.key, 7000);
+  const y = hit();
+  return y && y.url ? y : x;
+}
 
 // ---------- Up next for an add-on episode (skip SPEC 5.1, SPEC 8.4) ----------
 // The player asks soon after an episode starts, again while nothing is lined up (slow add-ons, no copy yet), and at

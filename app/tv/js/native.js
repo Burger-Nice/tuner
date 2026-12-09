@@ -37,6 +37,7 @@ function bridge() {
   setInterval(ucheck, 4 * 3600e3);
   // The TV keeps apps running in the background, so check again whenever the app comes back on screen.
   const resumeSubs = [];
+  const evSubs = [];   // the player's event listeners (player.onEvent)
   AppPlugin.addListener('resume', () => {
     if (Date.now() - lastCheck > 10 * 60e3) setTimeout(ucheck, 1500);
     resumeSubs.forEach((f) => f());
@@ -65,7 +66,10 @@ function bridge() {
       play: (o) => TP.play(o),
       stop: () => TP.stop(),
       command: (args) => TP.command({ args }),
-      onEvent: (f) => TP.addListener('event', f),
+      // (one plugin listener for every module: an event the plugin kept while the page was gone (Capacitor's
+      // retainUntilConsumed) is handed only to the listener added first, so player.js alone saw it and titlecopies.js
+      // never got the hand-over's need: copy)
+      onEvent: (f) => { evSubs.push(f); if (evSubs.length === 1) TP.addListener('event', (e) => { for (const g of evSubs) { try { g(e); } catch (er) { console.error(er); } } }); },
     },
     diag: {
       check: (o, f) => { onCheck = f; return TP.connectionCheck(o).finally(() => { if (onCheck === f) onCheck = null; }); },

@@ -41,7 +41,13 @@ function keepNow(force) {
 }
 const keptPlay = (session) => { const k = store.get(NOW_KEY, null); return k && Array.isArray(k.items) && +k.session === +session ? { kind: 'vod', items: k.items, index: +k.index || 0, session: k.session, restored: true } : null; };
 // still playing: take it over; already closed: its exit (kept for the page by the bridge) comes in as an event (below)
-if (native) native.ready.then((i) => { if (!ctx.cur && +i?.playing > 0) { const c = keptPlay(i.playing); if (c) { ctx.cur = c; sfx.zone('player'); } } }).catch(() => {});
+if (native) native.ready.then((i) => { if (!ctx.cur && +i?.playing > 0) takeOver(+i.playing); }).catch(() => {});
+// The play an event of the player's session belongs to; a page that came back behind the player takes it over at the
+// first event that names it (an event can come before native.ready has answered: the player's hand-over asks then).
+export function takeOver(session) {
+  if (!ctx.cur && native && +session > 0) { const c = keptPlay(session); if (c) { ctx.cur = c; sfx.zone('player'); } }
+  return ctx.cur && +ctx.cur.session === +session ? ctx.cur : null;
+}
 // (progress saved once the provider's session is up again: before it, the saved progress isn't loaded yet)
 const whenSession = (f) => { if (S.acc) return f(); const off = on('session', () => { if (S.acc) { off(); f(); } }); };
 let sentKey = '';
