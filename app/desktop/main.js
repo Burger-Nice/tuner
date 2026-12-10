@@ -45,11 +45,13 @@ for (const [name, f] of Object.entries(FORWARD)) tvRegister({ name, enter: (el, 
 
 // ---------- the title bar ----------
 const tbar = document.getElementById('dk-tbar');
+// The mark at 100 % scale is the pixel-fitted micro cut (24 px box, 2 real pixels a unit); at 125 % and up the small cut (brand v8 §5)
+const barMark = () => ((window.devicePixelRatio || 1) < 1.25 ? 'mark-micro.svg' : 'mark-small.svg');
 function drawBar() {
   if (player.theater()) { tbar.innerHTML = player.stripHtml(); tbar._html = ''; return; }
-  const off = S.offline ? `<span class="offl">${ic('globe')}Offline · showing what airglow remembers</span>` : '';
+  const off = S.offline ? `<span class="offl">${ic('globe')}Offline · showing what Rapt remembers</span>` : '';
   const n = (S.acc?.name || '').match(/\p{L}/u)?.[0]?.toUpperCase();
-  const html = `<img class="mk" src="tv/brand/assets/mark-small.svg" alt="airglow" draggable="false">
+  const html = `<img class="mk" src="tv/brand/assets/${barMark()}" alt="Rapt" draggable="false">
     <div class="nav"><button class="nb${canBack() ? '' : ' dim'}" data-act="back" data-tip="${esc(tip('Back', 'back'))}">${ic('back')}</button><button class="nb${canForward() ? '' : ' dim'}" data-act="forward" data-tip="Forward · Alt →">${ic('fwdNav')}</button></div>
     <button class="omni" data-act="palette">${ic('search')}<span>Search or jump to anything</span><span class="r"><span class="k">Ctrl</span><span class="k">K</span></span></button>
     <div class="tbr">${off}${S.acc ? `<button class="avatar" data-act="account" data-tip="Account · Ctrl ,">${n ? esc(n) : ic('user')}</button>` : ''}</div>`;
@@ -102,6 +104,9 @@ onNav(redraw);
 on('nba', drawSide);
 on('player-ui', redraw);
 on('offline-state', drawBar);
+// the window moved to a screen with another scale: the title bar's mark follows
+const watchScale = () => matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener('change', () => { drawBar(); watchScale(); }, { once: true });
+watchScale();
 window.TUNER_NATIVE.updates.onStatus(drawSide);
 window.addEventListener('resize', drawSide);
 

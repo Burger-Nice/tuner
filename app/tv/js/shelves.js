@@ -237,7 +237,7 @@ export async function openItem(it) {
   let slow = setTimeout(() => toast(`Opening ${it.name}…`, 1500), 600);
   const t = await titleOf(it).catch(() => null);
   clearTimeout(slow);
-  if (!t) { toast(`airglow couldn't find ${it.name}'s details right now`, 3500); return null; }
+  if (!t) { toast(`Rapt couldn't find ${it.name}'s details right now`, 3500); return null; }
   openDetail(t);
   return t;
 }

@@ -158,11 +158,11 @@ function lineView(l) {
   }
   if (l.kind === 'pick') {
     v.name = 'Pick what you like'; v.facts = ['Your rows']; v.ey = 'Your rows'; v.big = 'Pick what you like';
-    v.meta = ['Three genres you like start your rows']; v.line = 'Comedy, anime, crime, sci-fi… airglow learns the rest from what you watch.';
+    v.meta = ['Three genres you like start your rows']; v.line = 'Comedy, anime, crime, sci-fi… Rapt learns the rest from what you watch.';
     v.verb = 'Pick genres'; v.noplay = true; v.right = null; v.pic = { kind: 'flat' };
     return v;
   }
-  v.name = 'Browse'; v.facts = ['Live, the NBA, films and series']; v.ey = 'airglow'; v.big = 'What\'s on'; v.meta = ['Live TV, the NBA and your add-ons']; v.verb = 'Live TV'; v.right = ['nba', 'NBA']; v.pic = { kind: 'flat' };
+  v.name = 'Browse'; v.facts = ['Live, the NBA, films and series']; v.ey = 'Rapt'; v.big = 'What\'s on'; v.meta = ['Live TV, the NBA and your add-ons']; v.verb = 'Live TV'; v.right = ['nba', 'NBA']; v.pic = { kind: 'flat' };
   return v;
 }
 const hidHtml = () => ({ html: `<span class="hid">${ic('eyeOff')}Score hidden</span>` });
@@ -450,7 +450,7 @@ void progressOf; void inProgress;
 const PICKABLE = ['Comedy', 'Drama', 'Crime', 'Anime', 'Action', 'Sci-Fi', 'Thriller', 'Horror', 'Romance', 'Documentary', 'Fantasy', 'Mystery', 'Animation', 'Family', 'Adventure', 'History', 'War', 'Western'];
 export function pickSheet() {
   let sel = [...R.picked()];
-  const body = () => `<h3>Pick what you like</h3><div class="sub">Three genres start your rows. airglow learns the rest from what you watch.</div><div class="body"><div class="pick-g">${PICKABLE.map((g) => `<button class="chip${sel.includes(g) ? ' sel' : ''}" data-act="g" data-v="${esc(g)}">${esc(g)}</button>`).join('')}</div></div><div class="act2"><button class="pill noicon" data-act="done">${sel.length ? `Start my rows · ${sel.length} of 3` : 'Pick up to 3'}</button></div>`;
+  const body = () => `<h3>Pick what you like</h3><div class="sub">Three genres start your rows. Rapt learns the rest from what you watch.</div><div class="body"><div class="pick-g">${PICKABLE.map((g) => `<button class="chip${sel.includes(g) ? ' sel' : ''}" data-act="g" data-v="${esc(g)}">${esc(g)}</button>`).join('')}</div></div><div class="act2"><button class="pill noicon" data-act="done">${sel.length ? `Start my rows · ${sel.length} of 3` : 'Pick up to 3'}</button></div>`;
   const ov = sheet(body(), {
     onClick: (act, t, close) => {
       if (act === 'g') {

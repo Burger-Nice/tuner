@@ -67,10 +67,10 @@ function playsHtml(g, s) {
   return `<div class="play-l gm-plays">${s.plays.slice(0, 60).map((p) => `<div class="${p.scoring ? 'sc' : ''} nbz"><b>${esc(ordinal(p.period))} ${esc(p.clock)}</b>${p.team ? crest(p.team, 20) : '<span class="nocr"></span>'}<span class="tx">${esc(p.text)}</span>${p.scoring ? `<span class="sco">${esc(p.away)}–${esc(p.home)}</span>` : ''}</div>`).join('')}</div>`;
 }
 function replaysHtml(g0, g, v) {
-  if (g.state === 'pre') return '<div class="note gm-none">Replays show from tip-off: airglow looks in your provider’s channel archives and videos.</div>';
+  if (g.state === 'pre') return '<div class="note gm-none">Replays show from tip-off: Rapt looks in your provider’s channel archives and videos.</div>';
   const reps = replaysOf(g0), pick = replayPick(g0.id), lk = replaysLooked(g0), busy = replaysBusy(g0);
   const rows = (reps || []).map((x, i) => `<button class="lv-row gm-src nbz" data-src="${i}"><span class="ico">${ic(x.kind === 'channel' ? 'hist' : 'film')}</span><span class="col"><b class="ellipsis">${esc(x.name)}</b><small class="ellipsis">${esc(x.detail || '')}${x.kind === 'channel' && x.windowStart ? ` · until ${esc(keptUntil(x.windowStart, x.days))}` : ''}</small></span>${x.best ? '<span class="tag">Best</span>' : pick && pick.kind === x.kind && pick.id === x.id ? '<span class="tag">Your pick</span>' : ''}</button>`).join('');
-  const head = reps == null || busy ? `<div class="note">${ic('refresh')} Looking for a replay…</div>` : !reps.length ? `<div class="cover"><div class="h">${ic('hist')}<span>No replay of this game yet</span></div><p>Full games often reach Movies a few hours after the final. ${Date.now() < g0.date + 3 * 864e5 ? 'airglow keeps looking every hour.' : 'Look again when one may have arrived.'}</p></div>` : `<div class="note">From tip-off · ${esc(nightLabel(g0.date))}${v.hidden ? ' · the end stays hidden until you reach it' : ''}</div>`;
+  const head = reps == null || busy ? `<div class="note">${ic('refresh')} Looking for a replay…</div>` : !reps.length ? `<div class="cover"><div class="h">${ic('hist')}<span>No replay of this game yet</span></div><p>Full games often reach Movies a few hours after the final. ${Date.now() < g0.date + 3 * 864e5 ? 'Rapt keeps looking every hour.' : 'Look again when one may have arrived.'}</p></div>` : `<div class="note">From tip-off · ${esc(nightLabel(g0.date))}${v.hidden ? ' · the end stays hidden until you reach it' : ''}</div>`;
   return `${head}<div class="gm-srcs">${rows}
     <button class="lv-row gm-src nbz" data-gact="pickch"><span class="ico">${ic('live')}</span><span class="col"><b>Pick the channel…</b><small>The channel that showed it, from its replays</small></span></button>
     <button class="lv-row gm-src nbz" data-gact="choose"><span class="ico">${ic('search')}</span><span class="col"><b>Choose a video…</b><small>Every video naming either team</small></span></button>
@@ -89,7 +89,7 @@ function shieldCard(g0, g) {
   }
   if (g.state === 'post' && reps) {
     const lk = replaysLooked(g0), day = new Date(g0.date + 3 * 864e5 - 6 * 3600e3).toLocaleDateString('en-GB', { weekday: 'short' });
-    return card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${Date.now() < g0.date + 3 * 864e5 ? `airglow looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
+    return card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${Date.now() < g0.date + 3 * 864e5 ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
       `<button class="ghost sm" data-gact="pickch">${ic('live')}Pick the channel</button><button class="ghost sm" data-gact="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : 'Look again'}</button><button class="ghost sm" data-gact="choose">${ic('search')}Choose a video</button>${rv}`,
       lk ? `Looked at ${hm(lk.at)} in ${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : '');
   }

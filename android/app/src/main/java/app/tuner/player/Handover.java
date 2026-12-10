@@ -263,7 +263,7 @@ final class Handover {
         auto++;
         long pos = a.positionMs(), at = Math.max(0, pos - 10000);
         a.releasePlayback();
-        showCard(line.startsWith("Your Wi-Fi") ? "Your Wi-Fi is too slow for this copy" : "Your internet is too slow for this copy", "airglow is finding a copy that fits. Your place is kept.", null, at, "Next best in %d s: ", "starts at " + clock(at), 3000);
+        showCard(line.startsWith("Your Wi-Fi") ? "Your Wi-Fi is too slow for this copy" : "Your internet is too slow for this copy", "Rapt is finding a copy that fits. Your place is kept.", null, at, "Next best in %d s: ", "starts at " + clock(at), 3000);
         return true;
     }
 

@@ -22,18 +22,18 @@ export function cardHtml(mode, st) {
   const err = st.err ? `<div class="si-err">${esc(st.err)}</div>` : '';
   if (mode === 'key') {
     return `<div class="si-steps"><span>1 · Account</span><span class="cur">2 · Recovery</span><span>3 · Provider</span></div><div class="si-card"><h2><span class="ico">${ic('key')}</span>Your recovery key</h2>
-      <p>If you forget your password, this key is the only way back in. airglow can't read what it keeps for you, so it can't reset it. Write it down or save it in Passwords.</p>
+      <p>If you forget your password, this key is the only way back in. Rapt can't read what it keeps for you, so it can't reset it. Write it down or save it in Passwords.</p>
       <div class="ag-key">${st.key.split('-').map((g) => `<span>${esc(g)}</span>`).join('')}</div>
       <div class="ag-btns"><button class="ghost" data-act="rkcopy">Copy</button><button class="ghost" data-act="rksave">${PC ? 'Save as…' : 'Save to Files'}</button></div>
       <label class="ag-ck"><input type="checkbox" id="rkok"${st.ticked ? ' checked' : ''}> I've put it somewhere safe</label>
       <button class="pill noicon" data-act="rkdone" style="width:100%;margin-top:14px"${st.ticked ? '' : ' disabled'}>Continue</button>
-      <div class="ag-cap" style="margin-top:10px">You can see it again later in Account › airglow account › Recovery key; your password unlocks it. A new key can be made there too, which retires this one.</div></div>`;
+      <div class="ag-cap" style="margin-top:10px">You can see it again later in Account › Rapt account › Recovery key; your password unlocks it. A new key can be made there too, which retires this one.</div></div>`;
   }
   if (mode === 'up') {
     return `<div class="si-steps"><span class="cur">1 · Account</span><span>2 · Recovery</span><span>3 · Provider</span></div><div class="si-card"><h2><span class="ico">${ic('user')}</span>Create an account</h2>
       <form onsubmit="return false" autocomplete="on">${field('agInv', 'Invite code', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"')}${field('agEmail', 'Email', EMAIL)}${field('agName', 'Name (optional)', 'type="text" autocomplete="nickname"')}${field('agPw', 'Password · 12 characters or more', 'type="password" autocomplete="new-password"')}
       ${err}<button class="pill noicon" data-act="agUp" style="width:100%;margin-top:14px">${st.busy ? 'Making your keys…' : 'Continue'}</button></form>
-      <div class="ag-cap" style="margin-top:10px">Your password never leaves this ${ON}: it unlocks everything here. airglow's server keeps only locked copies it can't open.</div>
+      <div class="ag-cap" style="margin-top:10px">Your password never leaves this ${ON}: it unlocks everything here. Rapt's server keeps only locked copies it can't open.</div>
       <button class="ag-link" data-act="agIn">I have an account · Sign in</button></div>`;
   }
   if (mode === 'recover') {
@@ -46,7 +46,7 @@ export function cardHtml(mode, st) {
     <form onsubmit="return false" autocomplete="on">${field('agEmail', 'Email', EMAIL)}${field('agPw', 'Password', 'type="password" autocomplete="current-password" enterkeyhint="go"')}
     ${err}<button class="pill noicon" data-act="agGo" style="width:100%;margin-top:14px">${st.busy ? 'Signing in…' : 'Sign in'}</button></form>
     <button class="ag-link" data-act="agForgot">Forgot it? Use your recovery key</button></div>
-    <div class="si-next" style="display:flex;flex-direction:column;gap:10px;align-items:stretch"><button class="ghost" data-act="agUpOpen">Create an account with an invite</button><button class="ghost" data-act="noacct">Use airglow without an account</button></div>`;
+    <div class="si-next" style="display:flex;flex-direction:column;gap:10px;align-items:stretch"><button class="ghost" data-act="agUpOpen">Create an account with an invite</button><button class="ghost" data-act="noacct">Use Rapt without an account</button></div>`;
 }
 // The phone's merge question (02's words)
 export function askMergePhone(sum) {
@@ -64,7 +64,7 @@ export function askMergePhone(sum) {
 }
 // After any sign-in: the merge question if needed, the sync, the provider; then Home (or the provider card)
 export async function finishSignIn(onNoProvider) {
-  try { await afterSignIn(askMergePhone); } catch (e) { toast(e.code === 'offline' ? 'Signed in · it syncs when airglow\'s server answers' : e.message); }
+  try { await afterSignIn(askMergePhone); } catch (e) { toast(e.code === 'offline' ? 'Signed in · it syncs when Rapt\'s server answers' : e.message); }
   const pending = takePending();
   if (!S.acc) { const p = accountProvider(); if (p) { try { await switchTo(p); } catch (e) { toast(e.message); } } }
   if (S.acc) go('home'); else onNoProvider?.();
@@ -100,11 +100,11 @@ export async function approveSheet(code, k = '') {
     <div class="chk"><span class="ag-q">i</span><span>Is this the code on your TV? Only sign in a TV you're looking at. If someone sent you this link, tap Not now.</span></div>
     ${same ? `<div class="chk"><span class="ag-tick">${ic('tick')}</span><span>On the same network as this ${ON}</span></div>` : ''}
     ${typed ? '<div class="chk"><span class="ag-q">i</span><span>Make sure the code is the one on your TV.</span></div>' : ''}
-    ${!same && !typed ? `<div class="lbl">The last three letters on your TV</div><div class="si-in" style="width:140px"><input id="agLast" class="three" maxlength="3" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off"></div><div class="ag-cap" style="margin-top:8px">airglow can't tell this ${ON} is on the TV's network, so the letters make sure it's your TV.</div>` : ''}
+    ${!same && !typed ? `<div class="lbl">The last three letters on your TV</div><div class="si-in" style="width:140px"><input id="agLast" class="three" maxlength="3" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off"></div><div class="ag-cap" style="margin-top:8px">Rapt can't tell this ${ON} is on the TV's network, so the letters make sure it's your TV.</div>` : ''}
     <div class="lbl">It gets your</div><div class="ag-gives">${['Provider login', 'Stremio add-ons', 'TMDB key', 'Saved', 'History', 'Settings'].map((x) => `<span>${x}</span>`).join('')}</div>
     <div class="ag-cap" style="margin-top:10px">The TV signs in to nothing else: your provider, Stremio and TMDB logins come with it.</div>
     <div class="act"><button class="pill noicon" data-act="yes"${!same && !typed ? ' disabled' : ''}>Sign in the TV</button><button class="ghost" data-act="no">Not now</button></div>
-    <div class="note">Locked on this ${ON} for that TV only. airglow's server passes it on without being able to read it.</div></div>`, {
+    <div class="note">Locked on this ${ON} for that TV only. Rapt's server passes it on without being able to read it.</div></div>`, {
     onClick: async (a, t, close) => {
       if (a === 'no') { acct.denyTv(code); close(); return; }
       if (a !== 'yes' || t.disabled) return;
@@ -119,7 +119,7 @@ export async function approveSheet(code, k = '') {
 // ---------- Account's group (SPEC 3.2) ----------
 export function groupRows(row) {
   const m = acct.me();
-  if (!m) return [row({ icon: 'user', g: true, t: 'Sign in to airglow', s: 'Your provider, add-ons, Saved and history on every screen you own', act: 'agSignin' })];
+  if (!m) return [row({ icon: 'user', g: true, t: 'Sign in to Rapt', s: 'Your provider, add-ons, Saved and history on every screen you own', act: 'agSignin' })];
   const y = Y.syncStatus();
   const line = y.state === 'syncing' ? 'Syncing…' : y.state === 'offline' ? `Last synced ${y.lastSync ? ago(y.lastSync) : 'never'} · offline` : y.state === 'error' ? Y.problemText(y) : y.lastSync ? `Synced ${ago(y.lastSync)}` : 'Not synced yet';
   return [
@@ -155,7 +155,7 @@ const showKey = (key, title) => sheet(`<h3>${esc(title)}</h3><div class="agp"><d
 export async function groupAct(a, redraw) {
   if (a === 'agSignin') return go('signin', { acct: 'in' });
   if (a === 'agSync') { Y.syncNow().then(() => { const y = Y.syncStatus(); toast(y.error ? acct.WORDS[y.error] || 'Not synced' : 'Synced'); redraw(); }); return; }
-  if (a === 'agHeld') return radio('Deletions waiting', [{ v: 'sync', l: 'Sync them', sub: 'Delete them everywhere' }, { v: 'undo', l: 'Undo them', sub: 'Bring them back here' }], null, (v) => (v === 'sync' ? Y.syncHeld() : Y.undoHeld()).then(redraw), { sub: 'One change would have removed most of a list on every device, so airglow held it back.' });
+  if (a === 'agHeld') return radio('Deletions waiting', [{ v: 'sync', l: 'Sync them', sub: 'Delete them everywhere' }, { v: 'undo', l: 'Undo them', sub: 'Bring them back here' }], null, (v) => (v === 'sync' ? Y.syncHeld() : Y.undoHeld()).then(redraw), { sub: 'One change would have removed most of a list on every device, so Rapt held it back.' });
   if (a === 'agTv') {
     const s = sheet(`<h3>Sign in a TV</h3><p class="tx">The six letters on the TV's screen.</p><div style="padding:0 16px"><div class="si-in"><input id="agc" maxlength="7" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="WDJ-BMH" style="letter-spacing:.14em;font-weight:700"></div></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Next</button></div>`, {
       onClick: (x, t, close) => { if (x === 'no') return close(); if (x !== 'ok') return; const c = acct.normCode(s.el.querySelector('#agc').value); if (c.length !== 6) return; close(); approveSheet(c, ''); },
@@ -191,12 +191,12 @@ export async function groupAct(a, redraw) {
       try { if (v[0] === 'd') { const n = await Y.undoSince(Date.now() - +v.slice(1) * 864e5); toast(`${n} item${n === 1 ? '' : 's'} restored`); } else { await restoreSnap(snaps[+v.slice(1)]); toast('Restored'); } redraw(); } catch (e) { toast(e.message); }
     }, { sub: 'Restores each item as it was at the start of that day. Forgotten history (Forget my taste) can\'t come back.' });
   }
-  if (a === 'agOut') return confirm({ title: `Sign out of this ${ON}?`, text: `Your provider, add-ons and history leave this ${ON}; your account keeps them.`, yes: 'Sign out', onYes: async () => { if (!(await acct.signOut())) confirm({ title: 'Changes made offline will be lost', text: 'airglow\'s server didn\'t answer.', yes: 'Sign out anyway', onYes: () => acct.signOut({ force: true }) }); } });
+  if (a === 'agOut') return confirm({ title: `Sign out of this ${ON}?`, text: `Your provider, add-ons and history leave this ${ON}; your account keeps them.`, yes: 'Sign out', onYes: async () => { if (!(await acct.signOut())) confirm({ title: 'Changes made offline will be lost', text: 'Rapt\'s server didn\'t answer.', yes: 'Sign out anyway', onYes: () => acct.signOut({ force: true }) }); } });
   if (a === 'agAll') return passwordSheet('Sign out everywhere?', 'Every device asks for your password or your phone again.', 'Sign out everywhere', async (pw, close) => { await acct.signOutEverywhere(pw); close(); });
   if (a === 'agDelete') return passwordSheet('Delete account', 'Everything on the server goes. Your devices keep what they have, as if they had never signed in.', 'Delete it', async (pw, close) => { await acct.deleteAccount(pw); close(); });
 }
 async function devicesSheet() {
-  const s = sheet('<h3>Devices</h3><div class="body"><p class="tx">Asking airglow\'s server…</p></div>', {
+  const s = sheet('<h3>Devices</h3><div class="body"><p class="tx">Asking Rapt\'s server…</p></div>', {
     full: true,
     onClick: (a) => {
       const d = list.find((x) => x.id === a); if (!d) return;

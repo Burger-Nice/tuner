@@ -62,7 +62,7 @@ function draw() {
   const hero = mine ? gameHero(mine, { channel: bestChannel(mine), feeds: feedsNow(mine).length, top: 128, hub: true }) : '';
   // (under the hero there are 125 px to the safe line: a one-line note, never a card cut off at the bottom)
   const line = (icon, text, btn) => `<div class="nb-dayline" data-row style="top:${gridTop + 12}px">${ic(icon, 'sm')}<span>${text}</span>${btn ? `<span class="pillbtn fx" tabindex="-1" data-act="retry">${ic('refresh')}Try again</span>` : ''}</div>`;
-  const body = err && !games.length ? (mine ? line('wifiOff', `Scores aren’t reachable · ESPN isn’t answering${offset ? '' : ', airglow tries again every minute'}`, true) : offset ? stateCard({ title: 'Scores aren’t reachable', text: 'ESPN isn’t answering for that day.', btn: ['retry', 'Try again'], top: gridTop + 8 }) : downCard(gridTop + 8))
+  const body = err && !games.length ? (mine ? line('wifiOff', `Scores aren’t reachable · ESPN isn’t answering${offset ? '' : ', Rapt tries again every minute'}`, true) : offset ? stateCard({ title: 'Scores aren’t reachable', text: 'ESPN isn’t answering for that day.', btn: ['retry', 'Try again'], top: gridTop + 8 }) : downCard(gridTop + 8))
     : !games.length && !loading ? (mine ? line('clock', `No games ${offset ? 'that day' : 'today'} · ◀ ▶ on the day picks another day`) : `<div class="center-col" style="top:${gridTop + 8}px"><div class="state"><div class="ico">${ic('clock')}</div><b>No games ${offset ? 'that day' : 'today'}</b><p>◀ ▶ on the day picks another day.</p></div></div>`)
     : `<div class="nba-grid" data-grid data-cols="3" style="top:${gridTop}px">${rest.map((g, i) => gameCard(g, i)).join('')}</div>`;
   setHtml(el.querySelector('.page'), hero + days + body);

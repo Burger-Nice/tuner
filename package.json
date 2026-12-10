@@ -69,7 +69,8 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "shortcutName": "airglow",
+      "shortcutName": "Rapt",
+      "uninstallDisplayName": "Rapt ${version}",
       "artifactName": "Tuner-Setup.${ext}"
     },
     "publish": [

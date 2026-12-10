@@ -29,10 +29,14 @@ test('invites: made by the owner, one use, typed in any case; signup limited per
   const { call } = setup();
   const { r } = await signupOwner(call);
   const inv = await call('POST', '/v1/invites', {}, { token: r.body.access });
-  assert.match(inv.body.code, /^AIRGLOW-[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}$/);
+  assert.match(inv.body.code, /^RAPT-[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}$/);
   const keys = await K.newAccountKeys('another long password');
-  const friend = await call('POST', '/v1/signup', { invite: inv.body.code.toLowerCase().replace('airglow-', ''), email: 'friend@example.com', device: { name: 'Phone', kind: 'phone' }, ...keys.body }, { ip: '198.51.100.9' });
+  const friend = await call('POST', '/v1/signup', { invite: inv.body.code.toLowerCase().replace('rapt-', ''), email: 'friend@example.com', device: { name: 'Phone', kind: 'phone' }, ...keys.body }, { ip: '198.51.100.9' });
   assert.equal(friend.status, 200, JSON.stringify(friend.body)); assert.equal(friend.body.account.owner, false);
+  // an invite sent before the rename (AIRGLOW-XXXX-XXXX) is still taken
+  const old = await call('POST', '/v1/invites', {}, { token: r.body.access });
+  const oldStyle = old.body.code.replace(/^RAPT/, 'AIRGLOW');
+  assert.equal((await call('POST', '/v1/signup', { invite: oldStyle, email: 'friend2@example.com', device: { name: 'PC', kind: 'pc' }, ...keys.body }, { ip: '198.51.100.10' })).status, 200);
   const twice = await call('POST', '/v1/signup', { invite: inv.body.code, email: 'f2@example.com', ...keys.body }, { ip: '198.51.100.9' });
   assert.equal(twice.status, 403);
   assert.equal((await call('POST', '/v1/invites', {}, { token: friend.body.access })).status, 403, 'owner only');

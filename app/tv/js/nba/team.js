@@ -124,7 +124,7 @@ export function teamPage({ pushed = false } = {}) {
 
   // ---------- header (7.1) and the hero state table ----------
   function heroParts(g) {
-    if (!sched() && failed(`schedule:${abbr}`)) return { btns: [['retry', `${ic('refresh')}Try again`]], cap: 'ESPN isn’t answering<br>airglow tries again every minute' };
+    if (!sched() && failed(`schedule:${abbr}`)) return { btns: [['retry', `${ic('refresh')}Try again`]], cap: 'ESPN isn’t answering<br>Rapt tries again every minute' };
     if (!g) return { btns: [], cap: '' };   // (off-season: the next-game block says so)
     const v = show(g), s = sideOf(v.g, abbr);
     // the hero state table's catch-up rows (catch-up 5.1)
@@ -135,7 +135,7 @@ export function teamPage({ pushed = false } = {}) {
       if (k === 'behind') return { btns: [['rp:resume', `${ic('play')}Resume`], ['rp:golive', 'Back to live'], ['game', 'Game page']], cap: '' };
       if (k === 'resume') return { btns: [['rp:resume', `${ic('play')}Resume`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], ['game', 'Game page']], cap: '' };
       if (k === 'morning') return { btns: [['rp:tipoff', `${ic('play')}Watch from tip-off`], ['game', 'Game page']], cap: sourceCaption(row.src) };
-      if (k === 'looking') return { btns: row.busy ? [['game', 'Game page']] : [['game', 'Game page'], ['rp:pickch', `${ic('live')}Pick the channel`]], cap: row.busy ? 'Looking for a replay…' : 'No replay found<br>airglow keeps looking' };
+      if (k === 'looking') return { btns: row.busy ? [['game', 'Game page']] : [['game', 'Game page'], ['rp:pickch', `${ic('live')}Pick the channel`]], cap: row.busy ? 'Looking for a replay…' : 'No replay found<br>Rapt keeps looking' };
       if (k === 'seen') return { btns: [['game', `${ic('score')}Box score`], ['rp:again', `${ic('play')}Watch again`]], cap: `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
     }
     if (g.state === 'pre') {

@@ -83,7 +83,7 @@ const MAP = [
   ['w-top', 'Windows and screens', 'Always on top (the mini player)', 'Ctrl Shift T', ['ctrl+shift+t']],
   ['w-snap', 'Windows and screens', 'Snap the mini player', 'Ctrl Shift ← →', ['ctrl+shift+arrowleft', 'ctrl+shift+arrowright']],
   ['w-tray', 'Windows and screens', 'Minimise to the tray', 'Ctrl Shift H', ['ctrl+shift+h']],
-  ['w-media', 'Windows and screens', 'Play / pause, zap', 'Media keys while airglow plays', []],
+  ['w-media', 'Windows and screens', 'Play / pause, zap', 'Media keys while Rapt plays', []],
 ];
 // the scopes a group's keys live in (the groups that share keys are never active together, except Everywhere)
 export const KEYS = MAP.map(([id, group, label, show, combos]) => ({ id, group, label, show, combos }));
@@ -118,7 +118,7 @@ export const keyOf = (id) => KEYS.find((k) => k.id === id)?.show || '';
 export const tip = (label, id) => { const k = keyOf(id); return k ? `${label} · ${k}` : label; };
 
 // ---------- the sheet (?) ----------
-const caps = (s) => s.split(' ').map((w) => (/^(or|and|while|airglow|plays|keys|click|double-click|drag|wheel|Media)$/.test(w) ? `<i>${esc(w)}</i>` : `<span class="k">${esc(w)}</span>`)).join(' ');
+const caps = (s) => s.split(' ').map((w) => (/^(or|and|while|Rapt|plays|keys|click|double-click|drag|wheel|Media)$/.test(w) ? `<i>${esc(w)}</i>` : `<span class="k">${esc(w)}</span>`)).join(' ');
 export function sheetHtml() {
   const groups = [...new Set(KEYS.map((k) => k.group))];
   return `<div class="ks-head"><h3>Keyboard shortcuts</h3><small>Windows · the same words as the TV's remote</small><button class="ghost sm" data-act="print">Print · Ctrl Shift P</button></div><div class="ks-cols">${groups.map((g) => `<div class="ks-g"><h4>${esc(g)}</h4>${KEYS.filter((k) => k.group === g).map((k) => `<div class="ks-r"><span>${esc(k.label)}</span><span class="ks-k">${caps(k.show)}</span></div>`).join('')}</div>`).join('')}</div>`;

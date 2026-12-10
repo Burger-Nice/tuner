@@ -36,8 +36,8 @@ const AppErrorBase = globalThis.AppError || class extends Error { constructor(co
 export class AcctError extends AppErrorBase { constructor(code, status, body) { super(code, WORDS[code] || code, status); this.name = 'AcctError'; this.code = code; this.status = status; this.body = body; } }
 // SPEC 10's sentences for the Worker's codes (the raw message is never shown)
 export const WORDS = {
-  offline: 'Can\'t reach airglow\'s server right now. You can use airglow without an account and sign in later.',
-  server: 'airglow\'s server didn\'t answer · trying again in 2 min', not_ready: 'airglow\'s server didn\'t answer · trying again in 2 min',
+  offline: 'Can\'t reach Rapt\'s server right now. You can use Rapt without an account and sign in later.',
+  server: 'Rapt\'s server didn\'t answer · trying again in 2 min', not_ready: 'Rapt\'s server didn\'t answer · trying again in 2 min',
   bad_login: 'That password doesn\'t open this account', slow_down: 'Wait a minute and try again', weak_kdf: 'This server asked for a weak key. Not signing in.',
   bad_invite: 'That invite code doesn\'t work. Ask for a new one.', email_taken: 'There is already an account with that email. Sign in instead.',
   bad_email: 'Type the email the account uses.', bad_recovery: 'That recovery key doesn\'t open this account', no_code: 'That code isn\'t waiting for a sign-in. Check the letters on the TV.',

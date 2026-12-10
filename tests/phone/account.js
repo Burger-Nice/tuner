@@ -55,7 +55,7 @@ const api = async (m, path, body, ip) => { const r = await fetch(W + path, { met
   await shot('after-signin');
   // Account's group
   await ev(() => window.__tunerTest.push('account')); await p.waitForTimeout(1200);
-  check('Account shows the airglow account group', await ev(() => /airglow account/i.test(document.body.textContent) && /Sign in a TV/.test(document.body.textContent)));
+  check('Account shows the Rapt account group', await ev(() => /Rapt account/.test(document.body.textContent) && /Sign in a TV/.test(document.body.textContent)));
   await shot('account');
   // a TV on the same network asks; the link opens the sheet with the tick
   const tvSame = await K.tvKeyPair();

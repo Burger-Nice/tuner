@@ -78,7 +78,7 @@ module.exports = async ({ p, shot, key }) => {
   // ---- E. Night of the Living Dead: a torrent only ----
   await key('Escape', 1, 600); await open('movie', 'Night of the Living Dead', 1968, 'tt0063350'); await p.waitForTimeout(7500); await shot('detail-nosources');
   const nl = await ev(() => document.querySelector('[data-screen="detail"]').innerText);
-  check('No copy to play, each add-on named', /No copy to play\. Public Domain Movies has it only as a torrent, which airglow doesn't play\. Northlight found nothing\./.test(nl), (nl.match(/No copy to play[^\n]*/) || [''])[0]);
+  check('No copy to play, each add-on named', /No copy to play\. Public Domain Movies has it only as a torrent, which Rapt doesn't play\. Northlight found nothing\./.test(nl), (nl.match(/No copy to play[^\n]*/) || [''])[0]);
   await ok(p, 'Look again focused', 'again');
   // ---- F. The Bear: both sources ----
   await key('Escape', 1, 600); await open('series', 'The Bear'); await p.waitForTimeout(3000); await shot('detail-series');

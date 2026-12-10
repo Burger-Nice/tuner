@@ -24,9 +24,9 @@ export async function toggle(g) {
     return false;
   }
   if (g.state !== 'pre') { toast(`${nameOf(g)} has started`); return false; }
-  const r = { id, at: g.date - 10 * 60e3, title: `${nameOf(g)} tips off at ${hm(g.date)}`, body: 'Watch · airglow', action: { kind: 'game', id: g.id, watch: true } };
+  const r = { id, at: g.date - 10 * 60e3, title: `${nameOf(g)} tips off at ${hm(g.date)}`, body: 'Watch · Rapt', action: { kind: 'game', id: g.id, watch: true } };
   if (T?.reminders) list = await T.reminders.set(r); else mem.set(id, r);
-  toast(`airglow reminds you at ${hm(r.at)}, 10 min before tip-off`);
+  toast(`Rapt reminds you at ${hm(r.at)}, 10 min before tip-off`);
   return true;
 }
 // Ctrl R: the focused game card, else the game page's, else your team's next game

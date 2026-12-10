@@ -207,7 +207,7 @@ function openReader(s) {
 }
 // The card for a covered story: Keep it hidden (focused) and the named Reveal, which marks the game seen and opens it.
 function coverCard(s, g) {
-  const ov = openOverlay(`<div class="menu nb-covcard" data-col style="left:50%;top:50%;transform:translate(-50%,-50%);width:500px"><h3>This story is about a game you haven't seen</h3><p class="t-body" style="padding:0 8px 14px">${esc(gameName(g))}, ${esc(nightDay(g.date))}. Reveal it to read the story; the result also shows everywhere else in airglow.</p><div data-row class="row-flex" style="gap:20px;padding:4px 8px 4px"><span class="btn2 fx" tabindex="-1" data-act="keep">Keep it hidden</span>${revealBtn([g], 'btn2')}</div></div>`, {
+  const ov = openOverlay(`<div class="menu nb-covcard" data-col style="left:50%;top:50%;transform:translate(-50%,-50%);width:500px"><h3>This story is about a game you haven't seen</h3><p class="t-body" style="padding:0 8px 14px">${esc(gameName(g))}, ${esc(nightDay(g.date))}. Reveal it to read the story; the result also shows everywhere else in Rapt.</p><div data-row class="row-flex" style="gap:20px;padding:4px 8px 4px"><span class="btn2 fx" tabindex="-1" data-act="keep">Keep it hidden</span>${revealBtn([g], 'btn2')}</div></div>`, {
     focusSel: '[data-act="keep"]',
     onClick: (act, t) => { ov.close(); if (act === 'reveal') reveal(t, () => openStory(s)); },
   });

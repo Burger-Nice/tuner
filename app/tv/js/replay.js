@@ -302,7 +302,7 @@ const gameItem = (g, prev) => ({ ...(prev || {}), kind: 'rp', id: g.id, game: { 
 export async function watchFromTipoff(g, { source, ask = false, resume = false } = {}) {
   if (!g) return;
   const list = await findReplays(g);
-  if (!list.length && !source) { say(`No replay of ${gameName(g)} found yet. airglow keeps looking.`); return; }
+  if (!list.length && !source) { say(`No replay of ${gameName(g)} found yet. Rapt keeps looking.`); return; }
   if (!source && (ask || settings().replaysPlay === 'ask')) return sourcesSheet(g);
   const src = source || list[0];
   const p = replayProgress(g.id);

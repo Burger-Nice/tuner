@@ -63,7 +63,7 @@ function heroModel(g0) {
     if (row.kind === 'behind') { m.slab = [posBig, 'You stopped here']; m.acts = [['resume', 'Resume', true], ['live', 'Back to live', false], ['game', 'Game page', false]]; m.liveTag = liveByClock(g0); }
     else if (row.kind === 'resume') { m.slab = [posBig, 'You stopped here']; m.acts = [['resume', 'Resume', true], ['tipoff', 'From tip-off', false]]; }
     else if (row.kind === 'morning') { m.slab = ['REPLAY', 'Score hidden']; m.acts = [['tipoff', 'Watch from tip-off', true], ['game', 'Game page', false]]; m.cap = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, ''); }
-    else if (row.kind === 'looking') { m.slab = ['END', 'Score hidden']; m.acts = [['game', 'Game page', false]]; m.cap = row.busy ? 'Looking for a replay…' : 'No replay found · airglow keeps looking'; }
+    else if (row.kind === 'looking') { m.slab = ['END', 'Score hidden']; m.acts = [['game', 'Game page', false]]; m.cap = row.busy ? 'Looking for a replay…' : 'No replay found · Rapt keeps looking'; }
     else { m.slab = ['FINAL', g.period > 4 ? 'After overtime' : 'Full time']; m.acts = [['game', 'Box score', false], ['tipoff', 'Watch again', true]]; m.cap = `Final · ${g.away.score}–${g.home.score}`; }
     return m;
   }

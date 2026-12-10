@@ -40,12 +40,12 @@ export const pinNote = (v) => `<div class="nb-pin nbz">${ic('eyeOff')}<span clas
 // No copy from before the unseen game: the table is covered. keep: the first button (Keep it hidden, Show the East).
 export function coverHtml(title, v, keep = '<button class="ghost sm" data-act="keep">Keep it hidden</button>') {
   const more = v.games.length > 1 ? ` and ${v.games.length - 1} more result${v.games.length > 2 ? 's' : ''}` : '';
-  return `<div class="cover nb-cov"><div class="h">${ic('eyeOff')}<span>${esc(title)}</span></div><p>They include ${esc(gameName(v.game))} (${esc(dayDate(v.game.date))})${more}, which you haven't seen on this iPhone. airglow had no copy from before that tip-off.</p><div class="act nbz">${keep}${revealBtn(v.games)}</div></div>`;
+  return `<div class="cover nb-cov"><div class="h">${ic('eyeOff')}<span>${esc(title)}</span></div><p>They include ${esc(gameName(v.game))} (${esc(dayDate(v.game.date))})${more}, which you haven't seen on this iPhone. Rapt had no copy from before that tip-off.</p><div class="act nbz">${keep}${revealBtn(v.games)}</div></div>`;
 }
 // Flat blocks where rows will be.
 export const blocks = (n, h = 44, top = 12) => `<div class="nb-sks" style="margin-top:${top}px">${Array.from({ length: n }, () => `<div class="sk" style="height:${h}px"></div>`).join('')}</div>`;
 // ESPN isn't answering and nothing is kept.
-export const downState = (title = 'Scores aren’t reachable') => `<div class="state"><div class="ico">${ic('globe')}</div><b>${esc(title)}</b><p>ESPN isn’t answering. airglow tries again every minute.</p><button class="ghost" data-act="retry">${ic('refresh')}Try again</button></div>`;
+export const downState = (title = 'Scores aren’t reachable') => `<div class="state"><div class="ico">${ic('globe')}</div><b>${esc(title)}</b><p>ESPN isn’t answering. Rapt tries again every minute.</p><button class="ghost" data-act="retry">${ic('refresh')}Try again</button></div>`;
 // innerHTML that keeps the element's scroll and its sideways rails' ([data-x], by their key); nothing when unchanged.
 export function paint(el, html) {
   if (!el || el._html === html) return false;

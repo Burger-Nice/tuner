@@ -112,7 +112,7 @@ export function espnMeta(key) {
 // A centred state card: { icon, title, text, btn: [act, label] } (its button is focusable: the section's entry then).
 export const stateCard = ({ icon = 'wifiOff', title, text = '', btn, top = 200 }) => `<div class="center-col" style="top:${top}px"><div class="state big"><div class="ico">${ic(icon)}</div><b>${esc(title)}</b>${text ? `<p>${esc(text)}</p>` : ''}${btn ? `<div data-row><span class="btn fx" tabindex="-1" data-act="${esc(btn[0])}">${esc(btn[1])}</span></div>` : ''}</div></div>`;
 // ESPN isn't answering and nothing is kept: the card with Try again (data-act="retry").
-export const downCard = (top) => stateCard({ title: 'Scores aren’t reachable', text: 'ESPN isn’t answering. airglow tries again every minute.', btn: ['retry', 'Try again'], top });
+export const downCard = (top) => stateCard({ title: 'Scores aren’t reachable', text: 'ESPN isn’t answering. Rapt tries again every minute.', btn: ['retry', 'Try again'], top });
 // The copy is old because ESPN isn't answering: 'ESPN isn't answering · showing 22:51' and a Try again pill.
 export const downNote = (key) => `<span class="nb-hid">${ic('wifiOff')}ESPN isn’t answering${dotTime(key)}</span><span class="pillbtn fx" tabindex="-1" data-act="retry">Try again</span>`;
 const dotTime = (key) => (fetchedAt(key) ? ` · showing ${hm(fetchedAt(key))}` : '');

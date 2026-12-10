@@ -795,7 +795,7 @@ async function playEpisode(imdb, name, n, m) {
 // Hold OK's Play now: the best copy, checked on the spot
 async function playNow(x) {
   const imdb = await SH.imdbOfItem(x);
-  if (!imdb) return toast(`airglow couldn't find ${x.name}'s details right now`, 3500);
+  if (!imdb) return toast(`Rapt couldn't find ${x.name}'s details right now`, 3500);
   if (x.kind === 'series') {
     const m = await AD.meta('series', imdb).catch(() => null);
     const v = (m?.videos || []).filter((e) => e.season > 0).sort((a, b) => a.season - b.season || a.episode - b.episode)[0];
@@ -855,7 +855,7 @@ function posterMenu(node, x, r) {
   const fav = { kind: x.kind, id: x.imdb || x.id, key: x.imdb || x.id, name: x.name, poster: x.poster, year: x.year ? String(x.year) : '', addon: { type: x.kind }, _genres: x.genres };
   const list = [
     { icon: 'play', label: 'Play now', run: () => playNow(x) },
-    { icon: 'saved', label: isFav(fav) ? 'Remove from Saved' : 'Save', run: async () => { const id = await SH.imdbOfItem(x); if (!id) return toast('airglow couldn\'t find this title\'s details'); fav.id = fav.key = id; toast(toggleFav(fav) ? `Saved ${x.name}` : `Removed ${x.name} from Saved`); } },
+    { icon: 'saved', label: isFav(fav) ? 'Remove from Saved' : 'Save', run: async () => { const id = await SH.imdbOfItem(x); if (!id) return toast('Rapt couldn\'t find this title\'s details'); fav.id = fav.key = id; toast(toggleFav(fav) ? `Saved ${x.name}` : `Removed ${x.name} from Saved`); } },
     { icon: 'info', label: 'Details', run: () => SH.openItem(x) },
     { icon: 'close', label: 'Not interested', run: () => { R.notWanted(x); toast(`${x.name} won't be suggested for 30 days`); } },
   ];
@@ -874,7 +874,7 @@ const PICKABLE = ['Comedy', 'Drama', 'Crime', 'Anime', 'Action', 'Sci-Fi', 'Thri
 export function pickSheet(done) {
   let sel = [...R.picked()];
   const body = () => `<div class="chips" data-row>${PICKABLE.map((g) => `<span class="chip lg fx${sel.includes(g) ? ' sel' : ''}" tabindex="-1" data-act="g" data-v="${esc(g)}">${esc(g)}</span>`).join('')}</div>`;
-  const ov = openOverlay(`<div class="sheet hf-picks"><h3>Pick what you like</h3><div class="t-cap" style="margin:-6px 0 8px">Three genres start your rows. airglow learns the rest from what you watch.</div><div class="inner">${body()}</div>
+  const ov = openOverlay(`<div class="sheet hf-picks"><h3>Pick what you like</h3><div class="t-cap" style="margin:-6px 0 8px">Three genres start your rows. Rapt learns the rest from what you watch.</div><div class="inner">${body()}</div>
     <div class="sheet-foot" data-row><span class="btn btn-full fx" tabindex="-1" data-act="done">${sel.length ? `Start my rows · ${sel.length} of 3` : 'Pick up to 3'}</span></div></div>`, {
     focusSel: '.chip',
     onClick: (act, t) => {

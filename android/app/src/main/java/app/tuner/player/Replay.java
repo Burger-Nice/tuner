@@ -542,7 +542,7 @@ final class Replay implements Timeline.Model {
     private void showCheck() {
         String t = check.optString("title");
         Card c = newCard(Card.KIND_CHECK, 640, 64, false);
-        if (checkStep == 0) c.text("Is this " + t + "?", "airglow is playing 10 s of it to check your provider's replays line up. You'll see this once.");
+        if (checkStep == 0) c.text("Is this " + t + "?", "Rapt is playing 10 s of it to check your provider's replays line up. You'll see this once.");
         else c.text("Is it " + t + " now?", "Playing 10 s from an hour " + (checkStep == 1 ? "earlier" : "later") + " on " + Diag.clean(check.optString("channel")) + ".");
         c.extra(programmeBlock());
         c.button("Yes, that's it", null, true, () -> checkAnswer(checkStep == 0 ? 0 : checkStep == 1 ? -1 : 1));

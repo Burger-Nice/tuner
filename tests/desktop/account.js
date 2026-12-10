@@ -31,7 +31,7 @@ const check = (name, ok, d = '') => { results.push({ ok: !!ok }); console.log(`$
   // then Account › airglow account › Sign in
   await ev(() => window.__tunerTest.go('account')); await p.waitForTimeout(800);
   await p.click('[data-grp="acct"]'); await shot('account-signed-out');
-  check('Account offers Sign in to airglow', await ev(() => !!document.querySelector('[data-act="agSignin"]')));
+  check('Account offers Sign in to Rapt', await ev(() => !!document.querySelector('[data-act="agSignin"]')));
   await p.click('[data-act="agSignin"]'); await wait(() => document.querySelector('#agEmail'));
   await p.fill('#agEmail', 'owner@example.com'); await p.fill('#agPw', 'correct horse battery');
   await shot('signin-card');
@@ -42,7 +42,7 @@ const check = (name, ok, d = '') => { results.push({ ok: !!ok }); console.log(`$
   if (asked) await p.click('[data-act="merge"]');
   await wait(() => window.__tunerTest.state().screen === 'home', 30000);
   await p.waitForTimeout(2500);
-  check('signed in to airglow', await ev(() => !!JSON.parse(localStorage.getItem('tuner.acct') || 'null')));
+  check('signed in to Rapt', await ev(() => !!JSON.parse(localStorage.getItem('tuner.acct') || 'null')));
   check('the keys are in the safeStorage stand-in, not localStorage', await ev(() => !!sessionStorage.getItem('stub-secret-acct') && !Object.keys(localStorage).some((k) => (localStorage.getItem(k) || '').includes('"refresh"'))));
   await ev(() => window.__tunerTest.go('account')); await p.waitForTimeout(800);
   await p.click('[data-grp="acct"]'); await p.waitForTimeout(800);
@@ -54,7 +54,7 @@ const check = (name, ok, d = '') => { results.push({ ok: !!ok }); console.log(`$
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   await ev(() => document.querySelectorAll('.fl').forEach((x) => x.remove()));
   await p.click('[data-act="agInvite"]'); await p.waitForTimeout(1200);
-  check('the owner makes an invite', await ev(() => /AIRGLOW-[A-Z]{4}-[A-Z]{4}/.test(document.body.textContent)));
+  check('the owner makes an invite', await ev(() => /RAPT-[A-Z]{4}-[A-Z]{4}/.test(document.body.textContent)));
   await shot('invite');
   await ev(() => document.querySelectorAll('.fl').forEach((x) => x.remove()));
   await p.click('[data-act="agOut"]'); await p.waitForTimeout(400); await p.click('.fl [data-act="yes"]');

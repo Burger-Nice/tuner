@@ -87,7 +87,7 @@ function verdict(r, { cap, wifiLimit, ended, need, name }) {
   if (!c || c.state === 'run') return null;
   const slow = c.state === 'ok' && c.mbps < 0.9 * need;
   if (wifiLimit) return [cap >= 10.4 ? 'Enough for HD, not for 4K' : cap >= 3.9 ? 'Enough for SD, not for HD' : 'Your Wi-Fi is too weak for live TV', 'The Wi-Fi is the limit: the test got most of what it can carry. A cable would show your internet’s real speed.'];
-  if (cap < 0) return slow ? ['Your last channel arrives too slowly', 'airglow couldn’t test your internet’s speed this time.'] : ['Everything answered', r.speed?.web ? 'The speed test runs on the TV itself.' : 'airglow couldn’t test your internet’s speed this time.'];
+  if (cap < 0) return slow ? ['Your last channel arrives too slowly', 'Rapt couldn’t test your internet’s speed this time.'] : ['Everything answered', r.speed?.web ? 'The speed test runs on the TV itself.' : 'Rapt couldn’t test your internet’s speed this time.'];
   if (slow && cap >= 1.3 * need) return ['Your last channel arrives too slowly', 'Your internet has room. It’s that channel at your provider.'];
   const t = tier(cap);
   if (!t) return ['Too slow for live TV', `Your internet gives ${mb(cap)} Mbps right now. Something else on your network may be using it.`];

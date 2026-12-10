@@ -476,7 +476,7 @@ function trackHtml() {
 }
 function msgHtml() {
   if (P.err) {
-    if (P.err === 'missing') return '<div class="pv-msg"><b>The player is not installed</b><p>airglow\'s copy of mpv is missing. Reinstall airglow from the GitHub release.</p><div class="act"><button class="pill noicon" data-act="reinstall">Get airglow</button></div></div>';
+    if (P.err === 'missing') return '<div class="pv-msg"><b>The player is not installed</b><p>Rapt\'s copy of mpv is missing. Reinstall Rapt from the GitHub release.</p><div class="act"><button class="pill noicon" data-act="reinstall">Get Rapt</button></div></div>';
     const lim = typeof P.err === 'object' && P.err.limit;
     const nx = lim ? null : nextCopy();
     return `<div class="pv-msg"><b>${esc(lim ? P.err.text : 'This stream stopped')}</b><p>${lim ? 'Stop it on the other device, then try again.' : esc(String(P.err))}</p>${nx ? `<p class="nx">Next: ${esc(nx.line)}</p>` : ''}<div class="act">${nx ? '<button class="pill noicon" data-act="nextcopy">Try the next copy</button>' : ''}<button class="${nx ? 'ghost' : 'pill noicon'}" data-act="retry">Try again</button><button class="ghost" data-act="external">Open in mpv's own window</button></div></div>`;
@@ -546,7 +546,7 @@ function drawTrack() {
 }
 export function stripHtml() {
   const tb = P ? titleBlock() : { name: '' };
-  return `<img class="mk" src="tv/brand/assets/mark-small.svg" alt="airglow" draggable="false"><button class="pv-back" data-act="pback" data-tip="Back · Esc">${ic('back')}<span>${esc(from)}</span></button><div class="pv-strip-t">${esc(tb.name)}${tb.sub?.length ? `<small>${esc(tb.sub.join(' · '))}</small>` : ''}</div>`;
+  return `<img class="mk" src="tv/brand/assets/mark-small-chalk.svg" alt="Rapt" draggable="false"><button class="pv-back" data-act="pback" data-tip="Back · Esc">${ic('back')}<span>${esc(from)}</span></button><div class="pv-strip-t">${esc(tb.name)}${tb.sub?.length ? `<small>${esc(tb.sub.join(' · '))}</small>` : ''}</div>`;
 }
 
 // ---------- the pointer on the controls ----------
@@ -771,7 +771,7 @@ function pickSet(v) { if (P.subs?.title) emitEvent({ type: 'setting', session: P
 async function addSubFile(f, picked) {
   if (!f?.text) return;
   P.subFile = f;
-  await mcmd(['sub-add', `memory://${f.text}`, 'select', `airglow ${f.lang}`, f.lang]);
+  await mcmd(['sub-add', `memory://${f.text}`, 'select', `Rapt ${f.lang}`, f.lang]);
   mset('sub-speed', f.speed || 1);
   mset('sub-delay', (f.autoOffset || 0) + (f.mine || 0));
   if (picked) pickSet({ source: 'opensubtitles', id: f.id, lang: f.lang });
@@ -1045,7 +1045,7 @@ function drawMini() {
   const line = g?.hidden ? `${ic('eyeOff')}Score hidden` : live ? esc(corner()[0] || '') : esc(corner()[1] || '');
   const html = `<div class="pass mini-layer${miniUp || M?.pause ? ' up' : ''}"><div class="nohit mini-scrim"></div>
     <div class="mini-top" data-drag="1">${live ? '<span class="a-live compact">Live</span>' : ''}<span class="ch">${esc(cleanCh(chNow()?.name || tb.sub?.[0] || ''))}</span><span class="sp"></span><button class="ib" data-mact="top" aria-label="Pin">${ic('pin')}</button><button class="ib" data-mact="close" aria-label="Close">${ic('close')}</button></div>
-    <div class="mini-bot"><div class="col"><b>${esc(tb.name)}</b><small>${line}</small></div><button class="ib" data-mact="pause" aria-label="Pause">${ic(M?.pause ? 'play' : 'pause')}</button><button class="ib" data-mact="mute" aria-label="Mute">${ic(M?.mute ? 'mute' : 'vol')}</button><button class="ib" data-mact="back" aria-label="Back to airglow">${ic('full')}</button></div></div>`;
+    <div class="mini-bot"><div class="col"><b>${esc(tb.name)}</b><small>${line}</small></div><button class="ib" data-mact="pause" aria-label="Pause">${ic(M?.pause ? 'play' : 'pause')}</button><button class="ib" data-mact="mute" aria-label="Mute">${ic(M?.mute ? 'mute' : 'vol')}</button><button class="ib" data-mact="back" aria-label="Back to Rapt">${ic('full')}</button></div></div>`;
   const r = floatRoot('mini');
   if (r._html !== html) { r.innerHTML = html; r._html = html; }
 }

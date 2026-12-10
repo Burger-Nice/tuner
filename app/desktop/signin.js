@@ -17,7 +17,7 @@ const val = (id) => el.querySelector(`#${id}`)?.value.trim() || '';
 const field = (id, label, attrs) => `<label for="${id}">${label}</label><div class="si-in"><input id="${id}" ${attrs}></div>`;
 function draw() {
   if (am !== 'provider' && step === 1) {
-    el.innerHTML = `<div class="si"><div class="si-lockup"><img src="tv/brand/assets/lockup.svg" alt="airglow"><p>Your channels, your team, your films.<br>Ad-free, from your own provider.</p></div>${err && am === 'in' && !ast.err ? `<div class="si-err" style="margin:0 0 10px">${esc(err)}</div>` : ''}${cardHtml(am, ast)}</div>`;
+    el.innerHTML = `<div class="si"><div class="si-lockup"><img src="tv/brand/assets/lockup.svg" alt="Rapt"><p>Your channels, your team, your films.<br>Ad-free, from your own provider.</p></div>${err && am === 'in' && !ast.err ? `<div class="si-err" style="margin:0 0 10px">${esc(err)}</div>` : ''}${cardHtml(am, ast)}</div>`;
     return;
   }
   const steps = [['Provider', 'the login you gave the TV'], ['Your team', 'and the spoiler shield'], ['Films', 'TMDB, add-ons']].map(([t, s], i) => `<span class="${step === i + 1 ? 'cur' : ''}">${i + 1} · ${t}<small>${s}</small></span>`).join('');
@@ -41,7 +41,7 @@ function draw() {
       <div class="ac-group" style="margin-top:14px"><div class="box"><button class="ac-row" data-act="team"><span class="col"><span class="t">Your team</span></span><span class="v">${esc(team ? team.name : 'None')}</span>${ic('chevR', 'chev')}</button><button class="ac-row" data-act="shield"><span class="col"><span class="t">Spoiler shield</span><span class="s">Scores hidden until you've watched</span></span><span class="v">${esc({ off: 'Off', mine: 'My team', all: 'All games' }[window.Core.settings().shield || 'off'])}</span>${ic('chevR', 'chev')}</button></div></div>
       <button class="pill noicon" data-act="done">Done</button></div><div class="si-next">Films and series: add your Stremio add-ons and the TMDB key in Account.</div>`;
   }
-  el.innerHTML = `<div class="si"><div class="si-lockup"><img src="tv/brand/assets/lockup.svg" alt="airglow"><p>Your channels, your team, your films.<br>Ad-free, from your own provider.</p></div><div class="si-steps">${steps}</div>${card}<div class="si-note">Your login goes only to your provider.</div></div>`;
+  el.innerHTML = `<div class="si"><div class="si-lockup"><img src="tv/brand/assets/lockup.svg" alt="Rapt"><p>Your channels, your team, your films.<br>Ad-free, from your own provider.</p></div><div class="si-steps">${steps}</div>${card}<div class="si-note">Your login goes only to your provider.</div></div>`;
 }
 const aval = (id) => el.querySelector(`#${id}`)?.value ?? '';
 const keepVals = () => ({ e: aval('agEmail'), n: aval('agName'), i: aval('agInv'), r: aval('agRk') });
@@ -99,8 +99,8 @@ export default {
       if (a === 'noacct') { acct.clearSignedOutLine(); am = 'provider'; err = ''; draw(); return; }
       if (a === 'rkcopy') { navigator.clipboard?.writeText(ast.key); b.textContent = 'Copied'; return; }
       if (a === 'rksave') {   // (Save as…: a text file with the email and the date)
-        const f = new Blob([`airglow recovery key\n\n${ast.key}\n\nEmail: ${acct.me()?.email || ''}\nMade: ${new Date().toDateString()}\n`], { type: 'text/plain' });
-        const l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = 'airglow recovery key.txt'; l.click(); return;
+        const f = new Blob([`Rapt recovery key\n\n${ast.key}\n\nEmail: ${acct.me()?.email || ''}\nMade: ${new Date().toDateString()}\n`], { type: 'text/plain' });
+        const l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = 'Rapt recovery key.txt'; l.click(); return;
       }
       if (a === 'rkdone') { if (!el.querySelector('#rkok')?.checked) return; ast = {}; am = 'provider'; step = 1; draw(); finishSignIn(() => {}); return; }
       if (a === 'skipprov') { go('home'); return; }

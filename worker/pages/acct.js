@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const WORDS = { bad_login: 'That password doesn\'t open this account', slow_down: 'Wait a minute and try again', bad_invite: 'That invite code doesn\'t work. Ask for a new one.',
   email_taken: 'There is already an account with that email. Sign in in the app instead.', no_code: 'That code isn\'t waiting for a sign-in. Check the letters on the TV.', bad_email: 'Type the email the account uses.',
   bad_recovery: 'That recovery key doesn\'t open this account', weak_kdf: 'This server asked for a weak key. Not signing in.', mismatch: 'This link doesn\'t match the TV it names', letters: 'Those aren\'t the last three letters on the TV.',
-  short: 'The password needs 12 characters or more.', offline: 'Can\'t reach airglow\'s server right now.', server: 'airglow\'s server didn\'t answer. Try again in a minute.' };
+  short: 'The password needs 12 characters or more.', offline: 'Can\'t reach Rapt\'s server right now.', server: 'Rapt\'s server didn\'t answer. Try again in a minute.' };
 const say = (code) => { const e = $('err'); e.textContent = WORDS[code] || WORDS.server; e.hidden = false; };
 async function api(method, path, body, token) {
   let r;
@@ -73,8 +73,8 @@ if (page === 'signup') {
   $('tick').addEventListener('change', () => { $('cont').disabled = !$('tick').checked; });
   $('copy').addEventListener('click', () => { navigator.clipboard?.writeText(text); $('copy').textContent = 'Copied'; });
   $('save').addEventListener('click', () => {
-    const blob = new Blob([`airglow recovery key\n\n${text}\n\nEmail: ${email}\nMade: ${new Date().toDateString()}\n`], { type: 'text/plain' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'airglow recovery key.txt'; a.click();
+    const blob = new Blob([`Rapt recovery key\n\n${text}\n\nEmail: ${email}\nMade: ${new Date().toDateString()}\n`], { type: 'text/plain' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Rapt recovery key.txt'; a.click();
   });
   $('cont').addEventListener('click', () => { text = ''; $('rk').hidden = true; $('done').hidden = false; });
 }

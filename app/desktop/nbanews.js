@@ -111,7 +111,7 @@ function openReader(s) {
 }
 // The card for a covered story: Keep it hidden, and Reveal (which is the confirm: it names the game), then the story.
 function coverSheet(s, g) {
-  sheet(`<h3>This story is about a game you haven't seen</h3><p class="tx">${esc(gameName(g))}, ${esc(dayDate(g.date))}. Reveal it to read the story; the result also shows everywhere else in airglow.</p><div class="act2"><button class="ghost" data-act="keep">Keep it hidden</button><button class="pill noicon" data-act="reveal">Reveal</button></div>`, {
+  sheet(`<h3>This story is about a game you haven't seen</h3><p class="tx">${esc(gameName(g))}, ${esc(dayDate(g.date))}. Reveal it to read the story; the result also shows everywhere else in Rapt.</p><div class="act2"><button class="ghost" data-act="keep">Keep it hidden</button><button class="pill noicon" data-act="reveal">Reveal</button></div>`, {
     cls: 'nw-cov',
     onClick: (act, t, close) => { close(); if (act === 'reveal') { markSeen(g.id); setTimeout(() => openStory(s), 280); } },
   });

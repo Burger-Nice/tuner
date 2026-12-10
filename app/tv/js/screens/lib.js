@@ -295,7 +295,7 @@ export default function lib(kind) {
         const it = card._t || list[+card.dataset.i]; if (!it) return;
         const fav = { kind, id: it.imdb || it.id, key: it.imdb || it.id, name: it.name, poster: it.poster, year: it.year ? String(it.year) : '', addon: { type: kind }, _genres: it.genres };
         contextMenu(card, [
-          { icon: 'saved', label: isFav(fav) ? 'Remove from Saved' : 'Save to Saved', run: async () => { const id = await SH.imdbOfItem(it); if (!id) return toast('airglow couldn\'t find this title\'s details'); fav.id = fav.key = id; toast(toggleFav(fav) ? `Saved ${it.name}` : `Removed ${it.name}`); } },
+          { icon: 'saved', label: isFav(fav) ? 'Remove from Saved' : 'Save to Saved', run: async () => { const id = await SH.imdbOfItem(it); if (!id) return toast('Rapt couldn\'t find this title\'s details'); fav.id = fav.key = id; toast(toggleFav(fav) ? `Saved ${it.name}` : `Removed ${it.name}`); } },
           { icon: 'check', label: 'Mark watched', run: async () => { const id = await SH.imdbOfItem(it); if (id) { markWatched({ kind: kind === 'series' ? 'series' : 'movie', id, name: it.name, _title: it.name, year: it.year }); toast(`${it.name} is marked watched`); } } },
           { icon: 'info', label: 'Details', run: () => SH.openItem(it) },
         ]);

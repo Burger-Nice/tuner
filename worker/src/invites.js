@@ -1,5 +1,5 @@
 // Invite codes (SPEC 2.10) and the owner code's single use (SPEC 7.3, review 3 S5).
-// The invite field arrives exactly as typed. An invite code is AIRGLOW-XXXX-XXXX in RFC 8628's base-20 letters
+// The invite field arrives exactly as typed. An invite code is RAPT-XXXX-XXXX (AIRGLOW-XXXX-XXXX before the rename, still taken) in RFC 8628's base-20 letters
 // (case, spaces and dashes don't matter for it); anything else is tried as the owner code, compared after NFKC and
 // trim, case-sensitive, constant-time, while it is unclaimed, with an account-wide cap on wrong tries.
 import { b64u, sha256, now, fail, same, enc } from './util.js';
@@ -12,7 +12,7 @@ export function letters(n) {
   return out;
 }
 const inviteLetters = (raw) => {
-  const s = raw.toUpperCase().replace(/[\s-]/g, '').replace(/^AIRGLOW/, '');
+  const s = raw.toUpperCase().replace(/[\s-]/g, '').replace(/^(AIRGLOW|RAPT)/, '');
   return new RegExp(`^[${LETTERS}]{8}$`).test(s) ? s : null;
 };
 const codeHash = async (l) => b64u(await sha256(`airglow/v1/invite|${l}`));
@@ -53,7 +53,7 @@ export async function makeInvite(req, env, K, body, ctx) {
   if (made >= perMonth(env)) fail(429, 'no_invites_left');
   const l = letters(8), t = now(), exp = t + 7 * 864e5;
   await env.DB.prepare('INSERT INTO invites (code_hash, made_by, created_at, expires_at) VALUES (?, ?, ?, ?)').bind(await codeHash(l), ctx.account, t, exp).run();
-  return { code: `AIRGLOW-${l.slice(0, 4)}-${l.slice(4)}`, expiresAt: exp, left: perMonth(env) - made - 1 };
+  return { code: `RAPT-${l.slice(0, 4)}-${l.slice(4)}`, expiresAt: exp, left: perMonth(env) - made - 1 };
 }
 const perMonth = (env) => +env.INVITES_PER_MONTH || 10;
 const monthStart = () => { const d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); };

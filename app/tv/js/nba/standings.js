@@ -24,7 +24,7 @@ export const dayDate = (t) => dateText(new Date(t - 6 * 3600e3), { weekday: 'sho
 // No copy from before the unseen game: the table is covered. btns: the card's buttons (Reveal never first).
 export function coverCard(title, v, btns = '', top = 196) {
   const more = v.games.length > 1 ? ` and ${v.games.length - 1} more result${v.games.length > 2 ? 's' : ''}` : '';
-  return `<div class="center-col" style="top:${top}px"><div class="state big lg-cover"><div class="ico">${ic('eyeOff')}</div><b>${esc(title)}</b><p>They include ${esc(gameName(v.game))} (${esc(dayDate(v.game.date))})${more}, which you haven’t seen. airglow had no copy from before that tip-off.</p><div class="row-flex" data-row style="gap:16px;justify-content:center">${btns}</div></div></div>`;
+  return `<div class="center-col" style="top:${top}px"><div class="state big lg-cover"><div class="ico">${ic('eyeOff')}</div><b>${esc(title)}</b><p>They include ${esc(gameName(v.game))} (${esc(dayDate(v.game.date))})${more}, which you haven’t seen. Rapt had no copy from before that tip-off.</p><div class="row-flex" data-row style="gap:16px;justify-content:center">${btns}</div></div></div>`;
 }
 // The copy is old because ESPN isn't answering: 'ESPN isn't answering · showing 22:51' and a Try again pill.
 export const downBits = (key) => `${ic('wifiOff', 'sm')}<span>ESPN isn’t answering${fetchedAt(key) ? `${dot}showing ${hm(fetchedAt(key))}` : ''}</span><span class="pillbtn fx" tabindex="-1" data-act="retry">${ic('refresh')}Try again</span>`;
@@ -116,7 +116,7 @@ function draw() {
     if (bad) msg = downCard(196);                                     // nothing kept: the card, Try again focused
     else if (d) {   // an empty answer: before the season, or ESPN between tables
       const played = peek(`schedule:${favTeam()}`)?.data?.games?.some((g) => g.state === 'post');
-      msg = stateCard({ icon: 'clock', title: 'No standings from ESPN yet', text: played ? 'ESPN sent an empty table. airglow asks again in a few minutes.' : `${seasonStarts()}.`, top: 196 });
+      msg = stateCard({ icon: 'clock', title: 'No standings from ESPN yet', text: played ? 'ESPN sent an empty table. Rapt asks again in a few minutes.' : `${seasonStarts()}.`, top: 196 });
     }
     else { sub = chips; head = true; msg = skeleton(9, { top: TOP.tb }); }
   } else {

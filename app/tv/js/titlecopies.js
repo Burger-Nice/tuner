@@ -111,7 +111,7 @@ export function titleCopies(t, onChange) {
   tc.nothing = () => {
     if (!tc.q || tc.asking().length || tc.copies().length) return '';
     const order = (r) => (r.dropped.torrent ? 0 : r.state === 'timeout' || r.state === 'failed' || r.state === 'down' ? 1 : 2);
-    const bits = [...tc.q.results.values()].sort((a, b) => order(a) - order(b)).map((r) => r.dropped.torrent ? `${AD.label(r.a)} has it only as a torrent, which airglow doesn't play.` : r.state === 'timeout' || r.state === 'failed' || r.state === 'down' ? `${AD.label(r.a)} isn't answering.` : r.ext.length || r.info.length ? '' : `${AD.label(r.a)} found nothing.`).filter(Boolean);
+    const bits = [...tc.q.results.values()].sort((a, b) => order(a) - order(b)).map((r) => r.dropped.torrent ? `${AD.label(r.a)} has it only as a torrent, which Rapt doesn't play.` : r.state === 'timeout' || r.state === 'failed' || r.state === 'down' ? `${AD.label(r.a)} isn't answering.` : r.ext.length || r.info.length ? '' : `${AD.label(r.a)} found nothing.`).filter(Boolean);
     if (!tc.q.results.size) return 'No copy to play. None of your add-ons gives copies of films: add one in Account > Add-ons.';
     return `No copy to play. ${bits.join(' ')}`.trim();
   };
@@ -463,7 +463,7 @@ async function answerNext(e, c, lp) {
     const info = epInfo(lp, it);
     const next = rows?.length ? rowAfter(rows, info.row, it) : undefined;
     if (next === null) { playerCommand('next-info', { last: true }); playerCommand('queue-next', { none: 'last' }); return; }
-    if (!next) { playerCommand('queue-next', { none: 'unknown', say: 'airglow couldn\'t get the series\' episodes' }); return; }
+    if (!next) { playerCommand('queue-next', { none: 'unknown', say: 'Rapt couldn\'t get the series\' episodes' }); return; }
     playerCommand('next-info', { title: lp.t.name, sub: epLine(next) });
     const tc = lp.tc;
     lp.nocopy ||= new Set();
@@ -557,7 +557,7 @@ export function copiesMenu(tc, { title, onDone, row, which }) {
     const at = Math.max(0, ...list.filter((c) => c.source === 'provider').map((c) => checkFor(c.v)?.at || 0));
     const when = (x) => { const d = new Date(x), today = new Date().toDateString() === d.toDateString(); return `Checked ${today ? 'today' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const right = !mixed ? (at ? when(at) : 'Not checked yet') : tc.match?.level === 'sure' ? `matched on IMDb · ${n} so far` : tc.match?.level === 'likely' ? 'matched by name and year' : 'not matched yet';
-    return `<h3><span class="ellipsis">${esc(title)}</span><small>${esc(right)}</small></h3><div class="sheet-body" style="max-height:380px;padding:0"><div class="inner" data-col>${html}</div></div><div class="ad-foot">Mb/s is the picture's share. Picking a copy keeps it for this ${which || 'film'}${maybe.length ? ', and tells airglow it\'s the same film' : ''}.</div>`;
+    return `<h3><span class="ellipsis">${esc(title)}</span><small>${esc(right)}</small></h3><div class="sheet-body" style="max-height:380px;padding:0"><div class="inner" data-col>${html}</div></div><div class="ad-foot">Mb/s is the picture's share. Picking a copy keeps it for this ${which || 'film'}${maybe.length ? ', and tells Rapt it\'s the same film' : ''}.</div>`;
   };
   const ov = openOverlay(`<div class="menu ad-copies">${draw()}</div>`, {
     focusSel: '[data-act="copy"][data-v=""]',
@@ -580,7 +580,7 @@ function otherApps(list) {
 }
 // The safe intent launcher is native (SPEC 5.6, PORT-NATIVE.md: parseUri, clear component and selector, BROWSABLE)
 function openUri(uri, name) {
-  if (!AD.openAppReady()) { toast(`Opening ${name} comes with the next airglow update`, 3500); return; }
+  if (!AD.openAppReady()) { toast(`Opening ${name} comes with the next Rapt update`, 3500); return; }
   native.openApp({ uri }).then((r) => { if (!r?.ok) toast('That app isn\'t on this TV', 3500); }).catch(() => toast('That app isn\'t on this TV', 3500));
 }
 

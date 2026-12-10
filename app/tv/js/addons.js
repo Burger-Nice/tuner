@@ -203,7 +203,7 @@ export function gives(a) {
   if (cats.length) out.push([`Catalogs${resources(m).some((r) => r.name === 'meta') ? ' and details' : ''} · ${[...new Set(cats.map((c) => decode(c.name || '') || decode(m.name)))].slice(0, 3).join(', ')}`, 'catalogs']);
   return out;
 }
-export const givesLine = (a) => gives(a).map(([t]) => t).join(' · ') || 'Nothing airglow shows yet';
+export const givesLine = (a) => gives(a).map(([t]) => t).join(' · ') || 'Nothing Rapt shows yet';
 // An add-on that only ever sent info or other-app links is never waited for (SPEC M3)
 export const neverWaited = (a) => { const g = gives(a).map(([, w]) => w); return g.includes('info') || g.includes('apps') || g.includes('torrents'); };
 // 3.1.2: On, Off, Catalog only, Needs setup, Not answering, Not an add-on any more, Checking…
@@ -261,7 +261,7 @@ function cleanManifest(m) {
 }
 export async function readManifest(link) {
   const url = normLink(link);
-  if (!/^https?:\/\//i.test(url)) return { ok: false, why: 'not a link airglow can open' };
+  if (!/^https?:\/\//i.test(url)) return { ok: false, why: 'not a link Rapt can open' };
   let r;
   try { r = await getJSON(url, { ms: 6000, raw: true }); } catch (e) { return { ok: false, why: e.kind === 'timeout' ? 'no answer' : 'nothing' }; }
   let m = null; try { m = JSON.parse(r.text); } catch {}
@@ -628,8 +628,8 @@ export async function stremioCollection() {
     const url = String(x.transportUrl || ''), m = cleanManifest(x.manifest && typeof x.manifest === 'object' ? x.manifest : {});
     const why = /\/stremio\/v1\/?$/.test(url) ? 'an older kind of add-on; v3 does the same'
       : STREMIO_SERVER.test(url) ? 'needs the Stremio app on this TV'
-      : /^ipf?n?s:\/\//i.test(url) || /^ip[fn]s:/i.test(url) ? 'a kind of link airglow can\'t open'
-      : !(m.types || []).some((t) => t === 'movie' || t === 'series') ? ((m.types || []).some((t) => t === 'channel' || t === 'tv') ? 'channels aren\'t in airglow yet' : 'airglow doesn\'t show what it gives yet')
+      : /^ipf?n?s:\/\//i.test(url) || /^ip[fn]s:/i.test(url) ? 'a kind of link Rapt can\'t open'
+      : !(m.types || []).some((t) => t === 'movie' || t === 'series') ? ((m.types || []).some((t) => t === 'channel' || t === 'tv') ? 'channels aren\'t in Rapt yet' : 'Rapt doesn\'t show what it gives yet')
       : '';
     if (why) left.push({ name: decode(m.name || hostOf(url)), why });
     else usable.push({ url, manifest: m, start: !knownUnplayable(m) });

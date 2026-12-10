@@ -137,7 +137,7 @@ final class Diag {
         if (!r.connected) {
             c = new Cause("offline");
             c.title = "Your TV is offline";
-            c.line = (r.cable ? "The network cable is unplugged." : "The Wi-Fi dropped.") + " airglow carries on by itself when it's back.";
+            c.line = (r.cable ? "The network cable is unplugged." : "The Wi-Fi dropped.") + " Rapt carries on by itself when it's back.";
             netNode(c, r, BAD, "Not connected");
             if (!r.cable) c.path.icon[NET] = "wifiOff";
             c.path.nodes(OK, BAD, OFF, OFF, OFF).links(L_CUT, L_OFF, L_OFF, L_OFF);
@@ -231,7 +231,7 @@ final class Diag {
         if (h >= 500 && h < 600) {
             c = new Cause("server-error");
             c.title = "Your provider's server has a problem";
-            c.line = "It answered with an error. airglow keeps trying.";
+            c.line = "It answered with an error. Rapt keeps trying.";
             c.path.nodes(OK, OK, OK, BAD, OFF).links(L_OK, L_OK, L_OK, L_OFF).read(PROV, "Error");
             c.actions = new String[] { "retry" };
             c.certain = true; c.verdict = "Provider"; c.brief = "Your provider has a problem";
@@ -320,7 +320,7 @@ final class Diag {
             if (cap < 0 && r.speedState >= 2 && !weak) {
                 c = new Cause("slow-untested");
                 c.title = "This " + what + " is arriving too slowly";
-                c.line = "airglow couldn't test your internet's speed this time.";
+                c.line = "Rapt couldn't test your internet's speed this time.";
                 c.path.nodes(OK, OK, OFF, r.host == 1 ? OK : OFF, BAD).links(L_OK, L_OK, L_OK, L_SLOW).read(INET, "Not tested")
                         .read(CH, need > 0 && r.arrival >= 0 ? gets + " of " + needS + " Mbps" : "Too slow");
                 c.actions = new String[] { "feed", "copy", "retry" };
@@ -400,7 +400,7 @@ final class Diag {
         } else if (h >= 500 && h < 600) {
             c = new Cause("server-error");
             c.title = S + "'s server has a problem";
-            c.line = "It answered with an error. airglow keeps trying.";
+            c.line = "It answered with an error. Rapt keeps trying.";
             c.path.nodes(OK, OK, OK, BAD, OFF).links(L_OK, L_OK, L_OK, L_OFF).read(PROV, "Error");
             c.actions = new String[] { "retry" };
             c.certain = true; c.verdict = "Add-on"; c.brief = S + " has a problem";

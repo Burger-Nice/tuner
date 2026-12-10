@@ -59,7 +59,7 @@ function createMain() {
   const win = new BrowserWindow({
     width: st.width, height: st.height, x: st.x, y: st.y,
     minWidth: 1024, minHeight: 640,
-    title: 'airglow',
+    title: 'Rapt',
     backgroundColor: C.bg0,
     show: false,
     frame: process.platform === 'darwin',
@@ -322,7 +322,7 @@ function openMini() {
   const b = miniBounds();
   const m = new BrowserWindow({
     ...b, minWidth: 320, minHeight: 180, frame: false, resizable: true, skipTaskbar: true, show: false, alwaysOnTop: !!prefs.miniOnTop,
-    backgroundColor: '#000000', title: 'airglow · mini player', fullscreenable: false, maximizable: false, minimizable: false, thickFrame: true,
+    backgroundColor: '#000000', title: 'Rapt · mini player', fullscreenable: false, maximizable: false, minimizable: false, thickFrame: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
   if (prefs.miniOnTop) m.setAlwaysOnTop(true, 'floating');
@@ -388,12 +388,12 @@ function trayIcon() { const p = path.join(__dirname, 'app', 'desktop', 'img', 't
 function buildTray() {
   if (!tray) {
     try { tray = new Tray(trayIcon()); } catch { tray = null; return; }
-    tray.setToolTip('airglow');
+    tray.setToolTip('Rapt');
     tray.on('click', () => showMain());
   }
   const items = [];
   if (trayNext?.label) items.push({ label: trayNext.label, enabled: false }, { label: trayNext.verb || 'Watch', click: () => { showMain(); send('action', trayNext.action); } }, { type: 'separator' });
-  items.push({ label: 'Open airglow', click: () => showMain() }, { label: 'Multiview', click: () => { showMain(); send('action', { kind: 'multiview' }); } }, { type: 'separator' }, { label: 'Quit', click: () => { quitting = true; app.quit(); } });
+  items.push({ label: 'Open Rapt', click: () => showMain() }, { label: 'Multiview', click: () => { showMain(); send('action', { kind: 'multiview' }); } }, { type: 'separator' }, { label: 'Quit', click: () => { quitting = true; app.quit(); } });
   tray.setContextMenu(Menu.buildFromTemplate(items));
 }
 function toTray() { buildTray(); wins.main?.hide(); }
@@ -403,7 +403,7 @@ ipcMain.on('tray:update', (_, o) => { trayNext = o && o.label ? o : null; if (tr
 // a Windows notification; its text is what the page wrote (the masked name under the shield), never edited after
 function notify({ title, body, action, silent }) {
   if (!prefs.notifications || !Notification.isSupported()) return false;
-  const n = new Notification({ title: String(title || 'airglow'), body: String(body || ''), silent: !!silent, icon: iconPath() });
+  const n = new Notification({ title: String(title || 'Rapt'), body: String(body || ''), silent: !!silent, icon: iconPath() });
   n.on('click', () => { showMain(); if (action) send('action', action); });
   n.show();
   return true;
@@ -449,7 +449,7 @@ ipcMain.handle('prefs:set', (_, patch) => {
 });
 ipcMain.handle('files:mpvConf', () => {
   const dir = userFile('mpv'), f = path.join(dir, 'mpv.conf');
-  try { fs.mkdirSync(dir, { recursive: true }); if (!fs.existsSync(f)) fs.writeFileSync(f, '# Your own mpv options for airglow (https://mpv.io/manual/stable/). airglow sets the window, the keys and the cache itself.\n'); } catch { /* read-only */ }
+  try { fs.mkdirSync(dir, { recursive: true }); if (!fs.existsSync(f)) fs.writeFileSync(f, '# Your own mpv options for Rapt (https://mpv.io/manual/stable/). Rapt sets the window, the keys and the cache itself.\n'); } catch { /* read-only */ }
   return shell.openPath(f);
 });
 ipcMain.handle('audio:devices', () => new Promise((resolve) => {
@@ -466,7 +466,7 @@ ipcMain.handle('displays', () => screen.getAllDisplays().map((d) => ({ id: d.id,
 // mpv's own window, outside the app (the title page's ⋯ > Open in mpv's own window)
 ipcMain.handle('open-external-player', (_, url) => {
   if (typeof url !== 'string' || !/^https?:\/\//.test(url) || !mpvBin()) return false;
-  const a = ['--force-window=immediate', '--title=${media-title} · airglow'];
+  const a = ['--force-window=immediate', '--title=${media-title} · Rapt'];
   if (userAgent) a.push(`--user-agent=${userAgent}`);
   const p = spawn(mpvBin(), [...a, url], { detached: true, stdio: 'ignore' });
   p.unref();

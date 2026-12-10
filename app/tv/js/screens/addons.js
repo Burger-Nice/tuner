@@ -65,14 +65,14 @@ export function addonsHold(el, draw) {
     { icon: 'sort', label: 'Move', run: () => startMove(a) },
     { icon: a.on ? 'close' : 'check', label: a.on ? 'Turn off' : 'Turn on', run: () => { A.setOn(a, !a.on); draw(); } },
     ...(a.manifest?.behaviorHints?.configurable ? [{ icon: 'phone', label: 'Set up again on your phone', run: () => setupCard(a) }] : []),
-    { icon: 'close', label: a.from === 'stremio' ? 'Hide in airglow' : 'Remove from airglow', run: () => remove(a) },
+    { icon: 'close', label: a.from === 'stremio' ? 'Hide in Rapt' : 'Remove from Rapt', run: () => remove(a) },
   ];
   contextMenu(el, rows);
 }
 function remove(a) {
   const name = A.label(a);
   A.removeAddon(a);
-  toast(a.from === 'stremio' ? `${name} is hidden in airglow. It stays in your Stremio account` : `${name} removed`);
+  toast(a.from === 'stremio' ? `${name} is hidden in Rapt. It stays in your Stremio account` : `${name} removed`);
   redraw();
 }
 
@@ -118,7 +118,7 @@ function sheet(a) {
     const health = A.healthLine(a);
     const gv = A.gives(a);
     return `<div class="ad-head"><span class="ad-lg xl">${esc(A.initialsOf(a))}</span><div class="tx" style="min-width:0"><b class="ellipsis" style="display:block">${esc(A.label(a))}</b><span>Version ${esc(m.version || '?')} · ${esc(FROM[a.from] || 'added here')}</span></div></div>
-      <div class="ad-gives">${gv.map(([t]) => `<span>${esc(t.split(' · ')[0])}</span>`).join('') || '<span class="dim">Nothing airglow shows yet</span>'}</div>
+      <div class="ad-gives">${gv.map(([t]) => `<span>${esc(t.split(' · ')[0])}</span>`).join('') || '<span class="dim">Nothing Rapt shows yet</span>'}</div>
       ${health ? `<div class="ad-note" style="display:flex;gap:8px;align-items:center">${BANG}<span>${esc(health)}</span></div>` : ''}
       <div class="sheet-body"><div class="inner" data-col>
         <div class="ad-lr fx" tabindex="-1" data-act="use"><span class="grow"><span class="a">Use this add-on</span></span>${toggle(a.on)}</div>
@@ -126,7 +126,7 @@ function sheet(a) {
         <div class="sec" style="padding:6px 12px 0">More</div>
         <div class="ad-lr fx" tabindex="-1" data-act="move"><span class="ico">${ic('sort')}</span><span class="grow"><span class="a">Move up or down</span><span class="b">${A.orderOf(a)} of ${A.addons().length}: whose details and catalogs come first</span></span></div>
         ${m.behaviorHints?.configurable ? `<div class="ad-lr fx" tabindex="-1" data-act="setup"><span class="ico">${ic('phone')}</span><span class="grow"><span class="a">Set it up again on your phone</span><span class="b">On its own setup page</span></span></div>` : ''}
-        <div class="ad-lr fx" tabindex="-1" data-act="remove"><span class="ico">${ic('close')}</span><span class="grow"><span class="a">${a.from === 'stremio' ? 'Hide in airglow' : 'Remove from airglow'}</span><span class="b">${a.from === 'stremio' ? 'It stays in your Stremio account' : 'You can add it again any time'}</span></span></div>
+        <div class="ad-lr fx" tabindex="-1" data-act="remove"><span class="ico">${ic('close')}</span><span class="grow"><span class="a">${a.from === 'stremio' ? 'Hide in Rapt' : 'Remove from Rapt'}</span><span class="b">${a.from === 'stremio' ? 'It stays in your Stremio account' : 'You can add it again any time'}</span></span></div>
       </div></div>`;
   };
   const ov = openOverlay(`<div class="sheet ad-sheet">${draw()}</div>`, {
@@ -153,7 +153,7 @@ function ways() {
   const ov = openOverlay(`<div class="menu ad-ways"><h3>Add an add-on</h3><div data-col>
     ${row('stremio', ic('user'), 'Use your Stremio account', 'Sign in once on your phone. Your add-ons come over', '<small>Easiest</small>')}
     ${row('list', ic('search'), 'Pick from Stremio\'s list', 'Official and community add-ons, chosen with the remote')}
-    ${row('phone', ic('phone'), 'Send a link from your phone', phone ? 'For one you set up on a web page. Same home network' : 'Comes with the next airglow update', '', !phone)}
+    ${row('phone', ic('phone'), 'Send a link from your phone', phone ? 'For one you set up on a web page. Same home network' : 'Comes with the next Rapt update', '', !phone)}
     ${row('type', KEYS, 'Type the link', 'On the TV keyboard')}</div>
     <div class="t-cap" style="padding:10px 12px 0;line-height:20px">Copies of films come from add-ons set up with a service like Real-Debrid. Add-ons that play torrents directly won't show anything here.</div></div>`, {
     focusSel: '[data-act="stremio"]',
@@ -180,7 +180,7 @@ function stremioCode() {
       <div class="abs" style="left:48px;top:118px;width:470px"><ol class="ad-steps"><li>Scan the code with your phone's camera, or open <b>link.stremio.com</b> and enter the letters below.</li><li>Sign in to Stremio. Any way works: Google, Apple, Facebook or email.</li><li>That's all. This screen moves on by itself.</li></ol>
       <div class="ad-code">${letters}</div>${renewed ? '<div class="t-cap" style="margin-top:10px">The last code ran out. Here\'s a new one</div>' : ''}</div>
       <div class="abs" style="left:616px;top:64px;width:296px;text-align:center"><div class="qrbox">${code ? qrSvg(code.link, 200) : '<div style="width:200px;height:200px"></div>'}</div><div class="t-cap" style="margin-top:10px">${code ? `link.stremio.com/${esc(code.code)}` : ''}</div></div>
-      <div class="card ad-wait" data-row>${err ? `${BANG}<div class="grow"><b>Can't reach Stremio</b><div class="t-cap">Check the TV's internet, then try again</div></div><span class="btn2 sm fx" tabindex="-1" data-act="retry">Try again</span>` : `${SPIN}<div class="grow"><b>Waiting for you to sign in</b><div class="t-cap">airglow reads your add-on list. It never changes your Stremio account.</div></div>`}<span class="btn2 sm fx" tabindex="-1" data-act="email">Use email and password</span></div>`;
+      <div class="card ad-wait" data-row>${err ? `${BANG}<div class="grow"><b>Can't reach Stremio</b><div class="t-cap">Check the TV's internet, then try again</div></div><span class="btn2 sm fx" tabindex="-1" data-act="retry">Try again</span>` : `${SPIN}<div class="grow"><b>Waiting for you to sign in</b><div class="t-cap">Rapt reads your add-on list. It never changes your Stremio account.</div></div>`}<span class="btn2 sm fx" tabindex="-1" data-act="email">Use email and password</span></div>`;
     focus(step.querySelector(err ? '[data-act="retry"]' : '[data-act="email"]'));
   };
   const make = async () => {
@@ -261,13 +261,13 @@ async function found() {
     const n = picks.filter((p) => p.on && !p.have).length;
     const fake = { manifest: null };
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:48px">Your Stremio add-ons</div>
-      <div class="abs t-body" style="left:48px;top:88px;color:var(--a-text-2)">${got.total} in your account. airglow can use ${got.usable.length} of them.</div>
+      <div class="abs t-body" style="left:48px;top:88px;color:var(--a-text-2)">${got.total} in your account. Rapt can use ${got.usable.length} of them.</div>
       <div class="abs ad-imp" style="left:48px;top:128px;width:520px;bottom:27px"><div class="sheet-body" style="max-height:${left ? 300 : 370}px;padding:0"><div class="inner" data-col style="display:flex;flex-direction:column;gap:4px">
         ${picks.map((p, i) => { fake.manifest = p.manifest; return `<div class="ad-lr fx${p.have ? ' dis' : ''}" tabindex="-1" data-act="tick" data-i="${i}"><span class="ck${p.on || p.have ? ' on' : ''}">${p.on || p.have ? ic('check') : ''}</span><span class="ad-lg">${esc(A.initialsOf(fake))}</span><span class="grow"><span class="a">${esc(A.decode(p.manifest.name))}</span><span class="b">${esc(p.have ? 'Already added' : A.givesLine({ manifest: p.manifest, kind: {} }))}</span></span></div>`; }).join('')}
       </div></div>${left ? `<div class="ad-why" style="padding:8px 12px 0;line-height:20px">${left}</div>` : ''}</div>
       <div class="abs card" data-col style="left:600px;top:128px;width:312px;padding:18px;box-sizing:border-box">
         <div class="ad-lr fx" tabindex="-1" data-act="keep" style="padding:0 6px"><span class="grow"><span class="a">Keep in step</span><span class="b">with Stremio</span></span>${toggle(keep)}</div>
-        <div class="ad-note" style="margin:8px 0 18px">Add or remove one in Stremio later, on any device, and it changes here too, when airglow starts or you open Add-ons.</div>
+        <div class="ad-note" style="margin:8px 0 18px">Add or remove one in Stremio later, on any device, and it changes here too, when Rapt starts or you open Add-ons.</div>
         <span class="btn fx" tabindex="-1" data-act="add" style="transform-origin:0 50%">${n ? `Add ${n} add-on${n > 1 ? 's' : ''}` : 'Done'}</span></div>`;
   };
   ov.el.addEventListener('click', (e) => {
@@ -291,7 +291,7 @@ async function found() {
 
 // Sign out of Stremio: logout, then forget the key; Keep the add-ons (focused) / Remove them too (SPEC 3.3)
 function stremioOut() {
-  const ov = openOverlay(`<div class="menu" style="left:50%;top:50%;transform:translate(-50%,-50%);width:460px"><h3>Sign out of Stremio?</h3><p class="t-body" style="padding:0 8px 12px">airglow forgets your Stremio sign-in on this TV. Your Stremio account doesn't change.</p>
+  const ov = openOverlay(`<div class="menu" style="left:50%;top:50%;transform:translate(-50%,-50%);width:460px"><h3>Sign out of Stremio?</h3><p class="t-body" style="padding:0 8px 12px">Rapt forgets your Stremio sign-in on this TV. Your Stremio account doesn't change.</p>
     <div data-row class="row-flex" style="gap:12px;padding:4px 8px"><span class="btn fx" tabindex="-1" data-act="keep">Keep the add-ons</span><span class="btn2 fx" tabindex="-1" data-act="drop">Remove them too</span></div></div>`, {
     focusSel: '[data-act="keep"]',
     onClick: async (act) => { ov.close(); await A.stremioSignOut(act === 'keep'); toast('Signed out of Stremio'); redraw(); },
@@ -364,7 +364,7 @@ function typeLink() {
   const draw = () => {
     const v = step.querySelector('#adUrl')?.value || '';
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:64px">Type the add-on's link</div>
-      <div class="abs t-body" style="left:48px;top:104px;width:620px;color:var(--a-text-2)">It ends in <b style="color:var(--a-text-1)">manifest.json</b>. A configured add-on's link holds your account details: airglow keeps it private.</div>
+      <div class="abs t-body" style="left:48px;top:104px;width:620px;color:var(--a-text-2)">It ends in <b style="color:var(--a-text-1)">manifest.json</b>. A configured add-on's link holds your account details: Rapt keeps it private.</div>
       <div class="abs" data-col style="left:48px;top:160px;width:720px"><div class="fld" data-row><div class="fl">Add-on link</div><input class="field fx" tabindex="-1" id="adUrl" type="url" placeholder="https://…/manifest.json" readonly spellcheck="false" autocomplete="off" style="width:100%"></div>${err ? `<div class="ad-err">${BANG}<span>${esc(err)}</span></div>` : ''}</div>
       <div class="abs row-flex" data-row style="left:48px;top:${err ? 290 : 262}px;gap:14px"><span class="btn fx" tabindex="-1" data-act="go" style="transform-origin:0 50%">Add</span><span class="t-cap">OK on the field opens the keyboard · Back returns</span></div>`;
     step.querySelector('#adUrl').value = v;
@@ -387,7 +387,7 @@ function typeLink() {
 const notAddon = (r) => (r.why === 'no answer' ? 'That link didn\'t answer. Check it, or try again in a minute' : `That link isn't an add-on: it sent ${r.why}`);
 // ---------- Send a link from your phone (SPEC 3.5): the native page server ----------
 function phoneScreen() {
-  if (!A.phonePageReady()) return toast('This comes with the next airglow update. Type the link instead.');
+  if (!A.phonePageReady()) return toast('This comes with the next Rapt update. Type the link instead.');
   const token = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join('');
   const code = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
   let c = code(), addr = '', note = '', off = null, visited = false, t60 = 0, t10 = 0, open = true;
@@ -498,7 +498,7 @@ function setupCard(a) {
   let timer = 0;
   const ov = openOverlay(`<div class="menu" style="left:50%;top:50%;transform:translate(-50%,-50%);width:600px;padding:22px"><div class="ad-head"><span class="ad-lg xl">${esc(A.initialsOf(a))}</span><div class="tx"><b>${esc(name)} needs setting up</b><span>It asks for your details on its own page</span></div></div>
     <div class="row-flex" style="gap:22px;margin-top:16px;align-items:flex-start"><div class="qrbox">${qrSvg(page, 148)}</div>
-    <ol class="ad-steps" style="font-size:15px;line-height:22px"><li>Scan this to open its setup page on your phone.</li><li>Make your choices, then press <b>Install</b>.</li><li>${signed ? 'It goes to your Stremio account, and airglow picks it up here.' : 'Install puts it in a Stremio account: sign in to Stremio here first (Add an add-on, Use your Stremio account).'}</li></ol></div>
+    <ol class="ad-steps" style="font-size:15px;line-height:22px"><li>Scan this to open its setup page on your phone.</li><li>Make your choices, then press <b>Install</b>.</li><li>${signed ? 'It goes to your Stremio account, and Rapt picks it up here.' : 'Install puts it in a Stremio account: sign in to Stremio here first (Add an add-on, Use your Stremio account).'}</li></ol></div>
     <div class="card" style="margin-top:14px;padding:12px 16px;display:flex;gap:12px;align-items:center">${SPIN}<span class="t-cap">Waiting for your ${signed ? 'Stremio account' : 'phone'} · Back cancels</span></div></div>`, {
     onClose: () => clearTimeout(timer),
   });
@@ -523,10 +523,10 @@ export function confirm(r, from, done) {
   const gv = A.gives(fake);
   const shows = (m.types || []).some((t) => t === 'movie' || t === 'series');
   const notes = [`${name} sees which films you open.`];
-  if (A.hasConfig(r.url) || m.behaviorHints?.configurable) notes.push('Its link holds your account details, so airglow keeps it private and never shows it in full.');
-  if (m.behaviorHints?.p2p) notes.push('It says it uses torrents. airglow shows only its direct links.');
+  if (A.hasConfig(r.url) || m.behaviorHints?.configurable) notes.push('Its link holds your account details, so Rapt keeps it private and never shows it in full.');
+  if (m.behaviorHints?.p2p) notes.push('It says it uses torrents. Rapt shows only its direct links.');
   if (m.behaviorHints?.adult) notes.push('It says it has adult content.');
-  if (!shows) notes.push('airglow doesn\'t show what it gives yet.');
+  if (!shows) notes.push('Rapt doesn\'t show what it gives yet.');
   const whereFrom = { list: 'From Stremio\'s list', phone: 'Sent from your phone just now', typed: 'Typed on the TV', stremio: 'From your Stremio account' }[from] || '';
   const ov = openOverlay(`<div class="menu" style="left:50%;top:50%;transform:translate(-50%,-50%);width:520px;padding:22px 22px 18px"><div class="ad-head"><span class="ad-lg xl">${esc(A.initialsOf(fake))}</span><div class="tx" style="min-width:0"><b>Add ${esc(name)}?</b><span>${esc(whereFrom)} · ${esc(A.hostOf(r.url))}</span></div></div>
     <div class="ad-gives" style="margin-top:14px">${gv.map(([t]) => `<span>${esc(t.split(' · ')[0])}</span>`).join('')}</div>

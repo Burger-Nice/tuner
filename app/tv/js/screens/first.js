@@ -23,15 +23,15 @@ let el, step = 'door', err = '', errAt = '', add = false;
 let codeState = null, stopCode = null, acctBusy = false;
 let seq = 0, tried = null, connected = false;   // the sign-in in flight (Back while connecting cancels it)
 const TEAMS = window.NBA.TEAMS;
-const lockup = (h) => `<img src="tv/brand/assets/lockup.svg" height="${h}" alt="airglow">`;
+const lockup = (h) => `<img src="tv/brand/assets/lockup.svg" height="${h}" alt="Rapt">`;
 
 // The first screen's two doors (accounts SPEC 2.1): the account first, today's path second
 function door() {
   const line = acct.signedOutLine();
   return `<div class="center-col" style="top:96px">${lockup(64)}
-    <div class="t-head" style="margin-top:34px">Welcome to airglow</div>
+    <div class="t-head" style="margin-top:34px">Welcome to Rapt</div>
     ${line || err ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(line || err)}</span></div>` : ''}
-    <div class="row-flex" data-row style="gap:14px;margin-top:34px"><span class="btn fx" tabindex="-1" data-act="phone">${ic('phone')}Sign in on your phone</span><span class="btn2 fx" tabindex="-1" data-act="noacct">Use airglow without an account</span></div>
+    <div class="row-flex" data-row style="gap:14px;margin-top:34px"><span class="btn fx" tabindex="-1" data-act="phone">${ic('phone')}Sign in on your phone</span><span class="btn2 fx" tabindex="-1" data-act="noacct">Use Rapt without an account</span></div>
     <div class="t-body" style="margin-top:14px">Your provider, add-ons and history come with it</div>
   </div>`;
 }
@@ -43,7 +43,7 @@ function codeScreen() {
   const letters = code ? `${[...code.slice(0, 3)].map(LETTER).join('')}<i></i>${[...code.slice(3)].map(LETTER).join('')}` : '<span>·</span><span>·</span><span>·</span><i></i><span>·</span><span>·</span><span>·</span>';
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
     <div class="abs t-head" style="left:48px;top:84px">Sign in on your phone</div>
-    <div class="abs" style="left:48px;top:132px;width:540px"><ol class="ad-steps"><li>Scan the code with your phone's camera, or open <b>${h}/tv</b> and type the letters below.</li><li>Sign in to your airglow account there. No account yet? Make one at <b>${h}/signup</b> with your invite.</li><li>Tap <b>Sign in the TV</b>. This screen moves on by itself.</li></ol>
+    <div class="abs" style="left:48px;top:132px;width:540px"><ol class="ad-steps"><li>Scan the code with your phone's camera, or open <b>${h}/tv</b> and type the letters below.</li><li>Sign in to your Rapt account there. No account yet? Make one at <b>${h}/signup</b> with your invite.</li><li>Tap <b>Sign in the TV</b>. This screen moves on by itself.</li></ol>
       <div class="ag-code" id="agCode">${letters}</div>
       <div class="t-cap" style="margin-top:10px;display:flex;align-items:center;gap:6px">${c?.expired ? `${ic('info', 'sm')}<span>The code ran out · here is a new one</span>` : c?.error ? `${ic('info', 'sm')}<span>${esc(c.error)}</span>` : 'The code works for 10 minutes'}</div></div>
     <div class="abs" style="left:664px;top:84px;width:248px;text-align:center">${c?.link ? `<span class="ag-qr">${qrSvg(c.link, 200)}</span>` : '<span class="ag-qr"></span>'}<div class="ag-qrcap"><b>${h}/tv/${esc(code)}</b>The code works for 10 minutes</div></div>
@@ -53,7 +53,7 @@ function codeScreen() {
 // The typed fallback: today's field screen with Email and Password
 function acctTypeScreen() {
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
-    <div class="abs t-head" style="left:48px;top:96px">Sign in to airglow</div>
+    <div class="abs t-head" style="left:48px;top:96px">Sign in to Rapt</div>
     <div class="abs t-body" style="left:48px;top:132px;width:600px">Your provider, add-ons and history come with it. Easier from your phone: Back, then Sign in on your phone.</div>
     <div class="abs" data-col style="left:48px;top:176px;width:520px">${fld('fEmail', 'Email', 'you@example.com', 'email')}${fld('fAPass', 'Password', 'Password', 'password')}${errLine('pass')}</div>
     <div class="abs row-flex" data-row style="left:48px;top:${err ? 400 : 380}px;gap:14px"><span class="btn fx" tabindex="-1" data-act="acctGo" style="transform-origin:0 50%">${acctBusy ? 'Signing in…' : 'Sign in'}</span><span class="t-cap">Back returns to the code</span></div>`;
@@ -71,7 +71,7 @@ function welcome() {
   const saved = S.accounts;
   return `<div class="center-col" style="top:${saved.length ? 70 : 100}px">${lockup(64)}
     <div class="t-head" style="margin-top:34px">${add ? 'Add another provider' : 'Add your TV provider'}</div>
-    <div class="t-body" style="margin-top:8px;width:560px;text-align:center">airglow plays the channels, films and series you already have. Paste your provider's link, or type the server, username and password.</div>
+    <div class="t-body" style="margin-top:8px;width:560px;text-align:center">Rapt plays the channels, films and series you already have. Paste your provider's link, or type the server, username and password.</div>
     ${err ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}
     <div class="row-flex" data-row style="gap:14px;margin-top:30px"><span class="btn fx" tabindex="-1" data-act="type">${ic('tv')}Type it here</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Load an M3U link</span></div>
     ${saved.length ? `<div class="t-label" style="margin-top:28px">Saved accounts</div><div class="row-flex" data-row style="gap:12px;margin-top:10px;max-width:864px">${saved.slice(0, 3).map((a, i) => `<span class="btn2 fx" tabindex="-1" data-acc="${i}" style="max-width:260px"><span class="ellipsis">${esc(a.name)}</span></span>`).join('')}</div>` : ''}
@@ -222,7 +222,7 @@ async function accountIn() {
   step = 'acctVerify'; draw(st);
   try {
     await afterSignIn((sum) => askMerge(sum));
-  } catch (e) { st.note = e.code === 'offline' ? 'Your account is signed in. It syncs when airglow\'s server answers.' : acct.WORDS.server; }
+  } catch (e) { st.note = e.code === 'offline' ? 'Your account is signed in. It syncs when Rapt\'s server answers.' : acct.WORDS.server; }
   st.synced = true; st.name = acct.displayName(); draw(st);
   if (S.acc) return go('home');
   const p = accountProvider();

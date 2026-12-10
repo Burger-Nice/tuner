@@ -1,6 +1,6 @@
 {
   "appId": "app.tuner.player",
-  "appName": "airglow",
+  "appName": "Rapt",
   "webDir": "www",
   "ios": {
     "contentInset": "never",

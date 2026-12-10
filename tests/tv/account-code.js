@@ -17,7 +17,7 @@ module.exports = async ({ p, shot, key, log }) => {
   await ev(() => document.querySelector('[data-screen="account"] .gl[data-g="acct"]')?.click()); await p.waitForTimeout(500);
   await ev(() => document.querySelector('[data-screen="account"] .arow.fx')?.focus()); await p.waitForTimeout(300);
   await shot('account-not-signed-in');
-  check('Account starts with the airglow account group', await ev(() => /Sign in on your phone/.test(document.querySelector('[data-screen="account"] .inner')?.textContent || '')));
+  check('Account starts with the Rapt account group', await ev(() => /Sign in on your phone/.test(document.querySelector('[data-screen="account"] .inner')?.textContent || '')));
   await key('Enter'); await p.waitForTimeout(2500);
   const code = await ev(() => [...document.querySelectorAll('#agCode span')].map((s) => s.textContent).join(''));
   check('the code screen shows six letters', /^[BCDFGHJKLMNPQRSTVWXZ]{6}$/.test(code));

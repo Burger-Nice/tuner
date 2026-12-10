@@ -193,7 +193,7 @@ export function replayHero(g0, row, { channel, top, hub = false } = {}) {
   } else if (k === 'looking') {
     status = `${mine}${day}`;
     btns = row.busy ? [['primary', 'Game page']] : [['primary', 'Game page'], ['pickch', `${ic('live')}Pick the channel`]];   // (none found: he can say which channel showed it)
-    cap = row.busy ? 'Looking for a replay…' : 'No replay found<br>airglow keeps looking';
+    cap = row.busy ? 'Looking for a replay…' : 'No replay found<br>Rapt keeps looking';
     big = ['END', '']; small = 'Score hidden';
   } else {   // seen
     const me = isMine(g0) ? mySide(g) : null, op = me ? (me === g.home ? g.away : g.home) : null;

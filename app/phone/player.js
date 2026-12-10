@@ -854,7 +854,7 @@ function mediaSession() {
   if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
   const tb = titleBlock();
   try {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: tb.name || 'airglow', artist: P.mode === 'live' ? chNow().name : 'airglow', artwork: [{ src: 'tv/brand/assets/mark.svg', sizes: '512x512', type: 'image/svg+xml' }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: tb.name || 'Rapt', artist: P.mode === 'live' ? chNow().name : 'Rapt', artwork: [{ src: 'tv/brand/assets/mark-artwork-512.png', sizes: '512x512', type: 'image/png' }] });
     navigator.mediaSession.setActionHandler?.('seekbackward', P.mode === 'vod' ? () => seekBy(-step()) : null);
     navigator.mediaSession.setActionHandler?.('seekforward', P.mode === 'vod' ? () => seekBy(step()) : null);
   } catch { /* older WebKit */ }

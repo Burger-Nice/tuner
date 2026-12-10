@@ -80,7 +80,7 @@ export async function openTitle(it) {
   const slow = setTimeout(() => toast(`Opening ${it.name}…`, 1500), 600);
   const tt = await SH.titleOf(it).catch(() => null);
   clearTimeout(slow);
-  if (!tt) { toast(`airglow couldn't find ${it.name}'s details right now`, 3500); return; }
+  if (!tt) { toast(`Rapt couldn't find ${it.name}'s details right now`, 3500); return; }
   showTitle(tt);
 }
 function showTitle(tt) {

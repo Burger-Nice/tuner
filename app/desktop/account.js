@@ -23,7 +23,7 @@ import { groupRows, groupAct } from './acctui.js';
 import * as acct from '../tv/js/account/acct.js';
 
 const SUB_LANGS = ['English', 'Icelandic', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Swedish', 'Norwegian', 'Danish', 'Polish', 'Turkish', 'Arabic', 'Hindi'];
-const GROUPS = [['acct', 'airglow account', 'user'], ['provider', 'Provider', 'server'], ['playback', 'Playback', 'play'], ['nba', 'NBA', 'ball'], ['languages', 'Languages', 'cc'], ['films', 'Films and series', 'film'], ['rows', 'Home rows', 'home'], ['windows', 'Windows', 'win'], ['updates', 'Updates', 'refresh'], ['about', 'About', 'bang']];
+const GROUPS = [['acct', 'Rapt account', 'user'], ['provider', 'Provider', 'server'], ['playback', 'Playback', 'play'], ['nba', 'NBA', 'ball'], ['languages', 'Languages', 'cc'], ['films', 'Films and series', 'film'], ['rows', 'Home rows', 'home'], ['windows', 'Windows', 'win'], ['updates', 'Updates', 'refresh'], ['about', 'About', 'bang']];
 let el, grp = acct.me() ? 'acct' : 'provider', prefs = null, strm = null, upd = { state: 'idle' }, devices = null;
 const T = window.tuner;
 
@@ -42,7 +42,7 @@ function provider() {
     sv ? row({ icon: 'grid', t: 'Streams', s: 'How many pictures play at once: the TV, this PC, multiview\'s tiles and the copy checks', v: esc(sv), chev: false }) : '',
     row({ icon: 'globe', t: 'Check the connection', s: 'This PC, the internet, the provider and the last channel, each as it answers', act: 'conncheck' }),
     row({ icon: 'refresh', t: 'Refresh channels and guide', s: cacheAt('live') ? `Channels from ${when(cacheAt('live'))}` : '', act: 'refresh' }),
-    row({ icon: 'out', t: 'Sign out', s: 'airglow forgets this provider on this PC', act: 'signout' }),
+    row({ icon: 'out', t: 'Sign out', s: 'Rapt forgets this provider on this PC', act: 'signout' }),
   ]);
 }
 function playback() {
@@ -61,7 +61,7 @@ function nbaGroup() {
   return box('', [
     row({ icon: 'ball', t: 'Your team', v: esc(team ? team.name : 'None'), act: 'team' }),
     row({ icon: 'shield', t: 'Spoiler shield', s: 'Scores hidden until you\'ve watched', v: esc(shield), act: 'shield' }),
-    row({ icon: 'bell', t: 'Reminders', s: 'Remind me on a game is a Windows notification 10 min before tip-off, even when airglow is closed (in the tray)', v: String(reminders.length || ''), act: 'reminders' }),
+    row({ icon: 'bell', t: 'Reminders', s: 'Remind me on a game is a Windows notification 10 min before tip-off, even when Rapt is closed (in the tray)', v: String(reminders.length || ''), act: 'reminders' }),
   ], 'This PC keeps its own list of games you\'ve seen: one you watched on the TV stays hidden here until you reveal it.');
 }
 function languages() {
@@ -96,7 +96,7 @@ function windowsGroup() {
   const dev = (devices || []).find((d) => d.id === p.audioDevice);
   return box('', [
     row({ icon: 'win', t: 'Start with Windows', s: 'In the tray, so reminders fire', tog: !!p.startWithWindows, act: 'p:startWithWindows' }),
-    row({ icon: 'close', t: 'Close keeps airglow in the tray', s: 'Reminders need it', tog: p.closeToTray !== false, act: 'p:closeToTray' }),
+    row({ icon: 'close', t: 'Close keeps Rapt in the tray', s: 'Reminders need it', tog: p.closeToTray !== false, act: 'p:closeToTray' }),
     row({ icon: 'bell', t: 'Notifications', s: 'Tip-off reminders, an update ready', tog: p.notifications !== false, act: 'p:notifications' }),
   ]) + box('Player', [
     row({ icon: 'tv', t: 'Hardware decoding', s: 'mpv decodes on the graphics chip (d3d11va)', v: p.hwdec === 'off' ? 'Off' : 'Automatic', act: 'hwdec' }),
@@ -112,14 +112,14 @@ function windowsGroup() {
 }
 function updatesGroup() {
   const u = upd || {};
-  const line = u.state === 'ready' ? `airglow ${esc(u.version)} is ready · Restart to update` : u.state === 'downloading' ? `Downloading ${esc(u.version || '')}${u.percent ? ` · ${u.percent}%` : ''}` : u.state === 'checking' ? 'Checking…' : u.state === 'error' ? `Couldn't check · ${esc(u.message || '')}` : u.state === 'dev' ? 'A development build: no updates' : 'Up to date';
+  const line = u.state === 'ready' ? `Rapt ${esc(u.version)} is ready · Restart to update` : u.state === 'downloading' ? `Downloading ${esc(u.version || '')}${u.percent ? ` · ${u.percent}%` : ''}` : u.state === 'checking' ? 'Checking…' : u.state === 'error' ? `Couldn't check · ${esc(u.message || '')}` : u.state === 'dev' ? 'A development build: no updates' : 'Up to date';
   return box('', [
-    row({ icon: 'refresh', t: line, s: `This is airglow ${esc(desktopInfo().version || 'dev')}`, v: u.state === 'ready' ? 'Restart' : 'Check', act: u.state === 'ready' ? 'install' : 'checkupd' }),
+    row({ icon: 'refresh', t: line, s: `This is Rapt ${esc(desktopInfo().version || 'dev')}`, v: u.state === 'ready' ? 'Restart' : 'Check', act: u.state === 'ready' ? 'install' : 'checkupd' }),
   ], 'Updates download quietly and install when you quit, or now with Restart. Never over the player.');
 }
 function about() {
   return box('', [
-    row({ icon: 'bang', t: 'airglow', s: 'An ad-free player for your own provider', v: esc(desktopInfo().version || 'dev'), chev: false }),
+    row({ icon: 'bang', t: 'Rapt', s: 'An ad-free player for your own provider', v: esc(desktopInfo().version || 'dev'), chev: false }),
     row({ icon: 'film', t: 'TMDB', s: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', chev: false }),
     row({ icon: 'tv', t: 'mpv', s: 'Plays every copy: HEVC, MKV, AC3 / DTS, every subtitle format', chev: false }),
     ...(reportsAvailable() ? [row({ icon: 'bang', t: 'Send error reports', s: 'Errors only. Never your passwords, links or what you watch', tog: !settings().reportsOff, act: 'reports' }),
@@ -207,7 +207,7 @@ export default {
       if (a === 'signin') return import('./ui.js').then((u) => u.go('signin'));
       if (a === 'conncheck') return connCheck();
       if (a === 'refresh') { toast('Refreshing channels…'); refreshNow().then(() => { resetGuides(); toast('Channels are up to date'); draw(); }).catch((er) => toast(er?.message || 'Couldn\'t refresh the channels')); return; }
-      if (a === 'signout') return confirm({ title: 'Sign out?', text: 'airglow forgets this provider on this PC. Your TV stays signed in.', yes: 'Sign out', onYes: () => { signOut(true); import('./ui.js').then((u) => u.go('signin')); } });
+      if (a === 'signout') return confirm({ title: 'Sign out?', text: 'Rapt forgets this provider on this PC. Your TV stays signed in.', yes: 'Sign out', onYes: () => { signOut(true); import('./ui.js').then((u) => u.go('signin')); } });
       if (a === 'team') return teamSheet(draw);
       if (a === 'shield') return shieldSheet(draw);
       if (a === 'reminders') return menu('Reminders', reminders.length ? reminders.map((r) => ({ label: r.title, sub: `${new Date(r.at).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} · click to clear`, icon: 'bell', run: () => T.reminders.clear(r.id).then((l) => { reminders = l; draw(); }) })) : [{ label: 'No reminders', sub: 'Remind me on a game sets one', info: true }]);
@@ -218,7 +218,7 @@ export default {
       if (a === 'tmdb') return input('TMDB key', { label: 'API key (v3) or read access token', hint: 'From themoviedb.org › Settings › API. Paste it; it stays on this PC.', pass: true, onOk: async (v) => { const k = TM.cleanKey(v); if (!k) { TM.clearKey(); return; } if (!TM.looksLikeKey(k)) throw new Error('That doesn\'t look like a TMDB key'); const r = await TM.checkKey(k).catch(() => ({ ok: false, why: 'TMDB didn\'t answer' })); if (!r.ok) throw new Error(r.why); TM.setKey(k); } });
       if (a === 'stremio') return stremioSignIn();
       if (a === 'stremio-sync') { AD.stremioSync({ force: true, toast }).then(() => { toast('Add-ons are in step with Stremio'); draw(); }); return; }
-      if (a === 'addlink') return input('Add an add-on', { label: 'Its link', placeholder: 'https://…/manifest.json', onOk: async (v) => { const r = await AD.readManifest(v); if (!r.ok) throw new Error(r.why === 'not a link airglow can open' ? 'That isn\'t a link airglow can open' : `That link gave ${r.why}`); AD.addAddon(r); } });
+      if (a === 'addlink') return input('Add an add-on', { label: 'Its link', placeholder: 'https://…/manifest.json', onOk: async (v) => { const r = await AD.readManifest(v); if (!r.ok) throw new Error(r.why === 'not a link Rapt can open' ? 'That isn\'t a link Rapt can open' : `That link gave ${r.why}`); AD.addAddon(r); } });
       if (a.startsWith('ad:')) {
         const ad = AD.addons()[+a.slice(3)];
         if (!ad) return;

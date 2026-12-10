@@ -250,7 +250,7 @@ const OVERFLOW = (sel) => {
   await p.waitForTimeout(1500);
   check('starts on sign in', (await state())?.screen === 'signin');
   // airglow accounts (design/ui-v1/accounts-v1 05): the account card leads; the provider card is the second door
-  check('sign in leads with the airglow account', await ev(() => /No other sign-in/.test(document.querySelector('.si-card')?.textContent || '') && !!document.querySelector('[data-act="noacct"]')));
+  check('sign in leads with the Rapt account', await ev(() => /No other sign-in/.test(document.querySelector('.si-card')?.textContent || '') && !!document.querySelector('[data-act="noacct"]')));
   await shot('signin-account');
   await tap('[data-act="noacct"]'); await p.waitForTimeout(400);
   // the fields as an iPhone types them (review 2, S4)
@@ -363,7 +363,7 @@ const OVERFLOW = (sel) => {
     if (tip) {
       await tip.tap();
       const rp = await wait(() => window.__phonePlayer?.state()?.replay, 8000);
-      check('From tip-off: the replay, or "airglow keeps looking"', rp || /keeps looking/.test(await text('#toast')), rp ? 'replay' : await text('#toast'));
+      check('From tip-off: the replay, or "Rapt keeps looking"', rp || /keeps looking/.test(await text('#toast')), rp ? 'replay' : await text('#toast'));
       if (rp) { await ev(() => window.__phonePlayer.close()); await p.waitForTimeout(600); }
     }
   } else check('a game to open', false);
