@@ -24,7 +24,6 @@ import { go } from './router.js';
 import { teamPalette, hm } from './util.js';
 import { toast } from './ui.js';
 import { sfx } from './sfx.js';
-import { look } from './look.js';
 
 export const ctx = { cur: null };   // { kind: 'live' | 'vod', items, index, session, ring }
 // The film or episode playing, kept on the device while it plays: Android can end the app's page behind the full-screen
@@ -267,8 +266,7 @@ function subsSettings(dub = false) {
   const p = subSettings();
   return { mode: p.mode, langs: iso1(p.langs), shown: iso1(p.shown), sounds: !!p.sounds, dub: !!dub };
 }
-// (look: Classic or Rapt, so the player's controls can follow the app's look; the player reads it at start, PlayerActivity)
-const playerSettings = (dub) => ({ sounds: sfx.level(), scoreBug: !!settings().scoreBug, sub: subCode(settings().subLang), api: apiUrl(), subs: subsSettings(dub), look });
+const playerSettings = (dub) => ({ sounds: sfx.level(), scoreBug: !!settings().scoreBug, sub: subCode(settings().subLang), api: apiUrl(), subs: subsSettings(dub) });
 
 // ---------- movies and episodes ----------
 function vodEntry(it, restart, extra) {

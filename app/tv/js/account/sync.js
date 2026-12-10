@@ -251,8 +251,8 @@ export const syncStatus = () => ({ ...status, lastSync: st.lastSync || status.la
 // report from the owner says which one it was)
 export function problemText(y) {
   const e = y?.error || '';
-  const w = e === 'slow_down' ? 'airglow\'s server asked to slow down' : e === 'quota' || e === 'too_many_records' ? 'Your airglow account is full'
-    : e === 'server' || e === 'not_ready' ? 'airglow\'s server didn\'t answer' : e === 'unauthorized' || e === 'scope' ? 'airglow couldn\'t sign this device in to sync'
+  const w = e === 'slow_down' ? 'Rapt\'s server asked to slow down' : e === 'quota' || e === 'too_many_records' ? 'Your Rapt account is full'
+    : e === 'server' || e === 'not_ready' ? 'Rapt\'s server didn\'t answer' : e === 'unauthorized' || e === 'scope' ? 'Rapt couldn\'t sign this device in to sync'
       : 'Syncing stopped on this device';
   return `${w} · trying again in 2 min${y?.detail ? ` (${y.detail})` : ''}`;
 }
@@ -418,7 +418,7 @@ export function start() {
 
 // A synced key changed on this device: note when (the merge's local time), sync 5 s later
 const SYNCED = /^(accounts|tmdbKey|nbaSeen|settings|u:[^:]+:(addons|stremio|picks|hiddenRows|rowsOff|notInterested|forget|imdb|skipShows|plays)|a:[^:]+:(favs|favOrder|progress))$/;
-export const synced = (k) => SYNCED.test(k);   // (a store key, without tuner.: whether it syncs; tests/tv/look.js)
+export const synced = (k) => SYNCED.test(k);   // (a store key, without tuner.: whether it syncs)
 Core.store.onChange = Core.cache.onChange = (k) => {
   if (applying || !acct.me() || !SYNCED.test(k)) return;
   changed()[k] = Date.now(); try { localStorage.setItem(CKEY(), JSON.stringify(chg)); } catch { /* full */ }

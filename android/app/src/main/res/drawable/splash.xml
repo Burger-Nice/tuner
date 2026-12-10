@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The splash before the app draws: the canvas colour (bg-0) and the gradient wedge where the launch animation starts. -->
+<!-- The splash before the app draws: the bare canvas (bg-0), as the launch's first frame is (app/tv/launch.css, the Reel).
+     splash_wedge.png is an empty picture (design/brand-v8/BRAND-v8.md 7), kept so nothing else needs a change. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><color android:color="@color/bg0"/></item>
     <item><bitmap android:gravity="center" android:src="@drawable/splash_wedge"/></item>

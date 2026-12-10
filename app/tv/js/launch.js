@@ -1,21 +1,32 @@
-// The launch (UI-SPEC section 8): the native splash hands over to #l-launch (same background, the wedge at the same
-// place), the lockup builds in about 1.7 s and holds a beat, then the slab wipes to the first screen. If that screen isn't ready by then the
-// lockup holds with the bands breathing, with a caption at 4 s; at 12 s the app is shown anyway (it has its own
-// offline states). Keys do nothing until the wipe starts.
+// The launch: the Reel (design/brand-v8/BRAND-v8.md section 7, launch.html), in tv.html's .rl-launch with its rules in
+// launch.css. The native splash is the bare canvas, as the Reel's first frame is. The full ident (1.4 s, then the way
+// in) on the first start of the day and after an update; the short start (the tile lighting in the mark, 140 ms) every
+// other time. Its sound (reelsound.js) starts in the animation's first frame. If the first screen isn't ready by the end
+// of the intro, the lockup holds with the lit tile breathing (a short start shows the word after 460 ms), a caption at
+// 4.5 s, and at 12 s the app is shown anyway (it has its own offline states). Keys do nothing until the first screen is
+// ready; then any key skips to the way in. Reduced motion: the still lockup, then a 120 ms fade.
+// The iPhone and Windows pages have no layer (their #app is a hidden stub): nothing is drawn or played there, the timing
+// and the exports below are the same.
 import { $ } from './util.js';
-import { sfx } from './sfx.js';
+import { native } from './native.js';
+import { reelSound } from './reelsound.js';
 
-// The lockup is built by 1.72 s and holds a beat, then the slab wipes for about half a second.
-const T_WIPE = 560, T_SLOW = 4500, T_GIVEUP = 12000;
-let T_HOLD = 2000;
+const T_WIPE = 460, T_FULL = 1400, T_SHORT = 140, T_SLOW = 4500, T_GIVEUP = 12000;
+const CL = ['l-on', 'rl-on', 'rl-run', 'rl-short', 'rl-wiping', 'rl-rm', 'rl-fading', 'rl-hold', 'rl-word', 'rl-slow'];
+const DAY = 'tuner.reelDay';
 const app = $('#app');
-// In the Rapt look (tv.html's start script marks the page) the launch is Rapt's Reel with its own sound
-// (js/rapt/launch.js, loaded only in that look); the timing, the hold, the keys and the exports below are the same.
-// If it can't load, this start has Classic's launch.
-const raptLook = document.documentElement.dataset.look === 'rapt';
-let reel = null;
-const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-let open = false, ready = false, shown = false;
+const layer = !!app?.querySelector(':scope > .rl-launch');
+const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+// the full ident once a day and after an update (the version is part of the key), the short start otherwise
+let full = true;
+if (layer) {
+  const ver = native?.info?.()?.version || '';
+  try { full = localStorage.getItem(DAY) !== `${today()}|${ver}`; localStorage.setItem(DAY, `${today()}|${ver}`); } catch { /* storage off: the full one */ }
+  if (!reduce) reelSound.preloadLaunch({ short: !full });
+}
+const T_HOLD = full ? T_FULL : T_SHORT;
+let open = false, ready = false, shown = false, held = false;
 let t0 = performance.now();
 
 export const launchOpen = () => open;
@@ -24,27 +35,27 @@ function finish() {
   if (shown) return;
   shown = true;
   open = true;
-  app.classList.remove('l-loading', 'l-slow');
-  if (reel) { reel.finish(reduce, () => done()); return; }
+  if (!layer) { done(); return; }
+  app.classList.remove('rl-hold', 'rl-slow');
   if (reduce) {
-    sfx.play('launch-brief');   // the chord lands with the fade
-    app.classList.add('l-fading');
-    setTimeout(() => { app.classList.remove('l-on', 'l-rm', 'l-fading'); done(); }, 120);
+    app.classList.add('rl-fading');
+    setTimeout(() => { app.classList.remove(...CL); done(); }, 130);
     return;
   }
-  app.classList.add('l-wiping');   // (no sound: the launch chord is the last thing you hear)
-  setTimeout(() => { app.classList.remove('l-on', 'l-run', 'l-wiping'); done(); }, T_WIPE + 40);
+  app.classList.add('rl-wiping');   // the mark flies onto the top bar's, the canvas fades, Home rises (no sound of its own)
+  setTimeout(() => { app.classList.remove(...CL); done(); }, T_WIPE + 40);
+  setTimeout(() => reelSound.close(), 4000);   // (the Web Audio fallback's context, once the sound has played out)
 }
 
-// The first screen has drawn: wipe now if the intro is done, else as soon as it is.
+// The first screen has drawn: the way in now if the intro is done, else as soon as it is.
 export function launchReady() {
   if (ready) return;
   ready = true;
-  if (performance.now() - t0 >= T_HOLD) finish();
+  if (held || performance.now() - t0 >= T_HOLD) finish();
 }
 
 // A key pressed once Home is ready skips the rest of the launch (that key only ends it: it doesn't act on Home).
-// Until then keys are held back, as before.
+// Until then keys are held back.
 export function launchKey() {
   if (shown) return false;
   if (ready) finish();
@@ -54,23 +65,21 @@ export function launchKey() {
 let done;
 export const launchDone = new Promise((r) => (done = r));
 
-// Start on the first frames the page can draw (the lockup is shapes, not text: nothing to wait for).
+// Start on the first frames the page can draw (the layer is shapes, not text: nothing to wait for).
 requestAnimationFrame(() => requestAnimationFrame(() => {
-  if (!raptLook) { begin(); return; }
-  import('./rapt/launch.js').then((m) => m.prepare(app)).then((r) => { reel = r; }, () => { reel = null; }).then(begin);
-}));
-function begin() {
   t0 = performance.now();
-  if (reel) T_HOLD = reel.begin(t0, reduce);   // (the Reel: its own picture and sound, from this frame)
-  else {
-    if (!reduce) sfx.launch(t0);   // in step with the animation, however late its file was ready
-    app.classList.add(reduce ? 'l-rm' : 'l-run');
+  if (layer) {
+    app.classList.add(reduce ? 'rl-rm' : full ? 'rl-run' : 'rl-short');
+    if (!reduce) reelSound.launch(t0, { short: !full });
   }
   setTimeout(() => {
     if (ready) { finish(); return; }
-    if (reel) reel.hold();
-    else if (!reduce) app.classList.add('l-loading');
-    setTimeout(() => { if (!shown) app.classList.add('l-slow'); }, T_SLOW - T_HOLD);
+    held = true;
+    if (layer && !reduce) {
+      app.classList.add('rl-hold');
+      setTimeout(() => { if (!shown) app.classList.add('rl-word'); }, 460);   // (a short start that waits shows the word)
+    }
+    setTimeout(() => { if (!shown && layer) app.classList.add('rl-slow'); }, T_SLOW - T_HOLD);
     setTimeout(finish, T_GIVEUP - T_HOLD);
   }, T_HOLD);
-}
+}));

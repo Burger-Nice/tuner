@@ -1,56 +1,63 @@
-/* airglow launch, about 2.3 s (design/ui-v1/launch/, UI-SPEC section 8, slowed down after the first run on the TV:
-   at 1.1 s it was over before you could see it). Transform and opacity only; no filter, blur or sprite.
-   Every selector is l- / #l- so it can't touch the app's own classes. Classes on #app:
-     l-on       the launch layer is up and the app underneath is hidden
-     l-run      the intro plays: 0-300 the bands step out, 300-700 the wedge moves into the lockup (above the letters,
-                so they resolve from behind it), 380-860 the letters
-     l-loading  the hold when the first screen isn't ready at 820 ms: the bands breathe; l-slow adds the 4 s caption
-     l-wiping   820-1100 the 8° slab sweeps; the launch layer fades out in 100 ms, the app fades in from 100 ms,
-                and the top-bar mark only from 160 ms, so the lockup and the mark are never on screen together
-     l-rm       reduced motion: the wedge alone, then a 120 ms fade */
-:root{--l-ease:cubic-bezier(.2,.7,.2,1);--l-ease-wipe:cubic-bezier(.7,0,.2,1)}
-#l-launch{display:none;position:absolute;inset:0;background:#15131D;z-index:50}   /* = bg-0 = the native splash */
-.l-on #l-launch{display:block}
-.l-on>#topbar,.l-on>#screens{opacity:0}
-.l-stage{position:absolute;left:256px;top:218.7px;width:448px;height:102.6px}
-.l-stage svg{position:absolute;display:block;overflow:visible}
-.l-mk{position:absolute;left:-1.7px;top:1.7px;width:102.5px;height:80.9px;transform-origin:50% 50%;z-index:2;transform:translate(148.5px,9.2px) scale(1.595)}
-.l-mk svg{left:0;top:0;width:100%;height:100%}
-.l-lt{left:0;top:0;width:448px;height:102.6px;z-index:1;opacity:0}
-.l-b1,.l-b2,.l-b3{opacity:0}
-
-@keyframes l-band{from{transform:translateX(24px);opacity:0}25%{opacity:1}to{transform:none;opacity:1}}
-@keyframes l-settle{from{transform:translate(148.5px,9.2px) scale(1.595)}to{transform:none}}
-@keyframes l-letter{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
-@keyframes l-wipe{from{transform:translateX(-340px) skewX(-8deg)}to{transform:translateX(1300px) skewX(-8deg)}}
-@keyframes l-out{from{opacity:1}to{opacity:0}}
-@keyframes l-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
-@keyframes l-fade{from{opacity:0}to{opacity:1}}
-@keyframes l-breathe{from{opacity:1}to{opacity:.55}}
-
-/* each moving piece on its own layer from the start, painted once: the TV's graphics then only move them */
-.l-on .l-mk,.l-on .l-b1,.l-on .l-b2,.l-on .l-b3,.l-on .l-lt,.l-on .l-slab,.l-on .l-slabline{will-change:transform,opacity}
-.l-run .l-b1,.l-run .l-b2,.l-run .l-b3{animation:l-band 560ms var(--l-ease) both;animation-delay:var(--s)}
-.l-run .l-b1{--s:100ms}.l-run .l-b2{--s:190ms}.l-run .l-b3{--s:280ms}
-.l-run .l-mk{animation:l-settle 700ms var(--l-ease) 700ms both}
-.l-run .l-lt{animation:l-letter 420ms var(--l-ease) both;animation-delay:var(--s)}
-.l-run .l-c0{--s:880ms}.l-run .l-c1{--s:950ms}.l-run .l-c2{--s:1020ms}.l-run .l-c3{--s:1090ms}.l-run .l-c4{--s:1160ms}.l-run .l-c5{--s:1230ms}.l-run .l-c6{--s:1300ms}
-
-.l-slab{position:absolute;top:-60px;bottom:-60px;left:0;width:300px;background:linear-gradient(100deg,#F95BAC,#D540F5);z-index:60;opacity:0;pointer-events:none}
-.l-slabline{position:absolute;top:-60px;bottom:-60px;left:0;width:10px;background:#D540F5;opacity:0;z-index:60;pointer-events:none}
-.l-wiping .l-slab{animation:l-wipe 480ms var(--l-ease-wipe) both;opacity:1}
-.l-wiping .l-slabline{animation:l-wipe 480ms var(--l-ease-wipe) 60ms both;opacity:.6}
-.l-wiping #l-launch{animation:l-out 180ms linear 120ms both}
-.l-wiping>#topbar,.l-wiping>#screens{animation:l-in 320ms var(--l-ease) 220ms both}
-.l-wiping>#topbar .mk{animation:l-fade 200ms linear 320ms both}
-
-/* the hold: calm, the three bands breathe in a ripple (the only loop in the app besides a spinner) */
-.l-loading .l-b1,.l-loading .l-b2,.l-loading .l-b3{animation:l-breathe 1.6s ease-in-out infinite alternate both}
-.l-loading .l-b2{animation-delay:.18s}.l-loading .l-b3{animation-delay:.36s}
-.l-loading .l-mk{transform:none}.l-loading .l-lt{opacity:1}
+/* The launch: the Reel (design/brand-v8/BRAND-v8.md section 7, launch.html), in today's colours, ending on today's Home. Timings are the Reel's to the millisecond;
+   only transform and opacity animate (no filter, blur or shadow anywhere in the layer). Classes on #app (js/launch.js):
+     rl-on      the layer (.rl-launch) is up and the app under it hidden; its top-bar mark stays hidden until the layer goes
+                (l-on rides along with it: what the tests wait on)
+     rl-run     the full ident, first start of the day and after an update: the row runs in, one tile lights at 660 ms,
+                the camera pulls back as the frame comes up round it, the word at 1000 ms; 1400 ms to the way in
+     rl-short   every other start: the mark with its tile lighting, 140 ms
+     rl-hold    Home isn't ready yet: the lit tile breathes; rl-word: a short start that waits shows the word; rl-slow the caption
+     rl-wiping  the way in, 460 ms: the word goes, the mark flies onto the top bar's mark, the canvas fades, Home rises
+     rl-rm      reduced motion: the still lockup, then rl-fading, a 120 ms fade */
+.rl-launch{position:absolute;inset:0;display:none;z-index:50;--e-out:cubic-bezier(.2,.7,.2,1);--e-io:cubic-bezier(.6,0,.2,1)}
+.rl-on .rl-launch{display:block}
+.rl-on>#topbar,.rl-on>#screens{opacity:0}.rl-on>#topbar .mk{visibility:hidden}
+.rl-bg{position:absolute;inset:0;background:#15131D;will-change:opacity}   /* bg-0: the canvas and the native splash */
+.rl-cam{position:absolute;left:366.49px;top:269.5px;width:0;height:0;transform-origin:0 0;will-change:transform}
+.rl-scr{position:absolute;left:-85.38px;top:-110.77px;width:221.54px;height:221.54px;opacity:0;will-change:opacity}
+.rl-scr svg{display:block;width:100%;height:100%}
+.rl-roll{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}
+.rl-dim{position:absolute;left:0;top:0;will-change:opacity}
+.rl-dim i,.rl-under,.rl-lit{position:absolute;top:-45px;width:60px;height:90px;border-radius:6.46px}
+.rl-dim i,.rl-under{background:#4F4C5A}   /* surface-3 */
+.rl-under,.rl-lit{left:-30px}
+.rl-under{will-change:opacity}   /* the dim tile the lit one lights in: out of the row so the gradient never mixes with grey as it comes up */
+.rl-lit{background:linear-gradient(to bottom right,#F95BAC,#D540F5);opacity:0;will-change:transform,opacity}   /* the gradient over a surface-3 tile, so it starts as one of the row */
+.rl-wo{position:absolute;left:441.41px;top:237.5px;width:187.1px;height:82.58px;overflow:visible;opacity:0;will-change:transform,opacity}
+@keyframes rl-fade{from{opacity:0}to{opacity:1}}
+@keyframes rl-gone{to{opacity:0}}
+@keyframes rl-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rl-roll{0%{transform:translateX(1000px);opacity:0}8%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes rl-lit{0%{opacity:0;transform:none}40%{opacity:1;transform:scale(1.14)}100%{opacity:1;transform:none}}
+@keyframes rl-pull{from{transform:none}to{transform:scale(0.43333)}}
+@keyframes rl-word{to{opacity:0;transform:translateX(-12px)}}
+@keyframes rl-corner{to{transform:translate(-306.24px,-217.5px) scale(0.13)}}   /* the mark onto the top bar's: 34.3 x 28 at 48, 38 */
+@keyframes rl-breathe{0%,100%{opacity:1}50%{opacity:.45}}
+.rl-run .rl-roll{animation:rl-roll 600ms cubic-bezier(.12,.6,.2,1) 80ms both}
+.rl-run .rl-lit{animation:rl-lit 180ms var(--e-out) 660ms both}
+.rl-run .rl-dim{animation:rl-gone 120ms linear 740ms both}
+.rl-run .rl-under{animation:rl-gone 1ms linear 660ms both}
+.rl-run .rl-cam{animation:rl-pull 300ms var(--e-io) 800ms both}
+.rl-run .rl-scr{animation:rl-fade 180ms linear 820ms both}
+.rl-run .rl-wo{animation:rl-fade 220ms linear 1000ms both}
+.rl-on.rl-wiping .rl-cam,.rl-on.rl-rm .rl-cam{animation:none;transform:scale(0.43333)}
+.rl-on.rl-wiping .rl-roll,.rl-on.rl-rm .rl-roll,.rl-on.rl-wiping .rl-lit,.rl-on.rl-rm .rl-lit,.rl-on.rl-wiping .rl-scr,.rl-on.rl-rm .rl-scr,.rl-on.rl-wiping .rl-wo,.rl-on.rl-rm .rl-wo{animation:none;opacity:1;transform:none}
+.rl-on.rl-wiping .rl-dim,.rl-on.rl-rm .rl-dim,.rl-on.rl-wiping .rl-under,.rl-on.rl-rm .rl-under{animation:none;opacity:0}
+.rl-on.rl-wiping .rl-wo{animation:rl-word 120ms linear both}
+.rl-on.rl-wiping .rl-cam{animation:rl-corner 420ms var(--e-io) both}
+.rl-wiping .rl-bg{animation:rl-gone 280ms linear 100ms both}
+.rl-wiping>#topbar,.rl-wiping>#screens{animation:rl-in 260ms cubic-bezier(.2,.7,.2,1) 200ms both}
+.rl-rm.rl-fading .rl-launch{animation:rl-gone 120ms linear both}
+.rl-rm.rl-fading>#topbar,.rl-rm.rl-fading>#screens{animation:rl-fade 120ms linear both}.rl-rm.rl-fading>#topbar .mk{visibility:visible}
+/* the short start */
+.rl-short .rl-cam{transform:scale(0.43333)}
+.rl-short .rl-roll,.rl-short .rl-scr{opacity:1;transform:none}
+.rl-short .rl-dim,.rl-short .rl-under{opacity:0}
+.rl-short .rl-lit{opacity:1;animation:rl-fade 140ms linear both}
+.rl-short .rl-scr{animation:rl-fade 140ms linear both}
+.rl-short .rl-wo{opacity:0}
+.rl-short.rl-word .rl-wo{animation:rl-fade 220ms linear both}
+.rl-on.rl-short.rl-wiping:not(.rl-word) .rl-wo{animation:none;opacity:0}   /* a short start that never showed the word doesn't flash it on the way in */
+/* the hold */
+.rl-hold .rl-lit{animation:rl-breathe 2.8s ease-in-out infinite}
 .l-cap{position:absolute;left:0;right:0;top:372px;text-align:center;font:500 16px/24px var(--a-font-text);color:var(--a-text-2);opacity:0}
-.l-slow .l-cap{opacity:1;animation:l-fade 200ms linear both}
-
-/* reduced motion: the wedge alone, then a 120 ms fade */
-.l-rm .l-b1,.l-rm .l-b2,.l-rm .l-b3,.l-rm .l-lt,.l-rm .l-slab,.l-rm .l-slabline{animation:none!important;opacity:0}
-.l-rm.l-fading #l-launch{animation:l-out 120ms linear both}.l-rm.l-fading>#topbar,.l-rm.l-fading>#screens{animation:l-fade 120ms linear both}
+.rl-slow .l-cap{opacity:1;animation:rl-fade 200ms linear both}

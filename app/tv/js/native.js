@@ -1,6 +1,5 @@
 // The Android / Google TV bridge (Capacitor): the native Media3 player and the updater.
 // In a desktop browser (development, tests) there is no bridge and `native` is null.
-import { remoteOff } from './look.js';
 
 const CAP = window.Capacitor;
 export const ANDROID = CAP?.getPlatform?.() === 'android';
@@ -23,7 +22,6 @@ function bridge() {
       const me = await ready;
       const r = await fetch('https://github.com/Burger-Nice/tuner/releases/latest/download/android.json', { cache: 'no-store' });
       const latest = await r.json();
-      remoteOff(latest.raptOff === true);   // Rapt off on every TV from the next start, without an update (js/look.js)
       if (latest.speedUrl) TP.config({ speedUrl: String(latest.speedUrl) }).catch(() => {});   // where the diagnosis' speed test downloads from
       uset(+latest.code > +me.code ? { state: 'ready', version: latest.version, url: latest.url, notes: latest.notes || '' } : { state: 'current' });
     } catch {

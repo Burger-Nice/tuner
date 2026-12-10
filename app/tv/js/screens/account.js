@@ -8,7 +8,7 @@ import { resetGuides } from '../guide.js';
 import { setShield, shieldMode, favTeam, delayFor, nba } from '../games.js';
 import { native } from '../native.js';
 import { accountFacts, switchTo, signOut, removeAccount } from '../session.js';
-import { go, push, current, register, screenDef } from '../router.js';
+import { go, current } from '../router.js';
 import { focus } from '../focus.js';
 import { radioMenu, confirmMenu, toast, openOverlay, scrollList } from '../ui.js';
 import { sfx } from '../sfx.js';
@@ -22,7 +22,6 @@ import * as acct from '../account/acct.js';
 import * as Y from '../account/sync.js';
 import { localOnly } from '../account/flow.js';
 import { teamSheet } from '../teamsheet.js';
-import { look, switchTo as switchLook, raptOff } from '../look.js';
 // When Home's rows were worked out and from what (Account > Home rows)
 function rowsLine() {
   const pg = R.pageNow();
@@ -40,7 +39,7 @@ function tmdbLine() {
   return st.ok ? 'TMDB: working · Home rows not worked out yet' : 'TMDB: set · Home asks it on its next visit';
 }
 
-const GROUPS = [['acct', 'airglow account'], ['provider', 'Provider'], ['addons', 'Add-ons'], ['playback', 'Playback'], ['sound', 'Sound'], ['nba', 'NBA'], ['languages', 'Languages'], ['home', 'Home rows'], ['updates', 'Updates'], ['about', 'About']];
+const GROUPS = [['acct', 'Rapt account'], ['provider', 'Provider'], ['addons', 'Add-ons'], ['playback', 'Playback'], ['sound', 'Sound'], ['nba', 'NBA'], ['languages', 'Languages'], ['home', 'Home rows'], ['updates', 'Updates'], ['about', 'About']];
 const TEAMS = window.NBA.TEAMS;
 // Owner decision 13.1 (catch-up): which source Watch from tip-off plays
 const REPLAYS = { channel: ['Channel replay first', 'Quarter skips and the as-aired score'], video: ['Full-game video first', 'From Movies, when there is one'], ask: ['Ask each time', 'Lists the sources'] };
@@ -59,11 +58,11 @@ const WHAT = 'Provider logins, Stremio add-ons, TMDB key, Saved, history, Home r
 let devCount = null;
 function acctBody() {
   const m = acct.me();
-  if (!m) return `<div class="t-title" style="margin-bottom:10px">airglow account</div>
+  if (!m) return `<div class="t-title" style="margin-bottom:10px">Rapt account</div>
     ${row('acctin', 'Sign in on your phone', more(''), 'Your provider, add-ons, Saved and history on every screen you own')}`;
   const y = Y.syncStatus();
   const syncT = y.state === 'syncing' ? 'Syncing…' : y.state === 'offline' ? `Last synced ${y.lastSync ? ago(y.lastSync) : 'never'} · offline` : y.state === 'error' ? Y.problemText(y) : y.lastSync ? `Synced ${ago(y.lastSync)}` : 'Not synced yet';
-  return `<div class="t-title" style="margin-bottom:10px">airglow account</div>
+  return `<div class="t-title" style="margin-bottom:10px">Rapt account</div>
     ${row('acctdevices', esc(acct.displayName() || m.email), `<span class="pill-ok">${ic('check', 'sm')}Signed in</span>`, esc(m.email))}
     ${row('acctsync', esc(syncT), more(y.state === 'offline' ? '' : 'Sync now'), WHAT, y.state === 'offline')}
     ${y.held ? row('acctheld', 'Some changes weren\'t synced', more(`${y.held} deletions wait for a confirm`), 'Sync them, or Undo them') : ''}
@@ -75,7 +74,7 @@ function acctBody() {
     ${row('acctall', 'Sign out everywhere', ic('chevR', 'sm'), 'Every device asks for your password or your phone again')}`;
 }
 function devicesSheet() {
-  const ov = openOverlay(`<div class="sheet"><h3>Devices</h3><div class="sheet-body"><div class="inner" data-col><div class="lr fx" tabindex="-1"><span class="grow">Asking airglow's server…</span></div></div></div></div>`, {
+  const ov = openOverlay(`<div class="sheet"><h3>Devices</h3><div class="sheet-body"><div class="inner" data-col><div class="lr fx" tabindex="-1"><span class="grow">Asking Rapt's server…</span></div></div></div></div>`, {
     onClick: (id, t) => {
       const d = list.find((x) => x.id === id); if (!d || d.this) return;
       ov.close();
@@ -105,7 +104,7 @@ function whatSheet() {
 }
 function heldMenu() {
   radioMenu({ title: 'Deletions waiting', value: null, style: 'right:48px;top:120px;width:440px', rows: [{ v: 'sync', l: 'Sync them', sub: 'Delete them everywhere' }, { v: 'undo', l: 'Undo them', sub: 'Bring them back here' }],
-    extra: '<div class="t-cap" style="padding:8px 8px 2px">One change would have removed most of a list on every device, so airglow held it back.</div>',
+    extra: '<div class="t-cap" style="padding:8px 8px 2px">One change would have removed most of a list on every device, so Rapt held it back.</div>',
     onPick: (v) => { (v === 'sync' ? Y.syncHeld() : Y.undoHeld()).then(() => { toast(v === 'sync' ? 'Synced' : 'Undone'); draw(); }); } });
 }
 
@@ -125,7 +124,7 @@ function body() {
       ${row('conncheck', 'Check the connection', more('Run'), 'Tests your Wi-Fi, internet and provider, and how fast a channel arrives')}
       ${row('tmdb', 'TMDB key', more(TMDB.keyLabel()), TMDB.tmdbKey() && !TMDB.hasKey() ? 'TMDB refused this key · set it again' : TMDB.tmdbKey() ? tmdbLine() : 'Your own free key: better rows on Home and in Movies and Series')}
       ${row('refresh', 'Refresh channels and guide', esc(catalog.live?._at ? `Updated ${new Date(catalog.live._at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}` : ''))}
-      ${S.acc?.pid && acct.me() ? row('signout', 'Remove provider', ic('chevR', 'sm'), 'From your airglow account, on every device') : row('signout', 'Sign out', ic('chevR', 'sm'))}`;
+      ${S.acc?.pid && acct.me() ? row('signout', 'Remove provider', ic('chevR', 'sm'), 'From your Rapt account, on every device') : row('signout', 'Sign out', ic('chevR', 'sm'))}`;
   }
   if (group === 'addons') return addonsPane();
   if (group === 'playback') {
@@ -178,7 +177,7 @@ function body() {
       ${R.ROW_KINDS.map(([k, l]) => row(`rk:${k}`, esc(l), toggle(!off[k]))).join('')}
       ${hidden.length ? `<div class="t-label" style="margin:14px 4px 6px">Hidden</div>${hidden.map(([id, h]) => row(`rh:${esc(id)}`, esc(h.name || 'A row'), more('Show again'), `Hidden ${new Date(h.at).toLocaleDateString([], { day: 'numeric', month: 'short' })}`)).join('')}` : ''}
       <div class="t-label" style="margin:14px 4px 6px">Start again</div>
-      ${row('picks', 'Pick what you like', more(R.picked().join(', ') || 'Not picked'), 'Three genres that start your rows before airglow knows what you watch')}
+      ${row('picks', 'Pick what you like', more(R.picked().join(', ') || 'Not picked'), 'Three genres that start your rows before Rapt knows what you watch')}
       ${row('hints', 'Show the hints again', more('Show'), 'The key hints on Home fade after you have used them five times')}
       ${row('rowsrefresh', 'Refresh Home rows', more(R.isBuilding() ? 'Working…' : 'Refresh'), rowsLine())}
       ${row('rowsreset', 'Reset Home rows', more('Reset'), 'Hidden rows and Not interested titles come back')}
@@ -187,21 +186,19 @@ function body() {
   if (group === 'updates') {
     const u = upd();
     const v = native?.info().version || '';
-    const st = u.state === 'ready' ? row('install', `airglow ${esc(u.version)} is ready`, more('Update now'), 'Downloaded in the background. Installs at a quiet moment.')
+    const st = u.state === 'ready' ? row('install', `Rapt ${esc(u.version)} is ready`, more('Update now'), 'Downloaded in the background. Installs at a quiet moment.')
       : u.state === 'downloading' ? row('info', 'Downloading the update', `${u.percent || 0}%`)
       : row('check', 'Check for updates', u.state === 'checking' ? 'Checking…' : u.state === 'current' ? 'Up to date' : u.state === 'error' ? 'Could not reach GitHub' : '');
     return `<div class="t-title" style="margin-bottom:10px">Updates</div>${row('info', 'Version', esc(v || 'This build'))}${st}`;
   }
   return `<div class="t-title" style="margin-bottom:10px">About</div>
-    ${row('look', 'Look', more(LOOKS[look][0]), LOOKS[look][1])}
-    ${row('info', 'airglow', esc(native?.info().version || ''), 'An ad-free player for your own TV provider')}
+    ${row('info', 'Rapt', esc(native?.info().version || ''), 'An ad-free player for your own TV provider')}
     ${row('info', 'Scores', 'ESPN', 'Live scores, box scores and plays')}
     ${row('info', 'Ratings', 'IMDb', 'From IMDb\'s free datasets, updated weekly')}
     ${row('info', 'Catalogs and details', 'Cinemeta', 'Stremio\'s catalog of films and series, and your add-ons')}
     <div class="arow fx tmdb-credit" tabindex="-1" data-act="info"><span class="tmdb-mark" aria-label="TMDB"></span><span class="grow" style="min-width:0">Lists of films and series<div class="t-cap" style="margin-top:0">This product uses the TMDB API but is not endorsed or certified by TMDB.</div></span></div>
     ${row('info', 'Channels from your provider', esc(catalog.live ? catalog.live.items.length.toLocaleString() : '…'), 'Live TV and replays. Movies and Series come from your add-ons')}
-    ${reportsAvailable() ? `${row('reports', 'Send error reports', settings().reportsOff ? 'Off' : 'On', 'Errors only. Never your passwords, links or what you watch. Turning it on works from the next start')}${row('reportnow', 'Send a report now', more('Send'), 'Something not right? Send a report, then tell Claude it’s in')}` : ''}
-    ${row('rapt', 'Try Rapt', more('Open'), 'A test page for the new look: its pictures, font, focus and sounds')}`;
+    ${reportsAvailable() ? `${row('reports', 'Send error reports', settings().reportsOff ? 'Off' : 'On', 'Errors only. Never your passwords, links or what you watch. Turning it on works from the next start')}${row('reportnow', 'Send a report now', more('Send'), 'Something not right? Send a report, then tell Claude it’s in')}` : ''}`;
 }
 function draw() {
   if (!el || el.hidden) return;
@@ -257,28 +254,6 @@ function tickSheet(title, cur, done, cap = 'In the order you tick them') {
   });
   drawL(); focus(ov.el.querySelector('.lr')); scrollList(ov.el);
 }
-// The look (js/look.js): Classic (today's) or Rapt (the new one, being built). Each start is one look, so a switch
-// starts the app again in the other; nothing he saved or set changes, and the same row brings him back.
-const LOOKS = {
-  classic: ['Classic', 'Today’s look. Rapt is the new one: Home and its menu so far, the rest still Classic'],
-  rapt: ['Rapt', 'The new look: Home and its menu so far, the rest still Classic. Switch back here any time'],
-};
-function pickLook() {
-  radioMenu({ title: 'Look', value: look, rows: [{ v: 'classic', l: 'Classic', sub: 'Today’s look' }, { v: 'rapt', l: 'Rapt', sub: 'The new look, being built' }], style: 'right:48px;top:120px;width:420px', onPick: (v) => {
-    if (v === look) return;
-    if (v === 'rapt' && raptOff()) { toast('The new look is switched off for now', 4000); return; }
-    confirmMenu({ title: v === 'rapt' ? 'Switch to Rapt?' : 'Switch to Classic?',
-      text: `The app starts again in ${v === 'rapt' ? 'the new look' : 'the Classic look'}. Nothing you saved or set changes. To come back: Account, About, Look.`,
-      yes: v === 'rapt' ? 'Switch to Rapt' : 'Switch to Classic', no: look === 'rapt' ? 'Stay in Rapt' : 'Stay in Classic', onYes: () => switchLook(v) });
-  } });
-}
-// Try Rapt: its code is loaded only when the row is chosen (most launches never open it), then registered as a screen;
-// the page opens once its stylesheet is in (try.js ready), and only if he is still here
-let raptLoad = null;
-function openRapt() {
-  if (!raptLoad) raptLoad = import('../rapt/try.js').then(async (m) => { if (!screenDef('rapt')) register(m.default); await m.ready(); });
-  raptLoad.then(() => { if (current() === 'account') push('rapt'); }, () => { raptLoad = null; toast('The test page didn\'t load. Try again', 3000); });
-}
 
 function act(a) {
   const s = settings();
@@ -293,15 +268,15 @@ function act(a) {
   } else if (a === 'add') go('first', { add: true });
   else if (a === 'refresh') { toast('Refreshing channels, movies and series…'); refreshNow().then(() => { resetGuides(); draw(); toast('Channels are up to date'); }).catch((e) => toast(e.message, 5000)); }
   else if (a === 'signout') confirmMenu(S.acc?.pid && acct.me()
-    ? { title: 'Remove this provider?', text: `airglow forgets ${S.acc?.name || 'this provider'} on every device signed in to your account. Its saved channels and progress go with it.`, yes: 'Remove', onYes: () => { const x = S.acc; signOut(); if (x) removeAccount(x); go('first', { provider: true }); } }
-    : { title: 'Sign out?', text: `airglow forgets ${S.acc?.name || 'this account'} on this TV. Your saved channels and progress go with it.`, yes: 'Sign out', onYes: () => { const x = S.acc; signOut(); if (x) removeAccount(x); go('first'); } });
+    ? { title: 'Remove this provider?', text: `Rapt forgets ${S.acc?.name || 'this provider'} on every device signed in to your account. Its saved channels and progress go with it.`, yes: 'Remove', onYes: () => { const x = S.acc; signOut(); if (x) removeAccount(x); go('first', { provider: true }); } }
+    : { title: 'Sign out?', text: `Rapt forgets ${S.acc?.name || 'this account'} on this TV. Your saved channels and progress go with it.`, yes: 'Sign out', onYes: () => { const x = S.acc; signOut(); if (x) removeAccount(x); go('first'); } });
   else if (a === 'acctin') go('first', { code: true });
   else if (a === 'acctsync') { Y.syncNow().then(() => { draw(); toast(Y.syncStatus().error ? Y.problemText(Y.syncStatus()) : 'Synced', 5000); }); draw(); }
   else if (a === 'acctheld') heldMenu();
   else if (a === 'acctdevices') devicesSheet();
   else if (a === 'acctwhat') whatSheet();
   else if (a === 'acctout') confirmMenu({ title: 'Sign out of this TV?', text: 'Your provider, add-ons and history leave this TV. Your account keeps them.', yes: 'Sign out', onYes: async () => {
-    if (!(await acct.signOut())) return confirmMenu({ title: 'Changes made offline will be lost', text: 'airglow\'s server didn\'t answer, so what changed on this TV since the last sync stays here only.', yes: 'Sign out anyway', onYes: () => acct.signOut({ force: true }) });
+    if (!(await acct.signOut())) return confirmMenu({ title: 'Changes made offline will be lost', text: 'Rapt\'s server didn\'t answer, so what changed on this TV since the last sync stays here only.', yes: 'Sign out anyway', onYes: () => acct.signOut({ force: true }) });
   } });
   else if (a === 'acctall') confirmMenu({ title: 'Sign out everywhere?', text: 'Every device asks for your password or your phone again. The TV keeps working without an account.', yes: 'Sign out everywhere', onYes: () => acct.signOutEverywhere().catch((e) => toast(e.message, 4000)) });
   else if (a === 'skip') radioMenu({ title: 'Skip intros and recaps', value: s.skipIntro || 'button', rows: [{ v: 'button', l: 'Show a button', sub: 'One press skips it' }, { v: 'auto', l: 'Skip by itself', sub: 'You can go back for 5 s' }, { v: 'off', l: 'Off', sub: 'No buttons' }], onPick: (v) => { saveSettings({ skipIntro: v }); draw(); } });   // (design/ui-v1/skip/SPEC.md 4.1)
@@ -321,8 +296,6 @@ function act(a) {
       toast(sendNow({ ...(play || {}), ...(lastConnCheck() || {}), cause, liveFormat: s2.liveFormat, player: s2.player }) ? 'Sent. Tell Claude it’s in' : 'Reports are off on this TV', 5000);
     });
   }
-  else if (a === 'rapt') openRapt();   // the Rapt test page (js/rapt/try.js)
-  else if (a === 'look') pickLook();
   else if (a === 'team') teamSheet(draw);
   else if (a === 'shield') radioMenu({ title: 'Spoiler shield', value: shieldMode(), rows: [{ v: 'off', l: 'Off', sub: 'Scores everywhere' }, { v: 'mine', l: 'My team', sub: 'Your team\'s games hidden' }, { v: 'all', l: 'All games', sub: 'Every game hidden' }], extra: '<div class="t-cap" style="padding:8px 8px 2px">Reveal a game with its Reveal score button. Watching it counts as revealing it.</div>', onPick: (v) => { setShield(v); draw(); } });
   else if (a === 'replays') radioMenu({ title: 'Replays play', value: s.replaysPlay || 'channel', rows: Object.entries(REPLAYS).map(([v, [l, sub]]) => ({ v, l, sub })), style: 'right:48px;top:120px;width:420px',
@@ -344,7 +317,7 @@ function act(a) {
   else if (a === 'subsounds') radioMenu({ title: 'Subtitles with sounds', value: subSettings().sounds ? 'prefer' : 'leave', style: 'right:48px;top:120px;width:440px', rows: [{ v: 'leave', l: 'Leave out' }, { v: 'prefer', l: 'Prefer them' }],
     extra: '<div class="t-cap" style="padding:8px 8px 2px">Lines like [door slams] and who is speaking. Leave out picks plain subtitles when there are both.</div>', onPick: (v) => { saveSubSettings({ subSounds: v }); draw(); } });
   else if (a === 'subonline') radioMenu({ title: 'Subtitles from OpenSubtitles', value: subSettings().online ? 'on' : 'off', style: 'right:48px;top:120px;width:440px', rows: [{ v: 'on', l: 'On' }, { v: 'off', l: 'Off', sub: 'The file\'s own only' }],
-    extra: '<div class="t-cap" style="padding:8px 8px 2px">airglow sends the film\'s IMDb id and the copy\'s fingerprint to OpenSubtitles through Stremio\'s add-on.</div>', onPick: (v) => { saveSubSettings({ subOnline: v === 'on' }); draw(); } });
+    extra: '<div class="t-cap" style="padding:8px 8px 2px">Rapt sends the film\'s IMDb id and the copy\'s fingerprint to OpenSubtitles through Stremio\'s add-on.</div>', onPick: (v) => { saveSubSettings({ subOnline: v === 'on' }); draw(); } });
   else if (a === 'hero') { saveSettings({ heroGame: s.heroGame === false }); flip(s.heroGame === false); draw(); }
   else if (a === 'alert') { saveSettings({ liveAlert: s.liveAlert === false }); flip(s.liveAlert === false); draw(); }
   else if (a === 'tmdb') {

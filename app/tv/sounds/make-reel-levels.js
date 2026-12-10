@@ -3,13 +3,13 @@
 // sample before the knock is multiplied by one gain (+8, +12 or +16 dB), which falls smoothly back to 1 (a raised-cosine
 // ramp) in the silence just before the knock, so the join can't click. The knock and the ending are the original
 // samples, untouched. Every peak stays under -14 dBFS (design/sound-v2/SOUND.md's ceiling); nothing is limited.
-// Run from the repo: node app/tv/sounds/rapt/make-reel-levels.js [source]   (reads the original Settle file, by default
+// Run from the repo: node app/tv/sounds/make-reel-levels.js [source]   (reads the original Settle file, by default
 // design/brand-v7/rapt/launch3/sound/reel-settle.wav, writes reel-settle-up12.wav here and prints its measured peaks)
 const fs = require('fs');
 const path = require('path');
 
 const DIR = __dirname;
-const SRC = process.argv[2] || path.join(DIR, '../../../../design/brand-v7/rapt/launch3/sound/reel-settle.wav');
+const SRC = process.argv[2] || path.join(DIR, '../../../design/brand-v7/rapt/launch3/sound/reel-settle.wav');
 const LEVELS = [12];
 const CEILING = -14;      // dBFS
 const RAMP_MS = 60;       // the gain's way back to 1, ending...

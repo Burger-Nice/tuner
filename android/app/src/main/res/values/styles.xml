@@ -17,7 +17,7 @@
     </style>
 
 
-    <!-- The launch: bg-0 with the wedge, the same as the first frame of the app's launch animation (app/tv/launch.css). -->
+    <!-- The launch: bg-0 and nothing on it, the same as the first frame of the app's launch animation (app/tv/launch.css). -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <item name="android:windowBackground">@drawable/splash</item>

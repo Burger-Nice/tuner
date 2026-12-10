@@ -151,8 +151,7 @@ public class TunerPlayerPlugin extends Plugin {
         if (region != null && region.matches("[A-Za-z]{2,3}")) r.put("region", region);
         // The TV's own "System sounds" switch: the app's sounds start off when it's off (until chosen in Account).
         try { r.put("systemSounds", Settings.System.getInt(getContext().getContentResolver(), Settings.System.SOUND_EFFECTS_ENABLED, 1) == 1); } catch (Exception ignored) {}
-        // Whether this TV has a speech recognition service an app may use (the Try Rapt page's line; voice search is
-        // decided on it). Seen through the manifest's <queries> entry for RecognitionService (package visibility).
+        // Whether this TV has a speech recognition service an app may use (voice search is decided on it). Seen through the manifest's <queries> entry for RecognitionService (package visibility).
         try { r.put("speech", android.speech.SpeechRecognizer.isRecognitionAvailable(getContext())); } catch (Exception ignored) {}
         try {
             PackageInfo p = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
@@ -269,7 +268,6 @@ public class TunerPlayerPlugin extends Plugin {
         JSObject subs = call.getObject("subs");   // the subtitle settings (PORT-NATIVE.md 2.1)
         if (subs != null) i.putExtra("subs", subs.toString());
         i.putExtra("api", call.getString("api", ""));   // the provider's player_api.php, for the account check
-        i.putExtra("look", "rapt".equals(call.getString("look", "")) ? "rapt" : "classic");   // the app's look (js/look.js; Rapt build plan 4)
         Boolean bug = call.getBoolean("scoreBug");
         if (bug != null) i.putExtra("scoreBug", bug.booleanValue());
         i.putExtra("session", session);
@@ -507,7 +505,7 @@ public class TunerPlayerPlugin extends Plugin {
             Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.getPackageName()));
             s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(s);
-            call.reject("Allow airglow to install updates, then press Update again.");
+            call.reject("Allow Rapt to install updates, then press Update again.");
             return;
         }
         new Thread(() -> {

@@ -99,8 +99,7 @@ How it's built is in `CLAUDE.md`. Each feature's design, with the research behin
 
 - **airglow's brand:** its own launch animation, UI sounds that play instantly on the remote, and the teams' real
   colours.
-- **A second look, Rapt** (in progress): a different layout and launch, switched in Account › About › Look.
-  Themes (team colours, OLED black, mood themes) are designed but on hold.
+- Themes (team colours, OLED black, mood themes) are designed but on hold.
 
 ## iPhone
 
