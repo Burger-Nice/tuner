@@ -1,4 +1,24 @@
-# airglow: next round
+# Rapt (was airglow): next round
+
+**10 Dec 2026: the app is renamed Rapt.** The owner dropped the Rapt layout and kept only the name and the logo, in
+today's look (`design/brand-v7/rapt/DECISIONS.md`, the 9 Dec section; `design/brand-v8/`).
+- Built on `tv-redesign`: every visible "airglow" says "Rapt" on all three apps and the account pages; the Curve logo
+  files in `app/tv/brand/assets/`; his violet icon tile and TV banner; the Reel start-up in today's colours with its
+  own sound; the Look switch, "Try Rapt" and the Rapt Home removed. New invite codes read `RAPT-XXXX-XXXX` (old
+  `AIRGLOW-` ones still work).
+- Internal names keep "airglow" / "tuner" on purpose (the list is in `CLAUDE.md`'s first paragraph). The TV's code
+  screen still shows `acct.airglow-tv.workers.dev`; a Rapt address needs a domain.
+- Only the real TV can confirm: the start-up's sound through SoundPool under its new file names, how long the empty
+  splash shows on a cold start (if over about half a second, bridge it with a still lit tile, BRAND-v8 §12 item 5), the
+  Reel's frame rate, the violet banner in his launcher.
+- Not made: Android's themed icon layer, iOS's dark and tinted icons. The AltStore source still names the app "Tuner"
+  with the old icon (`scripts/altstore-source.js`).
+- Released 9 Dec as 0.4.144: the copy hand-over fixes (a dead link switches after 20 s, expired links are asked for
+  again, a failure while offline waits), the second name in another script dropped from titles, the Home crash.
+- Local Home tests that fail on the old code too: `home-gamenight` "Watch live · → From tip-off"; `home-rows` "the end"
+  is a timing flake.
+
+Below is the 8 Nov hand-over, kept as it was.
 
 Where things stand (8 Nov): v0.4.125 is on the TV (Philips 55OLED810/12); the iPhone app (AltStore) and the Windows
 app ship from the same release. 0.4.125 has the file's own English subtitles first, English descriptions (Cinemeta,

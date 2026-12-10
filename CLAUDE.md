@@ -1,8 +1,13 @@
-# airglow (repo name: tuner)
+# Rapt (repo name: tuner; called airglow until Dec 2026)
 
 An ad-free IPTV app for Xtream Codes and M3U providers, built for one owner: a Memphis Grizzlies fan who watches on a
 Philips 55" OLED (55OLED810/12, Google TV) with the remote. The TV app comes first; the Windows app (desktop-v1) is
-being built; the phone build exists. The brand is "airglow" (the repo and Android package are still `tuner` / `app.tuner`).
+being built; the phone build exists. The brand is "Rapt", capital R (`design/brand-v8/BRAND-v8.md`: the Curve logo in
+the v5.4 colours and type; the owner's violet icon tile, `assets/alt-tile/`). It was "airglow" until 10 Dec 2026, and
+internal names keep the old ones on purpose: the repo and Android package (`tuner` / `app.tuner`), the release file
+names, `tuner.*` storage keys, Electron's `productName` (`airglow.exe`), the `airglow/v1/...` encryption labels, the
+`airglow://` link scheme, the `acct.airglow-tv.workers.dev` host, the Sentry project. Changing any of them breaks
+updates, sign-ins or stored data (`design/brand-v7/rapt/BUILD-PLAN.md` §5).
 The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`; the plan for what's next is in `NEXT.md`.
 
 ## How it fits together
@@ -33,7 +38,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `js/qr.js` (the Stremio account link code).
   - `js/conncheck.js` the playback diagnosis's connection check (`design/ui-v1/diagnosis/`).
   - `js/player.js` talks to the native player (commands and events). `js/sfx.js` UI sounds (Android SoundPool via the
-    plugin for no delay; Web Audio for the launch sound). `js/launch.js` the launch animation.
+    plugin for no delay).
   - Home (`design/ui-v1/home-final/SPEC.md`): `js/screens/home.js` the Marquee (3 lines, 4 on a game day, the lit one
     its card in place, the picture after a 600 ms rest, game night) and the browsing rows (index, reasons, P−/P+, Back to
     row 1 first); `js/rows.js` the row engine (the `plays` log migrated from progress, the taste profile, candidates,
@@ -43,13 +48,15 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `js/art.js` the 32 px probe (the brightness cap, the glow) and logos cropped to their ink. Styles: `home.css`.
   - `js/screens/` home, live (the guide), nba (the NBA tab host), team, game, lib (Movies/Series: the add-on library,
     never the provider's VOD), detail, search, saved, account, first (sign-in).
-  - Two looks, Classic (today's) and Rapt (`design/brand-v7/rapt/BUILD-PLAN.md`): `tv.html`'s `look-start` script reads
-    the device-only `tuner.look` and sets `<html data-look>` (not a `.rapt` class: Try Rapt's styles are scoped under
-    `.rapt`); `js/look.js` the look, the failed-start count, the `raptOff` flag from `android.json`, the one notice;
-    `js/looks.js` the screens per look (Rapt's by name from `js/rapt/screens.js`, loaded only in Rapt; Classic's for the
-    rest); `router.js` `useBar` a look's own top bar. Logic both looks use lives outside the screen files: `ring.js`,
-    `gamemenu.js`, `teamsheet.js`, `homeplan.js` (Home's lines and rows), `canvas.js` (the crossfading picture).
-    Test: `node tests/tv/look-test.js <outdir>`.
+  - One look. The second look that was being built beside it (the Rapt layout, behind a Look switch) was dropped and
+    removed on 10 Dec 2026; only its start-up survived. Logic that was pulled out of the screen files for it stays where
+    it is: `ring.js`, `gamemenu.js`, `teamsheet.js`, `homeplan.js` (Home's lines and rows), `canvas.js` (the crossfading
+    picture).
+  - The start-up, "the Reel" (`design/brand-v8/BRAND-v8.md` §7, `launch.html`): the layer is in `tv.html` (`.rl-launch`),
+    `launch.css` its rules (only opacity and transform; the timings are the design's, don't change them), `js/launch.js`
+    (the full ident on the day's first start or after an update, the short one otherwise, the hold, reduced motion; the
+    `l-on` class the tests wait for), `js/reelsound.js` (`sounds/reel-settle-up12.wav` / `reel-short.wav` through
+    SoundPool from the first frame, Web Audio as the fallback). The iPhone and Windows apps have no start-up animation.
   - Styles: `ui.css` (the design kit) and `app.css` (app-specific), `launch.css`, `nba*.css` (the NBA pages).
 - Error reports (Sentry; `design/ui-v1/error-reports/SPEC.md` and its "As built"): the rule is that no link, provider or
   add-on address, channel identity or secret ever leaves the device.
@@ -69,7 +76,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     - `tests/tv/reports-leak.js` (`serve.sh` starts the fake ingest `tests/mock-sentry.js` on :8791)
     - the emulator's leak probe
   - Our own errors throw `AppError(code, text)`: the text is shown on screen, and the code is what a report carries.
-- airglow accounts (`design/ui-v1/accounts-v1/SPEC.md`, its "As built"): `app/tv/js/account/` shared by all three apps:
+- Rapt accounts (`design/ui-v1/accounts-v1/SPEC.md`, its "As built"): `app/tv/js/account/` shared by all three apps:
   `crypto.js` (WebCrypto: KDF with floor/ceiling, wraps, records, the TV handover, recovery keys), `acct.js` (session,
   tokens, the per-platform secure store: TV Keystore `Secret.java`, iPhone Keychain plugin, Windows safeStorage),
   `sync.js` (the collections over the device's own stores, §4.2a; CAS, held deletes, wipe, undo, snapshots),

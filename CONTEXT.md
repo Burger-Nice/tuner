@@ -252,6 +252,15 @@ CI 45/45 before the release:
 - **0.4.130:** Media3 1.11.1, after he reported sound out of sync on resumed add-on episodes (TV speakers, a steady
   delay, switching copies fixed it). Unconfirmed on his TV.
 
+## Nov – Dec 2026: the rebrand that became a rename
+- The owner wanted a full rebrand ("Airglow doesn't really make sense for the app"). Several rounds of design followed
+  (`design/brand-v6`, `brand-v7`): the name **Rapt**, the Curve logo, the Reel start-up, and a whole new layout ("Canvas").
+  Two stages of that layout were built behind a Look switch and released, off by default.
+- On 9 Dec he asked whether to scratch it, then chose to keep **only the name and the logo**, drawn into today's brand
+  rules (`design/brand-v8`). The designer and reviewer picked a pink gradient icon; he kept his violet tile.
+- 10 Dec: the rename was built (see `NEXT.md`), and the Rapt layout code was removed. The decisions are in
+  `design/brand-v7/rapt/DECISIONS.md`; the design folders are local only, never committed.
+
 ## Things that are true but easy to miss
 
 - **airglow accounts' Worker is `acct` on the owner's Cloudflare** (`https://acct.airglow-tv.workers.dev`, made by CI
