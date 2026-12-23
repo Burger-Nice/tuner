@@ -1,5 +1,19 @@
 # Rapt (was airglow): next round
 
+**23 Dec 2026: a speed and robustness pass, on `tv-redesign`, not released** (looks unchanged; compared picture by picture).
+- Guide: ▲▼ rebuilt all six rows on every press, because the progress bar's width was written to the millisecond. Whole
+  percents now, the row marker is a class, and the panel is written before focus: about half the work per press
+  (11.8 → 6.2 ms on the PC). Keep anything that changes by the second out of a row's html.
+- Search: the keyboard is drawn once and the letter shows before the results (11.4 → 9.0 ms a letter).
+- A server that answers and then stalls halfway is given up on (provider, TMDB, accounts); it used to hang for good.
+- One box score loop however many pages ask; the long lists' loops give way to the remote; empty guides are asked again
+  after an hour, and channels the provider links no guide to are left out of the guide-empty report (AIRGLOW-2).
+- Player: nothing re-tunes behind the home screen, the old stream closes before the next one opens, live is let go 11 s
+  after leaving it, a failed logo is tried again after a minute, no drawing ahead on TVs under 2.3 GB (AIRGLOW-5).
+- Tried and dropped, no gain measured: containment and font-measured facts lines on Home. One bundle for the cold start
+  isn't worth it: the modules are preloaded already, and error reports name files by path.
+- Seen in the player, not fixed: the game panel's Sync button is cut off beside Plays; the key hints sit on the subtitles' line.
+
 **10 Dec 2026: the app is renamed Rapt.** The owner dropped the Rapt layout and kept only the name and the logo, in
 today's look (`design/brand-v7/rapt/DECISIONS.md`, the 9 Dec section; `design/brand-v8/`).
 - Built on `tv-redesign`: every visible "airglow" says "Rapt" on all three apps and the account pages; the Curve logo
