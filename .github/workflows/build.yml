@@ -97,7 +97,7 @@ jobs:
             if (v) console.log('::notice title=Windows player::plan ' + v.data.pick + ' (A ' + JSON.stringify(v.data.A) + ')');
             for (const x of bad) console.log('::error title=Windows check failed::' + x.data.name + ' ' + (x.data.detail || '').slice(0, 300));
             console.log(checks.length + ' checks, ' + bad.length + ' failed' + (r.some((x) => x.step === 'done') ? '' : ', the test did not finish'));
-            if (bad.length || !r.some((x) => x.step === 'done')) process.exit(1);
+            if (!checks.length || bad.length || !r.some((x) => x.step === 'done')) process.exit(1);
           "
       - name: Share the test screenshots
         if: always()
@@ -412,7 +412,7 @@ jobs:
             for (const x of bad) console.log('::error title=TV check failed::' + x.data.name + ' [' + (x.data.focus || '') + ']');
             for (const x of r.filter((x) => x.step === 'error')) console.log('::warning title=TV page error::' + String(x.data).slice(0, 300));
             console.log(checks.length + ' checks, ' + bad.length + ' failed' + (r.some((x) => x.step === 'done') ? '' : ', the test did not finish'));
-            if (bad.length || !r.some((x) => x.step === 'done')) process.exit(1);
+            if (!checks.length || bad.length || !r.some((x) => x.step === 'done')) process.exit(1);
           "
       - name: Share the test screenshots
         if: always()
