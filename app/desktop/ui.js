@@ -187,12 +187,12 @@ export function sheet(html, { full = false, onClick, onClose, cls = '', center =
 }
 // rows: [{ label, sub, icon, lead (markup), run, dis, info, key }]: at the pointer when the pointer opened it (a
 // right-click, a ⋯ button), else as a small dialog
-export function menu(title, rows, { sub = '', at = null } = {}) {
+export function menu(title, rows, { sub = '', at = null, cls = '' } = {}) {
   const list = rows.filter(Boolean);
   const body = list.map((r, i) => (r.sep ? '<hr>' : `<button class="lr${r.dis ? ' dis' : ''}${r.info ? ' info' : ''}" data-act="${i}">${r.lead || (r.icon ? ic(r.icon) : '<span class="ic-sp"></span>')}<span class="col">${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>${r.key ? `<span class="k">${esc(r.key)}</span>` : ''}</button>`)).join('');
   const pt = at || (fresh() ? lastPointer : null);
   const head = title ? `<div class="mh">${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>` : '';
-  const m = mountFloat(`<div class="menu">${head}<div class="body">${body}</div></div>`, pt ? 'cm' : 'dlg', {
+  const m = mountFloat(`<div class="menu ${cls}">${head}<div class="body">${body}</div></div>`, pt ? 'cm' : 'dlg', {
     scrim: true, kind: 'menu',
     onClick: (act, t, close) => { const r = list[+act]; if (!r || r.dis || r.info) return; close(); r.run?.(); },
   });

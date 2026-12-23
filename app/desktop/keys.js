@@ -12,7 +12,6 @@ const MAP = [
   ['sheet', 'Everywhere', 'This sheet', '?', ['?']],
   ['section', 'Everywhere', 'Home, Live, NBA, Movies, Series, Saved', 'Ctrl 1–6', ['ctrl+1', 'ctrl+2', 'ctrl+3', 'ctrl+4', 'ctrl+5', 'ctrl+6']],
   ['back', 'Everywhere', 'Back · forward', 'Alt ← →', ['alt+arrowleft', 'alt+arrowright', 'browserback', 'browserforward']],
-  ['rail', 'Everywhere', 'Sidebar', 'Ctrl B', ['ctrl+b']],
   ['settings', 'Everywhere', 'Settings', 'Ctrl ,', ['ctrl+,']],
   ['fullwin', 'Everywhere', 'Full-screen window', 'F11', ['f11']],
   ['mini', 'Everywhere', 'Mini player', 'Ctrl P', ['ctrl+p']],

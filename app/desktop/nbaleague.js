@@ -43,7 +43,7 @@ export function standingsHtml() {
     return `${band}<tr data-team="${esc(x.abbr)}"${x.abbr === t ? ' class="mine"' : ''}><td><span class="tc"><span class="sd">${i + 1}</span>${crest(x.abbr, 22)}<span class="nm">${esc(NBA.team(x.abbr)?.name || x.name || x.abbr)}</span>${playing.has(x.abbr) ? '<span class="live sm">Live</span>' : ''}</span></td><td>${x.w}</td><td>${x.l}</td><td>${esc(x.pct || '')}</td><td>${esc(x.gb ?? '')}</td><td>${esc(x.streak || '')}</td><td>${esc(x.l10 || '')}</td><td>${esc(x.home || '')}</td><td>${esc(x.road || '')}</td></tr>`;
   }).join('');
   return `${head}${note}<div class="tbl st-t" data-x="st:${esc(L.conf)}"><table class="box-t st"><thead><tr><th>${esc(cur.name || L.conf)}</th><th>W</th><th>L</th><th>PCT</th><th>GB</th><th>STRK</th><th>L10</th><th>HOME</th><th>ROAD</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <div class="note">${esc(d.season || '')}${d.season ? ' · ' : ''}Tap a team for its page</div>`;
+  <div class="note">${esc(d.season || '')}${d.season ? ' · ' : ''}Click a team for its page</div>`;
 }
 
 // ---------- Leaders ----------

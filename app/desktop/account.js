@@ -99,15 +99,15 @@ function windowsGroup() {
     row({ icon: 'close', t: 'Close keeps Rapt in the tray', s: 'Reminders need it', tog: p.closeToTray !== false, act: 'p:closeToTray' }),
     row({ icon: 'bell', t: 'Notifications', s: 'Tip-off reminders, an update ready', tog: p.notifications !== false, act: 'p:notifications' }),
   ]) + box('Player', [
-    row({ icon: 'tv', t: 'Hardware decoding', s: 'mpv decodes on the graphics chip (d3d11va)', v: p.hwdec === 'off' ? 'Off' : 'Automatic', act: 'hwdec' }),
-    row({ icon: 'eye', t: 'HDR', s: 'Passed through when Windows HDR is on', tog: p.hdr !== false, act: 'p:hdr' }),
+    row({ icon: 'tv', t: 'Use the graphics card for video', s: 'Smoother, and easier on the battery', v: p.hwdec === 'off' ? 'Off' : 'Automatic', act: 'hwdec' }),
+    row({ icon: 'eye', t: 'HDR', s: 'Used when HDR is on in Windows', tog: p.hdr !== false, act: 'p:hdr' }),
     row({ icon: 'vol', t: 'Audio device', v: esc(dev?.name || 'Windows default'), act: 'audiodev' }),
-    row({ icon: 'vol', t: 'Audio passthrough', s: 'AC3, DTS and EAC3 to a receiver over HDMI', tog: !!p.spdif, act: 'p:spdif' }),
-    row({ icon: 'pip', t: 'The picture inside the window', s: 'Plan A (inside) or C (a window over it), if the picture misbehaves', v: p.plan === 'C' ? 'Over' : 'Inside', act: 'plan' }),
-    row({ icon: 'ext', t: 'Open mpv.conf', s: 'Your own mpv options, read by mpv only', act: 'mpvconf' }),
-  ], 'Player changes apply from the next picture.') + box('', [
-    row({ icon: 'kbd', t: 'Keyboard shortcuts', s: 'Every key, the TV\'s words', v: '?', act: 'keys' }),
-    row({ icon: 'win', t: 'Reset window layout', s: 'The sidebar, the mini player\'s place', act: 'resetwin' }),
+    row({ icon: 'vol', t: 'Send surround sound to a receiver', s: 'Dolby and DTS untouched, over HDMI', tog: !!p.spdif, act: 'p:spdif' }),
+    row({ icon: 'pip', t: 'How the video is shown', s: 'Change it if the video is black or sits in the wrong place', v: p.plan === 'C' ? 'Over the window' : 'Inside the window', act: 'plan' }),
+    row({ icon: 'ext', t: 'Advanced video options', s: 'Opens the video player\'s own settings file (mpv.conf)', act: 'mpvconf' }),
+  ], 'Changes here start with the next thing you play.') + box('', [
+    row({ icon: 'kbd', t: 'Keyboard shortcuts', s: 'Every key, on one page', v: '?', act: 'keys' }),
+    row({ icon: 'win', t: 'Reset the mini player', s: 'Puts the mini player back in its corner', act: 'resetwin' }),
   ]);
 }
 function updatesGroup() {
@@ -121,7 +121,7 @@ function about() {
   return box('', [
     row({ icon: 'bang', t: 'Rapt', s: 'An ad-free player for your own provider', v: esc(desktopInfo().version || 'dev'), chev: false }),
     row({ icon: 'film', t: 'TMDB', s: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', chev: false }),
-    row({ icon: 'tv', t: 'mpv', s: 'Plays every copy: HEVC, MKV, AC3 / DTS, every subtitle format', chev: false }),
+    row({ icon: 'tv', t: 'mpv', s: 'The open-source video player inside Rapt', chev: false }),
     ...(reportsAvailable() ? [row({ icon: 'bang', t: 'Send error reports', s: 'Errors only. Never your passwords, links or what you watch', tog: !settings().reportsOff, act: 'reports' }),
       row({ icon: 'refresh', t: 'Send a report now', s: 'Something not right? Send it, then tell Claude', act: 'reportnow' })] : []),
   ]);
@@ -233,7 +233,7 @@ export default {
       if (a === 'audiodev') { devices = devices || await T?.audioDevices?.() || []; return radio('Audio device', [{ v: '', l: 'Windows default' }, ...devices.filter((d) => d.id !== 'auto').map((d) => ({ v: d.id, l: d.name }))], prefs?.audioDevice || '', (v) => setPref('audioDevice', v)); }
       if (a === 'mpvconf') return T?.files?.mpvConf();
       if (a === 'keys') return import('./keys.js').then((k) => k.openSheet());
-      if (a === 'resetwin') { try { localStorage.removeItem('tuner.dkRail'); } catch { /* none */ } toast('The window layout is reset'); return; }
+      if (a === 'resetwin') { T?.mini?.snap?.('home'); toast('The mini player is back in its corner'); return; }
       if (a === 'reports') { const on = !!settings().reportsOff; saveSettings({ reportsOff: !on }); setReports(on); draw(); return; }   // (the switch flips: on when it was off)
       if (a === 'reportnow') { const s2 = settings(); toast(sendNow({ ...(lastConnCheck() || {}), liveFormat: s2.liveFormat, player: s2.player }) ? 'Sent. Tell Claude it’s in' : 'Reports are off here'); return; }
       if (a === 'checkupd') return UPD.check();

@@ -8,7 +8,7 @@ import { hm, leftText, sized, teamPalette } from '../tv/js/util.js';
 import { S, on, store, scoped, settings, continueRows, favList, isFav, toggleFav, progressOf, inProgress } from '../tv/js/state.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
-import { nba, myGame, clockVars, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
+import { nba, myGame, clockVars, clockText, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
 import { WINDOW, morningGame, heroRow, findReplays, replaysOf, programmeView, videoMask } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playLive } from '../tv/js/player.js';
@@ -25,7 +25,7 @@ import { openTitle, playNow } from './detail.js';
 import * as rem from './reminders.js';
 import { tipsIn } from '../tv/js/nba/common.js';
 
-let el, lines = [], lit = 0, rows = [], page = null, film = null, shows = [], picT = 0, picKey = '', hist = null;
+let el, lines = [], lit = 0, litKind = '', rows = [], page = null, film = null, shows = [], picT = 0, picKey = '', hist = null;
 const lastChannel = () => catalog.live?.byId.get(store.get(scoped('lastLive'), '')) || null;
 export const ringFor = (ch) => (isFav(ch) ? favList('live').map((f) => catalog.live?.byId.get(f.id) || f) : catalog.live?.items || [ch]);
 const tune = (ch) => ch && playLive(ch, ringFor(ch), isFav(ch) ? 'Saved' : 'All channels');
@@ -123,7 +123,7 @@ function lineView(l) {
     v.ey = row?.kind === 'morning' || row?.kind === 'looking' ? 'Last night' : 'Game night'; v.live = live && row?.kind !== 'behind';
     const cc = ch ? cleanCh(ch.name) : '', chName = cc && cc.length <= 18 ? cc : g.tv?.[0] || chShort(ch?.name || '');
     if (g.state === 'pre') {
-      v.facts = ['Tonight', hm(g.date)]; v.meta = [`Tip-off ${hm(g.date)}`, tipsIn(g.date), chName];
+      v.facts = ['Tonight', hm(g.date)]; v.meta = [tipsIn(g.date), chName ? `On ${chName}` : ''];
       v.verb = ch && g.date - Date.now() < 3 * 3600e3 ? 'Watch pre-game' : 'Game page'; v.noplay = v.verb === 'Game page'; v.right = ['guide', 'Guide'];
     } else if (row?.kind === 'behind' || row?.kind === 'resume') {
       v.facts = ['Replay', row.pos?.chapter ? `Stopped in ${row.pos.chapter}` : 'Started', 'Score hidden'];
@@ -131,18 +131,16 @@ function lineView(l) {
       v.verb = 'Resume'; v.right = row.kind === 'behind' ? ['golive', 'Back to live'] : ['tipoff', 'From tip-off'];
     } else if (live) {
       v.facts = ['On now', chName, hid ? 'Score hidden' : `${g.away.score}–${g.home.score}`];
-      v.meta = ['On now', chName, hid ? hidHtml() : `${g.away.score} – ${g.home.score}`];
+      v.meta = [chName ? `On ${chName}` : 'On now', hid ? hidHtml() : ''];
       v.verb = 'Watch live'; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? ['tipoff', 'From tip-off'] : ['game', 'Game page'];
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden']; v.meta = ['Replay', row.kind === 'looking' ? 'Looking for a replay' : 'From tip-off, no spoilers', hidHtml()];
       v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.noplay = row.kind !== 'morning'; v.right = ['game', 'Game page'];
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
-      v.meta = hid ? ['Ended', hidHtml()] : ['Final', `${g.away.score} – ${g.home.score}`];
+      v.meta = hid ? ['Ended', hidHtml()] : [dayWord(g.date)];
       v.verb = 'Game page'; v.noplay = true; v.right = replaysOf(g)?.length ? ['tipoff', 'Watch again'] : null;
     }
-    const ra = recordFor(g.away).text, rh = recordFor(g.home).text;
-    v.line = ra || rh ? `${g.home.name === g.home.name ? '' : ''}${g.away.name} ${ra || '–'} · ${g.home.name} ${rh || '–'}${g.state !== 'pre' && (hid || live) ? ' · as of tip-off' : ''}` : '';
     v.pic = { kind: 'game', g };
     return v;
   }
@@ -175,11 +173,8 @@ function cardHtml(v) {
   const off = S.offline ? '<div class="off">Needs a connection to play</div>' : '';
   return `<div class="hm-card${v.sharp ? ' sharp' : ''}" data-line="${lit}"><div class="ey">${esc(v.ey)}${v.live ? '<span class="live sm">Live</span>' : ''}</div>${title}
     <div class="facts">${facts(meta)}</div>${v.line ? `<div class="line">${esc(v.line)}</div>` : ''}${v.bar != null ? `<div class="bar4" style="--p:${v.bar}%"><i></i></div>` : ''}${off}
-    <div class="act"><button class="pill${v.noplay ? ' noicon' : ''}" data-act="primary">${v.noplay ? '' : ic('play')}${esc(v.verb)}</button>${v.right ? `<button class="ghost" data-act="${v.right[0]}">${esc(v.right[1])}</button>` : ''}${v.kind === 'game' && lines[lit]?.g?.state !== 'post' ? `<button class="ghost" data-act="multiview" data-tip="Add to multiview · Ctrl M">${ic('grid')}Multiview</button>` : ''}${v.kind === 'game' && lines[lit]?.g?.state === 'pre' ? `<button class="ghost sq" data-act="remind" data-tip="Remind me · Ctrl R">${ic('bell')}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More" data-tip="More · right-click">${ic('more')}</button></div></div>${keyCaption()}`;
+    <div class="act"><button class="pill${v.noplay ? ' noicon' : ''}" data-act="primary">${v.noplay ? '' : ic('play')}${esc(v.verb)}</button>${v.right ? `<button class="ghost" data-act="${v.right[0]}">${esc(v.right[1])}</button>` : ''}${v.kind === 'game' && lines[lit]?.g?.state !== 'post' ? `<button class="ghost" data-act="multiview" data-tip="Add to multiview · Ctrl M">${ic('grid')}Multiview</button>` : ''}${v.kind === 'game' && lines[lit]?.g?.state === 'pre' ? `<button class="ghost sq" data-act="remind" data-tip="Remind me · Ctrl R">${ic('bell')}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More" data-tip="More · right-click">${ic('more')}</button></div></div>`;
 }
-const CAP = 'tuner.dkHomeCap';
-function keyCaption() { try { const n = +localStorage.getItem(CAP) || 0; if (n >= 5) return ''; if (!drawn) { drawn = true; localStorage.setItem(CAP, String(n + 1)); } } catch { return ''; } return '<div class="hm-cap">Enter plays · right-click for more</div>'; }
-let drawn = false;
 function lineRow(v, i) {
   const fs = (v.facts || []).filter(Boolean).map((x) => (typeof x === 'string' ? esc(x) : x.html)).join(' · ');
   return `<button class="e" data-line="${i}"><b>${esc(v.name)}</b><small>${fs}</small>${ic('chevR')}</button>`;
@@ -187,21 +182,22 @@ function lineRow(v, i) {
 function fieldHtml(g) {
   const sv = show(g), hid = sv.hidden || (shielded(g) && behindReplay(g));
   const a = teamPalette(g.away), h = teamPalette(g.home);
-  const rec = (t) => { const r = recordFor(t).text; return r ? `${esc(r)}${g.state !== 'pre' ? ' · as of tip-off' : ''}` : ''; };
+  const rec = (t) => { const r = recordFor(t).text; return r ? esc(r) : ''; };
   const live = g.state === 'in' || heldLive(g);
-  const chip = g.state === 'pre' ? hm(g.date) : live ? 'ON NOW' : 'FINAL';
-  const plate = g.state === 'pre' ? `${esc(dayWord(g.date))}` : hid ? `${ic('eyeOff')}Score hidden` : `${esc(sv.g.away.score)} – ${esc(sv.g.home.score)}`;
+  const chip = g.state === 'pre' ? hm(g.date) : live ? (hid ? 'Live' : clockText(sv.g) || 'Live') : hid ? 'Ended' : 'Final';
+  const plate = g.state === 'pre' ? `${esc(dayWord(g.date))}` : hid ? `${ic('eyeOff')}Score hidden` : `${esc(sv.g.away.score)}–${esc(sv.g.home.score)}`;
+  const big = g.state !== 'pre' && !hid;
   return `<div class="field" style="--away:${a.p};--home:${h.p};--away-a:${a.a};--home-a:${h.a}"><div class="away"></div><div class="home"></div><div class="edge"><i></i><i></i></div><div class="sh0"></div><div class="shade"></div>
     <div class="side a">${crestImg({ ...g.away, logo: window.NBA.logoFor(g.away.abbr) }, 96)}<b>${esc(g.away.name)}</b><span>${rec(g.away)}</span></div>
     <div class="side h">${crestImg({ ...g.home, logo: window.NBA.logoFor(g.home.abbr) }, 96)}<b>${esc(g.home.name)}</b><span>${rec(g.home)}</span></div>
-    <div class="gn-score" style="${clockVars(g)}"><span class="clock"><span>${esc(chip)}</span></span><span class="plate"><span>${plate}</span></span></div></div>`;
+    <div class="gn-score" style="${clockVars(g)}"><span class="clock"><span>${esc(chip)}</span></span><span class="plate${big ? ' big' : ''}"><span>${plate}</span></span></div></div>`;
 }
 // the picture answers the lit line after a 600 ms rest; nothing moves by itself
 function picture(v, now) {
   const box = el.querySelector('.hm-pic');
   if (!box) return;
   const p = v.pic || { kind: 'flat' };
-  const key = p.kind === 'game' ? `g:${p.g.id}:${p.g.state}:${show(p.g).hidden}` : p.kind === 'img' ? p.url : `flat:${p.logo || ''}`;
+  const key = p.kind === 'game' ? `g:${fieldHtml(p.g)}` : p.kind === 'img' ? p.url : `flat:${p.logo || ''}`;
   if (key === picKey) return;
   clearTimeout(picT);
   const apply = () => {
@@ -213,7 +209,7 @@ function picture(v, now) {
       analyse(url).then((a) => { if (picKey !== key) return; box.querySelector('.cap')?.style.setProperty('--capa', capFor(a, 0.34)); box.style.setProperty('--amb', glowOf(a)); }).catch(() => {});
       return;
     }
-    box.innerHTML = `<div class="amb" style="--amb:#3a2a55;opacity:.8"></div><div class="st"></div><div class="sb"></div>`;
+    box.innerHTML = `<div class="amb" style="--amb:#3a2a55;opacity:.8"></div><div class="st"></div><div class="sb"></div>${p.logo ? `<div class="hm-chl"><img src="${esc(p.logo)}" alt="" onerror="this.remove()"></div>` : ''}`;
   };
   if (now) apply(); else picT = setTimeout(apply, 600);
 }
@@ -233,17 +229,43 @@ function draw() {
   const v = views[lit];
   const rowsHtml = rowsMarkup();
   const lineup = views.map((x, i) => (i === lit ? cardHtml(x) : lineRow(x, i))).join('');
-  // a redraw (scores, data landing) keeps every row where his thumb left it
-  const keep = new Map([...el.querySelectorAll('.row')].map((r) => [r.dataset.id, r.querySelector('.cards')?.scrollLeft || 0]));
-  const y = el.scrollTop;
-  el.innerHTML = `<div class="hm"><div class="hm-pic"></div><div class="hm-mq"><div class="hm-lineup">${lineup}</div><div class="hm-peek"><span>Browse · ${rows.length} rows</span>${ic('chevD')}</div></div><div class="hm-rows">${rowsHtml}</div></div>`;
+  // Only what changed is drawn again (a score, a list landing): a row that says the same stays as it is, so its
+  // pictures don't blink, it keeps its place sideways, and a click never lands on a card just replaced
+  if (!el.querySelector('.hm')) { el.innerHTML = '<div class="hm"><div class="hm-pic"></div><div class="hm-mq"><div class="hm-lineup"></div></div><div class="hm-rows"></div></div>'; picKey = ''; }
+  setHtml(el.querySelector('.hm-lineup'), lineup);
   window.__homeGameLit = () => lines[lit]?.kind === 'game';
-  for (const r of el.querySelectorAll('.row')) { const x = keep.get(r.dataset.id); if (x) r.querySelector('.cards').scrollLeft = x; }
-  el.scrollTop = y;
-  const was = picKey;
-  picKey = '';
+  if (litKind !== lines[lit]?.kind) { litKind = lines[lit]?.kind; window.dispatchEvent(new Event('home-lit')); }   // (the bar leaves out the score the picture shows)
+  drawRows(el.querySelector('.hm-rows'), rowsHtml);
   picture(v, true);
-  void was;
+}
+const setHtml = (e, h) => { if (e._h !== h) { e.innerHTML = h; e._h = h; } };
+// rows by their id, cards by their place: what says the same stays the same element
+function place(box, next) {
+  const keep = new Set(next);
+  for (const c of [...box.children]) if (!keep.has(c)) c.remove();
+  next.forEach((n, i) => { if (box.children[i] !== n) box.insertBefore(n, box.children[i] || null); });
+}
+function drawRows(box, html) {
+  if (box._h === html) return;
+  box._h = html;
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  const was = new Map([...box.children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, x]));
+  place(box, [...t.content.children].map((n) => {
+    const h = n.outerHTML, old = was.get(n.dataset.id), cards = n.querySelector('.cards');
+    if (old?._h === h) return old;
+    n._h = h;
+    for (const c of cards?.children || []) c._h = c.outerHTML;
+    const mine = old?.querySelector('.cards');
+    if (!mine || !cards) return n;
+    old._h = h;
+    old.dataset.ri = n.dataset.ri;
+    place(mine, [...cards.children].map((c, i) => (mine.children[i]?._h === c._h ? mine.children[i] : c)));
+    for (const c of [...old.children]) if (c !== mine) c.remove();
+    const all = [...n.children], at = all.indexOf(cards);
+    mine.before(...all.slice(0, at)); mine.after(...all.slice(at + 1));
+    return old;
+  }));
 }
 function drawLit(i) {
   if (i === lit && el.querySelector('.hm-card')) return;
@@ -252,7 +274,7 @@ function drawLit(i) {
   const box = el.querySelector('.hm-lineup');
   if (!box) return draw();
   const focusedLine = document.activeElement?.closest?.('.hm-lineup');
-  box.innerHTML = views.map((x, k) => (k === lit ? cardHtml(x) : lineRow(x, k))).join('');
+  setHtml(box, views.map((x, k) => (k === lit ? cardHtml(x) : lineRow(x, k))).join(''));
   if (focusedLine) box.querySelector('.hm-card [data-act="primary"]')?.focus({ preventScroll: true });
   picture(v, false);
   import('./ui.js').then(() => window.dispatchEvent(new Event('home-lit')));

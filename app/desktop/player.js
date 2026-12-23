@@ -256,9 +256,10 @@ function enterTheater() {
   void current;
   const scr = document.body.dataset.screen || 'home';
   fromName = scr;
-  from = { home: 'Home', live: 'Live', nba: 'NBA', game: 'the game', team: 'NBA', lib: 'Library', detail: document.querySelector('.pg-detail h1')?.textContent || document.querySelector('.pg-detail .logo')?.alt || 'Back', search: 'Search', saved: 'Saved', account: 'Account' }[scr] || 'Back';
+  from = { home: 'Home', live: 'Live', nba: 'NBA', game: 'the game', team: 'NBA', lib: document.querySelector('.pg-lib h1')?.textContent || 'Movies', detail: document.querySelector('.pg-detail h1')?.textContent || document.querySelector('.pg-detail .logo')?.alt || 'Back', search: 'Search', saved: 'Saved', account: 'Account' }[scr] || 'Back';
   layout.mini = false;
   document.body.classList.add('playing');
+  document.documentElement.classList.add('theater');   // (the bar is the 40 px strip; the overlay window gets the class too)
   pv().hidden = false;
   pv().innerHTML = '<div class="pv-stage"><div class="pv-black"></div></div><div class="pv-band"></div><aside class="pv-dock" hidden></aside>';
   wireStage();
@@ -270,6 +271,7 @@ function enterTheater() {
 }
 function exitTheater() {
   document.body.classList.remove('playing', 'docked', 'fs');
+  document.documentElement.classList.remove('theater');
   layout.docked = false;
   if (layout.fs) { T?.win?.fullscreen(false); layout.fs = false; }
   pv().hidden = true; pv().innerHTML = '';
@@ -738,7 +740,7 @@ function options(at) {
     isGame() ? { label: layout.docked ? 'Hide the game panel' : 'Game panel', icon: 'panel', key: 'G', run: () => dock() } : null,
     seg0()?.show ? { label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[seg0().mode] || 'Same as Account', icon: 'tipoff', run: introMenu } : null,
     { label: 'Connection', sub: connLine(), icon: 'globe', info: true },
-    { label: 'Open in mpv\'s own window', icon: 'ext', run: () => handOff(P.src?.url) },
+    { label: 'Open in its own window', icon: 'ext', run: () => handOff(P.src?.url) },
   ];
   menu('Options', rows, { at: at && at.x ? at : null });
 }

@@ -3,13 +3,14 @@
 // the player (the v2 bar, keys, the docked panel, the mini player's hand-off), NBA, Movies and a title page, the
 // palette, the shortcuts sheet, Saved, Account (Windows), multiview (the picker, two tiles, the audio), 1366 x 768.
 // Screenshots go to <outdir>. Run: tests/tv/serve.sh (the fake servers and app/ on 8777), then
-// node tests/desktop/views.js <outdir>
+// node tests/desktop/views.js <outdir>  (PART=1 and PART=2 side by side take half the time)
 const { chromium } = require(process.env.PW || 'playwright');
 const fs = require('fs');
 const path = require('path');
 const out = path.resolve(process.argv[2] || '.tmp/desktop-shots');
 const APP = process.env.DESKTOP_URL || 'http://127.0.0.1:8777/desktop.html';
 const H = 'http://127.0.0.1:8899';
+const PART = process.env.PART || '';   // 1: the guide, the player, the NBA · 2: the library, search, Saved, multiview, the sizes · none: all
 fs.mkdirSync(out, { recursive: true });
 const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'OK  ' : 'FAIL'} ${name.padEnd(56)} ${String(detail).slice(0, 200)}`); return ok; };
@@ -21,14 +22,14 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   const errs = [];
   p.on('pageerror', (e) => errs.push(`PAGEERROR ${e.message}\n${(e.stack || '').split('\n').slice(0, 3).join(' | ')}`));
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|404|favicon/.test(m.text())) errs.push(`CONSOLE ${m.text()}`); });
-  await fetch(`${H}/_stremio/reset`).catch(() => {});
+  if (PART !== '2') await fetch(`${H}/_stremio/reset`).catch(() => {});   // (the two parts can run side by side)
   await p.addInitScript({ path: path.join(__dirname, 'stub.js') });
   await p.addInitScript((H) => {
     window.TUNER_TEST = 1;
     for (const [k, v] of Object.entries({ nbaBase: `${H}/espn`, nbaWebBase: `${H}/espnweb`, nbaContentBase: `${H}/espncontent`, cinemetaBase: `${H}/addon/cinemeta`, stremioApi: `${H}/stremio-api`, stremioLink: `${H}/stremio-link`, ratingsUrl: `${H}/ratings.json`, tmdbBase: `${H}/tmdb/3`, tmdbImg: `${H}/tmdb-img` })) if (!localStorage.getItem(`tuner.${k}`)) localStorage.setItem(`tuner.${k}`, JSON.stringify(v));
   }, H);
   let n = 0;
-  const shot = async (name) => { await p.waitForTimeout(600); await p.screenshot({ path: `${out}/${String(++n).padStart(2, '0')}-${name}.png` }); };
+  const shot = async (name) => { await p.waitForTimeout(600); await p.screenshot({ path: `${out}/${PART}${String(++n).padStart(2, '0')}-${name}.png` }); };
   const ev = (f, a) => p.evaluate(f, a);
   const state = () => ev(() => window.__tunerTest?.state());
   const wait = async (f, ms = 10000, a) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(f, a).catch(() => false)) return true; await p.waitForTimeout(200); } return false; };
@@ -66,8 +67,9 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   await wait(() => document.querySelectorAll('.pg-home .hm-lineup .e, .pg-home .hm-card').length >= 1, 10000);
   await wait(() => document.querySelectorAll('.pg-home .row').length >= 1, 15000);
   await p.waitForTimeout(1500);
-  const home = await ev(() => ({ lines: document.querySelectorAll('.hm-lineup > *').length, card: !!document.querySelector('.hm-card'), rows: document.querySelectorAll('.pg-home .row').length, side: document.querySelectorAll('#dk-side .sb-i').length, rail: document.documentElement.classList.contains('side-rail') }));
-  check('Home: the lineup with its lit card, the rows, the sidebar', home.card && home.lines >= 1 && home.rows >= 1 && home.side === 6 && !home.rail, JSON.stringify(home));
+  const home = await ev(() => ({ lines: document.querySelectorAll('.hm-lineup > *').length, card: !!document.querySelector('.hm-card'), rows: document.querySelectorAll('.pg-home .row').length, nav: [...document.querySelectorAll('#dk-tbar .tb-i > span:first-child')].map((x) => x.textContent).join(' '), sel: document.querySelector('.tb-i.sel')?.dataset.sec, side: !!document.getElementById('dk-side'), clear: getComputedStyle(document.getElementById('dk-tbar')).backgroundColor }));
+  check('Home: the lineup with its lit card, the rows, the six sections along the top', home.card && home.lines >= 1 && home.rows >= 1 && home.nav === 'Home Live NBA Movies Series Saved' && home.sel === 'home' && !home.side, JSON.stringify(home));
+  check('Home: the bar is clear over the picture', /, 0\)$/.test(home.clear), home.clear);
   // the Stremio sync's notices ('addon-toast', from the TV's addons.js) are shown here too (ui.js has the listener)
   check('Windows: the Stremio sync notice shows', await ev(async () => {
     const St = await import('/tv/js/state.js');
@@ -82,12 +84,14 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   // scroll to the rows, hover a poster
   await ev(() => document.querySelector('.pg-home').scrollTo(0, 700));
   await p.waitForTimeout(500);
+  check('Home: the bar turns solid once the page scrolls', await ev(() => document.getElementById('dk-tbar').classList.contains('down')));
   const post = await p.$('.pg-home .poster[data-i]');
   if (post) { await post.hover(); await p.waitForTimeout(300); }
   await shot('home-rows');
   // right-click: the TV's hold-OK menu
   if (post) { await post.click({ button: 'right' }); await p.waitForTimeout(300); check('Home: right-click on a poster opens its menu at the pointer', await ev(() => !!document.querySelector('#floats .fl.cm .menu'))); await shot('home-menu'); await key('Escape'); }
 
+  if (PART !== '2') {
   // the guide
   await key('Control+2');
   check('Ctrl 2 opens Live', (await state()).screen === 'live');
@@ -117,7 +121,11 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   await key('o'); check('O opens Options', await ev(() => /Options/.test(document.querySelector('#floats .menu')?.textContent || ''))); await shot('player-options'); await key('Escape');
   await key('p');
   check('P: the picture moves to the mini player (the same mpv)', await wait(() => window.__stub.log.some((x) => x[0] === 'move' && x[2] === 'mini')) && !(await state()).player?.layout?.fs);
-  await shot('mini-sidebar');
+  await p.waitForTimeout(900);
+  await shot('mini-bar');
+  check('the mini player: its title waits in the bar', await ev(() => !!document.querySelector('.tb-np span')?.textContent));
+  // (it was drawn while the player covered it: a width of 0, an empty guide until the next minute)
+  check('the guide is whole again behind the mini player', await ev(() => document.querySelectorAll('.gd-c').length > 4 && document.querySelectorAll('.gd-ruler span').length > 2), await ev(() => `${document.querySelectorAll('.gd-c').length} cells`));
   await key('Control+p');
   check('Ctrl P brings it back to theater', await wait(() => window.__stub.log.filter((x) => x[0] === 'move' && x[2] === 'main').length >= 1));
   await key('Control+w');
@@ -135,11 +143,20 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   const gc = await p.$('.pg-nba .gcard');
   if (gc) { await gc.click(); await wait(() => window.__tunerTest.state().screen === 'game', 6000); await p.waitForTimeout(1500); await shot('nba-game'); await key('Alt+ArrowLeft'); }
 
+  }
+  if (PART !== '1') {
   // Movies, a title page
   await key('Control+4');
   await wait(() => document.querySelectorAll('.pg-lib .poster[data-i] img').length >= 4, 15000);
   await p.waitForTimeout(800);
   await shot('movies');
+  // the Genres button: a menu in columns; a pick shows on the button; back to the lists
+  await click('[data-act="genres"]');
+  check('Movies: Genres opens in columns', await ev(() => document.querySelectorAll('.menu.cols .lr').length >= 12), await ev(() => document.querySelectorAll('.menu.cols .lr').length));
+  await shot('movies-genres');
+  await ev(() => [...document.querySelectorAll('.menu.cols .lr')].find((x) => /Comedy/.test(x.textContent))?.click());
+  check('Movies: the genre picked is on the button', await wait(() => /Comedy/.test(document.querySelector('.lb-g.on')?.textContent || ''), 4000));
+  await click('.lb-t'); await wait(() => document.querySelectorAll('.pg-lib .poster[data-i]').length >= 4, 10000);
   const mp = await p.$('.pg-lib .poster[data-i]');
   if (mp) { await mp.click(); check('a title page opens', await wait(() => window.__tunerTest.state().screen === 'detail', 10000)); await p.waitForTimeout(2500); await shot('title'); }
   await key('Control+5');
@@ -179,6 +196,10 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
 
   // Saved, Account
   await key('Control+6'); await p.waitForTimeout(600); await shot('saved');
+  check('Saved: an empty page says what to do', await ev(() => !!document.querySelector('.pg-saved .sv-empty button, .pg-saved .sv-ch, .pg-saved [data-i]')));
+  await click('#dk-tbar .avatar');
+  check('the account button opens its menu', await ev(() => /Account and settings/.test(document.querySelector('#floats .menu')?.textContent || '')));
+  await shot('account-menu'); await key('Escape');
   await key('Control+,'); await p.waitForTimeout(600);
   await click('[data-grp="windows"]'); await p.waitForTimeout(400); await shot('account-windows');
 
@@ -197,11 +218,12 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   check('leaving multiview: the audio tile becomes the player', await wait(() => window.__tunerTest.state().player?.playing, 6000), JSON.stringify((await state()).player));
   await key('Control+w');
 
-  // 1366 x 768: the rail, the small lineup
+  // 1366 x 768: the bar still holds the six words, and nothing in it runs into anything else
   await p.setViewportSize({ width: 1366, height: 768 });
   await key('Control+1');
   await p.waitForTimeout(1500);
-  check('1366: the sidebar folds to the rail', (await state()).rail);
+  const fits = async () => ev(() => { const r = [...document.querySelectorAll('#dk-tbar .tb-logo, #dk-tbar .tb-i, #dk-tbar .tb-np, #dk-tbar .omni, #dk-tbar .avatar')].map((e) => { const b = e.getBoundingClientRect(); return { n: e.textContent.trim() || e.className, l: Math.round(b.left), r: Math.round(b.right) }; }); const bad = r.filter((x, i) => i && x.l < r[i - 1].r - 0.5); return { bad, end: r[r.length - 1].r, room: innerWidth - 138 }; });
+  { const f = await fits(); check('1366: the top bar fits', !f.bad.length && f.end <= f.room, JSON.stringify(f)); }
   await shot('home-1366');
 
   // game night at small windows: the lit card keeps clear of the crests, the records line and the ON NOW / score plates
@@ -209,6 +231,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
     await p.setViewportSize({ width: w, height: h });
     await key('Control+1');
     await p.waitForTimeout(1200);
+    { const f = await fits(); check(`${w}: the top bar fits beside Windows' own buttons`, !f.bad.length && f.end <= f.room, JSON.stringify(f)); }
     // light the game's line (it is the lead when a game is on, else the last one)
     for (let k = 0; k < 5 && !(await ev(() => !!document.querySelector('.pg-home .field'))); k++) {
       const es = await p.$$('.hm-lineup .e[data-line]');
@@ -235,6 +258,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
     check("Home: a hovered poster's white edge isn't cut by its row", hv.box[0] - 2 >= hv.rail[0] && hv.box[1] + 2 <= hv.rail[1], JSON.stringify(hv));
   } else check("Home: a hovered poster's white edge isn't cut by its row", false, 'no poster in a Home row');
 
+  }
   const fatal = errs.filter((e) => !/ResizeObserver/.test(e));
   check('no page errors', !fatal.length, `${fatal.length} errors`);
   for (const e of fatal.slice(0, 6)) console.log('  ', e);

@@ -46,7 +46,7 @@ const check = (name, ok, d = '') => { results.push({ ok: !!ok }); console.log(`$
   check('the keys are in the safeStorage stand-in, not localStorage', await ev(() => !!sessionStorage.getItem('stub-secret-acct') && !Object.keys(localStorage).some((k) => (localStorage.getItem(k) || '').includes('"refresh"'))));
   await ev(() => window.__tunerTest.go('account')); await p.waitForTimeout(800);
   await p.click('[data-grp="acct"]'); await p.waitForTimeout(800);
-  check('the sidebar says Account · synced', await ev(() => /Account · synced/.test(document.body.textContent)));
+  check('the account button says Account · synced', await ev(() => /Account · synced/.test(document.querySelector('#dk-tbar .avatar')?.getAttribute('aria-label') || '')));
   await shot('account');
   await p.click('[data-act="agDevices"]'); await wait(() => /This PC/.test(document.body.textContent));
   check('Devices lists this PC and the phone', await ev(() => /This PC/.test(document.body.textContent) && /Test iPhone/.test(document.body.textContent)));

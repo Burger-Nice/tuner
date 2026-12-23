@@ -151,7 +151,7 @@ function draw() {
     if (noHere) return '';
     if (!best) return tc.asking().length ? `<div class="what warn"><span class="spin" style="width:14px;height:14px;border-width:2px"></span>Asking ${esc(tc.asking().join(', '))}…</div>` : tc.nothing() ? `<div class="what warn">${esc(tc.nothing())}</div>` : '';
     const n = tc.copies?.()?.length || 0;
-    const line = [...friendly(best), n > 1 ? `best of ${n} copies` : '', best.source && best.source !== 'provider' ? `from ${best.source}` : 'from your provider', 'plays in mpv'].filter(Boolean);
+    const line = [...friendly(best), n > 1 ? `best of ${n} copies` : '', best.source && best.source !== 'provider' ? `from ${best.source}` : 'from your provider'].filter(Boolean);
     return `<div class="what">${here(best) ? `<span class="tick">${ic('tick')}</span>` : ''}${esc(line.join(' · '))}</div>`;
   })();
   if (!movie) season = season && seasons.some((s) => s.n === season) ? season : (seriesResume()?.e?.season ?? seasons[0]?.n ?? null);
@@ -169,7 +169,7 @@ function draw() {
     <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button><button class="disc r" data-act="more" aria-label="More">${ic('more')}</button>
     <div class="dt-head"><div class="ey">${esc([movie ? 'Film' : 'Series', ...genres].join(' · '))}</div>${logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(t.name)}" onerror="this.outerHTML='<h1>${esc(t.name).replace(/'/g, '')}</h1>'">` : `<h1>${esc(t.name)}</h1>`}
     <div class="facts">${facts(fs)}</div>${info?.plot ? `<div class="plot${open ? ' open' : ''}" data-act="plot">${esc(info.plot)}</div>` : info?.error ? `<div class="note" style="margin:8px 0 0">${esc(info.error)}</div>` : ''}
-    <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in Infuse</button>` : `<button class="pill" data-act="play">${ic('play')}${esc(verb)}</button>`}<button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${(tc?.ranked?.()?.length || 0) > 1 ? `<button class="ghost" data-act="copies">${ic('film')}Copies · best of ${tc.copies().length}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More" data-tip="More">${ic('more')}</button></div>${copy}</div>${seasonsHtml}${loadingSeries}${creditsHtml()}${moreHtml()}`;
+    <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in its own window</button>` : `<button class="pill" data-act="play">${ic('play')}${esc(verb)}</button>`}<button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${(tc?.ranked?.()?.length || 0) > 1 ? `<button class="ghost" data-act="copies">${ic('film')}Copies · best of ${tc.copies().length}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More" data-tip="More">${ic('more')}</button></div>${copy}</div>${seasonsHtml}${loadingSeries}${creditsHtml()}${moreHtml()}`;
   el.scrollTop = y;
 }
 let soonT = 0;
@@ -259,7 +259,7 @@ function moreMenu() {
     { label: 'Start over', icon: 'rew', run: () => play(true) },
     list.length > 1 ? { label: 'Choose a copy', sub: `${list.length} copies`, icon: 'film', run: copiesMenu } : null,
     { label: 'Mark watched', icon: 'tick', run: markWatched },
-    best ? { label: 'Open in mpv\'s own window', icon: 'ext', run: () => handOff(linkOf(best)) } : null,
+    best ? { label: 'Open in its own window', icon: 'ext', run: () => handOff(linkOf(best)) } : null,
     { label: isFav(t) ? 'Remove from Saved' : 'Save', icon: 'heart', run: () => { toggleFav(t); draw(); } },
   ]);
 }

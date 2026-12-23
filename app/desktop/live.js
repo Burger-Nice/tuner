@@ -62,7 +62,7 @@ export const tune = (ch) => playLive(ch, chans.length && chans.includes(ch) ? ch
 const nowAligned = () => Math.floor((Date.now() - 30 * MIN) / (30 * MIN)) * 30 * MIN;
 function dims() {
   const g = el?.querySelector('.gd-grid');
-  const w = g ? g.clientWidth - CH : 960;
+  const w = g && g.clientWidth > CH ? g.clientWidth - CH : 960;   // (0 while the player covers the page)
   return { w, pxMin: w / (scale * 60), rows: Math.max(4, Math.floor(((g?.clientHeight || 900) - 30) / ROW)) };
 }
 const xOf = (t, d) => ((t - t0) / MIN) * d.pxMin;
@@ -119,7 +119,8 @@ function drawGrid() {
   drawPanel();
 }
 let soonT = 0;
-const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => { if (el && isShown('live')) drawGrid(); }, 150); };
+const seen = () => el && isShown('live') && el.offsetWidth > 0;   // (not while the player covers it)
+const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => { if (seen()) drawGrid(); }, 60); };
 const HINT = 'tuner.dkGuideHint';
 const hintDue = () => { try { return (+localStorage.getItem(HINT) || 0) < 5; } catch { return false; } };
 
@@ -164,7 +165,7 @@ function drawPanel() {
   box.innerHTML = `${pic}<h2>${esc(v ? v.title : cleanCh(ch.name))}${now && g?.state === 'in' ? ' <span class="a-live compact">Live</span>' : ''}</h2><div class="f1">${esc(facts)}</div>${f2 ? `<div class="f2">${esc(f2)}${sv?.hidden && g.state !== 'pre' ? ` · ${ic('eyeOff')}Score hidden` : ''}</div>` : ''}${p?.desc ? `<p>${esc(p.desc)}</p>` : ''}
     <div class="acts">${btns.join('')}</div>
     ${also.length ? `<div class="gp-sec">Also on</div>${also.map((f) => `<button class="gp-row" data-also="${esc(f.ch.id)}"><b>${esc(cleanCh(f.ch.name))}</b><span>${/4k|uhd/i.test(f.ch.name) ? '4K' : /fhd|1080/i.test(f.ch.name) ? 'Full HD' : /hd/i.test(f.ch.name) ? 'HD' : ''}</span></button>`).join('')}` : ''}
-    <div class="gp-sec">${kept ? `Earlier on this channel · ${esc(keptWords(ch.archive).toLowerCase())}` : esc(NOT_KEPT)}</div>${earlier.map((x) => `<button class="gp-row" data-past="${x.start}"><b>‹ ${esc(programmeView(ch, x).title)}</b><span>${hm(x.start)} · kept · ${Math.round((x.end - x.start) / H * 10) / 10} h</span></button>`).join('')}`;
+    <div class="${kept ? 'gp-sec' : 'gp-none'}">${kept ? `Earlier on this channel · ${esc(keptWords(ch.archive).toLowerCase())}` : esc(NOT_KEPT)}</div>${earlier.map((x) => `<button class="gp-row" data-past="${x.start}"><b>‹ ${esc(programmeView(ch, x).title)}</b><span>${hm(x.start)} · kept · ${Math.round((x.end - x.start) / H * 10) / 10} h</span></button>`).join('')}`;
   box.dataset.ch = ch.id; box.dataset.p = p?.start || '';
 }
 
@@ -278,7 +279,7 @@ function key(id, e) {
 const def = {
   name: 'live', tab: true,
   key,
-  mount(root) { el = root; wire(root); on('favs', () => { if (isShown('live')) { rebuild(); drawGrid(); } }); on('nba', soon); on('replays', soon); },
+  mount(root) { el = root; wire(root); on('favs', () => { if (isShown('live')) { rebuild(); drawGrid(); } }); on('nba', soon); on('replays', soon); on('player-ui', soon); },
   async enter(root, params) {
     rebuild();
     if (params.ch) { const i = chans.findIndex((c) => String(c.id) === String(params.ch)); if (i < 0) { group = 'all'; rebuild(); } const j = chans.findIndex((c) => String(c.id) === String(params.ch)); if (j >= 0) { top = Math.max(0, j - 2); sel = `${j}:none`; } }
@@ -289,8 +290,8 @@ const def = {
   },
   toTop() { top = 0; t0 = nowAligned(); drawGrid(); },
 };
-setInterval(() => { if (el && isShown('live') && !dragging) drawGrid(); }, 60e3);
-window.addEventListener('resize', () => { if (el && isShown('live')) drawGrid(); });
+setInterval(() => { if (seen() && !dragging) drawGrid(); }, 60e3);
+window.addEventListener('resize', () => { if (seen()) drawGrid(); });
 export default def;
 // (the iPhone's day page has no place here: the grid is the day; kept as a name the TV's code may push)
 export const dayPage = { name: 'day', enter: (root, params) => import('./ui.js').then((u) => u.go('live', { ch: params.id || params.ch })) };

@@ -146,5 +146,5 @@ export function showDigits(d) {
   const o = document.querySelector('#dk-tbar .omni span');
   if (!o) return;
   if (d) { const ch = ring().find((c) => +c.num === +d); o.textContent = `Channel ${d}${ch ? ` · ${cleanCh(ch.name)}` : ''}`; o.parentElement.classList.add('digits'); }
-  else { o.textContent = 'Search or jump to anything'; o.parentElement.classList.remove('digits'); }
+  else { o.textContent = 'Search'; o.parentElement.classList.remove('digits'); }
 }

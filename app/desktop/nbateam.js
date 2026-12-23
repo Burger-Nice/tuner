@@ -352,7 +352,7 @@ export function pickerHtml({ current = '', act = '' } = {}) {
   }).join('');
 }
 export function openPicker({ current = '' } = {}) {
-  return sheet(`<h3>All teams</h3><div class="sub">Tap a team for its page</div><div class="body tp-pks">${pickerHtml({ current, act: 'pick' })}</div>`, {
+  return sheet(`<h3>All teams</h3><div class="sub">Click a team for its page</div><div class="body tp-pks">${pickerHtml({ current, act: 'pick' })}</div>`, {
     full: true,
     onClick: (act, t, close) => { if (act !== 'pick') return; close(); if (t.dataset.pick !== current) push('team', { abbr: t.dataset.pick }); },
   });

@@ -1,9 +1,9 @@
-// airglow for Windows: start-up, the title bar, the sidebar, the keys, Back, Offline (design/ui-v1/desktop-v1/SPEC.md
+// Rapt for Windows: start-up, the top bar, the keys, Back, Offline (design/ui-v1/desktop-v1/SPEC.md
 // 2, 3, 8). The bridge goes first: the TV modules below read it when they load (bridge.js).
 import './bridge.js';
 import { S, on, emit, settings, store } from '../tv/js/state.js';
 import { resume } from '../tv/js/session.js';
-import { startNba, myGame, nba, liveShown, gameById, bestChannel } from '../tv/js/games.js';
+import { startNba, myGame, nba, liveShown, gameById, bestChannel, show as gameView } from '../tv/js/games.js';
 import { busy, ensure, catalog } from '../tv/js/catalog.js';
 import { staleGuides } from '../tv/js/guide.js';
 import { launchReady } from '../tv/js/launch.js';
@@ -11,7 +11,7 @@ import { initSubs } from '../tv/js/subs.js';
 import { playLive } from '../tv/js/player.js';
 import { register as tvRegister } from '../tv/js/router.js';
 import { sleep } from '../tv/js/util.js';
-import { ic, esc, register, go, push, back, forward, current, onNav, nav, canBack, canForward, floatOpen, closeTopFloat, menu } from './ui.js';
+import { ic, esc, register, go, push, back, forward, current, onNav, nav, canBack, floatOpen, closeTopFloat, menu } from './ui.js';
 import { match, tip, openSheet } from './keys.js';
 import * as player from './player.js';
 import * as palette from './palette.js';
@@ -29,11 +29,12 @@ import signin from './signin.js';
 import { startLater } from '../tv/js/account/flow.js';
 import * as acct from '../tv/js/account/acct.js';
 import { syncStatus } from '../tv/js/account/sync.js';
-// The sidebar's Account item (SPEC 3.3): synced, offline or sign in
+// The account button (SPEC 3.3): synced, offline or sign in
 const acctWord = () => (!acct.me() ? 'Account · sign in' : /offline|error/.test(syncStatus().state) ? 'Account · offline' : 'Account · synced');
 import { endSession } from '../tv/js/state.js';
 
 const T = window.tuner || null;
+const root = document.documentElement;
 window.__dkAcc = () => S.acc?.name || '';
 window.__phAcc = window.__dkAcc;
 [home, live, dayPage, nbaTab, gamePage, teamScreen, lib, saved, detail, search, account, signin].forEach(register);
@@ -43,55 +44,72 @@ const FORWARD = { detail: (p) => push('detail', { title: p.title }), game: (p) =
   home: () => go('home'), live: () => go('live'), nba: () => go('nba'), movie: () => go('lib', { seg: 'movie' }), series: () => go('lib', { seg: 'series' }), saved: () => go('saved'), search: () => go('search') };
 for (const [name, f] of Object.entries(FORWARD)) tvRegister({ name, enter: (el, params) => f(params || {}) });
 
-// ---------- the title bar ----------
+// ---------- the top bar ----------
+// One bar, 56 px, the window's own title bar at the same time: Back in the page's margin (so nothing moves when it
+// comes and goes), the logo, the six sections as words, then what plays in the mini player, the search and the account,
+// and Windows' caption buttons. Over Home's and a title's picture it is clear and turns solid as the page scrolls.
+// While the player is open it is the player's 40 px strip.
 const tbar = document.getElementById('dk-tbar');
-// The mark at 100 % scale is the pixel-fitted micro cut (24 px box, 2 real pixels a unit); at 125 % and up the small cut (brand v8 §5)
-const barMark = () => ((window.devicePixelRatio || 1) < 1.25 ? 'mark-micro.svg' : 'mark-small.svg');
+const SECTIONS = [['home', 'Home'], ['live', 'Live'], ['nba', 'NBA'], ['movie', 'Movies'], ['series', 'Series'], ['saved', 'Saved']];
+const secOf = () => { const t = nav.tab; if (t === 'lib') return nav.tabParams?.seg === 'series' ? 'series' : 'movie'; return t; };
+const OVER = new Set(['home', 'detail']);   // the pages whose picture runs up under the bar
+// his team's live game, beside NBA: the score (or just Live while a score is hidden). Not on Home while its game is lit
+function liveMark() {
+  const g = myGame();
+  if (!liveShown(g) || (current() === 'home' && window.__homeGameLit?.())) return '';
+  const v = gameView(g);
+  const sc = !v.hidden && v.g.away.score != null && v.g.home.score != null ? `${v.g.away.score}–${v.g.home.score}` : 'Live';
+  return `<span class="tb-lv"><i></i>${esc(sc)}</span>`;
+}
 function drawBar() {
-  if (player.theater()) { tbar.innerHTML = player.stripHtml(); tbar._html = ''; return; }
-  const off = S.offline ? `<span class="offl">${ic('globe')}Offline · showing what Rapt remembers</span>` : '';
+  root.classList.toggle('narrow', innerWidth < 1100);
+  caption();
+  if (player.theater()) { tbar.className = 'tbar strip'; tbar.innerHTML = player.stripHtml(); tbar._html = ''; return; }
+  const sel = secOf(), mini = player.miniState();
+  const upd = (window.TUNER_NATIVE.updates.status() || {}).state === 'ready';
   const n = (S.acc?.name || '').match(/\p{L}/u)?.[0]?.toUpperCase();
-  const html = `<img class="mk" src="tv/brand/assets/${barMark()}" alt="Rapt" draggable="false">
-    <div class="nav"><button class="nb${canBack() ? '' : ' dim'}" data-act="back" data-tip="${esc(tip('Back', 'back'))}">${ic('back')}</button><button class="nb${canForward() ? '' : ' dim'}" data-act="forward" data-tip="Forward · Alt →">${ic('fwdNav')}</button></div>
-    <button class="omni" data-act="palette">${ic('search')}<span>Search or jump to anything</span><span class="r"><span class="k">Ctrl</span><span class="k">K</span></span></button>
-    <div class="tbr">${off}${S.acc ? `<button class="avatar" data-act="account" data-tip="Account · Ctrl ,">${n ? esc(n) : ic('user')}</button>` : ''}</div>`;
+  const items = SECTIONS.map(([k, l], i) => `<button class="tb-i${sel === k ? ' sel' : ''}" data-sec="${k}"${sel === k ? ' aria-current="page"' : ''} data-tip="${esc(`${l} · Ctrl ${i + 1}`)}"><span>${l}</span>${k === 'nba' ? liveMark() : ''}</button>`).join('');
+  const html = `<button class="tb-back${canBack() ? '' : ' off'}" data-act="back" aria-label="Back" data-tip="${esc(tip('Back', 'back'))}">${ic('back')}</button>
+    <button class="tb-logo" data-sec="home" aria-label="Rapt, Home"><img src="tv/brand/assets/lockup-compact.svg" alt="Rapt" draggable="false"></button>
+    <nav class="tb-nav" aria-label="Sections">${items}</nav>
+    <div class="tb-r">${S.offline ? `<span class="offl">${ic('globe')}<span>Offline</span></span>` : ''}${mini ? `<button class="tb-np" data-act="np" data-tip="Back to the player · Ctrl P">${ic('pip')}<span>${esc(mini.title)}</span></button>` : ''}
+      <button class="omni" data-act="palette" data-tip="Search · Ctrl K" aria-label="Search">${ic('search')}<span>Search</span></button>
+      ${S.acc ? `<button class="avatar${current() === 'account' ? ' sel' : ''}" data-act="me" aria-label="${esc(acctWord())}" data-tip="${esc(acctWord())}">${n ? esc(n) : ic('user')}${upd ? '<i class="dotu"></i>' : ''}</button>` : ''}</div>`;
   if (tbar._html !== html) { tbar.innerHTML = html; tbar._html = html; }
+  shade();
+}
+function shade() {
+  if (player.theater()) return;
+  const el = document.querySelector('#dk-pages > section:not([hidden])');
+  tbar.className = `tbar${OVER.has(current()) ? ' over' : ''}${(el?.scrollTop || 0) > 12 ? ' down' : ''}`;
+}
+document.getElementById('dk-pages').addEventListener('scroll', shade, { capture: true, passive: true });
+// Windows draws its own caption buttons over the bar: as tall as the bar, clear, so the picture runs under them too
+let capH = 0;
+function caption() {
+  const h = player.theater() ? 40 : 56;
+  if (h !== capH) { capH = h; T?.win?.titlebar?.({ height: h, color: '#00000000', symbol: '#D2CEE2' }); }
+}
+function meMenu(at) {
+  const upd = (window.TUNER_NATIVE.updates.status() || {}).state === 'ready';
+  menu(S.acc?.name || 'Account', [
+    upd ? { label: 'Restart to update', icon: 'refresh', run: () => window.TUNER_NATIVE.updates.install?.() } : null,
+    { label: 'Account and settings', icon: 'user', key: 'Ctrl ,', run: () => go('account') },
+    { label: 'Multiview', icon: 'grid', key: 'Ctrl Shift M', run: () => mv.open() },
+    { label: 'Keyboard shortcuts', icon: 'kbd', key: '?', run: () => openSheet() },
+  ], { sub: acctWord(), at });
 }
 tbar.addEventListener('click', (e) => {
+  const s = e.target.closest('[data-sec]');
+  if (s) return goSection(s.dataset.sec);
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const a = b.dataset.act;
   if (a === 'back') { if (player.theater()) player.leave(); else back(); }
-  if (a === 'forward') forward();
   if (a === 'palette') palette.open();
-  if (a === 'account') go('account');
+  if (a === 'me') { const r = b.getBoundingClientRect(); meMenu({ x: r.right - 280, y: r.bottom + 10 }); }
+  if (a === 'np') player.fromMini();
   if (a === 'pback') player.leave();
-});
-
-// ---------- the sidebar (240 with labels, the 72 px rail under 1500 px or with Ctrl B) ----------
-const side = document.getElementById('dk-side');
-const SECTIONS = [['home', 'Home', 'home'], ['live', 'Live', 'liveTab'], ['nba', 'NBA', 'ball'], ['movie', 'Movies', 'movies'], ['series', 'Series', 'series'], ['saved', 'Saved', 'saved']];
-const secOf = () => { const t = nav.tab; if (t === 'lib') return nav.tabParams?.seg === 'series' ? 'series' : 'movie'; return t; };
-let railPref = (() => { try { return localStorage.getItem('tuner.dkRail'); } catch { return null; } })();   // 'on' | 'off' | null (by width)
-const isRail = () => (railPref === 'on' ? true : railPref === 'off' ? false : innerWidth < 1500) || mv.isOpen();
-function drawSide() {
-  document.documentElement.classList.toggle('side-rail', isRail());
-  document.documentElement.classList.toggle('narrow', innerWidth < 1100);
-  const sel = secOf(), g = myGame();
-  const lv = liveShown(g) && !(current() === 'home' && window.__homeGameLit?.());
-  const mini = player.miniState();
-  const upd = (window.TUNER_NATIVE.updates.status() || {}).state === 'ready';
-  const items = SECTIONS.map(([k, l, i], n) => `<button class="sb-i${sel === k ? ' sel' : ''}" data-sec="${k}" data-tip="${esc(`${l} · Ctrl ${n + 1}`)}">${ic(i)}<span>${l}</span>${k === 'nba' && lv ? '<span class="a-live compact">Live</span>' : ''}</button>`).join('');
-  const np = mini ? `<button class="np" data-act="np" data-tip="Back to the player · Ctrl P"><div class="pic">${mini.pic || ''}<span class="a-live compact">Live</span></div><div class="t">${esc(mini.title)}<small>${esc(mini.sub || 'In the corner')}</small></div></button>` : '';
-  const html = `${items}<div class="gap"></div>${np}${S.acc ? `<button class="acct${current() === 'account' ? ' sel' : ''}" data-act="account" data-tip="Account · Ctrl ,"><span class="avatar">${esc((S.acc.name || '').match(/\p{L}/u)?.[0]?.toUpperCase() || '')}</span><div>${esc(S.acc.name || 'Account')}<small>${upd ? 'update ready' : acctWord()}</small></div>${upd ? '<i class="dotu"></i>' : ''}</button>` : ''}`;
-  if (side._html !== html) { side.innerHTML = html; side._html = html; }
-}
-side.addEventListener('click', (e) => {
-  const s = e.target.closest('[data-sec]');
-  if (s) return goSection(s.dataset.sec);
-  const b = e.target.closest('[data-act]');
-  if (b?.dataset.act === 'account') go('account');
-  if (b?.dataset.act === 'np') player.fromMini();
 });
 function goSection(k) {
   if (mv.isOpen()) mv.close();
@@ -99,20 +117,17 @@ function goSection(k) {
   if (k === 'movie' || k === 'series') return go('lib', { seg: k });
   go(k);
 }
-const redraw = () => { drawBar(); drawSide(); };
+const redraw = drawBar;
 onNav(redraw);
-on('nba', drawSide);
+on('nba', drawBar);
+window.addEventListener('home-lit', drawBar);
 on('player-ui', redraw);
 on('offline-state', drawBar);
-// the window moved to a screen with another scale: the title bar's mark follows
-const watchScale = () => matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener('change', () => { drawBar(); watchScale(); }, { once: true });
-watchScale();
-window.TUNER_NATIVE.updates.onStatus(drawSide);
-window.addEventListener('resize', drawSide);
+window.TUNER_NATIVE.updates.onStatus(drawBar);
+window.addEventListener('resize', drawBar);
 
 // ---------- the keyboard ----------
 // the ring only after a key moved the focus, gone on the next mouse move (SPEC 3)
-const root = document.documentElement;
 document.addEventListener('mousemove', () => root.classList.remove('kb'), { passive: true });
 document.addEventListener('mousedown', () => root.classList.remove('kb'), { passive: true });
 const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable) && !a.readOnly; };
@@ -158,7 +173,6 @@ function run(id, e) {
     case 'sheet': return openSheet();
     case 'section': { const n = +e.key - 1; if (SECTIONS[n]) goSection(SECTIONS[n][0]); return; }
     case 'back': return /right|forward/i.test(e.key) ? forward() : back();
-    case 'rail': { railPref = isRail() ? 'off' : 'on'; try { localStorage.setItem('tuner.dkRail', railPref); } catch { /* none */ } drawSide(); window.dispatchEvent(new Event('resize')); return; }
     case 'settings': return go('account');
     case 'fullwin': return T?.win?.fullscreen();
     case 'mini': return player.toggleMini();
@@ -280,8 +294,8 @@ on('signed-out', (msg) => go('signin', { error: msg }));
 // airglow accounts: signed out here or from elsewhere; a provider that left with the account
 on('acct-out', (r) => { if (!S.acc) go('signin', { error: r?.line || '' }); });
 on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin'); });
-on('acct-sync', () => drawSide());
-on('acct', () => drawSide());
+on('acct-sync', drawBar);
+on('acct', drawBar);
 on('nba', () => rem.trayNext());
 let offT = 0;
 function offline(onOff) { document.body.classList.toggle('offline', !!onOff); emit('offline-state'); }
@@ -305,7 +319,7 @@ T?.onAction?.((a) => {
 async function start() {
   initSubs();
   launchReady();   // (its "done" lets the guide scans start)
-  drawBar(); drawSide();
+  drawBar();
   if (resume()) {
     await Promise.race([ensure('live').catch(() => null), sleep(700)]);
     go('home');
@@ -318,6 +332,6 @@ async function start() {
 start();
 
 if (window.TUNER_TEST || new URLSearchParams(location.search).has('test')) {
-  window.__tunerTest = { go, push, back, emit, state: () => ({ desktop: true, screen: current(), acc: !!S.acc, games: nba.today.length, team: settings().nbaTeam || 'MEM', rail: isRail(), player: player.testState(), mv: mv.testState() }), player, mv, palette };
+  window.__tunerTest = { go, push, back, emit, state: () => ({ desktop: true, screen: current(), acc: !!S.acc, games: nba.today.length, team: settings().nbaTeam || 'MEM', player: player.testState(), mv: mv.testState() }), player, mv, palette };
 }
 void store; void menu;

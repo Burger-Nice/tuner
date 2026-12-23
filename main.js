@@ -47,7 +47,7 @@ const hosts = new Map();     // picture id -> { id, win, hwnd, rect (CSS px), sh
 let quitting = false;
 
 // ---------- the main window ----------
-const C = { bg0: '#0B0A12', text2: '#B9B4C7' };
+const C = { bg0: '#15131D', text2: '#D2CEE2' };
 function windowState() {
   const s = readJson('window.json', { width: 1440, height: 900, maximized: false });
   // only bounds that are still on a display (a monitor unplugged since)
@@ -64,7 +64,7 @@ function createMain() {
     show: false,
     frame: process.platform === 'darwin',
     titleBarStyle: 'hidden',
-    titleBarOverlay: process.platform === 'win32' ? { color: C.bg0, symbolColor: C.text2, height: 40 } : undefined,
+    titleBarOverlay: process.platform === 'win32' ? { color: '#00000000', symbolColor: C.text2, height: 56 } : undefined,
     icon: iconPath(),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -348,6 +348,7 @@ ipcMain.on('mini:top', (_, on) => { const m = wins.mini; if (m) m.setAlwaysOnTop
 // the corners (Ctrl Shift ← →, and a drop within 24 px of one)
 ipcMain.on('mini:snap', (_, dir) => {
   const m = wins.mini;
+  if (dir === 'home') { writeJson('mini.json', {}); if (m) m.setBounds(miniBounds(), true); return; }   // (Account > Reset the mini player)
   if (!m) return;
   const b = m.getBounds(), wa = screen.getDisplayMatching(b).workArea, g = 24;
   const corners = [[wa.x + g, wa.y + g], [wa.x + wa.width - b.width - g, wa.y + g], [wa.x + wa.width - b.width - g, wa.y + wa.height - b.height - g], [wa.x + g, wa.y + wa.height - b.height - g]];
