@@ -412,7 +412,9 @@ let started = false;
 export function start() {
   if (started) return; started = true;
   setInterval(poll, 15 * 60e3);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(1500); });
+  // (still in view after 4 s: behind the TV's player the page is shown for a moment now and then only to stay awake)
+  let seen = 0;
+  document.addEventListener('visibilitychange', () => { clearTimeout(seen); if (!document.hidden) seen = setTimeout(() => { if (!document.hidden) schedule(0); }, 4000); });
   schedule(2500);
 }
 

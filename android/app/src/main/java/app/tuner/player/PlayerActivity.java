@@ -2766,7 +2766,11 @@ public class PlayerActivity extends AppCompatActivity {
         sv.setFixedTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 28);
     }
 
-    @Override protected void onStop() { super.onStop(); stopped = true; cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
+    // The app's page behind the player, kept from being frozen (TunerPlayerPlugin.wakePage). Only while the player is on screen:
+    // with the TV on its own home screen the page may sleep.
+    private final Runnable pageAwake = new Runnable() { @Override public void run() { TunerPlayerPlugin.wakePage(300); handler.postDelayed(this, 25000); } };
+
+    @Override protected void onStop() { super.onStop(); stopped = true; handler.removeCallbacks(pageAwake); cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
     // Live, left for more than 10 s: onStart tunes afresh whatever happens, so the stream, its decoder and its buffer are
     // let go meanwhile (the provider counts one stream less, and another app gets the memory).
     private final Runnable freeStream = () -> { if (this.stopped && live && player != null && !isFinishing()) releasePlayback(); };
@@ -2775,6 +2779,8 @@ public class PlayerActivity extends AppCompatActivity {
         stopped = false;
         handler.removeCallbacks(freeStream);
         handler.post(feedTick);
+        handler.removeCallbacks(pageAwake);
+        handler.postDelayed(pageAwake, 1500);   // (the app's own window has gone by then; after a while away, the page wakes at once)
         if (player == null) return;
         // Back after a while on live: start from now rather than an old position.
         if (live && stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > 10000) tuneTo(index < 0 ? 0 : index, false);

@@ -42,7 +42,43 @@ public class TunerPlayerPlugin extends Plugin {
     }
 
     static void emit(JSObject e) {
-        if (instance != null) instance.notifyListeners("event", e, true);
+        if (instance == null) return;
+        // what the page has to work on now (another copy, the next episode, a jump): awake and at full speed for it
+        if (ASKS.contains(e.getString("type", ""))) wakePage(3000);
+        instance.notifyListeners("event", e, true);
+    }
+    private static final java.util.Set<String> ASKS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "need", "failed", "version", "pick", "number", "group", "refresh", "golive", "watched", "exit"));
+
+    // Android's web engine freezes a page that has been hidden for a while (Chromium's stop-in-background: 5 minutes, 1 minute
+    // in newer engines), and behind the full-screen player the app's page is hidden: frozen, it finds no other copy, lines up
+    // no next episode and saves no place until the player closes. So while the player is up the page is told it's in view for a
+    // moment now and then (PlayerActivity.pageAwake), which starts that count again; the rest of the time it stays hidden, with
+    // a hidden page's small memory and slow timers. The window's real visibility is what it goes back to, so a page that
+    // really is in front by then is left alone.
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static long awakeUntil;
+    private static final Runnable pageRests = () -> {
+        awakeUntil = 0;
+        android.webkit.WebView wv = page();
+        if (wv != null) wv.dispatchWindowVisibilityChanged(wv.getWindowVisibility());
+    };
+    private static android.webkit.WebView page() {
+        android.webkit.WebView wv = instance != null && instance.getBridge() != null ? instance.getBridge().getWebView() : null;
+        return wv != null && wv.isAttachedToWindow() ? wv : null;
+    }
+    static void wakePage(long ms) {
+        MAIN.post(() -> {
+            android.webkit.WebView wv = page();
+            if (wv == null || wv.getWindowVisibility() == android.view.View.VISIBLE) return;   // (in front already)
+            long until = android.os.SystemClock.uptimeMillis() + ms;
+            if (until <= awakeUntil) return;
+            boolean on = awakeUntil > 0;
+            awakeUntil = until;
+            MAIN.removeCallbacks(pageRests);
+            MAIN.postAtTime(pageRests, until);
+            if (!on) wv.dispatchWindowVisibilityChanged(android.view.View.VISIBLE);
+        });
     }
 
     // ---------- UI sounds ----------
