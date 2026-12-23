@@ -395,7 +395,8 @@ function corner() {
     const g = P.game;
     if (g) {
       if (g.hidden) return [`${ic('eyeOff')}Score hidden`, esc(g.started === false ? g.clock : 'Live')];
-      return [esc(g.clock || ''), g.synced != null || g.delay ? `Synced · the score waits ${g.delay ?? 42} s for the picture` : ''];
+      const sc = g.score && g.score[0] != null ? `<span class="pv-sc">${esc(g.away?.abbr || '')} ${esc(g.score[0])}<i>–</i>${esc(g.score[1])} ${esc(g.home?.abbr || '')}</span>` : '';
+      return [`${sc}${esc(g.clock || '')}`, g.synced != null || g.delay ? `The score waits ${g.delay ?? 42} s for the picture` : ''];
     }
     const m = meta[chNow().id] || {};
     return m.end ? [`Ends at ${hm(m.end)}`, leftText((m.end - Date.now()) / 1000)] : ['', ''];
@@ -500,6 +501,7 @@ function upnextHtml() {
 }
 let lastHtml = '';
 function draw() {
+  document.documentElement.classList.toggle('pv-up', !!P && !layout.mini && !!(uiUp || M?.pause || P.err));
   if (!P) { floatRoot('main').querySelector('.pv-layer')?.remove(); return; }
   if (layout.mini) { drawMini(); emit('player-ui'); return; }
   const tb = titleBlock();

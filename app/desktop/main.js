@@ -268,7 +268,7 @@ document.addEventListener('mouseup', (e) => { if (e.button === 3) { e.preventDef
 // tooltips: after a 600 ms rest, every button's ends with its key (SPEC 3)
 let tipT = 0, tipEl = null;
 document.addEventListener('mouseover', (e) => {
-  const t = e.target.closest?.('[data-tip]');
+  const t = e.target.closest?.('[data-tip]:not([data-tip=""])');
   if (t === tipEl) return;
   tipEl = t;
   clearTimeout(tipT);
@@ -285,6 +285,14 @@ document.addEventListener('mouseover', (e) => {
   }, 600);
 }, true);
 document.addEventListener('mousedown', () => { clearTimeout(tipT); document.getElementById('dk-tip')?.remove(); }, true);
+
+// a shelf's arrows sit at the middle of its pictures, whatever their shape
+document.addEventListener('mouseover', (e) => {
+  const row = e.target.closest?.('.row'), ra = row?.querySelector('.ra'), c = row?.querySelector('.cards > *');
+  if (!ra || !c) return;
+  const b = c.querySelector('.box') || c;
+  row.style.setProperty('--at', `${Math.round(b.offsetHeight / 2 + c.offsetTop - ra.offsetHeight / 2)}px`);
+}, { passive: true });
 
 // ---------- the account, offline ----------
 busy.showing = (k) => current() === (k === 'live' ? 'live' : 'lib');

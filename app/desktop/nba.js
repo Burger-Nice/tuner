@@ -93,11 +93,11 @@ function deskActs(m, g0) {
 function heroHtml(g0) {
   const m = heroModel(g0), g = show(g0).g;
   m.acts = deskActs(m, g0);
-  const trow = (t) => `<div class="tr${t.abbr === favTeam() ? ' mine' : ''}"><span class="tedge" style="--te:${teamPalette(t).p}"></span>${crestImg(team(t), 40)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div>${!m.shield && g.state !== 'pre' ? `<span style="position:absolute;right:136px;font:italic 800 24px/1 var(--a-font-live)">${esc(t.score ?? '')}</span>` : ''}<div class="rc">${m.shield ? `${esc(recordFor(t).text || '')}${recordFor(t).text ? ' · as of tip-off' : ''}` : recText(t)}</div></div></div>`;
+  const trow = (t) => `<div class="tr${t.abbr === favTeam() ? ' mine' : ''}"><span class="tedge" style="--te:${teamPalette(t).p}"></span>${crestImg(team(t), 40)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="rc">${m.shield ? `${esc(recordFor(t).text || '')}${recordFor(t).text ? ' · as of tip-off' : ''}` : recText(t)}</div></div>${!m.shield && g.state !== 'pre' ? `<b class="sc">${esc(t.score ?? '')}</b>` : ''}</div>`;
   const score = !m.shield && g.state !== 'pre' ? ` · ${esc(g.away.score)}–${esc(g.home.score)}` : '';
   const slab = m.shield && m.slab[1] === 'Score hidden' ? `<div><b>${esc(m.slab[0])}</b><span>${ic('eyeOff')}Score hidden</span></div>` : `<div><b>${esc(m.slab[0])}</b><span>${esc(m.slab[1])}</span></div>`;
   const acts = m.acts.map(([a, l, play], i) => (i === 0 ? `<button class="pill${play ? '' : ' noicon'}" data-hero="${a}">${play ? ic('play') : a === 'remind' ? ic('bell') : ''}${esc(l)}</button>` : `<button class="ghost" data-hero="${a}">${a === 'mv' ? ic('grid') : a === 'remind' ? ic('bell') : ''}${esc(l)}</button>`)).join('') + `<button class="ghost sq" data-hero="more" aria-label="More">${ic('more')}</button>`;
-  return `<div class="nb-hero" data-g="${esc(g0.id)}"><div class="ey">${esc(`${m.ey[0]} · ${m.ey[1]}`)}${m.liveTag ? '<span class="live sm">Live</span>' : ''}</div>
+  return `<div class="nb-hero" data-g="${esc(g0.id)}" style="--away:${teamPalette(g.away).p};--home:${teamPalette(g.home).p}"><div class="ey">${esc(`${m.ey[0]} · ${m.ey[1]}`)}${m.liveTag ? '<span class="live sm">Live</span>' : ''}</div>
     <div class="mt">${trow(g.away)}<div class="at">AT</div>${trow(g.home)}</div><div class="slab" style="${clockVars(g)}">${slab}</div>
     <div class="act">${acts}</div>${m.cap || score ? `<div class="cap">${esc(m.cap)}${score && !m.cap.includes('Final') ? '' : ''}</div>` : ''}</div>`;
 }
@@ -129,7 +129,7 @@ function gamesHtml() {
   const rest = games.filter((g) => g.id !== mine?.id);
   const d = (o) => dayLabel(o).split(' · ').pop();
   const count = loading ? 'Loading…' : rest.length ? `${rest.length} game${rest.length === 1 ? '' : 's'}` : '';
-  const days = `<div class="nb-days nbz"><button class="chip" data-day="-1">${ic('chevL')}${esc(dayLabel(offset - 1).split(' · ').pop().split(' ')[0])}</button><button class="chip sel">${esc(offset === 0 ? `Today · ${d(0).replace(/^\w+ /, '')}` : dayLabel(offset))}</button><button class="chip" data-day="1">${esc(dayLabel(offset + 1).split(' · ').pop().split(' ')[0])}${ic('chevR')}</button><span class="cap">${esc(count)}</span></div>`;
+  const days = `<div class="nb-days nbz"><button class="chip" data-day="-1">${ic('chevL')}${esc(dayLabel(offset - 1).split(' · ').pop().split(/,? /)[0])}</button><button class="chip sel">${esc(offset === 0 ? `Today · ${d(0).replace(/^\w+,? /, '')}` : dayLabel(offset))}</button><button class="chip" data-day="1">${esc(dayLabel(offset + 1).split(' · ').pop().split(/,? /)[0])}${ic('chevR')}</button><span class="cap">${esc(count)}</span></div>`;
   const body = err && !games.length ? downState()
     : loading && !games.length ? Array.from({ length: 4 }, () => '<div class="sk" style="height:96px;border-radius:14px"></div>').join('')
     : !rest.length ? `<div class="note">${mine ? 'No other games' : `No games ${offset ? 'that day' : 'today'}`}</div>`

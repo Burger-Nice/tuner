@@ -5,7 +5,7 @@
 // programme answers in the right panel (Remind me / Tune, Tune now, From the start, Multiview, Also on…, Earlier on this
 // channel). Mouse: hover answers, click tunes now (or shows later), double-click tunes, drag pans time, the wheel is
 // channels (Shift: time, Ctrl: the scale), right-click is the channel menu. Keyboard: the guide's keys (keys.js).
-import { hm, leftText, esc as esc0 } from '../tv/js/util.js';
+import { hm, leftText, teamPalette, esc as esc0 } from '../tv/js/util.js';
 import { S, on, store, scoped, favList, toggleFav, isFav } from '../tv/js/state.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideFor, guideNow, guideFailed, onNow, pastFor, pastNow } from '../tv/js/guide.js';
@@ -147,7 +147,7 @@ function drawPanel() {
   if (key === panelKey && box.innerHTML) return;
   panelKey = key;
   const sv = g ? show(g) : null;
-  const pic = g ? `<div class="gp-pic" style="--away:${g.away.color ? `#${g.away.color}` : '#333'};--home:${g.home.color ? `#${g.home.color}` : '#555'}">${crestImg(g.away, 72)}${crestImg(g.home, 72)}${g.state === 'pre' ? `<span class="tag">${esc(tipsIn(g.date))}</span>` : ''}</div>` : `<div class="gp-pic plain">${tileOf(ch)}</div>`;
+  const pic = g ? `<div class="gp-pic" style="--away:${teamPalette(g.away).p};--home:${teamPalette(g.home).p}">${crestImg(g.away, 72)}${crestImg(g.home, 72)}${g.state === 'pre' ? `<span class="tag">${esc(tipsIn(g.date))}</span>` : ''}</div>` : `<div class="gp-pic plain">${tileOf(ch)}</div>`;
   const facts = [`${ch.num ? `${ch.num} · ` : ''}${cleanCh(ch.name)}`, p ? `${hm(p.start)} to ${hm(p.end)}` : '', p ? new Date(p.start).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ');
   const f2 = g ? [`${g.away.name} ${recordFor(g.away).text || ''}`, `${g.home.name} ${recordFor(g.home).text || ''}`].join(' · ') : p ? '' : 'No guide information';
   const kept = ch.archive > 0;

@@ -151,11 +151,11 @@ function lineView(l) {
     v.name = pv?.title ? cleanCh(pv.title) : cn; v.facts = [pr ? `until ${hm(pr.end)}` : 'On now', pv ? cn : ''];
     v.ey = `On now · ${cn}`; v.big = v.name;
     v.meta = [cn, pr ? `${hm(pr.start)} – ${hm(pr.end)}` : '', pr ? leftText((pr.end - Date.now()) / 1000) : ''];
-    v.verb = 'Tune'; v.right = ['guide', 'Guide']; v.pic = { kind: 'flat', logo: ch.logo };
+    v.verb = 'Tune'; v.right = ['guide', 'Guide']; v.pic = { kind: 'flat', logo: ch.logo, ch };
     return v;
   }
   if (l.kind === 'pick') {
-    v.name = 'Pick what you like'; v.facts = ['Your rows']; v.ey = 'Your rows'; v.big = 'Pick what you like';
+    v.name = 'Pick what you like'; v.facts = ['Three genres start your rows']; v.ey = 'Your rows'; v.big = 'Pick what you like';
     v.meta = ['Three genres you like start your rows']; v.line = 'Comedy, anime, crime, sci-fi… Rapt learns the rest from what you watch.';
     v.verb = 'Pick genres'; v.noplay = true; v.right = null; v.pic = { kind: 'flat' };
     return v;
@@ -197,7 +197,7 @@ function picture(v, now) {
   const box = el.querySelector('.hm-pic');
   if (!box) return;
   const p = v.pic || { kind: 'flat' };
-  const key = p.kind === 'game' ? `g:${fieldHtml(p.g)}` : p.kind === 'img' ? p.url : `flat:${p.logo || ''}`;
+  const key = p.kind === 'game' ? `g:${fieldHtml(p.g)}` : p.kind === 'img' ? p.url : `flat:${p.ch?.id || ''}${p.logo || ''}`;
   if (key === picKey) return;
   clearTimeout(picT);
   const apply = () => {
@@ -209,7 +209,7 @@ function picture(v, now) {
       analyse(url).then((a) => { if (picKey !== key) return; box.querySelector('.cap')?.style.setProperty('--capa', capFor(a, 0.34)); box.style.setProperty('--amb', glowOf(a)); }).catch(() => {});
       return;
     }
-    box.innerHTML = `<div class="amb" style="--amb:#3a2a55;opacity:.8"></div><div class="st"></div><div class="sb"></div>${p.logo ? `<div class="hm-chl"><img src="${esc(p.logo)}" alt="" onerror="this.remove()"></div>` : ''}`;
+    box.innerHTML = `<div class="amb" style="--amb:#3a2a55;opacity:.8"></div><div class="st"></div><div class="sb"></div>${p.ch ? `<div class="hm-chl">${tileOf(p.ch)}</div>` : ''}`;
   };
   if (now) apply(); else picT = setTimeout(apply, 600);
 }

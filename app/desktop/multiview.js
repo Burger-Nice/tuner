@@ -154,10 +154,9 @@ function draw() {
   while (slots.length < 2) slots.push(empty());
   const n = slots.filter((s) => s.kind !== 'empty').length;
   const L = layoutNow();
-  const audioName = slots[audio]?.kind === 'ch' ? (slots[audio].g ? gname(slots[audio].g) : cleanCh(slots[audio].ch.name)) : '';
   el.className = `mv-l${L.replace('+', 'p')}${picker ? ' picking' : ''}`;
-  el.innerHTML = `<div class="mv-head"><b>Multiview</b><span>${n} of ${Math.max(slots.length, cap)} slots</span><span>Your provider allows ${cap} stream${cap === 1 ? '' : 's'} · ${Math.min(cap, used + slots.filter((s) => s.mid).length)} in use</span>${audioName ? `<span>Audio: ${esc(audioName)}</span>` : ''}${n > 2 ? '<span>HD in multiview</span>' : ''}<span class="sp"></span>
-    <button class="ghost sm" data-act="layout" data-tip="Layout · Ctrl L">${ic('grid')}${esc({ 2: 'Two side by side', '1+2': 'One and two', '2x2': 'Two by two' }[L])}</button><button class="pill sm noicon" data-act="add" data-tip="Add a game or channel · Ctrl M">${ic('plus')}Add a game or channel</button><button class="ghost sm" data-act="full" data-tip="Full screen · F11">${ic('full')}Full screen</button><button class="ib" data-act="leave" data-tip="Leave · Esc">${ic('close')}</button></div>
+  el.innerHTML = `<div class="mv-head"><b>Multiview</b><span>${n} of ${Math.max(slots.length, cap)} slots</span><span>Your provider allows ${cap} stream${cap === 1 ? '' : 's'} · ${Math.min(cap, used + slots.filter((s) => s.mid).length)} in use</span>${n > 2 ? '<span>HD in multiview</span>' : ''}<span class="sp"></span>
+    <button class="ghost sm" data-act="layout" data-tip="Layout · Ctrl L">${ic('grid')}${esc({ 2: 'Two side by side', '1+2': 'One and two', '2x2': 'Two by two' }[L])}</button>${n >= Math.max(slots.length, cap) ? '' : `<button class="pill sm noicon" data-act="add" data-tip="Add a game or channel · Ctrl M">${ic('plus')}Add a game or channel</button>`}<button class="ghost sm" data-act="full" data-tip="Full screen · F11">${ic('full')}Full screen</button><button class="ib" data-act="leave" data-tip="Leave · Esc">${ic('close')}</button></div>
     <div class="mv-grid">${slots.map((s, i) => `<div class="mv-slot" data-slot="${i}"></div>`).join('')}</div>${picker ? `<aside class="mv-pick"></aside>` : ''}`;
   if (picker) drawPicker();
   requestAnimationFrame(placeTiles);
@@ -215,7 +214,7 @@ function chHtml(s, i, pos) {
     const v = s.g ? show(gameById(s.g.id) || s.g) : null;
     const label = s.g ? `${esc(s.g.away.name)} · ${esc(s.g.home.name)}` : esc(cleanCh(s.ch.name));
     const sc = v ? (v.hidden ? `${ic('eyeOff')}Score hidden` : v.g.state === 'pre' ? hm(v.g.date) : `${esc(v.g.away.score)} – ${esc(v.g.home.score)}`) : esc(nowTitle(s.ch));
-    return `<div class="mv-t${i === audio ? ' audio' : ''}" style="${pos}"><span class="no">${i + 1}</span>${i === audio ? `<span class="aud">${ic('vol')}Audio</span>` : ''}<div class="strip">${label}<span class="sc">${sc}</span><span class="chn">${esc(cleanCh(s.ch.name))}</span><button class="ib" data-mv="menu" data-i="${i}" aria-label="More">${ic('more')}</button></div></div>`;
+    return `<div class="mv-t${i === audio ? ' audio' : ''}" style="${pos}"><span class="no">${i + 1}</span>${i === audio ? `<span class="aud">${ic('vol')}Audio</span>` : ''}<div class="strip">${label}<span class="sc">${sc}</span>${s.g ? `<span class="chn">${esc(cleanCh(s.ch.name))}</span>` : '<span class="chn"></span>'}<button class="ib" data-mv="menu" data-i="${i}" aria-label="More">${ic('more')}</button></div></div>`;
 }
 const nowTitle = (ch) => { const p = onNow(guideNow(ch)); return p ? programmeView(ch, p).title : ''; };
 function drawPicker() {

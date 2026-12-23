@@ -6,12 +6,13 @@ import { hm, esc } from '../tv/js/util.js';
 import { S, settings } from '../tv/js/state.js';
 import { searchAll, catalog } from '../tv/js/catalog.js';
 import { guideNow, onNow } from '../tv/js/guide.js';
-import { nba, show, bestChannel, isMine, favTeam } from '../tv/js/games.js';
+import { nba, show, bestChannel, isMine, favTeam, findFeeds } from '../tv/js/games.js';
 import { programmeView, videoMask } from '../tv/js/catchup.js';
 import { playLive } from '../tv/js/player.js';
 import { watchFromTipoff } from '../tv/js/replay.js';
 import * as AD from '../tv/js/addons.js';
 import { ic, go, push, tileOf, cleanCh, crestImg } from './ui.js';
+import { toast } from '../tv/js/ui.js';
 import { floatRoot } from './float.js';
 import { openTitle } from './detail.js';
 import * as rem from './reminders.js';
@@ -64,7 +65,8 @@ const nowLine = (ch) => { const p = onNow(guideNow(ch)); return p ? `${programme
 // a game's actions: Watch (live) or Remind me (later), Add to multiview, From tip-off; never a score under the shield
 function gameRows(g, add) {
   const ch = bestChannel(g), v = show(g);
-  if (g.state === 'in' && ch) add('Actions', { icon: ic('play'), title: `Watch ${gname(g)}`, sub: `${cleanCh(ch.name)} · ${v.hidden ? 'Score hidden' : 'Live'}`, verb: 'Watch', key: 'Enter', run: () => tune(ch), play: () => tune(ch) });
+  const watch = async () => { if (!bestChannel(g)) await findFeeds(g).catch(() => {}); const c = bestChannel(g); if (c) tune(c); else toast('No channel found for this game yet. Pick it in Live and it will be remembered.', 4500); };
+  if (g.state === 'in') add('Actions', { icon: ic('play'), title: `Watch ${gname(g)}`, sub: `${ch ? `${cleanCh(ch.name)} · ` : ''}${v.hidden ? 'Score hidden' : 'Live'}`, verb: 'Watch', key: 'Enter', run: watch, play: watch });
   if (g.state === 'pre') add('Actions', { icon: ic('bell'), title: rem.isSet(g) ? `No reminder for ${gname(g)}` : `Remind me 10 min before tip-off`, sub: `${gname(g)} · ${hm(g.date)} · a Windows notification`, verb: 'Set', key: 'Ctrl R', run: () => rem.toggle(g) });
   if (g.state !== 'post') add('Actions', { icon: ic('grid'), title: `Add ${gname(g)} to multiview`, sub: g.state === 'pre' ? `Tunes by itself at ${hm(g.date)}` : 'The next free slot', verb: 'Add', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) });
   if (g.state !== 'pre') add('Actions', { icon: ic('tipoff'), title: `Watch ${gname(g)} from tip-off`, sub: 'The replay, no spoilers', verb: 'Watch', run: () => watchFromTipoff(g) });

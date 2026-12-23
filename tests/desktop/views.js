@@ -100,6 +100,9 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   const gd = await ev(() => ({ rows: document.querySelectorAll('.gd-r').length, cells: document.querySelectorAll('.gd-c').length, flag: !!document.querySelector('.gd-flag'), panel: !!document.querySelector('.gd-panel h2') }));
   check('Live: the grid, the Now flag, the panel', gd.rows >= 6 && gd.cells > 4 && gd.flag && gd.panel, JSON.stringify(gd));
   await shot('guide');
+  await p.hover('.gd-c:not(.sil)'); await p.waitForTimeout(900);
+  check('a programme whose name shows has no empty tooltip', await ev(() => { const t = document.getElementById('dk-tip'); return !t || !!t.textContent.trim(); }));
+  check('the guide\'s game panel is in the teams\' colours', await ev(() => { const x = document.querySelector('.gp-pic:not(.plain)'); return !x || getComputedStyle(x).backgroundImage.includes('gradient'); }));
   // drag pans time
   const t0 = await ev(() => document.querySelector('.gd-ruler span')?.textContent);
   const g = await p.$('.gd-cells');
@@ -113,6 +116,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   check('the player opens on a tune (theater)', await wait(() => window.__tunerTest.state().player?.playing, 8000), JSON.stringify((await state()).player));
   await p.mouse.move(900, 500); await p.waitForTimeout(400);
   await shot('player-live');
+  check('the player shows the game\'s score once it knows the game', await ev(() => !window.__tunerTest.state().player?.game) || await wait(() => /\d/.test(document.querySelector('.pv-corner .pv-sc')?.textContent || ''), 5000), await ev(() => document.querySelector('.pv-corner')?.textContent));
   check('the player: the title strip names the way back', await ev(() => /Back|Live/.test(document.querySelector('#dk-tbar .pv-back')?.textContent || '')));
   await key('PageDown');
   await p.waitForTimeout(400);
@@ -136,6 +140,8 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   await wait(() => document.querySelector('.pg-nba .gcard, .pg-nba .nb-hero'), 12000);
   await p.waitForTimeout(1200);
   await shot('nba-hub');
+  check('the NBA page\'s own game shows both scores, none covered', await ev(() => { const h = document.querySelector('.pg-nba .nb-hero'), slab = h?.querySelector('.slab')?.getBoundingClientRect(), sc = [...(h?.querySelectorAll('.tr .sc') || [])]; return !h || (sc.length === 2 && sc.every((x) => x.textContent && x.getBoundingClientRect().right < slab.left + 20)); }));
+  check('the days read as days', await ev(() => ![...document.querySelectorAll('.nb-days .chip')].some((x) => x.textContent.trim().endsWith(','))));
   check('NBA: game cards', await ev(() => document.querySelectorAll('.pg-nba .gcard').length >= 1));
   await key('Control+ArrowRight'); await p.waitForTimeout(800); await shot('nba-team');
   await key('Control+ArrowRight'); await p.waitForTimeout(1200); await shot('nba-standings');
@@ -185,6 +191,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   await p.keyboard.type('griz'); await p.waitForTimeout(900);
   check('the palette finds the team and its actions', await ev(() => document.querySelectorAll('.pal-r').length >= 2), await ev(() => [...document.querySelectorAll('.pal-r b')].map((x) => x.textContent).slice(0, 5).join(' | ')));
   await shot('palette');
+  check('the palette\'s first answer watches the live game', await ev(() => /^Watch /.test(document.querySelector('.pal-r b')?.textContent || '')), await ev(() => document.querySelector('.pal-r b')?.textContent));
   await key('Escape');
   await key('Control+k'); await p.keyboard.type('3'); await p.waitForTimeout(400);
   check('digits in the palette: Tune channel 3', await ev(() => /Tune channel 3/.test(document.querySelector('.pal-r b')?.textContent || '')), await ev(() => [...document.querySelectorAll('.pal-r b')].map((x) => x.textContent).slice(0, 3).join(' | ') + ' q=' + document.querySelector('.pal input')?.value));

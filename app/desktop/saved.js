@@ -15,10 +15,12 @@ import { openTitle } from './detail.js';
 
 let el, seg = '';
 const chans = () => favList('live').map((f) => catalog.live?.byId.get(f.id) || f).filter(Boolean);
-const recent = () => S.recents.map((id) => catalog.live?.byId.get(id)).filter((c) => c && !c._sep && !isFav(c)).slice(0, 8);
+const watched = () => S.recents.map((id) => catalog.live?.byId.get(id)).filter((c) => c && !c._sep && !isFav(c)).slice(0, 8);
+// what he watched, or else the start of his own list, so there is always something to star
+const recent = () => { const w = watched(); return w.length ? w : (catalog.live?.items || []).filter((c) => !c._sep && !isFav(c)).slice(0, 12); };
 function emptyChannels() {
   const list = recent();
-  return `<div class="sv-empty"><b>Keep the channels you watch here</b><p>Star one and it comes first in Live, and in the player when you change channel.</p><button class="pill noicon" data-act="live">Open Live</button></div>${list.length ? `<h2 class="sv-h">Watched recently</h2><div class="sv-list">${list.map((c, i) => { const p = onNow(guideNow(c)); return `<div class="sv-ch">${tileOf(c)}<button class="col" data-tuner="${i}"><b>${esc(cleanCh(c.name))}</b><small>${esc(p ? `${programmeView(c, p).title} · until ${hm(p.end)}` : c.num ? `Channel ${c.num}` : '')}</small></button><button class="ib off" data-fav="${i}" aria-label="Save" data-tip="Save">${ic('star')}</button></div>`; }).join('')}</div>` : ''}`;
+  return `<div class="sv-empty"><b>Keep the channels you watch here</b><p>Star one and it comes first in Live, and in the player when you change channel.</p><button class="pill noicon" data-act="live">Open Live</button></div>${list.length ? `<h2 class="sv-h">${watched().length ? 'Watched recently' : 'From your channels'}</h2><div class="sv-list">${list.map((c, i) => { const p = onNow(guideNow(c)); return `<div class="sv-ch">${tileOf(c)}<button class="col" data-tuner="${i}"><b>${esc(cleanCh(c.name))}</b><small>${esc(p ? `${programmeView(c, p).title} · until ${hm(p.end)}` : c.num ? `Channel ${c.num}` : '')}</small></button><button class="ib off" data-fav="${i}" aria-label="Save" data-tip="Save">${ic('star')}</button></div>`; }).join('')}</div>` : ''}`;
 }
 const empty = (b, p, act, verb) => `<div class="sv-empty"><b>${b}</b><p>${p}</p><button class="pill noicon" data-act="${act}">${verb}</button></div>`;
 const filled = (k) => (k === 'channels' ? chans().length : k === 'history' ? continueRows().length : itemsOf(k).length);
