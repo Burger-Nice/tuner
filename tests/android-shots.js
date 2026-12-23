@@ -52,6 +52,7 @@ process.on('uncaughtException', (e) => console.log(`error: ${e && e.stack}`));
       if (r.step === 'shot' || r.step === 'keys') front();
       if (r.step === 'shot') { shot(r.data.name); console.log(`${r.data.name}: keyboard ${keyboard()}`); await ack(r.data.name); }
       if (r.step === 'keys') {
+        if (r.data.hold) await sleep(r.data.hold);   // (tests/android-hold-boot.js: a long watch, then the keys)
         if (r.data.text) { try { adb('shell', 'input', 'text', r.data.text); } catch (e) { console.log(`typing failed: ${e.message}`); } }
         // a shell command first (the playback diagnosis' debug intent: am broadcast … --es diag <cause>)
         if (r.data.adb) { try { console.log(`adb shell ${r.data.adb.join(' ')}: ${adb('shell', ...r.data.adb).toString().trim().split('\n').pop()}`); } catch (e) { console.log(`adb failed: ${e.message}`); } if (!r.data.quick) await sleep(600); }

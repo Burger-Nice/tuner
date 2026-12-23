@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tests:
-        description: 'Which device tests to run (the builds always run): both (all three), tv (the Android TV emulator), phone (the iPhone simulator), windows (the Windows desktop) or accounts (none: the Worker only)'
+        description: 'Which device tests to run (the builds always run): both (all three), tv (the Android TV emulator), phone (the iPhone simulator), windows (the Windows desktop), hold (a 6-minute watch on the TV emulator) or accounts (none: the Worker only)'
         type: choice
-        options: [both, tv, phone, windows, accounts]
+        options: [both, tv, phone, windows, hold, accounts]
         default: both
 
 permissions:
@@ -22,6 +22,7 @@ env:
 
 jobs:
   windows:
+    if: inputs.tests != 'hold'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -196,6 +197,7 @@ jobs:
         with: { name: test-media, path: tests/media }
 
   ios:
+    if: inputs.tests != 'hold'
     runs-on: macos-15
     needs: test-media
     env:
@@ -342,7 +344,7 @@ jobs:
         with: { name: test-media, path: tests/media }
       - name: Build the test version
         run: |
-          TUNER_TEST=tests/android-test-boot.js TUNER_TEST_API=http://10.0.2.2:8899 TUNER_REPORTS_DSN=http://k@10.0.2.2:8791/1 node scripts/build-web.js tv
+          TUNER_TEST=tests/android-${{ inputs.tests == 'hold' && 'hold' || 'test' }}-boot.js TUNER_TEST_API=http://10.0.2.2:8899 TUNER_REPORTS_DSN=http://k@10.0.2.2:8791/1 node scripts/build-web.js tv
           npx cap sync android
           cd android && ./gradlew assembleDebug --no-daemon -q -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsDsn=http://k@10.0.2.2:8791/1 -PreportsTest
       - name: Start the fake provider
@@ -388,6 +390,7 @@ jobs:
       # login, its address, stream paths and the planted add-on key; the probe's reports and the forced Java crash must have
       # arrived.
       - name: Check that error reports leak nothing
+        if: inputs.tests != 'hold'
         run: |
           curl -s http://127.0.0.1:8791/_got > sentry-got.json || echo '[]' > sentry-got.json
           node -e "
