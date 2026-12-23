@@ -59,7 +59,7 @@ const INIT = () => {
 
   // ---- cold start: reload, to Home drawn (a focusable card) and to the launch gone
   const cold = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < +opt('--cold', ONLY ? 1 : 3); i++) {
     await p.reload();
     const t = await ev(() => new Promise((res) => {
       const t0 = performance.timeOrigin;
@@ -144,34 +144,37 @@ const INIT = () => {
     const after = await ev(() => document.activeElement?.dataset?.key || document.activeElement?.textContent?.slice(0, 30));
     return { sent: n, moved: moves, from: before, to: after };
   };
+  // (--only: the screens none of the named scenarios need are skipped)
+  const need = (...names) => !ONLY || names.some((n) => ONLY.split(',').includes(n));
   const go = async (s, wait = 2500) => { await ev((s) => window.__tunerTest.go(s), s); await p.waitForTimeout(wait); };
 
   await scen('home-lineup', async () => { await key('ArrowDown', 3, 500); await key('ArrowUp', 3, 500); });
   await scen('home-rows', async () => { await key('PageDown', 1, 1500); await key('ArrowRight', 6, 400); await key('ArrowDown', 6, 500); await key('ArrowUp', 3, 500); });
   await scen('home-holdRight', async () => hold('ArrowRight', 30));
   await scen('home-holdDown', async () => hold('ArrowDown', 24));
-  await go('movie', 3500);
+  if (need('lib-grid', 'lib-holdDown', 'lib-holdRight')) await go('movie', 3500);
   await ev(() => { const c = document.querySelector('[data-screen="movie"] [data-grid] .fx'); c && c.focus(); });
   await scen('lib-grid', async () => { await key('ArrowDown', 4, 400); await key('ArrowRight', 4, 300); });
   await scen('lib-holdDown', async () => hold('ArrowDown', 30));
   await scen('lib-holdRight', async () => hold('ArrowRight', 12));
-  await go('live', 3500);
+  if (need('guide', 'guide-holdDown', 'guide-holdRight')) await go('live', 3500);
   await scen('guide', async () => { await key('ArrowDown', 6, 300); await key('ArrowRight', 6, 300); });
   await scen('guide-holdDown', async () => hold('ArrowDown', 40));
   await scen('guide-holdRight', async () => hold('ArrowRight', 20));
-  await go('nba', 3500);
+  if (need('nba-hub')) await go('nba', 3500);
   await scen('nba-hub', async () => { await key('ArrowDown', 3, 500); await key('ArrowRight', 5, 400); await key('ArrowDown', 3, 500); });
-  await go('series', 3500);
+  if (need('series-open', 'series-page')) await go('series', 3500);
   await ev(() => { const c = document.querySelector('[data-screen="series"] [data-grid] .fx'); c && c.focus(); });
   await scen('series-open', async () => { await key('Enter', 1, 3500); });
   await scen('series-page', async () => { await key('ArrowDown', 3, 500); await key('ArrowRight', 5, 300); await key('ArrowDown', 2, 500); await key('ArrowRight', 4, 300); });
-  await go('search', 3000);
+  if (need('search-type')) await go('search', 3000);
   await ev(() => document.querySelector('[data-key="A"]')?.focus());
   await scen('search-type', async () => {
     // N I G H T on the on-screen keyboard with the D-pad: OK on a key types it
     for (const c of 'NIGHT') { await ev((c) => document.querySelector(`[data-key="${c}"]`)?.focus(), c); await key('Enter', 1, 450); await key('ArrowRight', 1, 250); }
   });
 
+  if (!ONLY) {
   // ---- images against their slots (on Home, rows open)
   await go('home', 3000);
   await key('PageDown', 1, 2500);
@@ -195,6 +198,8 @@ const INIT = () => {
   R.idle.scriptMs = Math.round((i1.ScriptDuration - i0.ScriptDuration) * 1000);
   R.idle.styleMs = Math.round((i1.RecalcStyleDuration - i0.RecalcStyleDuration) * 1000);
   console.log('idle30s', JSON.stringify(R.idle));
+
+  }
 
   // ---- soak: move around for SOAK minutes (unthrottled), heap and nodes after GC
   if (SOAK) {
