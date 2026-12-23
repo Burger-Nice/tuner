@@ -102,6 +102,7 @@ function meMenu(at) {
   ], { at });
 }
 tbar.addEventListener('click', (e) => {
+  if (e.target.closest('.tb-lv')) { const g = myGame(); if (g) { if (mv.isOpen()) mv.close(); return push('game', { id: g.id }); } }   // (the score opens that game)
   const s = e.target.closest('[data-sec]');
   if (s) return goSection(s.dataset.sec);
   const b = e.target.closest('[data-act]');

@@ -133,7 +133,7 @@ let reminders = [];
 function draw() {
   if (!el) return;
   const y = el.querySelector('.ac-pane')?.scrollTop || 0;
-  el.innerHTML = `<div class="ph-top"><h1>Account</h1><small>${esc(S.acc?.name || '')}</small></div><div class="ac-two"><nav class="ac-nav">${GROUPS.map(([k, n, i]) => `<button class="ac-g${grp === k ? ' sel' : ''}" data-grp="${k}">${ic(i)}<span>${esc(n)}</span>${k === 'updates' && upd.state === 'ready' ? '<i class="dotu"></i>' : ''}</button>`).join('')}</nav><div class="ac-pane"><h2>${esc(GROUPS.find((g) => g[0] === grp)[1])}</h2>${BODY[grp]()}</div></div>`;
+  el.innerHTML = `<div class="ph-top"><h1>Account</h1></div><div class="ac-two"><nav class="ac-nav">${GROUPS.map(([k, n, i]) => `<button class="ac-g${grp === k ? ' sel' : ''}" data-grp="${k}">${ic(i)}<span>${esc(n)}</span>${k === 'updates' && upd.state === 'ready' ? '<i class="dotu"></i>' : ''}</button>`).join('')}</nav><div class="ac-pane"><h2>${esc(GROUPS.find((g) => g[0] === grp)[1])}</h2>${BODY[grp]()}</div></div>`;
   el.querySelector('.ac-pane').scrollTop = y;
 }
 // a real text field in a dialog (the TMDB key, a link)

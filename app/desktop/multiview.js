@@ -157,7 +157,7 @@ function draw() {
   const n = slots.filter((s) => s.kind !== 'empty').length;
   const L = layoutNow();
   el.className = `mv-l${L.replace('+', 'p')}${picker ? ' picking' : ''}`;
-  el.innerHTML = `<div class="mv-head"><b>Multiview</b><span>${n} of ${Math.max(slots.length, cap)} slots</span><span>Your provider allows ${cap} stream${cap === 1 ? '' : 's'} · ${Math.min(cap, used + slots.filter((s) => s.mid).length)} in use</span>${n > 2 ? '<span>HD in multiview</span>' : ''}<span class="sp"></span>
+  el.innerHTML = `<div class="mv-head"><b>Multiview</b><span>Your provider allows ${cap} stream${cap === 1 ? '' : 's'} · ${Math.min(cap, used + slots.filter((s) => s.mid).length)} in use</span>${n > 2 ? '<span>HD in multiview</span>' : ''}<span class="sp"></span>
     <button class="ghost sm" data-act="layout" data-tip="Layout · Ctrl L">${ic('grid')}${esc({ 2: 'Two side by side', '1+2': 'One and two', '2x2': 'Two by two' }[L])}</button>${n >= Math.max(slots.length, cap) ? '' : `<button class="pill sm noicon" data-act="add" data-tip="Add a game or channel · Ctrl M">${ic('plus')}Add a game or channel</button>`}<button class="ghost sm" data-act="full" data-tip="Full screen · F11">${ic('full')}Full screen</button><button class="ib" data-act="leave" data-tip="Leave · Esc">${ic('close')}</button></div>
     <div class="mv-grid">${slots.map((s, i) => `<div class="mv-slot" data-slot="${i}"></div>`).join('')}</div>${picker ? `<aside class="mv-pick"></aside>` : ''}`;
   if (picker) drawPicker();

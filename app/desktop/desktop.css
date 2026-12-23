@@ -1493,3 +1493,33 @@ html.narrow .pg-home .gn-score .plate.big { min-width: 62px; }
 /* a channel lit on Home without art: light behind its tile, not an empty wall */
 .pg-home .hm-chl::before { content: ""; position: absolute; width: 60vw; height: 60vw; border-radius: 50%; background: radial-gradient(closest-side, rgba(213,64,245,.24), rgba(249,91,172,.1) 48%, rgba(21,19,29,0)); }
 .pg-home .hm-chl .tile { position: relative; background: #2D2B35; box-shadow: 0 24px 70px rgba(0,0,0,.45), inset 0 0 0 1px rgba(243,239,230,.12); }
+
+/* ---------- round five (23 Dec) ---------- */
+/* game night: each score large under its own crest, the clock on the seam between them */
+.pg-home .field .side em { display: block; margin-top: 10px; font: italic 800 104px/96px var(--a-font-live); color: var(--a-text-1); font-variant-numeric: tabular-nums; text-shadow: 0 6px 30px rgba(0,0,0,.35); }
+@media (max-width: 1500px) { .pg-home .field .side em { font-size: 76px; line-height: 72px; } }
+html.narrow .pg-home .field .side em { font-size: 56px; line-height: 54px; }
+.pg-home .gn-score:not(:has(.plate)) { top: calc(19vh + 78px); left: calc(80% - .2126 * (19vh + 108px)); }
+html.narrow .pg-home .gn-score:not(:has(.plate)) { top: calc(16vh + 50px); left: calc(80% - .2126 * (16vh + 70px)); }
+.pg-home .gn-score:not(:has(.plate)) .clock { height: 46px; padding: 0 16px; } .pg-home .gn-score:not(:has(.plate)) .clock > * { font-size: 26px; }
+.ph-top .sp { flex: 1; }
+.ph-top .nb-meta { font: 500 14px/18px var(--a-font-text); color: var(--a-text-3); white-space: nowrap; }
+/* the games: the scores are what one looks for */
+.nb-grid .gcard .plate, .cards .gcard .plate { height: 66px; min-width: 92px; }
+.nb-grid .gcard .plate .x, .cards .gcard .plate .x { font-size: 25px; line-height: 26px; }
+/* the guide: the words cut the now line, not the other way round; one outline, the chosen one's */
+.gd-c > b, .gd-c > .tm { text-shadow: none; }
+.gd-c.now > b, .gd-c.now > .tm { background-color: inherit; align-self: flex-start; max-width: 100%; padding-right: 6px; }
+.gd-c:hover:not(.sel) { box-shadow: none; }
+.gd-c.past { opacity: .88; }
+.pg-detail .dt-pic .cap { background: none; }
+/* the clock sits on the seam, level with the two scores */
+.pg-home .gn-score:not(:has(.plate)) { top: calc(19vh + 301px); left: calc(80% - .2126 * (19vh + 324px)); }
+@media (max-width: 1500px) { .pg-home .gn-score:not(:has(.plate)) { top: calc(19vh + 249px); left: calc(80% - .2126 * (19vh + 272px)); } }
+html.narrow .pg-home .gn-score:not(:has(.plate)) { top: calc(16vh + 240px); left: calc(80% - .2126 * (16vh + 263px)); }
+.pg-home .field .side.a { right: 27%; }
+@media (max-width: 1700px) { .pg-home .field .side.a { right: 30%; } }
+@media (max-width: 1500px) { .pg-home .field .side.a { right: 29.5%; } }
+html.narrow .pg-home .field .side.a { right: 32%; }
+html.narrow .pg-home .gn-score:not(:has(.plate)) { top: calc(16vh + 204px); left: calc(80% - .2126 * (16vh + 224px)); }
+html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding: 0 11px; } html.narrow .pg-home .gn-score:not(:has(.plate)) .clock > * { font-size: 20px; }

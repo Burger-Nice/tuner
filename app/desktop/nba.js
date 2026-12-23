@@ -67,7 +67,7 @@ function heroModel(g0) {
     else if (row.kind === 'resume') { m.slab = [posBig, 'You stopped here']; m.acts = [['resume', 'Resume', true], ['tipoff', 'From tip-off', false]]; }
     else if (row.kind === 'morning') { m.slab = ['REPLAY', 'Score hidden']; m.acts = [['tipoff', 'Watch from tip-off', true], ['game', 'Game page', false]]; m.cap = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, ''); }
     else if (row.kind === 'looking') { m.slab = ['END', 'Score hidden']; m.acts = [['game', 'Game page', false]]; m.cap = row.busy ? 'Looking for a replay…' : 'No replay found · Rapt keeps looking'; }
-    else { m.slab = ['FINAL', g.period > 4 ? 'After overtime' : 'Full time']; m.acts = [['game', 'Box score', false], ['tipoff', 'Watch again', true]]; m.cap = `Final · ${g.away.score}–${g.home.score}`; }
+    else { m.slab = ['FINAL', g.period > 4 ? 'After overtime' : 'Full time']; m.acts = [['game', 'Game page', false], ['tipoff', 'Watch again', true]]; m.cap = `Final · ${g.away.score}–${g.home.score}`; }
     return m;
   }
   if (live) {
@@ -75,13 +75,13 @@ function heroModel(g0) {
     m.slab = shield ? ['ON NOW', 'Score hidden'] : /half/i.test(g.detail) ? ['HALF', 'Live'] : [`${ordinal(g.period)} ${g.clock}`, v.synced != null ? 'Live · synced' : 'Live'];
     m.acts = [['live', 'Watch live', true]];
     if (row?.kind === 'live-tipoff' || replaysOf(g0)?.length) m.acts.push(['tipoff', 'From tip-off', false]);
-    m.acts.push(shield ? ['reveal', 'Reveal', false] : ['game', 'Box score', false]);
+    m.acts.push(shield ? ['reveal', 'Reveal', false] : ['game', 'Game page', false]);
     m.cap = ch ? `On ${chanWord(g0, ch)}${feedsNow(g0).length > 1 ? ` · ${feedsNow(g0).length - 1} more channel${feedsNow(g0).length > 2 ? 's' : ''}` : ''}` : 'Looking for the channel…';
     return m;
   }
   m.ey = ['Your team', `NBA · ${shield ? 'Ended' : 'Final'}`];
   m.slab = shield ? ['END', 'Score hidden'] : ['FINAL', g.period > 4 ? 'After overtime' : 'Full time'];
-  m.acts = [['game', 'Box score', false]];
+  m.acts = [['game', 'Game page', false]];
   if (replaysOf(g0)?.length) m.acts.push(['tipoff', 'Watch from tip-off', true]);
   if (shield) m.acts.push(['reveal', 'Reveal', false]);
   return m;
@@ -90,7 +90,7 @@ function heroModel(g0) {
 function deskActs(m, g0) {
   const acts = [...m.acts];
   if (g0.state === 'pre') acts.splice(acts[0]?.[0] === 'live' ? 1 : 0, 0, ['remind', rem.isSet(g0) ? 'Reminder set' : 'Remind me', false]);
-  if (g0.state !== 'post') acts.push(['mv', 'Add to multiview', false]);
+  if (g0.state !== 'post') acts.push(['mv', 'Multiview', false]);
   return acts;
 }
 function heroHtml(g0) {

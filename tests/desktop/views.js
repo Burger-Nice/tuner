@@ -142,6 +142,9 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   await wait(() => document.querySelector('.pg-nba .gcard, .pg-nba .nb-hero'), 12000);
   await p.waitForTimeout(1200);
   await shot('nba-hub');
+  await ev(() => document.querySelector('.tb-lv')?.click()); await p.waitForTimeout(500);
+  check('the score in the bar opens that game', await ev(() => !document.querySelector('.tb-lv') || /Grizzlies/.test(document.querySelector('.pg-game:not([hidden]) .gm-head')?.textContent || '')));
+  await key('Alt+ArrowLeft'); await p.waitForTimeout(700);
   check('the NBA page\'s own game shows both scores, none covered', await ev(() => { const h = document.querySelector('.pg-nba .nb-hero'), slab = h?.querySelector('.slab')?.getBoundingClientRect(), sc = [...(h?.querySelectorAll('.tr .sc') || [])]; return !h || (sc.length === 2 && sc.every((x) => x.textContent && x.getBoundingClientRect().right < slab.left + 20)); }));
   check('the days read as days', await ev(() => ![...document.querySelectorAll('.nb-days .chip')].some((x) => x.textContent.trim().endsWith(','))));
   check('NBA: game cards', await ev(() => document.querySelectorAll('.pg-nba .gcard').length >= 1));
