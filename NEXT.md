@@ -11,6 +11,10 @@ sidebar "lame" and asked for a rethought top bar with Netflix as inspiration, an
   `home.js` `drawRows` replaces only the cards that changed; keep it so, a full redraw makes clicks miss.
 - Movies and Series: one line with a Genres button. Saved: an empty tab says what to do. The guide was empty after the
   player (it was measured while hidden, width 0): fixed in `live.js` `dims` / `seen`.
+- Four independent review rounds the same day. Movies and Series open on a title of the day (`library.js` `featured`); a game's page
+  has both teams' colours; both conferences side by side from 1500 px; pictures step back on scroll (`--sd`, set in `main.js`
+  `shade`); scores always say whose they are. `BD=<a picture>` gives the views test a real backdrop.
+- Not built: a reminder for a programme that isn't a game (the guide only offers "Watch the channel").
 - `PART=1` and `PART=2` of `tests/desktop/views.js` can run side by side.
 
 **23 Dec 2026: the page behind the TV player froze, fix on `tv-redesign`, not released.** Android's web engine freezes a page
