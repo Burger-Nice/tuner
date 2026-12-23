@@ -69,7 +69,7 @@ function gameRows(g, add) {
   if (g.state === 'in') add('Actions', { icon: ic('play'), title: `Watch ${gname(g)}`, sub: `${ch ? `${cleanCh(ch.name)} · ` : ''}${v.hidden ? 'Score hidden' : 'Live'}`, verb: 'Watch', key: 'Enter', run: watch, play: watch });
   if (g.state === 'pre') add('Actions', { icon: ic('bell'), title: rem.isSet(g) ? `No reminder for ${gname(g)}` : `Remind me 10 min before tip-off`, sub: `${gname(g)} · ${hm(g.date)} · a Windows notification`, verb: 'Set', key: 'Ctrl R', run: () => rem.toggle(g) });
   if (g.state !== 'post') add('Actions', { icon: ic('grid'), title: `Add ${gname(g)} to multiview`, sub: g.state === 'pre' ? `Tunes by itself at ${hm(g.date)}` : 'The next free slot', verb: 'Add', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) });
-  if (g.state !== 'pre') add('Actions', { icon: ic('tipoff'), title: `Watch ${gname(g)} from tip-off`, sub: 'The replay, no spoilers', verb: 'Watch', run: () => watchFromTipoff(g) });
+  if (g.state !== 'pre') add('Actions', { icon: ic('tipoff'), title: `Watch ${gname(g)} from tip-off`, sub: 'The replay from the start', verb: 'Watch', run: () => watchFromTipoff(g) });
   add('Games', gameRow(g));
 }
 function gameRow(g) {

@@ -185,12 +185,12 @@ function fieldHtml(g) {
   const rec = (t) => { const r = recordFor(t).text; return r ? esc(r) : ''; };
   const live = g.state === 'in' || heldLive(g);
   const chip = g.state === 'pre' ? hm(g.date) : live ? (hid ? 'Live' : clockText(sv.g) || 'Live') : hid ? 'Ended' : 'Final';
-  const plate = g.state === 'pre' ? `${esc(dayWord(g.date))}` : hid ? `${ic('eyeOff')}Score hidden` : `${esc(sv.g.away.score)}–${esc(sv.g.home.score)}`;
+  const plate = g.state === 'pre' ? `${esc(dayWord(g.date))}` : `${ic('eyeOff')}Score hidden`;
   const big = g.state !== 'pre' && !hid;
   return `<div class="field" style="--away:${a.p};--home:${h.p};--away-a:${a.a};--home-a:${h.a}"><div class="away"></div><div class="home"></div><div class="edge"><i></i><i></i></div><div class="sh0"></div><div class="shade"></div>
     <div class="side a">${crestImg({ ...g.away, logo: window.NBA.logoFor(g.away.abbr) }, 200)}<b>${esc(g.away.name)}</b><span>${rec(g.away)}</span></div>
     <div class="side h">${crestImg({ ...g.home, logo: window.NBA.logoFor(g.home.abbr) }, 200)}<b>${esc(g.home.name)}</b><span>${rec(g.home)}</span></div>
-    <div class="gn-score" style="${clockVars(g)}"><span class="clock"><span>${esc(chip)}</span></span><span class="plate${big ? ' big' : ''}"><span>${plate}</span></span></div></div>`;
+    <div class="gn-score" style="${clockVars(g)}">${big ? `<span class="plate big"><span>${esc(sv.g.away.score)}</span></span>` : ''}<span class="clock"><span>${esc(chip)}</span></span><span class="plate${big ? ' big' : ''}"><span>${big ? esc(sv.g.home.score) : plate}</span></span></div></div>`;
 }
 // the picture answers the lit line after a 600 ms rest; nothing moves by itself
 function picture(v, now) {

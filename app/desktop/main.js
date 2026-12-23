@@ -58,7 +58,7 @@ function liveMark() {
   const g = myGame();
   if (!liveShown(g)) return '';
   const v = gameView(g);
-  const sc = !v.hidden && v.g.away.score != null && v.g.home.score != null ? `${v.g.away.score}–${v.g.home.score}` : 'Live';
+  const sc = !v.hidden && v.g.away.score != null && v.g.home.score != null ? `${v.g.away.abbr} ${v.g.away.score}–${v.g.home.score} ${v.g.home.abbr}` : 'Live';
   return `<span class="tb-lv"><i></i>${esc(sc)}</span>`;
 }
 function drawBar() {
@@ -73,7 +73,7 @@ function drawBar() {
     <button class="tb-logo" data-sec="home" aria-label="Rapt, Home"><img src="tv/brand/assets/lockup-compact.svg" alt="Rapt" draggable="false"></button>
     <nav class="tb-nav" aria-label="Sections">${items}</nav>
     <div class="tb-r">${S.offline ? `<span class="offl">${ic('globe')}<span>Offline</span></span>` : ''}${mini ? `<button class="tb-np" data-act="np" data-tip="Back to the player · Ctrl P">${ic('pip')}<span>${esc(mini.title)}</span></button>` : ''}
-      <button class="omni" data-act="palette" data-tip="Search · Ctrl K" aria-label="Search">${ic('search')}<span>Search</span></button>
+      ${S.acc ? `<button class="omni sq${mv.isOpen() ? ' sel' : ''}" data-act="mv" data-tip="Multiview · Ctrl Shift M" aria-label="Multiview">${ic('grid')}</button>` : ''}<button class="omni" data-act="palette" data-tip="Search · Ctrl K" aria-label="Search">${ic('search')}<span>Search</span></button>
       ${S.acc ? `<button class="avatar${current() === 'account' && !mv.isOpen() ? ' sel' : ''}" data-act="me" aria-label="${esc(acctWord())}" data-tip="${esc(acctWord())}">${n ? esc(n) : ic('user')}${upd ? '<i class="dotu"></i>' : ''}</button>` : ''}</div>`;
   if (tbar._html !== html) { tbar.innerHTML = html; tbar._html = html; }
   shade();
@@ -83,6 +83,7 @@ function shade() {
   const el = document.querySelector('#dk-pages > section:not([hidden])');
   tbar.className = `tbar${OVER.has(current()) ? ' over' : ''}${(el?.scrollTop || 0) > 12 ? ' down' : ''}`;
   el?.classList.toggle('is-down', (el.scrollTop || 0) > 12);
+  el?.style.setProperty('--sd', Math.min(1, (el.scrollTop || 0) / 320).toFixed(2));
 }
 document.getElementById('dk-pages').addEventListener('scroll', shade, { capture: true, passive: true });
 // Windows draws its own caption buttons over the bar: as tall as the bar, clear, so the picture runs under them too
@@ -108,6 +109,7 @@ tbar.addEventListener('click', (e) => {
   const a = b.dataset.act;
   if (a === 'back') { if (player.theater()) player.leave(); else back(); }
   if (a === 'palette') palette.open();
+  if (a === 'mv') { if (mv.isOpen()) mv.close(); else mv.open(); }
   if (a === 'me') { const r = b.getBoundingClientRect(); meMenu({ r: r.right, y: r.bottom + 10 }); }
   if (a === 'np') player.fromMini();
   if (a === 'pback') player.leave();

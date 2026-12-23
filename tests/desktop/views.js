@@ -101,6 +101,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   const gd = await ev(() => ({ rows: document.querySelectorAll('.gd-r').length, cells: document.querySelectorAll('.gd-c').length, flag: !!document.querySelector('.gd-flag'), panel: !!document.querySelector('.gd-panel h2') }));
   check('Live: the grid, the Now flag, the panel', gd.rows >= 6 && gd.cells > 4 && gd.flag && gd.panel, JSON.stringify(gd));
   await shot('guide');
+  check('the bar says whose score is whose', await ev(() => { const t = document.querySelector('.tb-lv')?.textContent; return !t || t === 'Live' || /^[A-Z]{2,4} \d+–\d+ [A-Z]{2,4}$/.test(t); }), await ev(() => document.querySelector('.tb-lv')?.textContent));
   await p.hover('.gd-c:not(.sil)'); await p.waitForTimeout(900);
   check('a programme whose name shows has no empty tooltip', await ev(() => { const t = document.getElementById('dk-tip'); return !t || !!t.textContent.trim(); }));
   check('the guide\'s game panel is in the teams\' colours', await ev(() => { const x = document.querySelector('.gp-pic:not(.plain)'); return !x || getComputedStyle(x).backgroundImage.includes('gradient'); }));

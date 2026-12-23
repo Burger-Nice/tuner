@@ -80,7 +80,8 @@ function cellHtml(ch, p, i, d) {
   const sil = w < 80;
   const pr = now ? Math.max(0, Math.min(100, Math.round(((Date.now() - p.start) / (p.end - p.start)) * 100))) : 0;
   const k = `${i}:${p.start}`;
-  return `<button class="gd-c${now ? ' now' : ''}${sil ? ' sil' : ''}${sel === k ? ' sel' : ''}${p.end < Date.now() ? ' past' : ''}" data-c="${k}" style="left:${x0 + 2}px;width:${w}px" data-tip="${esc(sil ? `${v.title} · ${hm(p.start)}–${hm(p.end)}` : '')}">${sil ? '' : `<b>${esc(v.title)}</b><span class="tm">${p.start < t0 ? '‹ ' : ''}${hm(p.start)} – ${hm(p.end)}${live && w > 190 ? ' <span class="a-live compact">Live</span>' : ''}${kept && w > 200 ? ' <span class="kept">kept</span>' : ''}</span>${now ? `<i class="pb" style="width:${pr}%"></i>` : ''}`}</button>`;
+  const nl = now ? `<i class="nl" style="left:${Math.round(xOf(Date.now(), d) - x0 - 2)}px"></i>` : '';
+  return `<button class="gd-c${now ? ' now' : ''}${sil ? ' sil' : ''}${sel === k ? ' sel' : ''}${p.end < Date.now() ? ' past' : ''}" data-c="${k}" style="left:${x0 + 2}px;width:${w}px" data-tip="${esc(sil ? `${v.title} · ${hm(p.start)}–${hm(p.end)}` : '')}">${nl}${sil ? '' : `<b>${esc(v.title)}</b><span class="tm">${p.start < t0 ? '‹ ' : ''}${hm(p.start)} – ${hm(p.end)}${live && w > 190 ? ' <span class="a-live compact">Live</span>' : ''}${kept && w > 200 ? ' <span class="kept">kept</span>' : ''}</span>${now ? `<i class="pb" style="width:${pr}%"></i>` : ''}`}</button>`;
 }
 function rowHtml(ch, i, d) {
   const list = guideNow(ch);
@@ -155,7 +156,7 @@ function drawPanel() {
   if (future && g) btns.push(`<button class="pill" data-act="remind">${ic('bell')}${rem.isSet(g) ? 'Reminder set' : 'Remind me'}</button>`);
   else if (now || !p) btns.push(`<button class="pill" data-act="tunep">${ic('play')}Watch</button>`);
   else if (p && p.end < Date.now() && kept) btns.push(`<button class="pill" data-act="replay">${ic('play')}Watch</button>`);
-  if (future) btns.push(`<button class="ghost" data-act="tunep">Watch now</button>`);
+  if (future) btns.push(`<button class="ghost" data-act="tunep">Watch the channel</button>`);
   if (now && kept) btns.push(`<button class="ghost" data-act="fromstart">${ic('rew')}From the start</button>`);
   btns.push(`<button class="ghost" data-act="mv">${ic('grid')}Multiview</button>`, `<button class="ghost sq" data-act="chmenu" aria-label="More">${ic('more')}</button>`);
   const also = g ? feedsNow(g).filter((f) => f.ch !== ch).slice(0, 3) : [];

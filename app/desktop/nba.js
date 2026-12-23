@@ -15,7 +15,7 @@ import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playLive } from '../tv/js/player.js';
 import { tipsIn, gameName } from '../tv/js/nba/common.js';
 import { toast } from '../tv/js/ui.js';
-import { avatar, ic, esc, push, go, current, isShown, menu, radio, longPress, crestImg, cleanCh } from './ui.js';
+import { ic, esc, push, go, current, isShown, menu, radio, longPress, crestImg, cleanCh } from './ui.js';
 import * as rem from './reminders.js';
 import { gameCard, recText } from './cards.js';
 import { ringFor } from './home.js';
@@ -30,6 +30,9 @@ const { NBA } = window;
 let el, sec = 'games', offset = 0, games = [], loading = false, err = '';
 const team = (t) => ({ ...t, logo: t.logo || NBA.logoFor(t.abbr) });
 const tune = (ch) => playLive(ch, ringFor(ch), 'All channels');
+
+// the channel as Home says it: its own name when short, otherwise the broadcaster
+const chanWord = (g, ch) => { const n = cleanCh(ch.name); return n.length <= 18 ? n : g.tv?.[0] || n.replace(/^([^:]{2,10}):\s.{12,}$/, '$1'); };
 
 // ---------- the hero ----------
 export function heroGame() {
@@ -73,7 +76,7 @@ function heroModel(g0) {
     m.acts = [['live', 'Watch live', true]];
     if (row?.kind === 'live-tipoff' || replaysOf(g0)?.length) m.acts.push(['tipoff', 'From tip-off', false]);
     m.acts.push(shield ? ['reveal', 'Reveal', false] : ['game', 'Box score', false]);
-    m.cap = ch ? `On ${cleanCh(ch.name).replace(/^([^:]{2,10}):\s.{12,}$/, '$1')}${feedsNow(g0).length > 1 ? ` · ${feedsNow(g0).length - 1} more channel${feedsNow(g0).length > 2 ? 's' : ''}` : ''}` : 'Looking for the channel…';
+    m.cap = ch ? `On ${chanWord(g0, ch)}${feedsNow(g0).length > 1 ? ` · ${feedsNow(g0).length - 1} more channel${feedsNow(g0).length > 2 ? 's' : ''}` : ''}` : 'Looking for the channel…';
     return m;
   }
   m.ey = ['Your team', `NBA · ${shield ? 'Ended' : 'Final'}`];
@@ -120,8 +123,7 @@ const META = { team: () => `schedule:${favTeam()}`, standings: () => 'standings'
 function top() {
   const key = META[sec]?.(), at = key ? fetchedAt(key) : nba.at;
   const meta = shieldMode() !== 'off' ? `${ic('eyeOff')}${shieldMode() === 'all' ? 'All games' : 'My team'}` : at ? `ESPN · ${hm(at)}` : (key ? failed(key) : nba.err) ? 'ESPN' : '';
-  return `<div class="ph-top"><h1>NBA</h1><span class="sp"></span><span class="clk nb-meta">${meta}</span>${avatar()}</div>
-    <div class="chips nb-secs" data-x="secs" style="margin-top:12px">${SECS().map(([k, l]) => `<button class="chip${k === sec ? ' sel' : ''}${k === 'team' && favTeam() ? ' ico' : ''}" data-sec="${k}">${k === 'team' && favTeam() ? `<span class="cr"><img src="${esc(NBA.logoFor(favTeam()))}" alt=""></span>` : ''}${esc(l)}</button>`).join('')}</div>`;
+  return `<div class="ph-top"><h1>NBA</h1><div class="chips nb-secs" data-x="secs">${SECS().map(([k, l]) => `<button class="chip${k === sec ? ' sel' : ''}${k === 'team' && favTeam() ? ' ico' : ''}" data-sec="${k}">${k === 'team' && favTeam() ? `<span class="cr"><img src="${esc(NBA.logoFor(favTeam()))}" alt=""></span>` : ''}${esc(l)}</button>`).join('')}</div><span class="sp"></span><span class="clk nb-meta">${meta}</span></div>`;
 }
 function gamesHtml() {
   const mine = offset === 0 ? heroGame() : null;

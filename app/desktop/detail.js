@@ -138,7 +138,8 @@ function draw() {
   const genres = (t._genres?.length ? t._genres : String(info?.genre || '').split(/,\s*/)).filter(Boolean).slice(0, 3);
   const rating = t._ir || parseFloat(info?.rating) || 0;
   const seasons = movie ? [] : seasonsList();
-  const fs = [rating ? { html: `${ic('star', 'f')}${rating.toFixed(1)}` } : '', info?.year || t.year || '', movie ? info?.duration || '' : seasons.length ? `${seasons.filter((s) => +s.n).length || seasons.length} season${seasons.length === 1 ? '' : 's'}` : ''];
+  const fs = [info?.year || t.year || '', movie ? info?.duration || '' : seasons.length ? `${seasons.filter((s) => +s.n).length || seasons.length} season${seasons.length === 1 ? '' : 's'}` : ''];
+  if (rating) fs.push(`IMDb ${rating.toFixed(1)}`);
   let verb, sub = '', noHere = false;
   if (movie) {
     const p = (t.versions || []).map((v) => progressOf(v)).find(inProgress) || (tc?.match?.id ? progressOf({ kind: 'movie', id: tc.match.id }) : null);

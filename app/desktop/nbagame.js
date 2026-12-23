@@ -120,6 +120,7 @@ function gameHtml() {
     if (g.state === 'post' && !hid && best) acts.push(['again', `${ic('play')}Watch again`, 1]);
     else if (g.state === 'post' && !hid) acts.push(['tipoff', `${ic('play')}From tip-off`, 1]);
   }
+  if (g.state !== 'post') acts.push(['mv', `${ic('grid')}Multiview`]);
   if (hid && g.state !== 'pre') acts.push(['reveal', `${ic('eyeOff')}Reveal`]);
   const actHtml = acts.length ? `<div class="nb-act nbz gm-act">${acts.map(([a, l, p]) => `<button class="${p ? 'pill' : 'ghost'}" data-gact="${a}">${l}</button>`).join('')}</div>` : '';
   const tabs = TABS.filter(([k]) => !(hid && k === 'plays'));
@@ -189,6 +190,7 @@ export const gamePage = {
       const a = e.target.closest('[data-gact]');
       if (!a) return;
       const act = a.dataset.gact;
+      if (act === 'mv') { const g = gameById(gId); return g && import('./multiview.js').then((m) => m.addGame(g)); }
       if (act === 'team') return push('team', { abbr: a.dataset.abbr });
       if (act === 'live') { const ch = bestChannel(g); if (ch) tune(ch); else { toast('No channel found for this game yet. Pick it in Live and it will be remembered.', 4500); findFeeds(g); } }
       if (act === 'tipoff' || act === 'again') watchFromTipoff(g);
