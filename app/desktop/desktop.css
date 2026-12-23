@@ -1523,3 +1523,5 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) { top: calc(16vh + 240px); left
 html.narrow .pg-home .field .side.a { right: 32%; }
 html.narrow .pg-home .gn-score:not(:has(.plate)) { top: calc(16vh + 204px); left: calc(80% - .2126 * (16vh + 224px)); }
 html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding: 0 11px; } html.narrow .pg-home .gn-score:not(:has(.plate)) .clock > * { font-size: 20px; }
+/* the words stop before the crests, however long the teams' names */
+@media (max-width: 1700px) { .pg-home:has(.field) .hm-card { max-width: calc(47vw - 8px); } }

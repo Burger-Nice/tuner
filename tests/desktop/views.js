@@ -254,7 +254,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
     const gn = await ev(() => {
       const r = (e) => { const b = e?.getBoundingClientRect(); return b ? { l: b.left, t: b.top, r: b.right, b: b.bottom } : null; };
       const card = r(document.querySelector('.hm-card'));
-      const parts = [...document.querySelectorAll('.pg-home .field .side .crest, .pg-home .field .side b, .pg-home .field .side span, .pg-home .field .gn-score .clock, .pg-home .field .gn-score .plate')].map((e) => ({ n: e.className || e.tagName, ...r(e) }));
+      const parts = [...document.querySelectorAll('.pg-home .field .side .crest, .pg-home .field .side b, .pg-home .field .side span, .pg-home .field .side em, .pg-home .field .gn-score .clock, .pg-home .field .gn-score .plate')].map((e) => ({ n: e.className || e.tagName, ...r(e) }));
       return { card, parts, field: !!document.querySelector('.pg-home .field') };
     });
     const hit = gn.field && gn.card ? gn.parts.filter((x) => x.l < gn.card.r && x.r > gn.card.l && x.t < gn.card.b && x.b > gn.card.t) : null;
