@@ -282,7 +282,7 @@ function lineView(l) {
       v.verb = 'Resume'; v.play = true; v.right = row.kind === 'behind' ? 'Back to live' : 'From tip-off'; v.hold = 'Sources, more';
     } else if (live) {
       v.facts = ['On now', chName, hid ? 'Score hidden' : ''];
-      v.meta = ['On now', chName, hid ? { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` } : `${esc(g.away.score)} – ${esc(g.home.score)}`];
+      v.meta = ['On now', chName, hid ? { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` } : ''];   // (the score is on the plate beside the crests, once)
       v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : 'Sources, more';
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden'];
@@ -290,13 +290,13 @@ function lineView(l) {
       v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.play = row.kind === 'morning'; v.right = 'Game page'; v.hold = 'Reveal, more';
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
-      v.meta = hid ? ['Ended', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }] : ['Final', `${g.away.score} – ${g.home.score}`];
+      v.meta = hid ? ['Ended', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }] : ['Final'];
       v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
     }
     const ra = recLine(g.away, g), rh = recLine(g.home, g);
     // the morning after: where the replay is and until when ("US: ESPN HD · replays until Thu 29 · late")
     if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
-    else v.line = ra || rh ? `${g.away.name} ${recordFor(g.away).text || '–'} · ${g.home.name} ${recordFor(g.home).text || '–'}${g.state !== 'pre' && (hid || live) ? ' · as of tip-off' : ''}` : '';
+    else v.line = '';   // (the records are under the crests)
     v.picture = { kind: 'game', g, key: `g:${g.id}:${g.state}:${hid}:${hid ? '' : `${g.period}:${g.clock}:${g.away.score}:${g.home.score}`}:${ra}:${rh}` };
     return v;
   }
@@ -413,9 +413,9 @@ function fieldHtml(g, quiet) {
   if (g.state === 'pre') { chip = hm(g.date); plate = `Tip-off${bestChannel(g) ? ` · ${esc(chShort(bestChannel(g).name))}` : g.tv[0] ? ` · ${esc(g.tv[0])}` : ''}`; }
   else if (row?.kind === 'behind' || row?.kind === 'resume') { chip = esc(row.pos?.chapter || 'REPLAY'); plate = 'You stopped here'; }
   else if (live && hid) { chip = 'ON NOW'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
-  else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = `${esc(g.away.abbr)} ${esc(g.away.score)} – ${esc(g.home.score)} ${esc(g.home.abbr)}`; }
+  else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = `<b>${esc(g.away.abbr)} ${esc(g.away.score)} – ${esc(g.home.score)} ${esc(g.home.abbr)}</b>`; }
   else if (hid) { chip = 'REPLAY'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
-  else { chip = 'FINAL'; plate = `${esc(g.away.abbr)} ${esc(g.away.score)} – ${esc(g.home.score)} ${esc(g.home.abbr)}`; }
+  else { chip = 'FINAL'; plate = `<b>${esc(g.away.abbr)} ${esc(g.away.score)} – ${esc(g.home.score)} ${esc(g.home.abbr)}</b>`; }
   const side = (t, x) => `<div class="hf-crest" style="left:${x}px"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g))}</span></div></div>`;
   return `<div class="away" style="--c:${a.p}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : h.p}"></div><div class="edge"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
     <div class="shade"></div><div class="shade2"></div>${side(g.away, 586)}${side(g.home, 762)}

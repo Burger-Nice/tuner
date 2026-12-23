@@ -1057,7 +1057,7 @@ public class PlayerActivity extends AppCompatActivity {
             // a kept channel, on a remote with ⏯: Pause leads (catch-up 6.8); without it, ◀ Options has Rewind and pause
             if (keptDays() > 0 && hasPlayPause()) h = new String[][] { { "OK", "Channels" }, { "⏯", "Pause" }, { "◀", "Options" }, { "▶", h[2][1] }, { "▲ ▼", "Zap" } };
         }
-        if (h == null) { hint.setVisibility(View.GONE); hintNow = null; if (open == null && !chipUp && (banner.getVisibility() != View.VISIBLE)) hintsOn = false; return; }
+        if (h == null) { hint.setVisibility(View.GONE); hintNow = null; if (open == null && !chipUp && (banner.getVisibility() != View.VISIBLE)) hintsOn = false; liftSubtitles(); return; }
         if (!java.util.Arrays.deepEquals(h, hintNow)) {
             hintNow = h;
             hint.removeAllViews();
@@ -1072,6 +1072,7 @@ public class PlayerActivity extends AppCompatActivity {
         boolean bar = (vod != null && vod.visible()) || (tl != null && tl.visible());
         hint.setBackground(bar ? null : hintScrim);
         hint.setVisibility(View.VISIBLE);
+        liftSubtitles();
     }
 
     // ---------- score on picture ----------
@@ -3833,6 +3834,8 @@ public class PlayerActivity extends AppCompatActivity {
         int[] b = skips != null ? skips.box() : null;
         if (b != null) { left = b[0]; top = b[1]; }
         else if (chipUp && chip.getVisibility() == View.VISIBLE && chip.getWidth() > 0) { left = chip.getLeft(); top = (int) (chip.getTop() + chip.getTranslationY()); }
+        // the key hints alone at the bottom (a panel is open): the line sits clear above them
+        if (left < 0 && hint != null && hint.getVisibility() == View.VISIBLE && root.getHeight() > 0) { left = 0; top = root.getHeight() - Ui.dp(72); }
         if (controlsUp() && root.getHeight() > 0) { left = 0; top = root.getHeight() - Ui.dp(540 - 382); }   // the bar up: 8 dp above its buttons row (player-v2 SPEC 3)
         String text = "";
         if (left >= 0) {

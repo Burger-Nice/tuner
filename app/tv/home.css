@@ -41,7 +41,10 @@
 .hf-field .edge{top:0;bottom:0;left:83%;width:10px;transform:skewX(-12deg);transform-origin:top}
 .hf-field .edge i{position:absolute;top:0;bottom:0;width:5px}
 .hf-field .edge i:first-child{left:0}.hf-field .edge i:last-child{right:0}
-.hf-field .shade{inset:0;background:linear-gradient(90deg,var(--a-bg-0) 0,rgba(21,19,29,.94) 30%,rgba(21,19,29,.55) 46%,rgba(21,19,29,0) 60%)}
+/* The field brings its own shade: the pictures' two (.hf-sx, .hf-sy) on top of it left his team darker than the other */
+.hf-field .shade{inset:0;background:linear-gradient(90deg,var(--a-bg-0) 0,rgba(21,19,29,.94) 30%,rgba(21,19,29,.78) 45%,rgba(21,19,29,.3) 55%,rgba(21,19,29,0) 61%)}
+.hf-sx,.hf-sy{transition:opacity 200ms var(--a-ease)}
+.hf[data-mode="mq"] .hf-field.vis~.hf-sx,.hf[data-mode="mq"] .hf-field.vis~.hf-sy{opacity:0}
 .hf-field .shade2{left:0;right:0;bottom:0;height:180px;background:linear-gradient(180deg,rgba(21,19,29,0),rgba(21,19,29,.55))}
 .hf[data-mode="rows"] .hf-field .shade{background:linear-gradient(90deg,var(--a-bg-0) 0,rgba(21,19,29,.94) 50%,rgba(21,19,29,.7) 70%,rgba(21,19,29,.4))}
 .hf-crest{top:118px;width:150px}
@@ -56,6 +59,7 @@
 .hf-score .chip>b{transform:skewX(12deg);font:italic 800 34px/1 var(--a-font-live);color:var(--a-ink);letter-spacing:.01em;white-space:nowrap}
 .hf-score .plate{display:inline-flex;align-items:center;height:56px;padding:0 20px;transform:skewX(-12deg);background:rgba(30,27,40,.94);border-radius:6px;max-width:190px}
 .hf-score .plate .s{transform:skewX(12deg);font:600 15px/18px var(--a-font-text);color:var(--a-text-2);white-space:nowrap;display:flex;align-items:center;gap:8px}
+.hf-score .plate .s b{font:700 17px/20px var(--a-font-text);color:var(--a-text-1);font-variant-numeric:tabular-nums}
 .hf-score .plate .ic{width:16px;height:16px}
 .hf[data-mode="rows"] .hf-crest,.hf[data-mode="rows"] .hf-score{display:none}
 /* no picture: a channel's logo on a flat field; a title without a backdrop: its poster upright on its glow */
@@ -99,12 +103,12 @@ html.rep .hf-mq,html.rep .hf-rw,html.rep .hf-stack,html.rep .hf-track,html.rep .
 .hf-e .off{font:500 14px/18px var(--a-font-text);color:var(--a-text-3);margin-top:4px}
 .hf-e.on .hint{position:absolute;left:18px;bottom:10px}
 /* the game's line: the Sharp plate (12°); the plate and its ring are skewed, the words are not */
-.hf-e.on.sharp{background:none;border-radius:6px;overflow:visible}
+.hf-e.on.sharp{width:484px;background:none;border-radius:6px;overflow:visible}
 .hf-e.on.sharp::before{content:"";position:absolute;inset:0;border-radius:6px;transform:skewX(-12deg);transform-origin:bottom left;background:linear-gradient(90deg,rgba(30,27,40,.96),rgba(21,19,29,.78))}
 .hf-e.on.sharp:focus{box-shadow:none}
 .hf-e.on.sharp:focus::before{box-shadow:var(--a-focus-ring)}
-.hf-e.on.sharp .cd{position:absolute;left:18px;right:18px;top:10px;bottom:10px;transform:skewX(-12deg);transform-origin:bottom left}
-.hf-e.on.sharp .cd>*{transform:skewX(12deg);transform-origin:left center}
+/* the plate leans, its text doesn't: every line starts at one straight edge, clear of the plate's top left corner */
+.hf-e.on.sharp .cd{position:absolute;left:54px;right:8px;top:12px;bottom:12px}
 .hf-e.on.sharp .hint{left:0;bottom:0}
 .hf-e.on.sharp .big{font-size:30px}
 /* the peek: the first row's title, its reason, P− and the tops of its cards */

@@ -20,7 +20,7 @@ module.exports = async (ctx) => {
   console.log(L.join('\n'));
   check('the game is the first line, lit', /^\*GAME NIGHT/.test(L[0]) && (await HC.focusKey(p)) === 'line:game');
   check('its line: On now · the channel · Score hidden', /On now · .* · Score hidden/.test(L[0]), L[0]);
-  check('both records "as of tip-off"', /Grizzlies \S+ · Jazz \S+ · as of tip-off/.test(L[0]));
+  check('the records are not said twice (they are under the crests)', !/as of tip-off/.test(L[0]), L[0]);
   check('Watch live · → From tip-off · Hold Reveal, more', /Watch live/.test(L[0]) && /From tip-off/.test(L[0]) && /Reveal, more/.test(L[0]));
   const field = await ev(() => document.querySelector('[data-screen="home"] .hf-field.vis')?.innerText.replace(/\s+/g, ' ') || '');
   console.log('field:', field);

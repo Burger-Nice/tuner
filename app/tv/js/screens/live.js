@@ -165,7 +165,8 @@ function ruler() {
     if (other) named = true;
     ticks.push(`<span style="left:${x(t)}px">${other ? `${dateText(new Date(t), { weekday: 'short' })} ` : ''}${hm(t)}</span>`);
   }
-  const flag = n >= winStart && n < winStart + SPAN ? `<span class="g-nowflag" style="left:${x(n)}px">Now</span>` : nowRight ? `<span class="cu-nowr">Now ${hm(n)}${ic('chevR')}</span>` : '';
+  // (the pill is the time itself: the word Now stood over the half hour beside it and hid it)
+  const flag = n >= winStart && n < winStart + SPAN ? `<span class="g-nowflag" style="left:${x(n)}px">${hm(n)}</span>` : nowRight ? `<span class="cu-nowr">Now ${hm(n)}${ic('chevR')}</span>` : '';
   return `<div class="g-ruler"><div class="g-corner" data-row><span class="chip lg fx" tabindex="-1" data-act="group">${ic(group === 'fav' ? 'star' : 'tv')}<span class="ellipsis" style="max-width:104px">${esc(groupName())}</span><span class="t-3" style="font-weight:500">${chans.length}</span></span></div><div class="g-time">${day}${flag}${ticks.join('')}</div></div>`;
 }
 function pastPanel(ch, f) {

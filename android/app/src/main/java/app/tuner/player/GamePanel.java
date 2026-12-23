@@ -143,17 +143,18 @@ final class GamePanel extends Overlay {
         java.util.List<String> keys = liveTabs();
         for (int i = 0; i < keys.size(); i++) {
             String k = keys.get(i);
-            boolean f = i == tab && !onReveal, sync = "sync".equals(k);
+            boolean f = i == tab && foot == 0, sync = "sync".equals(k);
             String name = "away".equals(k) ? (away == null ? "" : away.optString("abbr")) : "home".equals(k) ? (home == null ? "" : home.optString("abbr")) : "team".equals(k) ? "Team" : "plays".equals(k) ? "Plays" : "Sync";
             TextView t = Ui.text(c, name, 14, i == tab ? Ui.PINK_TEXT : Ui.T2, Ui.inter650);
             t.setGravity(Gravity.CENTER);
-            t.setPadding(Ui.dp(sync ? 8 : 12), 0, Ui.dp(12), 0);
+            t.setSingleLine(true);
+            t.setPadding(Ui.dp(sync ? 7 : 9), 0, Ui.dp(9), 0);   // (as a replay's tabs: at 12 the Sync pill ran out of room and was cut off)
             GradientDrawable bg = Ui.round(sync ? 0 : i == tab ? Ui.S3 : Ui.S2, 999);
             if (sync) { bg.setStroke(Ui.dp(2), Ui.BORDER_STRONG); t.setTextColor(Ui.T1); t.setCompoundDrawables(sized(Ui.icon("refresh", Ui.T1, 16)), null, null, null); t.setCompoundDrawablePadding(Ui.dp(4)); }
             if (f) bg.setStroke(Ui.dp(3), Ui.FOCUS);
             t.setBackground(bg);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Ui.dp(30));
-            lp.setMarginEnd(Ui.dp(6));
+            lp.setMarginEnd(Ui.dp(4));
             tabsRow.addView(t, lp);
         }
         box.addView(tabsRow);
