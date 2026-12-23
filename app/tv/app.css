@@ -278,3 +278,10 @@ input.field[readonly]{caret-color:transparent}
 
 .ag-qr { width: 216px; height: 216px; padding: 8px; border-radius: 12px; background: #fff; display: inline-block; }
 .ag-qr svg { width: 200px; height: 200px; display: block; }
+
+/* Containment: a cell or a row of a fixed size can't move anything outside itself, and the browser is told so.
+   It then lays out only the one that changed instead of the whole screen (web.dev, "CSS containment"). strict only where
+   the size is set in CSS and the box already clips; the rings are the boxes' own shadows, which containment leaves alone. */
+.g-cell{contain:strict}
+.g-row,.g-now,.rrow,.sfield{contain:layout style}
+.g-cells{contain:layout paint style}

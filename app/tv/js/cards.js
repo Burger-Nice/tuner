@@ -42,7 +42,7 @@ const teamColor = (t) => (teamVars(t).match(/--tp:([^;]+)/) || [])[1];
 
 // Game card (272 x 124, the NBA hub's grid and Home's Tonight row): text at the top so a peeking row still reads.
 export function liveCard(ch, prog, { i, live, pending } = {}) {   // pending: its guide hasn't come yet
-  const pg = prog ? Math.max(0, Math.min(100, ((Date.now() - prog.start) / (prog.end - prog.start)) * 100)) : 0;
+  const pg = prog ? Math.max(0, Math.min(100, Math.round(((Date.now() - prog.start) / (prog.end - prog.start)) * 100))) : 0;
   // under the shield (catch-up 4.3): a studio show the morning after says it may show results, in place of the channel
   const v = prog ? programmeView(ch, prog) : null;
   const sub = v && (v.studio || v.mask === 'results') ? `<span class="cu-may">${ic('eyeOff')}May show results</span>` : esc(prog ? chName(ch) : pending ? '' : 'No guide information');

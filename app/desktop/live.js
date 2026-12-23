@@ -78,7 +78,7 @@ function cellHtml(ch, p, i, d) {
   const live = g?.state === 'in' && !S.offline;
   const kept = ch.archive > 0 && p.end < Date.now() && p.end > Date.now() - ch.archive * 24 * H;
   const sil = w < 80;
-  const pr = now ? Math.max(0, Math.min(100, ((Date.now() - p.start) / (p.end - p.start)) * 100)) : 0;
+  const pr = now ? Math.max(0, Math.min(100, Math.round(((Date.now() - p.start) / (p.end - p.start)) * 100))) : 0;
   const k = `${i}:${p.start}`;
   return `<button class="gd-c${now ? ' now' : ''}${sil ? ' sil' : ''}${sel === k ? ' sel' : ''}${p.end < Date.now() ? ' past' : ''}" data-c="${k}" style="left:${x0 + 2}px;width:${w}px" data-tip="${esc(sil ? `${v.title} · ${hm(p.start)}–${hm(p.end)}` : '')}">${sil ? '' : `<b>${esc(v.title)}</b><span class="tm">${p.start < t0 ? '‹ ' : ''}${hm(p.start)} – ${hm(p.end)}${live && w > 190 ? ' <span class="a-live compact">Live</span>' : ''}${kept && w > 200 ? ' <span class="kept">kept</span>' : ''}</span>${now ? `<i class="pb" style="width:${pr}%"></i>` : ''}`}</button>`;
 }

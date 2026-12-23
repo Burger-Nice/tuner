@@ -141,16 +141,26 @@ function suggestions() {
 }
 let behind = false;
 on('player-closed', () => { if (behind) { behind = false; draw(); } });
+// The field alone: what a typed letter changes at once.
+function drawField() {
+  // (the field: a query too long for it shows its end and the caret, its start cut at the left; rtl only for that)
+  setHtml(el.querySelector('[data-q]'), `<div class="sfield"><span class="grow" style="white-space:nowrap;overflow:hidden;padding-left:8px;direction:rtl;text-align:left"><span style="direction:ltr;unicode-bidi:isolate">${q ? `<b>${esc((q.length > 22 ? '…' + q.slice(-21) : q).toUpperCase())}</b><i class="caret"></i>` : `<span class="ph">${PH[scope]}</span>`}</span></span></div>`);
+}
+// A typed letter: the field now, the results after that frame (searching every title and drawing the list made each letter
+// wait for them). Letters typed quickly share one search.
+let restT = 0;
+function drawTyped() {
+  if (watching() || !el || el.hidden) return draw();
+  drawField();
+  if (restT) return;
+  restT = requestAnimationFrame(() => { restT = setTimeout(() => { restT = 0; if (current() === 'search') draw(); }, 0); });
+}
 function draw() {
   if (watching()) { behind = true; return; }   // nothing to see under the TV player; drawn once it closes
   if (!el || el.hidden) return;
   const right = results();
-  // (the field: a query too long for it shows its end and the caret, its start cut at the left; rtl only for that)
-  setHtml(el.querySelector('[data-left]'), `
-    <div class="sfield"><span class="grow" style="white-space:nowrap;overflow:hidden;padding-left:8px;direction:rtl;text-align:left"><span style="direction:ltr;unicode-bidi:isolate">${q ? `<b>${esc((q.length > 22 ? '…' + q.slice(-21) : q).toUpperCase())}</b><i class="caret"></i>` : `<span class="ph">${PH[scope]}</span>`}</span></span></div>
-    ${suggestions()}
-    <div class="kb" data-grid data-cols="6" data-exit>${KEYS.map((k) => `<span class="key fx" tabindex="-1" data-key="${k}">${k}</span>`).join('')}</div>
-    <div class="kbrow" data-row data-exit><span class="key wide fx" tabindex="-1" data-key=" ">Space</span><span class="key wide fx" tabindex="-1" data-key="del">Delete</span><span class="key wide fx" tabindex="-1" data-key="clr">Clear</span></div>`);
+  drawField();
+  setHtml(el.querySelector('[data-sg]'), suggestions());
   setHtml(el.querySelector('[data-right] .s-in'), right);
   // ▼ past the last result stays on it (it never jumps back to the keyboard)
   // (every box in the results: the last one may be a section's "All N movies" row or a chip row, not the list)
@@ -183,7 +193,7 @@ function type(k) {
   else q = (q + k.toLowerCase()).slice(0, 40);
   keptAt = Date.now();
   askAddons();
-  draw();
+  drawTyped();
 }
 function remember() {
   const t = q.trim(); if (t.length < 2) return;
@@ -209,12 +219,15 @@ function setScope(k) {
   el.querySelector('[data-right] .s-in').style.transform = '';
   focus(el.querySelector(`[data-right] [data-scope="${k}"].chip`));
 }
+const KB = `<div class="kb" data-grid data-cols="6" data-exit>${KEYS.map((k) => `<span class="key fx" tabindex="-1" data-key="${k}">${k}</span>`).join('')}</div>
+    <div class="kbrow" data-row data-exit><span class="key wide fx" tabindex="-1" data-key=" ">Space</span><span class="key wide fx" tabindex="-1" data-key="del">Delete</span><span class="key wide fx" tabindex="-1" data-key="clr">Clear</span></div>`;
 let bigT = 0;
 export default {
   name: 'search',
   mount(root) {
     el = root;
-    root.innerHTML = '<div class="abs" data-left style="left:48px;top:90px;width:352px"></div><div class="abs s-box" data-right style="left:424px;top:82px;width:496px;height:431px"><div class="s-in"></div></div>';
+    // (the keyboard is drawn once: it was built again, and focus put back on its key, for every letter)
+    root.innerHTML = `<div class="abs" data-left style="left:48px;top:90px;width:352px"><div data-q style="display:contents"></div><div data-sg style="display:contents"></div>${KB}</div><div class="abs s-box" data-right style="left:424px;top:82px;width:496px;height:431px"><div class="s-in"></div></div>`;
     root.addEventListener('tvfocus', (e) => place(e.target));
     root.addEventListener('click', (e) => {
       const k = e.target.closest('.key[data-key]'); if (k) return type(k.dataset.key);   // (a poster's data-key is its identity, not a letter)
@@ -229,7 +242,7 @@ export default {
     on('catalog', () => { if (current() === 'search') draw(); });
   },
   enter(root, params = {}, { fresh = true } = {}) {
-    if (Date.now() - keptAt > 10 * 60e3) q = '';   // the query is kept for 10 minutes
+    if (Date.now() - keptAt > 10 * 60e3 && q) { q = ''; root._last = null; root.querySelectorAll('.kb, .kbrow').forEach((b) => (b._mem = null)); }   // the query is kept for 10 minutes
     // opened from Movies or Series: only those (the chips widen it); from anywhere else: everything
     if (params.scope) { scope = params.scope; from = params.from || null; } else if (fresh) { scope = 'all'; from = null; }   // (back from a result: as it was)
     // Channels at once; films and series (the big lists) once you stay (0.8 s) or press a key here, not when the

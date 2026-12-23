@@ -134,7 +134,9 @@ function cells(ch, ri) {
     const live = !!(g && g.state === 'in');
     const glyph = keptP ? ic('hist') : '';
     const sub = live ? liveP(true) : dotStart ? '·' : reair ? hm(p.start) : `${p.start < winStart ? '◂ ' : ''}${glyph}${hm(p.start)}${e - s >= 36 * 60e3 ? dot + hm(p.end) : ''}`;
-    const pg = isNow ? `<div class="prog"><i style="width:${Math.min(100, ((now - p.start) / (p.end - p.start)) * 100)}%"></i></div>` : '';
+    // (whole percents, about a pixel on a half-hour show: to the millisecond no row was ever the same twice, and every ▲▼
+    // rebuilt all six)
+    const pg = isNow ? `<div class="prog"><i style="width:${Math.min(100, Math.round(((now - p.start) / (p.end - p.start)) * 100))}%"></i></div>` : '';
     const wp = keptP && programmeProgress(ch, p);
     const bar = wp && !wp.done ? `<div class="cu-wp"><i style="width:${Math.min(100, (wp.t / wp.d) * 100)}%"></i></div>` : '';
     const cls = `${isNow ? ' now' : ''}${keptP ? ' cu-rp' : past ? ' cu-gone' : ''}`;
@@ -146,7 +148,7 @@ function cells(ch, ri) {
 function row(ch, ri) {
   const pin = ri === top && chans._pin && ch.id === chans._pin.id;
   const mark = pin ? `<span class="fv">${ic('pin')}</span>` : isFav(ch) ? `<span class="fv">${ic('star')}</span>` : '';
-  return `<div class="g-row" data-row data-ri="${ri}"><div class="g-ch fx${ri === r ? ' sel' : ''}" tabindex="-1" data-hold data-ch data-r="${ri}">${ch.archive ? `<span class="num cu-n">${ch.num}<span class="cu-arc">${ic('hist')}</span></span>` : `<span class="num">${ch.num}</span>`}${logo(ch.logo, chName(ch), 'sm')}<div class="nm">${esc(chName(ch))}</div>${mark}</div><div class="g-cells">${cells(ch, ri)}</div></div>`;
+  return `<div class="g-row" data-row data-ri="${ri}"><div class="g-ch fx" tabindex="-1" data-hold data-ch data-r="${ri}">${ch.archive ? `<span class="num cu-n">${ch.num}<span class="cu-arc">${ic('hist')}</span></span>` : `<span class="num">${ch.num}</span>`}${logo(ch.logo, chName(ch), 'sm')}<div class="nm">${esc(chName(ch))}</div>${mark}</div><div class="g-cells">${cells(ch, ri)}</div></div>`;
 }
 function ruler() {
   const ticks = [];
@@ -190,10 +192,10 @@ function pastPanel(ch, f) {
   const watched = mins ? `${dot}watched ${mins} min<span class="prog" style="width:70px;margin-left:14px"><i style="width:${Math.min(100, (wp.t / wp.d) * 100)}%"></i></span>` : '';
   return `${tile(true)}<div class="grow"><div class="row-flex" style="gap:12px"><span class="t-title ellipsis">${esc(v.title)}</span>${badge}</div>${line(`${dot}${day}${dot}${hm(p.start)} to ${hm(p.end)}${watched}`, third(desc, !!v.mask))}</div>${hint(mins ? `OK resume at ${hm(p.start + wp.t * 1000)}` : `OK play from ${hm(p.start)}`)}`;
 }
-function nowPanel() {
+// f: the cell to describe (a move passes the one focus is going to)
+function nowPanel(f = document.activeElement) {
   const ch = chans[r];
   if (!ch) return '<div class="grow"><div class="t-title">No channels</div></div>';
-  const f = document.activeElement;
   if (f?.classList?.contains('g-cell') && (f.dataset.past || f.dataset.gone) && +f.dataset.e <= Date.now() + 60e3 && !(toastT > Date.now() && toastCh === ch.id)) return pastPanel(ch, f);
   const onCell = !!f?.classList?.contains('g-cell') && el.contains(f);
   const s = onCell ? +f.dataset.s : Date.now();
@@ -212,10 +214,25 @@ function nowPanel() {
   const right = toastT > Date.now() && toastCh === ch.id ? `<span class="toast"><b>${isFav(ch) ? 'Saved' : 'Removed from Saved'}</b><span class="t-cap">Hold OK to undo</span></span>` : `<div class="t-cap" style="text-align:right;line-height:20px;white-space:nowrap">OK tune${kept ? dot : '<br>'}Hold OK save${kept}</div>`;
   return `${pv}<div class="grow">
     <div class="row-flex" style="gap:12px"><span class="t-title ellipsis">${esc(pvw?.title || p?.title || chName(ch))}</span>${g?.state === 'in' ? liveP() : ''}</div>
-    <div class="row-flex" style="color:var(--a-text-2);font:500 15px/22px var(--a-font-text);white-space:nowrap"><span class="ellipsis" style="min-width:0">${p ? esc(chName(ch)) : `Channel ${ch.num}`}</span><span style="flex:none;display:flex;align-items:center">${p ? `${dot}${reairOf(ch, p) ? hm(p.start) : `${hm(p.start)} to ${hm(p.end)}`}` : ''}${left ? `${dot}${left >= 60 ? `${Math.floor(left / 60)}h ${left % 60}m` : left + ' min'} left<span class="prog" style="width:90px;margin-left:14px"><i style="width:${Math.min(100, ((Date.now() - p.start) / (p.end - p.start)) * 100)}%"></i></span>` : ''}</span></div>
+    <div class="row-flex" style="color:var(--a-text-2);font:500 15px/22px var(--a-font-text);white-space:nowrap"><span class="ellipsis" style="min-width:0">${p ? esc(chName(ch)) : `Channel ${ch.num}`}</span><span style="flex:none;display:flex;align-items:center">${p ? `${dot}${reairOf(ch, p) ? hm(p.start) : `${hm(p.start)} to ${hm(p.end)}`}` : ''}${left ? `${dot}${left >= 60 ? `${Math.floor(left / 60)}h ${left % 60}m` : left + ' min'} left<span class="prog" style="width:90px;margin-left:14px"><i style="width:${Math.min(100, Math.round(((Date.now() - p.start) / (p.end - p.start)) * 100))}%"></i></span>` : ''}</span></div>
     <div class="row-flex" style="gap:6px;font:500 15px/22px var(--a-font-text);color:${hide || pvw?.mask ? 'var(--a-text-3)' : 'var(--a-text-2)'}"><span class="ellipsis" style="min-width:0">${desc}</span></div>
   </div>${right}`;
 }
+// Draws the panel. The channel's tile stays the same element while you move along its row: drawn anew, its logo was decoded
+// again on every press.
+function drawNow(f) {
+  const box = el.querySelector('.g-now'), html = nowPanel(f);
+  if (box._html === html) return;
+  const cut = html.indexOf('<div class="grow">'), tile = cut > 0 ? html.slice(0, cut) : '';
+  if (tile && tile === box._tile && box.firstElementChild) {
+    while (box.lastChild !== box.firstElementChild) box.lastChild.remove();
+    box.insertAdjacentHTML('beforeend', html.slice(cut));
+  } else box.innerHTML = html;
+  box._html = html; box._tile = tile;
+}
+// Focus moves in the guide: the panel first, then focus. focus() works out style and layout, and a panel written after it
+// (the tvfocus handler) meant a second pass in every frame.
+const land = (c) => { if (!c) return false; drawNow(c); return focus(c); };
 let warmT = 0, frame = 0, pendingFocus = null;
 // focusAt: where focus goes after the redraw (a move). Without it (new data, the clock) focus stays on the same row
 // and time, never on whatever came first. Guide data is asked for once the remote has settled on a row.
@@ -234,11 +251,13 @@ function draw(focusAt) {
   const grid = el.querySelector('.g-grid'), a = document.activeElement, inGrid = grid.contains(a) && a !== grid;
   const was = inGrid ? (a.dataset.act === 'group' ? 'chip' : a.hasAttribute('data-ch') ? 'ch' : 'cell') : null;
   const changed = patchList(grid, [['ruler', ruler()], ...vis.map((ch, i) => [`r${top + i}:${ch.id}`, row(ch, top + i)])]);
+  // (the row you're on: a class, not part of its html, or every ▲▼ built two rows again, the one left and the one reached)
+  for (const c of grid.querySelectorAll('.g-ch')) c.classList.toggle('sel', +c.dataset.r === r);
   if (focusAt) focusAt();
   else if (changed && was === 'chip') focus(el.querySelector('[data-act="group"]'));
   else if (changed && was === 'ch') focus(el.querySelector(`.g-ch[data-r="${r}"]`));
   else if (changed && was === 'cell') focusCell(r, at);
-  else setHtml(el.querySelector('.g-now'), nowPanel());   // (a focus move draws it)
+  else drawNow();   // (a focus move draws it)
   // Guide data once the remote settles: the rows on screen first, each drawn as it arrives, then the next six.
   clearTimeout(warmT);
   warmT = setTimeout(() => {
@@ -259,7 +278,7 @@ function focusCell(ri, t) {
   if (!rowEl) return;
   const cs = [...rowEl.querySelectorAll('.g-cell')];
   const hit = cs.find((c) => +c.dataset.s <= t && +c.dataset.e > t) || cs.find((c) => +c.dataset.s >= t) || cs[cs.length - 1];
-  if (hit) focus(hit);
+  if (hit) land(hit);
 }
 // All navigation in the grid is the guide's own (rows are virtual, time can move past the window).
 function hook(dir, cur, repeat) {
@@ -270,7 +289,7 @@ function hook(dir, cur, repeat) {
     if (nr < 0) return repeat ? false : (focus(el.querySelector('[data-act="group"]')), true);
     if (nr >= chans.length) return false;
     r = nr;
-    const to = () => (onCh ? focus(el.querySelector(`.g-ch[data-r="${r}"]`)) : focusCell(r, at));
+    const to = () => (onCh ? land(el.querySelector(`.g-ch[data-r="${r}"]`)) : focusCell(r, at));
     if (repeat) drawSoon(to); else draw(to);
     return true;
   }
@@ -282,7 +301,7 @@ function hook(dir, cur, repeat) {
   const cs = [...cur.parentElement.querySelectorAll('.g-cell')];
   const i = cs.indexOf(cur);
   if (dir === 'left') {
-    if (i > 0) { at = Math.max(+cs[i - 1].dataset.s, winStart); focus(cs[i - 1]); return true; }
+    if (i > 0) { at = Math.max(+cs[i - 1].dataset.s, winStart); land(cs[i - 1]); return true; }
     if (winStart > nowFloor) { winStart = Math.max(nowFloor, winStart - 3600e3); at = Math.max(winStart, +cur.dataset.s - 1); draw(() => focusCell(ri, at)); return true; }
     // a kept row goes back in time, an hour of window at a time, to its archive's edge (or its table's first programme);
     // a held ◀ draws once a frame (a day back in about 2 s). A row that isn't kept goes to its channel (catch-up 4.1).
@@ -298,9 +317,9 @@ function hook(dir, cur, repeat) {
         return true;
       }
     }
-    focus(el.querySelector(`.g-ch[data-r="${ri}"]`)); return true;   // ◀ at the edge goes to the channel, never the bar
+    land(el.querySelector(`.g-ch[data-r="${ri}"]`)); return true;   // ◀ at the edge goes to the channel, never the bar
   }
-  if (i < cs.length - 1) { at = Math.max(+cs[i + 1].dataset.s, winStart); focus(cs[i + 1]); return true; }
+  if (i < cs.length - 1) { at = Math.max(+cs[i + 1].dataset.s, winStart); land(cs[i + 1]); return true; }
   if (winStart + SPAN < nowFloor + 22 * 3600e3) { winStart += 3600e3; at = Math.max(+cur.dataset.e, winStart); const to = () => focusCell(ri, at); if (repeat) drawSoon(to); else draw(to); return true; }
   return false;
 }
@@ -335,8 +354,8 @@ function favHold(cell) {
   if (!ch) return;
   toggleFav(ch);
   toastT = Date.now() + 4000; toastCh = ch.id;   // (the toast is that channel's: it doesn't follow you to the next row)
-  setHtml(el.querySelector('.g-now'), nowPanel());
-  setTimeout(() => { if (current() === 'live') setHtml(el.querySelector('.g-now'), nowPanel()); }, 4100);
+  drawNow();
+  setTimeout(() => { if (current() === 'live') drawNow(); }, 4100);
 }
 function groupSheet() {
   const gs = groups();
@@ -375,7 +394,7 @@ const def = {
     root.innerHTML = '<div class="g-now"></div><div class="g-grid"></div>';
     const grid = root.querySelector('.g-grid');
     root.addEventListener('click', (e) => { if (e.target.closest('[data-act="reload"]')) { e.stopImmediatePropagation(); def.enter(root, {}); } }, true);
-    grid.addEventListener('tvfocus', () => setHtml(el.querySelector('.g-now'), nowPanel()));
+    grid.addEventListener('tvfocus', () => drawNow());
     root.addEventListener('click', (e) => {
       if (e.target.closest('[data-act="group"]')) return groupSheet();
       const c = e.target.closest('.g-cell,.g-ch');
