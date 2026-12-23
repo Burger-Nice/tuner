@@ -121,7 +121,7 @@ export function ensure(kind) {
         else if (!c._rated) rateLib(kind, c).then(async (rated) => {
           if (rated && catalog[kind] === c) { await mergeLib(kind, c); emit('catalog', kind); }
           if (my === S.epoch && (rated || !c._cached || c._unprepared)) save(kind, c);
-        });
+        }).catch(() => {});
         else if (c._unprepared) save(kind, c);
         emit('catalog', kind);
         return c;
@@ -310,14 +310,16 @@ export function loadRatings() {
     // (a v1 file has no IMDb ids: asked for again once a day until the weekly build has made a v2 one)
     if (!d?.movies || Date.now() - (d.fetched || 0) > 7 * 86400e3 || ((d.v || 1) < 2 && Date.now() - (d.fetched || 0) > 86400e3)) {
       try {
-        const r = await fetch(store.get('ratingsUrl', RATINGS_URL), { cache: 'no-store' });   // (the tests point it at the fake provider)
+        const ctl = new AbortController();
+        setTimeout(() => ctl.abort(), 180000);
+        const r = await fetch(store.get('ratingsUrl', RATINGS_URL), { cache: 'no-store', signal: ctl.signal });   // (the tests point it at the fake provider)
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const got = await r.json();
         if (!got?.movies) throw new Error('no data');
         got.fetched = Date.now();
         d = got;
         window.Core.cache.set('ratings', d);
-      } catch { if (!d?.movies) return false; }
+      } catch { if (!d?.movies) { setTimeout(() => { imdb.loading = null; }, 600e3); return false; } }   // (asked again after 10 min, not only after a restart)
     }
     // ids (v2): every row of a key, for the strict IMDb match (RANKING.md 4.1 step 2: rows counted per key)
     const index = async (rows) => {

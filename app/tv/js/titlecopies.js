@@ -567,6 +567,7 @@ export function copiesMenu(tc, { title, onDone, row, which }) {
       else if (act === 'trailer') openUri(`vnd.youtube:${tc.trailers()[0].ytId}`, 'YouTube');
       else if (act === 'which') { ov.close(); whichFilm(tc, onDone); }   // (focus back on the opener first: the picker returns there)
     },
+    onClose: () => off(),
   });
   scrollList(ov.el);
   // copies that arrive while it is open join the list in place (focus stays on the same row)

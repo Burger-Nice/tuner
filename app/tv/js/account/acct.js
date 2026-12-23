@@ -55,7 +55,9 @@ export async function api(method, path, body, { token, timeout = 20000 } = {}) {
   try {
     r = await fetch(h + path, { method, signal: ctl.signal, cache: 'no-store', headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   } catch { throw new AcctError('offline'); } finally { clearTimeout(t); }
-  const text = await r.text().catch(() => '');
+  // (what it sends has a time limit of its own; an answer cut off halfway is no answer)
+  const t2 = setTimeout(() => ctl.abort(), 60000);
+  const text = await r.text().catch(() => { if (r.ok) throw new AcctError('offline'); return ''; }).finally(() => clearTimeout(t2));
   let data = null; try { data = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
   if (data && typeof data.now === 'number') serverNow(data.now);
   if (!r.ok) throw new AcctError(data?.error || (r.status >= 500 ? 'server' : 'offline'), r.status, data);

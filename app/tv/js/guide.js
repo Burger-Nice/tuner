@@ -4,8 +4,8 @@ import { problem } from './reports.js';
 
 // Error reports: once a session, when 20 channels' guides came back and most were empty (the open "No guide information" item)
 const tally = { asked: 0, empty: 0, failed: 0, sent: false };
-function count(ready, failed) {
-  if (tally.sent) return;
+function count(ch, ready, failed) {
+  if (tally.sent || ch.noEpg) return;   // (the provider itself says that channel has no guide: nothing is wrong)
   tally.asked++; if (!ready?.length) tally.empty++; if (failed) tally.failed++;
   if (tally.asked >= 20 && tally.empty / tally.asked >= 0.6) { tally.sent = true; problem('guide-empty', { channels: tally.asked, withEpg: tally.asked - tally.empty, fallback: failed ? 'failed' : 'none', offsetH: Math.round((shifted || 0) / 36e5) }, { key: tally.failed > tally.empty / 2 ? 'failed' : 'empty' }); }
 }
@@ -35,10 +35,13 @@ function pump() {
 function enqueue(id, run, urgent) {
   return new Promise((res, rej) => { const job = { id, run, res, rej, epoch: S.epoch }; queued.set(id, job); (urgent ? lanes.now : lanes.later).push(job); pump(); });
 }
+// A guide is good for 10 minutes. A channel with nothing twice in a row is asked again after an hour (each ask is two
+// requests, the short guide and the full table, and most such channels never have one).
+const life = (g) => (g.failed ? 30000 : g.none >= 2 ? 3600e3 : 600000);
 // A failed answer is tried again after 30 s (a provider busy for a moment must not mean "no guide" for 10 minutes).
 export function guideFor(ch, { urgent = false } = {}) {
   const hit = guides.get(ch.id);
-  if (hit && Date.now() - hit.at < (hit.failed ? 30000 : 600000)) {
+  if (hit && Date.now() - hit.at < life(hit)) {
     const job = urgent && queued.get(ch.id);   // asked for again, now on screen: move it to the front
     if (job && lanes.later.includes(job)) { lanes.later.splice(lanes.later.indexOf(job), 1); lanes.now.push(job); }
     return hit.list;
@@ -48,16 +51,16 @@ export function guideFor(ch, { urgent = false } = {}) {
     if (my !== S.epoch) return l;
     reshift();
     const ready = moved(l, shifted);   // the provider's times, on our clock
-    guides.set(ch.id, { at: Date.now(), list: Promise.resolve(ready), ready });
-    count(ready, false);
+    guides.set(ch.id, { at: Date.now(), list: Promise.resolve(ready), ready, none: ready.length ? 0 : (hit?.none || 0) + 1 });
+    count(ch, ready, false);
     return ready;
   }, () => {
     // (failed the first time: an empty guide marked failed, so the screens say so and it's tried again in 30 s)
     const keep = hit?.ready || [];
-    if (my === S.epoch) { guides.set(ch.id, { at: Date.now(), list: Promise.resolve(keep), ready: keep, failed: true }); count(keep, true); }
+    if (my === S.epoch) { guides.set(ch.id, { at: Date.now(), list: Promise.resolve(keep), ready: keep, failed: true }); count(ch, keep, true); }
     return keep;
   });
-  guides.set(ch.id, { at: Date.now(), list, ready: hit?.ready });
+  guides.set(ch.id, { at: Date.now(), list, ready: hit?.ready, none: hit?.none });
   return list;
 }
 // The provider's clock offset (core.js epg) can be settled after some guides came in: move those by the difference.
@@ -100,7 +103,7 @@ export const pastKnown = (ch) => { const t = tables.get(ch.id); return !!t && Da
 export const guideFailed = (ch) => !!guides.get(ch.id)?.failed;
 // (a failed guide is unknown again after 30 s, a loaded one after its 10 minutes, so the screens ask for it again: the
 // short guide runs dry after a few hours; the old copy stays on screen until the new one arrives)
-export const known = (ch) => { const g = guides.get(ch.id); return !!g && Date.now() - g.at < (g.failed ? 30000 : 600000); };
+export const known = (ch) => { const g = guides.get(ch.id); return !!g && Date.now() - g.at < life(g); };
 // The provider answers again after being offline: every guide is asked for again, the copies kept on screen meanwhile.
 export const staleGuides = () => { for (const g of [...guides.values(), ...tables.values()]) if (g.ready) g.at = 0; };
 export const onNow = (list, now = Date.now()) => list?.find((p) => p.start <= now && p.end > now) || null;

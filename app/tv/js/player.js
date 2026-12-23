@@ -109,6 +109,7 @@ async function linkChannel(ch) {
   let g = gameOn(ch, guideNow(ch));
   if (!g) {
     const list = await guideFor(ch);
+    if (native && !ctx.cur) return;   // left meanwhile: nothing is being watched
     if (ctx.cur && String(ctx.cur.items[ctx.cur.index]?.id) !== String(ch.id)) return;   // zapped on meanwhile
     g = gameOn(ch, list);
   }

@@ -45,7 +45,7 @@ async function raw(path, params, k) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
   try {
     return await fetch(`${BASE()}${path}${q ? `?${q}` : ''}`, { signal: ctl.signal, cache: 'no-store', headers: v3Key(k) ? { Accept: 'application/json' } : { Accept: 'application/json', Authorization: `Bearer ${k}` } });
-  } finally { clearTimeout(t); }
+  } finally { clearTimeout(t); setTimeout(() => ctl.abort(), 20000); }   // (and 20 s for what it sends: a stalled answer gives its place back)
 }
 export async function get(path, params = {}, { ttl = 12 * 3600e3 } = {}) {
   const k = tmdbKey();
@@ -65,7 +65,8 @@ export async function get(path, params = {}, { ttl = 12 * 3600e3 } = {}) {
     }
     if (r.status === 401) { store.set('tmdbBad', true); emit('tmdb', 'key'); throw failed(new TmdbError('auth')); }
     if (!r.ok) { if (hit) return hit.v; throw failed(new TmdbError('down')); }
-    const v = await r.json();
+    let v;
+    try { v = await r.json(); } catch { if (hit) return hit.v; throw failed(new TmdbError('down')); }
     status.ok++; status.okAt = Date.now();
     const rec = { at: Date.now(), v };
     remember(ck, rec);

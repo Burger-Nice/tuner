@@ -1,7 +1,7 @@
 // NBA: today's games, box scores, the spoiler shield, the per-channel score delay, and which channels carry a game.
 // Every surface that shows a score asks `show(g)` for it, so the shield and the synced delay hold everywhere.
 import { launchDone } from './launch.js';
-import { dateText } from './util.js';
+import { dateText, breathe } from './util.js';
 import { S, store, settings, saveSettings, scoped, emit, on } from './state.js';
 import { catalog, ensure } from './catalog.js';
 import { guideFor, onNow, warm } from './guide.js';
@@ -151,10 +151,28 @@ export function dayLabel(offset) {
 
 // Box scores: fetched every 10 s for the games someone is looking at.
 // (a page opened again with a box score kept from earlier: fetched now, not at the next tick)
-export function wantSummary(id, on = true) { if (on) want.add(id); else want.delete(id); if (on && !(Date.now() - (nba.sums.get(id)?.at || 0) < 10000)) sumTick(); }
+export function wantSummary(id, on = true) { if (on) want.add(id); else want.delete(id); if (!on) return; if (Date.now() - (nba.sums.get(id)?.at || 0) < 10000) { if (!sumTimer) sumNext(); } else sumOne(id).then(sumNext); }
+// One fetch per game at a time and one timer for them all (a page opened while the loop was waiting for an answer used
+// to start a second loop beside it, and both went on until the app closed).
+const sumJobs = new Map();
+function sumOne(id) {
+  if (!sumJobs.has(id)) sumJobs.set(id, sumFetch(id).finally(() => sumJobs.delete(id)));
+  return sumJobs.get(id);
+}
+let sumLoop = false;
+function sumNext() {
+  if (sumLoop) return;   // (the loop sets the timer when it is through)
+  clearTimeout(sumTimer); sumTimer = 0;
+  if (!want.size) return;   // (nobody looks at a game: nothing to come back for)
+  sumTimer = setTimeout(sumTick, [...want].some((id) => gameById(id)?.state === 'in') ? 10000 : 60000);
+}
 async function sumTick() {
-  clearTimeout(sumTimer);
-  for (const id of [...want]) {
+  if (sumLoop) return;
+  sumLoop = true;
+  try { for (const id of [...want]) await sumOne(id); } finally { sumLoop = false; }
+  sumNext();
+}
+async function sumFetch(id) {
     try {
       const s = await NBA.summary(id);
       s.at = Date.now();
@@ -164,9 +182,6 @@ async function sumTick() {
       nba.sumFail.delete(id);
       emit('summary', id);
     } catch { if (!nba.sumFail.has(id)) { nba.sumFail.set(id, Date.now()); emit('summary', id); } }
-  }
-  const live = [...want].some((id) => gameById(id)?.state === 'in');
-  sumTimer = setTimeout(sumTick, live ? 10000 : 60000);
 }
 export const summaryOf = (id) => nba.sums.get(id) || null;
 
@@ -235,10 +250,13 @@ export function setWatching(gameId, chId) {
   emit('nba');
 }
 function remember(g) {
+  // (a quarter of an hour after the end no delayed view needs its moments any more)
+  if (g?.state === 'post' && finalAt.has(g.id) && Date.now() - finalAt.get(g.id) > 15 * 60e3) hist.delete(g.id);
   if (!g || g.state !== 'in') return;
   let h = hist.get(g.id);
   if (!h) hist.set(g.id, (h = []));
-  const s = nba.sums.get(g.id) || null;
+  // (without every play of the game: only the newest copy's are read, and 11 minutes of copies each held them all)
+  const full = nba.sums.get(g.id) || null, s = full && { ...full, all: undefined };
   const key = JSON.stringify([g.state, g.detail, g.home.score, g.away.score, s?.plays.length]);
   if (h.length && h[h.length - 1].key === key) return;
   h.push({ t: Date.now(), key, g: JSON.parse(JSON.stringify(g)), s });
@@ -544,7 +562,9 @@ async function scanFeeds(g) {
   const live = await ensure('live').catch(() => null);
   if (!live) return [];
   const named = [], sporty = [];
+  let i = 0;
   for (const ch of live.items) {
+    if (++i % 2000 === 0) await breathe();   // (30,000 names in one go held the remote up for a tenth of a second)
     if (NBA.matchGame(ch.name, [g])) named.push(ch);
     else if (SPORTY.test(ch.name) || SPORTY.test(live.catName.get(ch.cat) || '')) sporty.push(ch);
   }

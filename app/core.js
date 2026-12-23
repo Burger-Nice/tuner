@@ -58,11 +58,22 @@
   // airglow accounts (design/ui-v1/accounts-v1): the Worker. `store 'acctHost'` overrides it (the tests' local Worker).
   const ACCOUNTS_HOST = 'https://acct.airglow-tv.workers.dev';
 
+  // ms: how long until it answers. What it then sends gets its own time (textOf): a server that stops halfway used to
+  // hold its place in the queue for good.
+  const ctls = new WeakMap();   // an answer -> what stops it
+  async function textOf(res, ms = 60000) {
+    const t = setTimeout(() => ctls.get(res)?.abort(), ms);
+    try { return await res.text(); } catch (e) {
+      throw e?.name === 'AbortError' ? fail('server-timeout', 'The server took too long to answer.') : fail('server-unreachable', 'Could not reach the server. Check the address and your connection.');
+    } finally { clearTimeout(t); }
+  }
   async function fetchT(url, ms = 20000) {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), ms);
     try {
-      return await fetch(url, { signal: ctl.signal, cache: 'no-store' });
+      const res = await fetch(url, { signal: ctl.signal, cache: 'no-store' });
+      ctls.set(res, ctl);
+      return res;
     } catch (e) {
       throw e.name === 'AbortError' ? fail('server-timeout', 'The server took too long to answer.') : fail('server-unreachable', 'Could not reach the server. Check the address and your connection.');
     } finally {
@@ -73,7 +84,7 @@
   async function getJSON(url, ms) {
     const res = await fetchT(url, ms);
     if (!res.ok) throw fail(`server-http-${res.status}`, `The server answered ${res.status}. Check the server address.`, res.status);
-    const text = await res.text();
+    const text = await textOf(res, ms > 60000 ? 600000 : 60000);   // (the full lists can be tens of MB)
     try { return JSON.parse(text); } catch { throw fail('server-not-xtream', 'The server did not send Xtream data. Check the server address.'); }
   }
 
@@ -211,6 +222,7 @@
           items: arr(s).map((x, i) => ({
             kind: 'live', id: String(x.stream_id), name: String(x.name || 'Channel').trim(), logo: x.stream_icon || '',
             cat: String(x.category_id ?? ''), num: +x.num || i + 1,
+            ...('epg_channel_id' in x && !String(x.epg_channel_id ?? '').trim() ? { noEpg: 1 } : {}),   // the panel links no guide to it
             archive: +x.tv_archive ? Math.max(1, +x.tv_archive_duration || 0) : 0,   // days the panel keeps
             sources: liveSources(path('live', x.stream_id, 'm3u8'), path('live', x.stream_id, 'ts')),
           })),
@@ -396,7 +408,7 @@
       if (!text) {
         const res = await fetchT(acc.url, 90000);
         if (!res.ok) throw fail(`playlist-http-${res.status}`, `The playlist server answered ${res.status}.`, res.status);
-        text = await res.text();
+        text = await textOf(res, 600000);
       }
       parsed = parseM3U(text);
       if (!parsed.length) throw fail('playlist-empty', 'No channels found in that playlist.');

@@ -128,9 +128,18 @@ const byId = { movie: null, series: null };
 export async function providerByImdb(kind) {
   const c = catalog[kind];
   if (!c?.titles) return new Map();
-  if (byId[kind]?.c === c) return byId[kind].m;
+  if (byId[kind]?.c === c) return byId[kind].p;   // (made, or being made: everyone waits for the same one)
+  const rec = { c, p: indexOf(kind, c) };
+  byId[kind] = rec;
+  rec.p.catch(() => { if (byId[kind] === rec) byId[kind] = null; });
+  return rec.p;
+}
+const breathe = () => new Promise((r) => setTimeout(r, 0));   // (its own: this file also runs in node, for the tests)
+async function indexOf(kind, c) {
   const m = new Map(), ans = answers();
+  let i = 0;
   for (const t of c.titles) {
+    if (++i % 500 === 0) await breathe();   // (40,000 titles: the remote's keys go first)
     const a = ans[keyOf(t)];
     if (a?.id && a.level !== 'unsure') { m.set(a.id, t); continue; }
     const rows = await imdbRows(kind, titleKey(t));
@@ -139,7 +148,6 @@ export async function providerByImdb(kind) {
     const near = y ? rows.filter((r) => Math.abs(r.year - y) <= 1) : kind === 'series' ? rows : [];
     if (near.length === 1 && !m.has(near[0].id)) m.set(near[0].id, t);
   }
-  byId[kind] = { c, m };
   return m;
 }
 export const forgetIndex = () => { byId.movie = byId.series = null; };

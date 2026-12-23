@@ -552,12 +552,11 @@ export const forgetStreams = (type, id) => { for (const k of [...streamCache.key
 // the add-on's kind, learnt from its answers (SPEC 3.1.1)
 function learn(a, r, n) {
   if (!n) return;
-  const k = (a.kind ||= {});
+  const k = (a.kind ||= {}), what = r.copies.length ? 'd' : r.ext.length ? 'e' : r.info.length ? 'i' : r.dropped.torrent ? 't' : '';
+  // (known by now: only 'has it ever' and '20 answers' are read, so counting on wrote and synced the list on every title)
+  if (k.n >= 20 && (!what || k[what])) return;
   k.n = (k.n || 0) + 1;
-  if (r.copies.length) k.d = (k.d || 0) + 1;
-  else if (r.ext.length) k.e = (k.e || 0) + 1;
-  else if (r.info.length) k.i = (k.i || 0) + 1;
-  else if (r.dropped.torrent) k.t = (k.t || 0) + 1;
+  if (what) k[what] = (k[what] || 0) + 1;
   saveList();
 }
 // Who is still asking, for the pill-row slot and the one wait: never info-only, other-app-only or Not answering ones
