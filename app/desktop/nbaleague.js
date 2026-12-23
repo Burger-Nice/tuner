@@ -38,11 +38,16 @@ export function standingsHtml() {
     teams = c.teams; note = pinNote(v);
   }
   const playing = new Set(failed('standings') ? [] : nba.today.filter((g) => g.state === 'in').flatMap((g) => [g.home.abbr, g.away.abbr]));
+  const table = (cur, teams, side) => {
   const rows = [...teams].sort((a, b) => (a.seed || 99) - (b.seed || 99) || (parseFloat(b.pct) || 0) - (parseFloat(a.pct) || 0)).map((x, i) => {
     const band = i === 6 ? '<tr class="band"><td colspan="9">Play-in · 7 to 10</td></tr>' : i === 10 ? '<tr class="band"><td colspan="9">Out of the play-in</td></tr>' : '';
     return `${band}<tr data-team="${esc(x.abbr)}"${x.abbr === t ? ' class="mine"' : ''}><td><span class="tc"><span class="sd">${i + 1}</span>${crest(x.abbr, 22)}<span class="nm">${esc(NBA.team(x.abbr)?.name || x.name || x.abbr)}</span>${playing.has(x.abbr) ? '<span class="live sm">Live</span>' : ''}</span></td><td>${x.w}</td><td>${x.l}</td><td>${esc(x.pct || '')}</td><td>${esc(x.gb ?? '')}</td><td>${esc(x.streak || '')}</td><td>${esc(x.l10 || '')}</td><td>${esc(x.home || '')}</td><td>${esc(x.road || '')}</td></tr>`;
   }).join('');
-  return `${head}${note}<div class="tbl st-t" data-x="st:${esc(L.conf)}"><table class="box-t st"><thead><tr><th>${esc(cur.name || L.conf)}</th><th>W</th><th>L</th><th>PCT</th><th>GB</th><th>STRK</th><th>L10</th><th>HOME</th><th>ROAD</th></tr></thead><tbody>${rows}</tbody></table></div>
+  return `<div class="tbl st-t ${side}" data-x="st:${esc(cur.short)}"><table class="box-t st"><thead><tr><th>${esc(cur.name || cur.short)}</th><th>W</th><th>L</th><th>PCT</th><th>GB</th><th>STRK</th><th>L10</th><th>HOME</th><th>ROAD</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  };
+  const oth = !v && d.confs.find((c) => c.short !== L.conf && order.includes(c.short)), both = oth && !pinView(oth.teams.map((x) => x.abbr)) ? oth : null;
+  const pair = both ? order.map((k) => table(k === cur.short ? cur : both, k === cur.short ? teams : both.teams, k === cur.short ? 'on' : 'off')).join('') : table(cur, teams, 'on');
+  return `${both ? head.replace('nb-sub', 'nb-sub st-pick') : head}${note}<div class="${both ? 'st-2' : ''}">${pair}</div>
   <div class="note">${esc(d.season || '')}${d.season ? ' · ' : ''}Click a team for its page</div>`;
 }
 

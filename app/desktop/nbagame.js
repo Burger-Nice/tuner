@@ -4,7 +4,7 @@
 // first, totals, who didn't play), Plays, Replays (the sources from tip-off, Pick the channel, Choose a video, Look
 // again). Under the shield the Summary, Box score and Plays are the TV's shield cards (Resume / Watch from tip-off /
 // No replay yet…) and Reveal asks first. Every score goes through games.js show().
-import { hm } from '../tv/js/util.js';
+import { hm, teamPalette } from '../tv/js/util.js';
 import { on, S, store, scoped } from '../tv/js/state.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { nba, gameById, show, clockText, ordinal, wantSummary, summaryOf, holdGame, bestChannel, findFeeds, favTeam, recordFor, shielded, behindReplay, liveByClock, replayProgress, replayPick, setReplayPick, isSeen, watchedOn, shieldMode, boxTable, teamStatsOf } from '../tv/js/games.js';
@@ -109,7 +109,7 @@ function gameHtml() {
     : g.state === 'in' ? `<span class="live sm">Live</span><span class="ellipsis">${hid ? 'Score hidden' : esc(clockText(g))}${!hid && v.delayed != null ? ` · ${v.synced != null ? `synced, ${v.synced} s behind live` : `delayed ${v.delayed} s`}` : ''}</span>`
     : `<span class="ellipsis">${hid ? 'Ended' : `Final${g.period > 4 ? ' / OT' : ''}`} · ${esc(nightLabel(g0.date))}</span>`;
   const mid = hid ? `<span class="gm-hid">${ic('eyeOff')}Score hidden</span>` : g.state === 'pre' ? `<span class="gm-vs">${hm(g.date)}</span>` : `<span class="gm-sc">${esc(g.away.score)}<i>–</i>${esc(g.home.score)}</span>`;
-  const side = (t) => `<button class="gm-side nbz" data-gact="team" data-abbr="${esc(t.abbr)}">${crest(team(t), 56)}<b class="ellipsis">${esc(t.name)}</b><span class="ellipsis">${hid ? `${esc(recordFor(t).text || '')}${recordFor(t).text ? ' · as of tip-off' : ''}` : recText(t)}</span></button>`;
+  const side = (t) => `<button class="gm-side nbz" data-gact="team" data-abbr="${esc(t.abbr)}">${crest(team(t), 160)}<b class="ellipsis">${esc(t.name)}</b><span class="ellipsis">${hid ? `${esc(recordFor(t).text || '')}${recordFor(t).text ? ' · as of tip-off' : ''}` : recText(t)}</span></button>`;
   // the watch buttons (the TV's tab row, catch-up 5.5)
   const reps = replaysOf(g0), best = reps?.[0] || null;
   const acts = [];
@@ -131,8 +131,8 @@ function gameHtml() {
   else if (gTab === 'box') body = boxHtml(g, s);
   else if (gTab === 'plays') body = playsHtml(g, s);
   else body = summaryHtml(g, s);
-  return `<div class="ph-top"><button class="ph-back" data-act="back" aria-label="Back">${ic('back')}</button><span class="gm-st nbz">${st}</span></div>
-    <div class="gm-head nbz">${side(g.away)}<div class="gm-mid">${mid}</div>${side(g.home)}</div>${actHtml}${seg}<div class="gm-body">${body}</div>`;
+  return `<div class="gm-hero" style="--away:${teamPalette(g.away).p};--home:${teamPalette(g.home).p};--away-a:${teamPalette(g.away).a};--home-a:${teamPalette(g.home).a}"><div class="field"><div class="away"></div><div class="home"></div><div class="edge"><i></i><i></i></div><div class="sh0"></div><div class="shade"></div></div>
+    <div class="gm-head nbz">${side(g.away)}<div class="gm-mid"><span class="gm-st nbz">${st}</span>${mid}</div>${side(g.home)}</div>${actHtml}</div>${seg}<div class="gm-body">${body}</div>`;
 }
 function drawGame() { if (gEl && isShown('game')) paint(gEl, gameHtml()); }
 

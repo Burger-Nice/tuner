@@ -44,7 +44,7 @@ function build() {
   // digits alone: the channel with that number (Enter tunes)
   if (/^\d{1,4}$/.test(s)) {
     const ch = ring().find((c) => +c.num === +s);
-    if (ch) add('Actions', { icon: tileOf(ch), title: `Tune channel ${s} · ${cleanCh(ch.name)}`, sub: nowLine(ch), verb: 'Tune', run: () => tune(ch), play: () => tune(ch) });
+    if (ch) add('Actions', { icon: tileOf(ch), title: `Watch channel ${s} · ${cleanCh(ch.name)}`, sub: nowLine(ch), verb: 'Watch', run: () => tune(ch), play: () => tune(ch) });
   }
   const games = nba.today.filter((g) => [g.home, g.away].some((t) => `${t.name} ${window.NBA.team(t.abbr)?.city || ''} ${t.abbr}`.toLowerCase().includes(n)));
   for (const g of games.slice(0, 1)) gameRows(g, add);
@@ -52,7 +52,7 @@ function build() {
     add('Teams', { icon: crestImg({ abbr: t.abbr }, 26), title: `${t.city} ${t.name}`, sub: t.abbr === favTeam() ? 'Your team' : 'Team page', verb: 'Open', run: () => push('team', { abbr: t.abbr }) });
   }
   const r = searchAll(s, 12);
-  for (const ch of r.live.slice(0, 3)) add('Channels', { icon: tileOf(ch), title: `${ch.num ? `${ch.num} · ` : ''}${cleanCh(ch.name)}`, sub: nowLine(ch), verb: 'Tune', run: () => tune(ch), play: () => tune(ch), alt: { verb: 'Guide', run: () => go('live', { ch: ch.id }) } });
+  for (const ch of r.live.slice(0, 3)) add('Channels', { icon: tileOf(ch), title: `${ch.num ? `${ch.num} · ` : ''}${cleanCh(ch.name)}`, sub: nowLine(ch), verb: 'Watch', run: () => tune(ch), play: () => tune(ch), alt: { verb: 'Guide', run: () => go('live', { ch: ch.id }) } });
   for (const m of (ads?.q === s ? ads.items : []).slice(0, 3)) add('Films and series', { icon: m.poster ? `<img class="pp" src="${esc(m.poster)}" alt="">` : ic('film'), title: m.name, sub: [m.type === 'series' ? 'Series' : 'Film', m.releaseInfo || m.year || '', m.genres?.slice?.(0, 2).join(' · ') || '', m.imdbRating ? `IMDb ${m.imdbRating}` : ''].filter(Boolean).join(' · '), verb: 'Details', run: () => openTitle({ kind: m.type === 'series' ? 'series' : 'movie', id: m.id, imdb: /^tt/.test(m.id) ? m.id : '', name: m.name, poster: m.poster, year: +m.year || 0 }) });
   if (ads?.q === s && ads.asking) add('Films and series', { icon: '<span class="spin"></span>', title: 'Asking your add-ons…', sub: '', verb: '', info: true });
   for (const g of games.slice(1, 4)) add('Games', gameRow(g));

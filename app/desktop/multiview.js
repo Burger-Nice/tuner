@@ -33,6 +33,7 @@ export async function open() {
   slots = [empty(), empty()];
   audio = 0; lay = 'auto'; picker = true;
   document.body.classList.add('mv');
+  setTimeout(() => window.dispatchEvent(new Event('dk-bar')), 0);
   el = document.createElement('div');
   el.id = 'dk-mv';
   document.getElementById('dk').appendChild(el);
@@ -56,6 +57,7 @@ export function close({ keepAudio = true } = {}) {
   setPictures('main', []);
   setMirror('main', false);
   document.body.classList.remove('mv');
+  setTimeout(() => window.dispatchEvent(new Event('dk-bar')), 0);
   window.dispatchEvent(new Event('resize'));
   const ch = keep?.ch;
   slots = [];
@@ -206,7 +208,7 @@ function slotHtml(s, i) {
     if (s.kind === 'wait') {
       const g = gameById(s.g.id) || s.g, ch = bestChannel(g);
       const mins = Math.max(0, Math.round((g.date - Date.now()) / 60e3));
-      return `<div class="mv-t wait"><div class="crests">${crestImg(g.away, 48)}${crestImg(g.home, 48)}</div><b>${esc(gname(g))}</b><span>Tips off at ${hm(g.date)} · in ${mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`} · this slot tunes ${esc(ch ? cleanCh(ch.name) : 'the game')} by itself</span><div class="acts"><button class="ghost sm" data-mv="tunenow" data-i="${i}">Tune now</button><button class="ghost sm" data-mv="clear" data-i="${i}">Clear slot</button></div></div>`;
+      return `<div class="mv-t wait"><div class="crests">${crestImg(g.away, 48)}${crestImg(g.home, 48)}</div><b>${esc(gname(g))}</b><span>Tips off at ${hm(g.date)} · in ${mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`} · this slot tunes ${esc(ch ? cleanCh(ch.name) : 'the game')} by itself</span><div class="acts"><button class="ghost sm" data-mv="tunenow" data-i="${i}">Watch now</button><button class="ghost sm" data-mv="clear" data-i="${i}">Clear slot</button></div></div>`;
     }
     return '';
 }

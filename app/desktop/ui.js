@@ -200,7 +200,7 @@ export function menu(title, rows, { sub = '', at = null, cls = '' } = {}) {
   if (pt) {
     // placed at the pointer, kept inside the window
     const w = box.offsetWidth, h = box.offsetHeight;
-    box.style.left = `${Math.max(8, Math.min(pt.x, innerWidth - w - 8))}px`;
+    box.style.left = `${Math.max(8, Math.min(pt.r != null ? pt.r - w : pt.x, innerWidth - w - 8))}px`;
     box.style.top = `${Math.max(48, Math.min(pt.y, innerHeight - h - 8))}px`;
   }
   return m;

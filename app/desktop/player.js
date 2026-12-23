@@ -509,7 +509,7 @@ function draw() {
   const chip = skipChipHtml();
   const html = `<div class="pass pv-layer${uiUp || M?.pause || P.err ? ' up' : ''}${P.dim ? ' dim' : ''}${layout.docked ? ' docked' : ''}${layout.fs ? ' fs' : ''}">
     <div class="nohit pv-scrim-t"></div><div class="nohit pv-scrim-b"></div>
-    <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span>${tb.live && !P.R ? '<span class="a-live compact">Live</span>' : ''}</div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
+    <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span></div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
     <div class="pv-corner"><b>${c1}</b><span>${c2 || ''}</span></div>
     <div class="pv-bottom">${upnextHtml()}${buttonsHtml()}${trackHtml()}${hintLine()}</div>
     ${bannerHtml()}${chip}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}

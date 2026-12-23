@@ -52,11 +52,11 @@ for (const [name, f] of Object.entries(FORWARD)) tvRegister({ name, enter: (el, 
 const tbar = document.getElementById('dk-tbar');
 const SECTIONS = [['home', 'Home'], ['live', 'Live'], ['nba', 'NBA'], ['movie', 'Movies'], ['series', 'Series'], ['saved', 'Saved']];
 const secOf = () => { const t = nav.tab; if (t === 'lib') return nav.tabParams?.seg === 'series' ? 'series' : 'movie'; return t; };
-const OVER = new Set(['home', 'detail']);   // the pages whose picture runs up under the bar
+const OVER = new Set(['home', 'detail', 'lib', 'game']);   // the pages whose picture runs up under the bar
 // his team's live game, beside NBA: the score (or just Live while a score is hidden). Not on Home while its game is lit
 function liveMark() {
   const g = myGame();
-  if (!liveShown(g) || (current() === 'home' && window.__homeGameLit?.())) return '';
+  if (!liveShown(g)) return '';
   const v = gameView(g);
   const sc = !v.hidden && v.g.away.score != null && v.g.home.score != null ? `${v.g.away.score}–${v.g.home.score}` : 'Live';
   return `<span class="tb-lv"><i></i>${esc(sc)}</span>`;
@@ -65,7 +65,7 @@ function drawBar() {
   root.classList.toggle('narrow', innerWidth < 1100);
   caption();
   if (player.theater()) { tbar.className = 'tbar strip'; tbar.innerHTML = player.stripHtml(); tbar._html = ''; return; }
-  const sel = secOf(), mini = player.miniState();
+  const sel = mv.isOpen() ? '' : secOf(), mini = player.miniState();
   const upd = (window.TUNER_NATIVE.updates.status() || {}).state === 'ready';
   const n = (S.acc?.name || '').match(/\p{L}/u)?.[0]?.toUpperCase();
   const items = SECTIONS.map(([k, l], i) => `<button class="tb-i${sel === k ? ' sel' : ''}" data-sec="${k}"${sel === k ? ' aria-current="page"' : ''} data-tip="${esc(`${l} · Ctrl ${i + 1}`)}"><span>${l}</span>${k === 'nba' ? liveMark() : ''}</button>`).join('');
@@ -74,7 +74,7 @@ function drawBar() {
     <nav class="tb-nav" aria-label="Sections">${items}</nav>
     <div class="tb-r">${S.offline ? `<span class="offl">${ic('globe')}<span>Offline</span></span>` : ''}${mini ? `<button class="tb-np" data-act="np" data-tip="Back to the player · Ctrl P">${ic('pip')}<span>${esc(mini.title)}</span></button>` : ''}
       <button class="omni" data-act="palette" data-tip="Search · Ctrl K" aria-label="Search">${ic('search')}<span>Search</span></button>
-      ${S.acc ? `<button class="avatar${current() === 'account' ? ' sel' : ''}" data-act="me" aria-label="${esc(acctWord())}" data-tip="${esc(acctWord())}">${n ? esc(n) : ic('user')}${upd ? '<i class="dotu"></i>' : ''}</button>` : ''}</div>`;
+      ${S.acc ? `<button class="avatar${current() === 'account' && !mv.isOpen() ? ' sel' : ''}" data-act="me" aria-label="${esc(acctWord())}" data-tip="${esc(acctWord())}">${n ? esc(n) : ic('user')}${upd ? '<i class="dotu"></i>' : ''}</button>` : ''}</div>`;
   if (tbar._html !== html) { tbar.innerHTML = html; tbar._html = html; }
   shade();
 }
@@ -82,6 +82,7 @@ function shade() {
   if (player.theater()) return;
   const el = document.querySelector('#dk-pages > section:not([hidden])');
   tbar.className = `tbar${OVER.has(current()) ? ' over' : ''}${(el?.scrollTop || 0) > 12 ? ' down' : ''}`;
+  el?.classList.toggle('is-down', (el.scrollTop || 0) > 12);
 }
 document.getElementById('dk-pages').addEventListener('scroll', shade, { capture: true, passive: true });
 // Windows draws its own caption buttons over the bar: as tall as the bar, clear, so the picture runs under them too
@@ -92,12 +93,12 @@ function caption() {
 }
 function meMenu(at) {
   const upd = (window.TUNER_NATIVE.updates.status() || {}).state === 'ready';
-  menu(S.acc?.name || 'Account', [
+  menu(acctWord(), [
     upd ? { label: 'Restart to update', icon: 'refresh', run: () => window.TUNER_NATIVE.updates.install?.() } : null,
     { label: 'Account and settings', icon: 'user', key: 'Ctrl ,', run: () => go('account') },
     { label: 'Multiview', icon: 'grid', key: 'Ctrl Shift M', run: () => mv.open() },
     { label: 'Keyboard shortcuts', icon: 'kbd', key: '?', run: () => openSheet() },
-  ], { sub: acctWord(), at });
+  ], { at });
 }
 tbar.addEventListener('click', (e) => {
   const s = e.target.closest('[data-sec]');
@@ -107,7 +108,7 @@ tbar.addEventListener('click', (e) => {
   const a = b.dataset.act;
   if (a === 'back') { if (player.theater()) player.leave(); else back(); }
   if (a === 'palette') palette.open();
-  if (a === 'me') { const r = b.getBoundingClientRect(); meMenu({ x: r.right - 280, y: r.bottom + 10 }); }
+  if (a === 'me') { const r = b.getBoundingClientRect(); meMenu({ r: r.right, y: r.bottom + 10 }); }
   if (a === 'np') player.fromMini();
   if (a === 'pback') player.leave();
 });
@@ -120,7 +121,7 @@ function goSection(k) {
 const redraw = drawBar;
 onNav(redraw);
 on('nba', drawBar);
-window.addEventListener('home-lit', drawBar);
+window.addEventListener('dk-bar', drawBar);
 on('player-ui', redraw);
 on('offline-state', drawBar);
 window.TUNER_NATIVE.updates.onStatus(drawBar);
@@ -281,16 +282,20 @@ document.addEventListener('mouseover', (e) => {
     document.getElementById('floats').appendChild(d);
     const w = d.offsetWidth;
     d.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2))}px`;
-    d.style.top = `${r.bottom + 8 > innerHeight - 30 ? r.top - 32 : r.bottom + 8}px`;
+    d.style.top = `${r.bottom + 8 > innerHeight - 30 || t.closest('.gcard') ? r.top - 32 : r.bottom + 8}px`;
   }, 600);
 }, true);
 document.addEventListener('mousedown', () => { clearTimeout(tipT); document.getElementById('dk-tip')?.remove(); }, true);
 
+// an arrow only where there is more that way
+function ends(row) { const c = row.querySelector('.cards'); if (!c) return; row.classList.toggle('at-a', c.scrollLeft < 8); row.classList.toggle('at-z', c.scrollLeft + c.clientWidth > c.scrollWidth - 8); }
+document.addEventListener('scroll', (e) => { const row = e.target.classList?.contains('cards') && e.target.closest('.row'); if (row) ends(row); }, { capture: true, passive: true });
 // a shelf's arrows sit at the middle of its pictures, whatever their shape
 document.addEventListener('mouseover', (e) => {
   const row = e.target.closest?.('.row'), ra = row?.querySelector('.ra'), c = row?.querySelector('.cards > *');
   if (!ra || !c) return;
   const b = c.querySelector('.box') || c;
+  ends(row);
   row.style.setProperty('--at', `${Math.round(b.offsetHeight / 2 + c.offsetTop - ra.offsetHeight / 2)}px`);
 }, { passive: true });
 

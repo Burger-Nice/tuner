@@ -109,8 +109,8 @@ function drawGrid() {
   const d = dims();
   top = Math.max(0, Math.min(top, Math.max(0, chans.length - d.rows)));
   const marks = [];
-  for (let t = t0; t <= t0 + scale * H; t += 30 * MIN) marks.push(`<span style="left:${CH + xOf(t, d)}px">${hm(t)}</span>`);
   const nx = xOf(Date.now(), d);
+  for (let t = t0; t <= t0 + scale * H; t += 30 * MIN) if (nx < 0 || nx > d.w || (xOf(t, d) - nx > 30 || nx - xOf(t, d) > 72)) marks.push(`<span style="left:${CH + xOf(t, d)}px">${hm(t)}</span>`);
   const nowIn = nx >= 0 && nx <= d.w;
   grid.querySelector('.gd-ruler').innerHTML = `${marks.join('')}${nowIn ? `<i class="gd-flag" style="left:${CH + nx}px">Now</i>` : ''}`;
   const rows = chans.slice(top, top + d.rows + 1).map((ch, k) => rowHtml(ch, top + k, d)).join('');
@@ -153,9 +153,9 @@ function drawPanel() {
   const kept = ch.archive > 0;
   const btns = [];
   if (future && g) btns.push(`<button class="pill" data-act="remind">${ic('bell')}${rem.isSet(g) ? 'Reminder set' : 'Remind me'}</button>`);
-  else if (now || !p) btns.push(`<button class="pill" data-act="tunep">${ic('play')}Tune</button>`);
+  else if (now || !p) btns.push(`<button class="pill" data-act="tunep">${ic('play')}Watch</button>`);
   else if (p && p.end < Date.now() && kept) btns.push(`<button class="pill" data-act="replay">${ic('play')}Watch</button>`);
-  if (future) btns.push(`<button class="ghost" data-act="tunep">Tune now</button>`);
+  if (future) btns.push(`<button class="ghost" data-act="tunep">Watch now</button>`);
   if (now && kept) btns.push(`<button class="ghost" data-act="fromstart">${ic('rew')}From the start</button>`);
   btns.push(`<button class="ghost" data-act="mv">${ic('grid')}Multiview</button>`, `<button class="ghost sq" data-act="chmenu" aria-label="More">${ic('more')}</button>`);
   const also = g ? feedsNow(g).filter((f) => f.ch !== ch).slice(0, 3) : [];
@@ -172,7 +172,7 @@ function drawPanel() {
 // ---------- the pointer ----------
 function chMenu(ch) {
   menu(cleanCh(ch.name), [
-    { label: 'Tune', icon: 'play', key: 'Enter', run: () => tune(ch) },
+    { label: 'Watch', icon: 'play', key: 'Enter', run: () => tune(ch) },
     ch.archive > 0 ? { label: 'From the start', icon: 'rew', key: 'Shift Enter', run: () => { const p = onNow(guideNow(ch)); if (p) playProgramme(ch, p, { restart: true }); } } : null,
     { label: isFav(ch) ? 'Remove from favourites' : 'Favourite', icon: 'star', key: 'F', run: () => favWithUndo(ch) },
     { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addChannel(ch)) },

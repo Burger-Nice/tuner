@@ -38,7 +38,7 @@ const MAP = [
   ['g-now', 'The guide', 'Back to now', 'N', ['n', 'home']],
   ['g-day', 'The guide', 'Day', 'D', ['d']],
   ['g-zoom', 'The guide', 'Zoom', 'Ctrl wheel', []],
-  ['g-tune', 'The guide', 'Tune', 'Enter', ['enter']],
+  ['g-tune', 'The guide', 'Watch', 'Enter', ['enter']],
   ['g-start', 'The guide', 'From the start', 'Shift Enter', ['shift+enter']],
   ['g-fav', 'The guide', 'Favourite', 'F', ['f']],
   ['g-remind', 'The guide', 'Remind me', 'R', ['r']],

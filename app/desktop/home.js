@@ -25,7 +25,7 @@ import { openTitle, playNow } from './detail.js';
 import * as rem from './reminders.js';
 import { tipsIn } from '../tv/js/nba/common.js';
 
-let el, lines = [], lit = 0, litKind = '', rows = [], page = null, film = null, shows = [], picT = 0, picKey = '', hist = null;
+let el, lines = [], lit = 0, rows = [], page = null, film = null, shows = [], picT = 0, picKey = '', hist = null;
 const lastChannel = () => catalog.live?.byId.get(store.get(scoped('lastLive'), '')) || null;
 export const ringFor = (ch) => (isFav(ch) ? favList('live').map((f) => catalog.live?.byId.get(f.id) || f) : catalog.live?.items || [ch]);
 const tune = (ch) => ch && playLive(ch, ringFor(ch), isFav(ch) ? 'Saved' : 'All channels');
@@ -151,7 +151,7 @@ function lineView(l) {
     v.name = pv?.title ? cleanCh(pv.title) : cn; v.facts = [pr ? `until ${hm(pr.end)}` : 'On now', pv ? cn : ''];
     v.ey = `On now · ${cn}`; v.big = v.name;
     v.meta = [cn, pr ? `${hm(pr.start)} – ${hm(pr.end)}` : '', pr ? leftText((pr.end - Date.now()) / 1000) : ''];
-    v.verb = 'Tune'; v.right = ['guide', 'Guide']; v.pic = { kind: 'flat', logo: ch.logo, ch };
+    v.verb = 'Watch'; v.right = ['guide', 'Guide']; v.pic = { kind: 'flat', logo: ch.logo, ch };
     return v;
   }
   if (l.kind === 'pick') {
@@ -233,8 +233,6 @@ function draw() {
   // pictures don't blink, it keeps its place sideways, and a click never lands on a card just replaced
   if (!el.querySelector('.hm')) { el.innerHTML = '<div class="hm"><div class="hm-pic"></div><div class="hm-mq"><div class="hm-lineup"></div></div><div class="hm-rows"></div></div>'; picKey = ''; }
   setHtml(el.querySelector('.hm-lineup'), lineup);
-  window.__homeGameLit = () => lines[lit]?.kind === 'game';
-  if (litKind !== lines[lit]?.kind) { litKind = lines[lit]?.kind; window.dispatchEvent(new Event('home-lit')); }   // (the bar leaves out the score the picture shows)
   drawRows(el.querySelector('.hm-rows'), rowsHtml);
   picture(v, true);
 }
@@ -277,7 +275,6 @@ function drawLit(i) {
   setHtml(box, views.map((x, k) => (k === lit ? cardHtml(x) : lineRow(x, k))).join(''));
   if (focusedLine) box.querySelector('.hm-card [data-act="primary"]')?.focus({ preventScroll: true });
   picture(v, false);
-  import('./ui.js').then(() => window.dispatchEvent(new Event('home-lit')));
 }
 
 // ---------- the rows ----------
@@ -313,7 +310,7 @@ function rowsMarkup() {
     const tmp = [{ id: 'yourshows', type: 'wide', live: 'yourshows' }, { id: 'nba', type: 'game', live: 'nba' }, { id: 'channels', type: 'channel', live: 'channels' }];
     rows = tmp.map((r) => { const items = rowItems(r); return items.length ? { ...r, name: NAMES[r.live], reason: reasonOf(r, items), list: items } : null; }).filter(Boolean);
   }
-  return rows.map((r, ri) => `<div class="row" data-ri="${ri}" data-id="${esc(r.id)}"><div class="sec-h"><span class="ellipsis">${esc(r.name)}</span>${r.isNew ? '<span class="badge">New row</span>' : ''}<span class="sp"></span>${ri === 0 ? `<button class="more" data-act="index">${rows.length} rows ${ic('chevD')}</button>` : ''}</div>${r.reason ? `<div class="why">${esc(r.reason)}</div>` : ''}<div class="cards">${r.list.slice(0, 30).map((x, i) => cardOf(r, x, i)).join('')}</div><button class="ra l" data-ra="-1" aria-label="Scroll back">${ic('chevL')}</button><button class="ra r" data-ra="1" aria-label="Scroll on">${ic('chevR')}</button></div>`).join('') + (anyStreamAddon() ? '' : '<div class="state"><b>Films and series</b><p>Add a Stremio add-on for films and series.</p><button class="ghost" data-act="addons">Account › Add-ons</button></div>')
+  return rows.map((r, ri) => `<div class="row" data-ri="${ri}" data-id="${esc(r.id)}"><div class="sec-h"><span class="ellipsis">${esc(r.name)}</span>${r.isNew ? '<span class="badge">New row</span>' : ''}<span class="sp"></span>${ri === 0 ? `<button class="more" data-act="index">${rows.length} rows ${ic('chevD')}</button>` : ''}</div>${r.reason && r.reason !== 'Popular now' ? `<div class="why">${esc(r.reason)}</div>` : ''}<div class="cards">${r.list.slice(0, 30).map((x, i) => cardOf(r, x, i)).join('')}</div><button class="ra l" data-ra="-1" aria-label="Scroll back">${ic('chevL')}</button><button class="ra r" data-ra="1" aria-label="Scroll on">${ic('chevR')}</button></div>`).join('') + (anyStreamAddon() ? '' : '<div class="state"><b>Films and series</b><p>Add a Stremio add-on for films and series.</p><button class="ghost" data-act="addons">Account › Add-ons</button></div>')
     + (anyStreamAddon() && !TM.hasKey() ? '<div class="state"><b>More rows with your TMDB key</b><p>Trending, top rated, the streaming services and rows for what you like come from TMDB. Type the key from the TV here once.</p><button class="ghost" data-act="tmdb">Account › TMDB key</button></div>' : '')
     + (anyStreamAddon() && hist === false && !R.picked().length ? '<div class="state"><b>Pick what you like</b><p>Three genres start your own rows.</p><button class="pill noicon" data-act="pick">Pick genres</button></div>' : '');
 }
@@ -347,7 +344,7 @@ function rowMenu(r, x) {
     const g = x, ch = bestChannel(g);
     return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' && ch ? { label: 'Watch live', icon: 'play', run: () => tune(ch) } : null, g.state !== 'pre' ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null, g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g) } : null, { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) }]);
   }
-  if (r.live === 'channels' || r.type === 'channel') return menu(cleanCh(x.name), [{ label: 'Tune', icon: 'play', run: () => tune(x) }, { label: isFav(x) ? 'Remove from favourites' : 'Favourite', icon: 'star', run: () => toggleFav(x) }, { label: 'Open in the guide', icon: 'liveTab', run: () => go('live', { ch: x.id }) }, { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addChannel(x)) }]);
+  if (r.live === 'channels' || r.type === 'channel') return menu(cleanCh(x.name), [{ label: 'Watch', icon: 'play', run: () => tune(x) }, { label: isFav(x) ? 'Remove from favourites' : 'Favourite', icon: 'star', run: () => toggleFav(x) }, { label: 'Open in the guide', icon: 'liveTab', run: () => go('live', { ch: x.id }) }, { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addChannel(x)) }]);
   const t = SH.asTitle(x, x.imdb || x.id);
   menu(x.name, [
     { label: 'Play now', icon: 'play', key: 'Shift Enter', run: () => playNow(x) },

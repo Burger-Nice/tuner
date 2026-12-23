@@ -29,6 +29,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
     for (const [k, v] of Object.entries({ nbaBase: `${H}/espn`, nbaWebBase: `${H}/espnweb`, nbaContentBase: `${H}/espncontent`, cinemetaBase: `${H}/addon/cinemeta`, stremioApi: `${H}/stremio-api`, stremioLink: `${H}/stremio-link`, ratingsUrl: `${H}/ratings.json`, tmdbBase: `${H}/tmdb/3`, tmdbImg: `${H}/tmdb-img` })) if (!localStorage.getItem(`tuner.${k}`)) localStorage.setItem(`tuner.${k}`, JSON.stringify(v));
   }, H);
   let n = 0;
+  if (process.env.BD) await ctx.route('**/img/bd.jpg', (r) => r.fulfill({ path: process.env.BD, headers: { 'access-control-allow-origin': '*' } }));   // a real picture instead of the plain test one
   const shot = async (name) => { await p.waitForTimeout(600); await p.screenshot({ path: `${out}/${PART}${String(++n).padStart(2, '0')}-${name}.png` }); };
   const ev = (f, a) => p.evaluate(f, a);
   const state = () => ev(() => window.__tunerTest?.state());
@@ -156,6 +157,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   await wait(() => document.querySelectorAll('.pg-lib .poster[data-i] img').length >= 4, 15000);
   await p.waitForTimeout(800);
   await shot('movies');
+  check('Movies opens on a title of its list, with Play and Details', await ev(() => { const f = document.querySelector('.lb-fe .tx'); return !!f && !!f.querySelector('h2, .logo') && f.querySelectorAll('.act button').length === 2; }));
   // the Genres button: a menu in columns; a pick shows on the button; back to the lists
   await click('[data-act="genres"]');
   check('Movies: Genres opens in columns', await ev(() => document.querySelectorAll('.menu.cols .lr').length >= 12), await ev(() => document.querySelectorAll('.menu.cols .lr').length));
@@ -194,7 +196,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   check('the palette\'s first answer watches the live game', await ev(() => /^Watch /.test(document.querySelector('.pal-r b')?.textContent || '')), await ev(() => document.querySelector('.pal-r b')?.textContent));
   await key('Escape');
   await key('Control+k'); await p.keyboard.type('3'); await p.waitForTimeout(400);
-  check('digits in the palette: Tune channel 3', await ev(() => /Tune channel 3/.test(document.querySelector('.pal-r b')?.textContent || '')), await ev(() => [...document.querySelectorAll('.pal-r b')].map((x) => x.textContent).slice(0, 3).join(' | ') + ' q=' + document.querySelector('.pal input')?.value));
+  check('digits in the palette: Watch channel 3', await ev(() => /Watch channel 3/.test(document.querySelector('.pal-r b')?.textContent || '')), await ev(() => [...document.querySelectorAll('.pal-r b')].map((x) => x.textContent).slice(0, 3).join(' | ') + ' q=' + document.querySelector('.pal input')?.value));
   await key('Escape');
   await key('Shift+?');
   check('? opens the shortcuts sheet', await ev(() => !!document.querySelector('.ks-cols')));

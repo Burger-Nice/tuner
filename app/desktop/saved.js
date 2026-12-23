@@ -11,7 +11,7 @@ import { keyOf } from '../tv/js/util.js';
 import * as SH from '../tv/js/shelves.js';
 import { ic, esc, go, isShown, menu, longPress, tileOf, cleanCh } from './ui.js';
 import { posterCard, contCard } from './cards.js';
-import { openTitle } from './detail.js';
+import { openTitle, playNow } from './detail.js';
 
 let el, seg = '';
 const chans = () => favList('live').map((f) => catalog.live?.byId.get(f.id) || f).filter(Boolean);
@@ -20,7 +20,7 @@ const watched = () => S.recents.map((id) => catalog.live?.byId.get(id)).filter((
 const recent = () => { const w = watched(); return w.length ? w : (catalog.live?.items || []).filter((c) => !c._sep && !isFav(c)).slice(0, 12); };
 function emptyChannels() {
   const list = recent();
-  return `<div class="sv-empty"><b>Keep the channels you watch here</b><p>Star one and it comes first in Live, and in the player when you change channel.</p><button class="pill noicon" data-act="live">Open Live</button></div>${list.length ? `<h2 class="sv-h">${watched().length ? 'Watched recently' : 'From your channels'}</h2><div class="sv-list">${list.map((c, i) => { const p = onNow(guideNow(c)); return `<div class="sv-ch">${tileOf(c)}<button class="col" data-tuner="${i}"><b>${esc(cleanCh(c.name))}</b><small>${esc(p ? `${programmeView(c, p).title} · until ${hm(p.end)}` : c.num ? `Channel ${c.num}` : '')}</small></button><button class="ib off" data-fav="${i}" aria-label="Save" data-tip="Save">${ic('star')}</button></div>`; }).join('')}</div>` : ''}`;
+  return `<div class="sv-empty"><b>Keep the channels you watch here</b><p>Star one and it comes first in Live, and in the player when you change channel.</p><button class="ghost" data-act="live">Open Live</button></div>${list.length ? `<h2 class="sv-h">${watched().length ? 'Watched recently' : 'From your channels'}</h2><div class="sv-list">${list.map((c, i) => { const p = onNow(guideNow(c)); return `<div class="sv-ch">${tileOf(c)}<button class="col" data-tuner="${i}"><b>${esc(cleanCh(c.name))}</b><small>${esc(p ? `${programmeView(c, p).title} · until ${hm(p.end)}` : c.num ? `Channel ${c.num}` : '')}</small></button><button class="ib off" data-fav="${i}" aria-label="Save" data-tip="Save">${ic('star')}</button></div>`; }).join('')}</div>` : ''}`;
 }
 const empty = (b, p, act, verb) => `<div class="sv-empty"><b>${b}</b><p>${p}</p><button class="pill noicon" data-act="${act}">${verb}</button></div>`;
 const filled = (k) => (k === 'channels' ? chans().length : k === 'history' ? continueRows().length : itemsOf(k).length);
@@ -42,6 +42,7 @@ function draw() {
   }
   el.innerHTML = `<div class="lb-head"><div class="lb-top"><h1>Saved</h1><div class="lb-tabs">${segs}</div></div></div>${body}`;
 }
+const savedMenu = (it) => menu(it.name, [{ label: 'Play now', icon: 'play', run: () => playNow(it) }, { label: 'Details', icon: 'chevR', run: () => openTitle(it) }, { label: isFav(it) ? 'Remove from Saved' : 'Save', icon: 'heart', run: () => toggleFav(SH.asTitle(it, it.imdb || it.id)) }]);
 const itemsOf = (k) => [...SH.savedItems(k), ...favList(k).filter((f) => !String(f.id).startsWith('tt') && !f.addon)];
 const itemsNow = () => (seg === 'movie' || seg === 'series' ? itemsOf(seg) : []);
 function move(i, d) {
@@ -64,10 +65,10 @@ export default {
       const fv = e.target.closest('[data-fav]'); if (fv) { const ch = recent()[+fv.dataset.fav]; if (ch) toggleFav(ch); return; }
       const ac = e.target.closest('[data-act]')?.dataset.act; if (ac === 'live') return go('live'); if (ac === 'movie' || ac === 'series') return go('lib', { seg: ac });
       const u = e.target.closest('[data-unfav]'); if (u) { const ch = chans()[+u.dataset.unfav]; if (ch) toggleFav(ch); return; }
-      const p = e.target.closest('.poster[data-i]'); if (p) { const it = itemsNow()[+p.dataset.i]; if (it) openTitle(it); return; }
+      const p = e.target.closest('.poster[data-i]'); if (p) { const it = itemsNow()[+p.dataset.i], d = e.target.closest('[data-pd]')?.dataset.pd; if (it) (d === 'play' ? playNow : d === 'more' ? savedMenu : openTitle)(it); return; }
       const w = e.target.closest('.wide[data-i]'); if (w) { const r = continueRows()[+w.dataset.i]; if (r) resumeItem(r.item); }
     });
-    longPress(root, '.poster[data-i]', (p) => { const it = itemsNow()[+p.dataset.i]; if (it) menu(it.name, [{ label: 'Details', icon: 'chevR', run: () => openTitle(it) }, { label: isFav(it) ? 'Remove from Saved' : 'Save', icon: 'heart', run: () => toggleFav(SH.asTitle(it, it.imdb || it.id)) }]); });
+    longPress(root, '.poster[data-i]', (p) => { const it = itemsNow()[+p.dataset.i]; if (it) savedMenu(it); });
     // drag the grip to reorder
     let from = -1;
     root.addEventListener('dragstart', (e) => { const r = e.target.closest('.sv-ch'); if (!r) return; from = +r.dataset.i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-airglow', `c:${chans()[from]?.id}`); });
