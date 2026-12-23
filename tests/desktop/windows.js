@@ -132,9 +132,14 @@ async function spike(plan) {
     const pic = await screenRect(app, { x: big.x + 40, y: big.y + 30, w: big.w - 80, h: big.h - 120 });
     const pill = await screenRect(app, { x: big.x + 22, y: big.y + big.h - 38, w: 40, h: 16 });
     const side = await screenRect(app, { x: 2, y: 200, w: 14, h: 100 });
-    const g1 = await grab(app, `${plan}-01-player`, { pic, pill, side });
+    // (a slow test machine may draw the first frame late: look again for up to 6 s, and say how long it took)
+    const shows = (g) => g.stats.pic?.colours >= 12 && g.stats.pic?.sd > 20;
+    const t1 = Date.now();
+    let g1 = await grab(app, `${plan}-01-player`, { pic, pill, side });
+    while (!shows(g1) && Date.now() - t1 < 6000) { await sleep(700); g1 = await grab(app, `${plan}-01-player`, { pic, pill, side }); }
+    const late = Date.now() - t1;
     report('grab', { name: `${plan}-01-player`, how: g1.how, stats: g1.stats });
-    res.video = check(`${plan}: the picture shows in the window (screen pixels at the video rect)`, g1.stats.pic?.colours >= 12 && g1.stats.pic?.sd > 20, JSON.stringify(g1.stats.pic));
+    res.video = check(`${plan}: the picture shows in the window (screen pixels at the video rect)`, shows(g1), `${JSON.stringify(g1.stats.pic)} looked for ${late} ms`);
     res.overlay = check(`${plan}: the overlay's controls draw over the picture`, g1.stats.pill?.r > 180 && g1.stats.pill?.g < 150, JSON.stringify(g1.stats.pill));
     // (an empty overlay: which side lost it)
     if (!res.overlay) {
