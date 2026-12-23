@@ -1,7 +1,7 @@
 // NBA: today's games, box scores, the spoiler shield, the per-channel score delay, and which channels carry a game.
 // Every surface that shows a score asks `show(g)` for it, so the shield and the synced delay hold everywhere.
 import { launchDone } from './launch.js';
-import { dateText, breathe } from './util.js';
+import { dateText, breathe, clockPalette } from './util.js';
 import { S, store, settings, saveSettings, scoped, emit, on } from './state.js';
 import { catalog, ensure } from './catalog.js';
 import { guideFor, onNow, warm } from './guide.js';
@@ -18,6 +18,8 @@ const want = new Set();        // games whose box score is wanted right now (wat
 export const favTeam = () => { const t = settings().nbaTeam || 'MEM'; return t === 'none' ? '' : t; };
 export const isMine = (g) => !!g && !!favTeam() && (g.home.abbr === favTeam() || g.away.abbr === favTeam());
 export const mySide = (g) => (g.home.abbr === favTeam() ? g.home : g.away);
+// The clock panel wears my team's colours when they play, otherwise the home team's.
+export const clockVars = (g) => { const c = clockPalette(isMine(g) ? mySide(g) : g.home); return `--kb:${c.b};--kl:${c.l};--kn:${c.n};--kf:${c.f}`; };
 export const gameById = (id) => nba.today.find((g) => g.id === id) || [...nba.other.values()].flat().find((g) => g.id === id)
   || peekAll('schedule:').map(([, d]) => (d.games || []).find((g) => g.id === id)).find(Boolean)   // (a team page's schedule)
   || held.get(id) || null;

@@ -285,3 +285,6 @@ input.field[readonly]{caret-color:transparent}
 .g-cell{contain:strict}
 .g-row,.g-now,.rrow,.sfield{contain:layout style}
 .g-cells{contain:layout paint style}
+
+/* text-3 is a real step below text-2; on the lighter surface-3 (focus, a chosen chip) it steps up so it stays readable */
+.fx:focus,.f-ring,.f-in,.chip,.sel{--a-text-3:var(--a-text-2)}

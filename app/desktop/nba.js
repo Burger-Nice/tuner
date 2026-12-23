@@ -8,7 +8,7 @@
 import { hm, teamPalette } from '../tv/js/util.js';
 import { on, settings, saveSettings } from '../tv/js/state.js';
 import { ensure } from '../tv/js/catalog.js';
-import { nba, startNba, myGame, favTeam, isMine, show, bestChannel, findFeeds, feedsNow, dayGames, dayLabel, recordFor, hidden, shielded, behindReplay, heldLive, retryScores, gameById, ordinal, liveByClock, setShield, shieldMode } from '../tv/js/games.js';
+import { nba, startNba, myGame, favTeam, isMine, clockVars, show, bestChannel, findFeeds, feedsNow, dayGames, dayLabel, recordFor, hidden, shielded, behindReplay, heldLive, retryScores, gameById, ordinal, liveByClock, setShield, shieldMode } from '../tv/js/games.js';
 import { peek, want, failed, fetchedAt } from '../tv/js/league.js';
 import { heroRow, findReplays, replaysOf, sourceCaption, nightLabel } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
@@ -98,7 +98,7 @@ function heroHtml(g0) {
   const slab = m.shield && m.slab[1] === 'Score hidden' ? `<div><b>${esc(m.slab[0])}</b><span>${ic('eyeOff')}Score hidden</span></div>` : `<div><b>${esc(m.slab[0])}</b><span>${esc(m.slab[1])}</span></div>`;
   const acts = m.acts.map(([a, l, play], i) => (i === 0 ? `<button class="pill${play ? '' : ' noicon'}" data-hero="${a}">${play ? ic('play') : a === 'remind' ? ic('bell') : ''}${esc(l)}</button>` : `<button class="ghost" data-hero="${a}">${a === 'mv' ? ic('grid') : a === 'remind' ? ic('bell') : ''}${esc(l)}</button>`)).join('') + `<button class="ghost sq" data-hero="more" aria-label="More">${ic('more')}</button>`;
   return `<div class="nb-hero" data-g="${esc(g0.id)}"><div class="ey">${esc(`${m.ey[0]} · ${m.ey[1]}`)}${m.liveTag ? '<span class="live sm">Live</span>' : ''}</div>
-    <div class="mt">${trow(g.away)}<div class="at">AT</div>${trow(g.home)}</div><div class="slab">${slab}</div>
+    <div class="mt">${trow(g.away)}<div class="at">AT</div>${trow(g.home)}</div><div class="slab" style="${clockVars(g)}">${slab}</div>
     <div class="act">${acts}</div>${m.cap || score ? `<div class="cap">${esc(m.cap)}${score && !m.cap.includes('Final') ? '' : ''}</div>` : ''}</div>`;
 }
 function heroAct(a, g) {

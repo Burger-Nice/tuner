@@ -9,7 +9,7 @@ import { esc, ic, setHtml, hm, leftText, sized, crest, teamPalette, initials, wh
 import { S, on, store, scoped, settings, favList, continueRows, toggleFav, isFav, markWatched, progressOf, inProgress } from '../state.js';
 import { catalog, ensure } from '../catalog.js';
 import { guideNow, onNow, warm } from '../guide.js';
-import { nba, myGame, mySide, findFeeds, feedsKnown, bestChannel, setTeamChannel, channelCandidates, reveal, show, recordFor, heldLive, gameById, ordinal, liveShown, behindReplay, shielded } from '../games.js';
+import { nba, myGame, mySide, clockVars, findFeeds, feedsKnown, bestChannel, setTeamChannel, channelCandidates, reveal, show, recordFor, heldLive, gameById, ordinal, liveShown, behindReplay, shielded } from '../games.js';
 import { gameCard } from '../cards.js';
 import { playLive, watching } from '../player.js';
 import { push, go, current, setBar, focusTab } from '../router.js';
@@ -419,7 +419,7 @@ function fieldHtml(g, quiet) {
   const side = (t, x) => `<div class="hf-crest" style="left:${x}px"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g))}</span></div></div>`;
   return `<div class="away" style="--c:${a.p}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : h.p}"></div><div class="edge"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
     <div class="shade"></div><div class="shade2"></div>${side(g.away, 586)}${side(g.home, 762)}
-    <div class="hf-score"><span class="chip"><b>${chip}</b></span><span class="plate"><span class="s">${plate}</span></span></div>`;
+    <div class="hf-score" style="${clockVars(g)}"><span class="chip"><b>${chip}</b></span><span class="plate"><span class="s">${plate}</span></span></div>`;
 }
 
 // ---------- the rows (SPEC 3, 4, 6) ----------

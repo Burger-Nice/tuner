@@ -55,8 +55,8 @@
 .hf-crest .n b{display:block;font:700 24px/28px var(--a-font-display);color:var(--a-text-1)}
 .hf-crest .n span{display:block;font:500 14px/18px var(--a-font-text);color:var(--a-text-2);margin-top:2px}
 .hf-score{left:582px;top:392px;display:flex;align-items:center;gap:10px}
-.hf-score .chip{display:inline-flex;align-items:center;height:56px;padding:0 22px;transform:skewX(-12deg);background:var(--a-grad);border-radius:6px;border:0}
-.hf-score .chip>b{transform:skewX(12deg);font:italic 800 34px/1 var(--a-font-live);color:var(--a-ink);letter-spacing:.01em;white-space:nowrap}
+.hf-score .chip{display:inline-flex;align-items:center;height:56px;padding:0 22px;transform:skewX(-12deg);background:var(--kb);box-shadow:inset 5px 0 0 var(--kl),inset 0 0 0 1px rgba(243,239,230,.22);border-radius:6px;border:0}
+.hf-score .chip>b{transform:skewX(12deg);font:italic 800 34px/1 var(--a-font-live);color:var(--kn);letter-spacing:.01em;white-space:nowrap}
 .hf-score .plate{display:inline-flex;align-items:center;height:56px;padding:0 20px;transform:skewX(-12deg);background:rgba(30,27,40,.94);border-radius:6px;max-width:190px}
 .hf-score .plate .s{transform:skewX(12deg);font:600 15px/18px var(--a-font-text);color:var(--a-text-2);white-space:nowrap;display:flex;align-items:center;gap:8px}
 .hf-score .plate .s b{font:700 17px/20px var(--a-font-text);color:var(--a-text-1);font-variant-numeric:tabular-nums}

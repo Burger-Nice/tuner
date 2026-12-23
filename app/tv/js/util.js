@@ -214,5 +214,17 @@ export function teamPalette(t) {
   return out;
 }
 export const teamVars = (t) => { const c = teamPalette(t); return `--tp:${c.p};--ta:${c.a};--tc:${c.fg}`; };
+// The game clock's panel in a team's colours: b = the panel, l = the line down its edge, n = the numbers, f = the small text.
+// The team's own second colour wherever it can be read (numbers 4.5:1, the line 3:1), else the panel's chalk or ink.
+const CLOCK_PANEL = { MEM: '#12173F' };   // Memphis' navy: their Beale Street blue is already the plate beside it
+const clocks = new Map();
+export function clockPalette(t) {
+  const abbr = t?.abbr || t;
+  if (clocks.has(abbr)) return clocks.get(abbr);
+  const { p, a } = teamPalette(t), b = CLOCK_PANEL[abbr] || p, f = textOn(b), r = ratio(lum(a), lum(b));
+  const out = { b, l: r >= 3 ? a : f, n: r >= 4.5 ? a : f, f };
+  clocks.set(abbr, out);
+  return out;
+}
 // The ESPN logo inside the brand's neutral disc. Logos are never recoloured.
 export const crest = (t, size = '') => `<span class="team ${size}"><img src="${esc(t?.logo || '')}" alt="" decoding="async" data-ini="${esc(t?.abbr || '')}"></span>`;

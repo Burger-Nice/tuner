@@ -8,7 +8,7 @@ import { hm, leftText, sized, teamPalette } from '../tv/js/util.js';
 import { S, on, store, scoped, settings, continueRows, favList, isFav, toggleFav, progressOf, inProgress } from '../tv/js/state.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
-import { nba, myGame, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
+import { nba, myGame, clockVars, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
 import { WINDOW, morningGame, heroRow, findReplays, replaysOf, programmeView, videoMask } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playLive } from '../tv/js/player.js';
@@ -194,7 +194,7 @@ function fieldHtml(g) {
   return `<div class="field" style="--away:${a.p};--home:${h.p};--away-a:${a.a};--home-a:${h.a}"><div class="away"></div><div class="home"></div><div class="edge"><i></i><i></i></div><div class="sh0"></div><div class="shade"></div>
     <div class="side a">${crestImg({ ...g.away, logo: window.NBA.logoFor(g.away.abbr) }, 96)}<b>${esc(g.away.name)}</b><span>${rec(g.away)}</span></div>
     <div class="side h">${crestImg({ ...g.home, logo: window.NBA.logoFor(g.home.abbr) }, 96)}<b>${esc(g.home.name)}</b><span>${rec(g.home)}</span></div>
-    <div class="gn-score"><span class="clock"><span>${esc(chip)}</span></span><span class="plate"><span>${plate}</span></span></div></div>`;
+    <div class="gn-score" style="${clockVars(g)}"><span class="clock"><span>${esc(chip)}</span></span><span class="plate"><span>${plate}</span></span></div></div>`;
 }
 // the picture answers the lit line after a 600 ms rest; nothing moves by itself
 function picture(v, now) {

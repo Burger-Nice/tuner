@@ -1,6 +1,10 @@
 # Rapt (was airglow): next round
 
-**23 Dec 2026: a speed and robustness pass, on `tv-redesign`, not released** (looks unchanged; compared picture by picture).
+**23 Dec 2026, after that pass: the game clock in team colours, clearer greys, on `tv-redesign`, not released.** The clock's panel wears my team's
+colours when they play, otherwise the home team's (`util.js` `clockPalette`, `games.js` `clockVars`; Memphis is navy and gold). The owner tried a
+version with less pink and said no: pink stays. `--a-text-3` is a real step below text-2 now; over video, and in the TV's native player, it keeps the old bright value.
+
+**23 Dec 2026: a speed and robustness pass, released as v0.4.150** (looks unchanged; compared picture by picture).
 - Guide: ▲▼ rebuilt all six rows on every press, because the progress bar's width was written to the millisecond. Whole
   percents now, the row marker is a class, and the panel is written before focus: about half the work per press
   (11.8 → 6.2 ms on the PC). Keep anything that changes by the second out of a row's html.
