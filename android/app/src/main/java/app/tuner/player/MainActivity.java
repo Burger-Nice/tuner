@@ -1,5 +1,6 @@
 package app.tuner.player;
 
+import android.app.ActivityManager;
 import android.os.Bundle;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
@@ -51,7 +52,21 @@ public class MainActivity extends BridgeActivity {
         preRaster(true);
     }
 
-    private void preRaster(boolean on) {
+    // A TV with little memory (about 2 GB, or one Android itself calls low) never draws ahead: the page's renderer crashed on
+    // such a TV with it on (AIRGLOW-5), and a row drawn a moment later beats the whole app reloading.
+    private Boolean small;
+    private boolean smallTv() {
+        if (small == null) {
+            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+            if (am != null) am.getMemoryInfo(m);
+            small = am != null && (am.isLowRamDevice() || m.totalMem < 2300L * 1024 * 1024);
+        }
+        return small;
+    }
+
+    private void preRaster(boolean want) {
+        boolean on = want && !smallTv();
         WebView wv = getBridge() != null ? getBridge().getWebView() : null;
         if (wv == null) return;   // (set every time: after a recreate() the new WebView starts with it off)
         wv.getSettings().setOffscreenPreRaster(on);

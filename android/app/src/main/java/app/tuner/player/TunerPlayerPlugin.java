@@ -272,7 +272,10 @@ public class TunerPlayerPlugin extends Plugin {
         if (bug != null) i.putExtra("scoreBug", bug.booleanValue());
         i.putExtra("session", session);
         i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
-        if (PlayerActivity.current != null) PlayerActivity.current.finish();
+        // (the old player's stream goes first: onDestroy runs only after the new player is up, and until then there were two
+        // decoders, two buffers and two connections to a provider that may allow one)
+        PlayerActivity old = PlayerActivity.current;
+        if (old != null) { old.runOnUiThread(old::releasePlayback); old.finish(); }
         synchronized (early) { early.clear(); }
         PlayerActivity.launching = true;
         getActivity().startActivity(i);

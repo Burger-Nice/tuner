@@ -224,6 +224,8 @@ public class PlayerActivity extends AppCompatActivity {
     // Skip intro / recap and the credits (design/ui-v1/skip): episodes and films only
     Skips skips;
     private long lastKeyAt;          // the OK guard's 1.5 s of quiet (skip SPEC 2.2)
+    private long sentPos = -1;       // the progress last sent to the app
+    private int sentIndex = -1;
     private long tickPos, tickDur;   // the item playing, a second ago: did it play past 80% (recapAuto 'prev')
     // catch-up (design/ui-v1/catchup): a replay session, its timeline, live TV paused or rewound
     Replay rp;
@@ -268,9 +270,11 @@ public class PlayerActivity extends AppCompatActivity {
         }
     };
     // (a reconnect starts again at the live edge: the lag goes; until the picture is back, scores wait as if still stalled)
-    private final Runnable retune = () -> { if (player != null && cur != null) { player.setMediaItem(item(cur)); player.prepare(); player.play(); lagMs = 0; if (stallAt > 0) stallAt = SystemClock.uptimeMillis(); sendLag(); nextTryAt = 0; updateRight(); } };
+    // (behind the home screen nothing re-tunes: it waits, and onStart picks it up)
+    private final Runnable retune = () -> { if (this.stopped) { this.droppedWhilePaused = true; return; } if (player != null && cur != null) { player.setMediaItem(item(cur)); player.prepare(); player.play(); lagMs = 0; if (stallAt > 0) stallAt = SystemClock.uptimeMillis(); sendLag(); nextTryAt = 0; updateRight(); } };
     private final Runnable doTune = () -> {
         if (player == null || cur == null) return;
+        if (this.stopped) { this.droppedWhilePaused = true; return; }
         player.setMediaItem(item(cur));
         player.prepare();
         player.play();
@@ -305,11 +309,15 @@ public class PlayerActivity extends AppCompatActivity {
                 // (the next episode came after the end, then a seek took him back into this one: it follows as usual)
                 if (pendingNext != null && !endCard && player.getPlaybackState() != Player.STATE_ENDED) { Entry e = pendingNext; pendingNext = null; addNext(e); }
                 if (d != C.TIME_UNSET && d > 0 && (ho == null || ho.progressAllowed())) {
-                    JSObject e = event("progress");
-                    e.put("t", player.getCurrentPosition() / 1000.0);
-                    e.put("d", d / 1000.0);
-                    TunerPlayerPlugin.emit(e);
                     long pos = player.getCurrentPosition(), left = d - pos;
+                    // (paused at the same place, there is nothing new to save: the app wrote its whole progress list again and again)
+                    if (player.isPlaying() || pos != sentPos || index != sentIndex) {
+                        JSObject e = event("progress");
+                        e.put("t", pos / 1000.0);
+                        e.put("d", d / 1000.0);
+                        TunerPlayerPlugin.emit(e);
+                        sentPos = pos; sentIndex = index;
+                    }
                     tickPos = pos; tickDur = d;
                     // Up next (skip SPEC 5.1): from where the credits start; a seek back before that puts it away, and it
                     // comes back counting 15 s again when play gets there. After Back, only the end card.
@@ -473,6 +481,8 @@ public class PlayerActivity extends AppCompatActivity {
             }
             // Back on Up next set the pause at the end: the picture holds its last frame and the end card shows (5.1)
             @Override public void onPlayWhenReadyChanged(boolean ready, int reason) {
+                // (a film's next copy got ready behind the home screen: it waits there, paused, until Rapt is back in front)
+                if (ready && stopped) { resumeAfterStop = true; player.pause(); return; }
                 if (!ready && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && !live && rp == null && stayIndex == index && player.hasNextMediaItem()) showEndCardSoon();
             }
             @Override public void onRenderedFirstFrame() {
@@ -1113,7 +1123,7 @@ public class PlayerActivity extends AppCompatActivity {
         chipOk.setText("to switch");
         chipUntil = SystemClock.uptimeMillis() + 8000;
         chipUp = true;
-        if (sounds != null && alertReady == alertId && alertId != 0) sounds.play(alertId, soundLevel, soundLevel, 1, 0, 1f);
+        if (!stopped && sounds != null && alertReady == alertId && alertId != 0) sounds.play(alertId, soundLevel, soundLevel, 1, 0, 1f);
         chip.setVisibility(View.VISIBLE);
         handler.removeCallbacks(chipTick);
         handler.post(chipTick);
@@ -2755,10 +2765,14 @@ public class PlayerActivity extends AppCompatActivity {
         sv.setFixedTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 28);
     }
 
-    @Override protected void onStop() { super.onStop(); stopped = true; cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); } }
+    @Override protected void onStop() { super.onStop(); stopped = true; cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
+    // Live, left for more than 10 s: onStart tunes afresh whatever happens, so the stream, its decoder and its buffer are
+    // let go meanwhile (the provider counts one stream less, and another app gets the memory).
+    private final Runnable freeStream = () -> { if (this.stopped && live && player != null && !isFinishing()) releasePlayback(); };
     @Override protected void onStart() {
         super.onStart();
         stopped = false;
+        handler.removeCallbacks(freeStream);
         handler.post(feedTick);
         if (player == null) return;
         // Back after a while on live: start from now rather than an old position.

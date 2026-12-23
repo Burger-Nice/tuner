@@ -4,6 +4,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.LruCache;
 import android.widget.ImageView;
 
@@ -11,8 +12,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -22,7 +23,15 @@ final class Images {
     private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(8 << 20) {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
-    private static final Set<String> failed = new HashSet<>();
+    // url -> when it failed. Tried again after a minute: one moment without Wi-Fi used to hide a logo until the app restarted.
+    private static final Map<String, Long> failed = new HashMap<>();
+    private static final long FAILED_MS = 60000;
+    private static boolean failedNow(String url) {
+        synchronized (failed) { Long at = failed.get(url); return at != null && SystemClock.elapsedRealtime() - at < FAILED_MS; }
+    }
+    private static void fail(String url) {
+        synchronized (failed) { if (failed.size() > 500) failed.clear(); failed.put(url, SystemClock.elapsedRealtime()); }
+    }
     private static final ExecutorService pool = Executors.newFixedThreadPool(3);
     private static final Handler main = new Handler(Looper.getMainLooper());
 
@@ -32,11 +41,13 @@ final class Images {
         Bitmap hit = cache.get(url);
         if (hit != null) { into.setImageBitmap(hit); return; }
         into.setImageDrawable(null);
-        synchronized (failed) { if (failed.contains(url)) return; }
+        if (failedNow(url)) return;
         pool.execute(() -> {
-            Bitmap b = fetch(url, sizePx);
-            if (b == null) { synchronized (failed) { failed.add(url); } return; }
-            cache.put(url, b);
+            // (a held ▼ went past it: the row shows another channel now, so its logo isn't fetched ahead of the ones on screen)
+            if (!url.equals(into.getTag())) return;
+            Bitmap had = cache.get(url), b = had != null ? had : fetch(url, sizePx);
+            if (b == null) { fail(url); return; }
+            if (had == null) cache.put(url, b);
             main.post(() -> { if (url.equals(into.getTag())) into.setImageBitmap(b); });
         });
     }
@@ -51,14 +62,14 @@ final class Images {
         String key = url + "#title" + h + (dark ? "d" : "");
         Bitmap hit = cache.get(key);
         if (hit != null) { done.got(hit); return; }
-        synchronized (failed) { if (failed.contains(url)) { done.got(null); return; } }
+        if (failedNow(url)) { done.got(null); return; }
         pool.execute(() -> {
             Bitmap out = null;
             try {
                 Bitmap b = fetch(url, h * 2);
                 if (b != null) out = framed(b, box, dark, h, pad);
             } catch (Throwable ignored) {}
-            if (out == null) synchronized (failed) { failed.add(url); }
+            if (out == null) fail(url);
             else cache.put(key, out);
             Bitmap f = out;
             main.post(() -> done.got(f));
