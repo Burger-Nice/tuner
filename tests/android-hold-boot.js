@@ -22,22 +22,16 @@ window.TUNER_TEST = true;
       await until(() => $('[data-act="phone"]') && !$('#app').classList.contains('l-on'), 40000);
       await wait(800);
       report('boot', { ua: navigator.userAgent, state: state() });
-      const done = () => report('ack', { name: 'local' });
-      // sign in to the fake provider: Without an account, then Type it here
-      const step = async (keys, name, ms = 900) => {
-        report('keys', { keys, name, state: state() });
-        for (const t = Date.now(); Date.now() - t < 60000;) { try { if ((await (await fetch(`${API}/_reports`)).json()).some((r) => r.step === 'ack' && r.data?.name === name)) break; } catch {} await wait(400); }
-        await wait(ms);
-      };
-      await step(['DPAD_RIGHT', 'DPAD_CENTER'], 'hold-without-an-account');
-      await step(['DPAD_CENTER'], 'hold-type-it-here');
+      // sign in to the fake provider, by clicks on the page itself (no remote: the emulator's home screen can swallow a key)
+      const tap = async (sel, ms = 700) => { await until(() => $(sel), 15000); $(sel)?.click(); await wait(ms); };
+      await tap('[data-act="noacct"]');
+      await tap('[data-act="type"]');
+      await until(() => $('#fServer'), 10000);
       $('#fServer').value = `${API}/get.php?username=demo&password=demo`;
       $('#fServer').dispatchEvent(new Event('focusout', { bubbles: true }));
-      $('#fServer').blur();
-      $('[data-act="signin"]').focus();
-      await step(['DPAD_CENTER'], 'hold-signing-in', 3000);
+      await tap('[data-act="signin"]', 2000);
       await until(() => $('[data-act="done"]') || state()?.screen === 'home', 30000);
-      if ($('[data-act="done"]')) { $('[data-act="done"]').focus(); await step(['DPAD_CENTER'], 'hold-home', 2000); }
+      if ($('[data-act="done"]')) await tap('[data-act="done"]', 2000);
       const [{ catalog }, PL] = await Promise.all([import('./tv/js/catalog.js'), import('./tv/js/player.js')]);
       await until(() => catalog.live?.items?.length > 20, 30000);
       const list = catalog.live.items, from = list[9];
@@ -64,8 +58,7 @@ window.TUNER_TEST = true;
       check('a long watch: the page was really hidden behind the player', say.hiddenBeats > 100, say);
       check('a long watch: the page hears the zap while the player is up', !!zapped, say);
       check('a long watch: the page is itself again afterwards', !document.hidden && !state()?.watching, say);
-      done();
-    } catch (e) { report('error', String(e?.stack || e)); }
+    } catch (e) { report('error', String(e?.stack || e)); check(`a long watch: the test ran (${String(e?.message || e)})`, false); }
     report('done', {});
   });
 })();
