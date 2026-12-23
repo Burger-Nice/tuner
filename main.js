@@ -12,6 +12,7 @@ const path = require('path');
 const fs = require('fs');
 const { MpvInstance, mpvBin, probe } = require('./mpv');
 const W32 = require('./app/desktop/win32');
+const { bridged } = require('./app/desktop/bridged');
 
 app.userAgentFallback = app.userAgentFallback.replace(/ (tuner|Tuner|airglow)\/\S+| Electron\/\S+/g, '');
 app.setAppUserModelId('app.tuner.player');
@@ -80,6 +81,7 @@ function createMain() {
   if (st.maximized) win.maximize();
   win.once('ready-to-show', () => { if (!process.argv.includes('--hidden')) win.show(); });
   const page = TEST && arg('--test-page') ? path.resolve(__dirname, arg('--test-page')) : path.join(__dirname, 'app', 'desktop.html');
+  bridged(win);
   win.loadFile(page, TEST ? { query: { test: '1' } } : undefined);
   guard(win);
   // window memory: bounds (normal), maximised; saved after a rest
@@ -121,9 +123,10 @@ function overlayFor(name) {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false, additionalArguments: [`--airglow-overlay=${name}`] },
   });
   ov.setIgnoreMouseEvents(true, { forward: true });
-  ov.loadFile(path.join(__dirname, 'app', 'desktop', 'overlay.html'), { query: { win: name } });
   guard(ov);
-  ov.webContents.once('did-finish-load', () => { ov._ready = true; if (ov._pending) { ov.webContents.send('layers', ov._pending); ov._pending = null; } });
+  // (what it draws is kept, so an overlay that had to load again is filled at once)
+  bridged(ov, { onReady: () => { ov._ready = true; if (ov._layers) ov.webContents.send('layers', ov._layers); }, onLost: () => { ov._ready = false; ov._hits = []; } });
+  ov.loadFile(path.join(__dirname, 'app', 'desktop', 'overlay.html'), { query: { win: name } });
   overlays[name] = ov;
   fitOverlay(name);
   return ov;
@@ -269,8 +272,8 @@ ipcMain.handle('host:move', (_, id, toWin) => moveHost(String(id), String(toWin)
 ipcMain.on('overlay:layers', (_, name, payload) => {
   const ov = overlayFor(String(name));
   if (!ov) return;
-  if (!ov._ready) { ov._pending = payload; return; }
-  ov.webContents.send('layers', payload);
+  ov._layers = payload;
+  if (ov._ready) ov.webContents.send('layers', payload);
 });
 ipcMain.on('overlay:input', (e, ev) => send('overlay-input', ev));
 // The pointer: main hit-tests the cursor against what the overlay drew (its hits) and the pictures, 25 times a second
@@ -327,6 +330,7 @@ function openMini() {
   });
   if (prefs.miniOnTop) m.setAlwaysOnTop(true, 'floating');
   m.setAspectRatio(16 / 9);
+  bridged(m);
   m.loadFile(path.join(__dirname, 'app', 'desktop', 'mini.html'));
   guard(m);
   m.once('ready-to-show', () => m.showInactive());

@@ -84,6 +84,10 @@ jobs:
           Start-Sleep -Seconds 2
           node tests/desktop/windows.js windows-shots --app 2>&1 | Tee-Object -FilePath windows-test.log
           Stop-Process -Id $mock.Id -ErrorAction SilentlyContinue
+      - name: A window that comes up without its bridge is loaded again
+        shell: bash
+        timeout-minutes: 3
+        run: node_modules/electron/dist/electron.exe tests/desktop/bridged.js 2>&1 | tee bridged.log; grep -q ' checks, 0 failed' bridged.log
       - name: Check the Windows test's results
         shell: bash
         run: |

@@ -136,6 +136,13 @@ async function spike(plan) {
     report('grab', { name: `${plan}-01-player`, how: g1.how, stats: g1.stats });
     res.video = check(`${plan}: the picture shows in the window (screen pixels at the video rect)`, g1.stats.pic?.colours >= 12 && g1.stats.pic?.sd > 20, JSON.stringify(g1.stats.pic));
     res.overlay = check(`${plan}: the overlay's controls draw over the picture`, g1.stats.pill?.r > 180 && g1.stats.pill?.g < 150, JSON.stringify(g1.stats.pill));
+    // (an empty overlay: which side lost it)
+    if (!res.overlay) {
+      const page1 = await page.evaluate(() => ({ bridge: !!window.tuner?.overlay, mirrored: document.getElementById('floats')?.classList.contains('mirrored'), kids: document.getElementById('floats')?.children.length })).catch((e) => e.message);
+      const ov1 = await app.evaluate(async () => { const o = global.__airglow.overlays.main; if (!o) return 'none'; const js = await o.webContents.executeJavaScript("({ bridge: !!(window.tuner && window.tuner.overlay), root: document.getElementById('root')?.innerHTML.length, pics: document.getElementById('pics')?.children.length })").catch((e) => e.message); return { js, ready: !!o._ready, sent: o._layers?.html?.length ?? null, hits: (o._hits || []).length, bounds: o.getBounds(), visible: o.isVisible() }; }).catch((e) => e.message);
+      console.log(`plan ${plan}: overlay empty: page ${JSON.stringify(page1)} overlay ${JSON.stringify(ov1)}`);
+      report('overlay-empty', { plan, page: page1, overlay: ov1 });
+    }
     check(`${plan}: the page outside the picture is untouched (the side strip)`, g1.stats.side?.colours <= 6, JSON.stringify(g1.stats.side));
 
     // the pointer over the picture: a real click pauses (overlay -> page -> mpv); the keyboard stays with the main window

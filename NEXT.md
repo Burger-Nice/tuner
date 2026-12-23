@@ -14,6 +14,11 @@ sidebar "lame" and asked for a rethought top bar with Netflix as inspiration, an
 - Four independent review rounds the same day. Movies and Series open on a title of the day (`library.js` `featured`); a game's page
   has both teams' colours; both conferences side by side from 1500 px; pictures step back on scroll (`--sd`, set in `main.js`
   `shade`); scores always say whose they are. `BD=<a picture>` gives the views test a real backdrop.
+- 0.4.165 released 23 Dec: the Windows redesign and the TV freeze fix.
+- The Windows player's controls could come up empty (6 of about 45 CI runs, both picture modes, long before the redesign). Likely
+  cause: a page that loads without `window.tuner`; not proven, it wouldn't happen on demand. `app/desktop/bridged.js` checks every load,
+  loads again and refills the overlay (`tests/desktop/bridged.js` forces the fault). If the spike fails there again, its log
+  line "overlay empty:" says which side lost it.
 - Not built: a reminder for a programme that isn't a game (the guide only offers "Watch the channel").
 - `PART=1` and `PART=2` of `tests/desktop/views.js` can run side by side.
 

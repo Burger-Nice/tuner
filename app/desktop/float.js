@@ -5,8 +5,8 @@
 // over it), the root turns invisible in place (same layout, still focusable, so a palette's field keeps the caret) and
 // is mirrored to that window's overlay, which draws it over the picture and sends the pointer back: a click on a
 // mirrored button is replayed on the same button here, so every handler works the same in both modes.
-const T = window.tuner;
-const ELECTRON = !!T?.overlay;
+// (asked for each time: read once at the start, a late bridge would leave the player without its controls)
+const T = { get overlay() { return window.tuner?.overlay; } };
 const roots = {};
 const picHandlers = {};
 const moveHandlers = new Set();
@@ -31,7 +31,8 @@ export function sizeRoot(win, w, h) { const r = rootOf(win); Object.assign(r.el.
 // mirror on while a picture is on screen in that window (Electron only; a browser draws in the page)
 export function setMirror(win, on) {
   const r = rootOf(win);
-  on = !!on && ELECTRON;
+  on = !!on && !!T.overlay;
+  if (on) listen();
   if (r.mirrored === on) return;
   r.mirrored = on;
   r.el.classList.toggle('mirrored', on);
@@ -95,7 +96,13 @@ export const refreshMirror = (win = 'main') => { const r = roots[win]; if (r) { 
 const resolve = (root, path) => { let el = root; for (const i of path || []) { el = el?.children?.[i]; if (!el) return null; } return el; };
 const scrollable = (el, root) => { for (let e = el; e && e !== root; e = e.parentElement) { const cs = getComputedStyle(e); if (/(auto|scroll)/.test(cs.overflowY) && e.scrollHeight > e.clientHeight) return e; } return null; };
 let dragTarget = null;
-if (ELECTRON) T.overlay.onInput((ev) => {
+let listening = false;
+function listen() {
+  if (listening || !T.overlay) return;
+  listening = true;
+  T.overlay.onInput(onInput);
+}
+function onInput(ev) {
   const r = roots[ev.win];
   if (!r) return;
   const box = r.win === 'main' ? { left: 0, top: 0 } : r.el.getBoundingClientRect();
@@ -117,5 +124,6 @@ if (ELECTRON) T.overlay.onInput((ev) => {
   if (ev.type === 'mouseover' || ev.type === 'mouseout') { el.dispatchEvent(new MouseEvent(ev.type, init)); return; }
   el.dispatchEvent(ev.type === 'click' || ev.type === 'dblclick' || ev.type === 'contextmenu' || ev.type === 'mousedown' || ev.type === 'mouseup' ? new MouseEvent(ev.type, init) : new Event(ev.type, { bubbles: true }));
   if (ev.type === 'click' && /^(INPUT|TEXTAREA)$/.test(el.tagName)) el.focus();
-});
+}
+listen();
 export const dragging = () => !!dragTarget;
