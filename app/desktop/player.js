@@ -366,7 +366,6 @@ function replayView() {
 }
 const chapterWord = (c) => (!c ? '' : c.key === 'tip' ? 'Q1' : c.label);
 const resTag = () => { const h = M?.h || 0; return h >= 2000 ? '4K' : h >= 1000 ? '1080p' : h >= 700 ? '720p' : h ? `${h}p` : ''; };
-const mpvLine = () => (MPV ? (M?.hwdec ? 'mpv, hardware decoding' : M?.h ? 'mpv' : '') : '');
 function titleBlock() {
   if (P.mode === 'live') {
     const c = chNow(), m = meta[c.id] || {}, g = P.game;
@@ -375,10 +374,10 @@ function titleBlock() {
   const e = P.entries[P.index] || {};
   if (P.R) {
     const R = P.R, ch = R.sources?.[R.source]?.channel;
-    return { name: R.title, sub: [cleanCh(ch?.name || ''), R.kind === 'game' ? 'From tip-off' : 'Replay', resTag()].filter(Boolean), what: `<span class="tick">${ic('tick')}</span>${R.kind === 'programme' ? 'From the start' : 'From tip-off'} · the archive copy${mpvLine() ? ` · ${mpvLine()}` : ''}` };
+    return { name: R.title, sub: [cleanCh(ch?.name || ''), R.kind === 'game' ? 'From tip-off' : 'Replay', resTag()].filter(Boolean), what: `<span class="tick">${ic('tick')}</span>${R.kind === 'programme' ? 'From the start' : 'From tip-off'} · the archive copy` };
   }
   const label = e.label ? `${esc(e.label)}${e.source && e.source !== 'provider' ? ` · ${esc(e.source)}` : ''}` : '';
-  return { name: e.title || '', sub: [e.sub || '', resTag()].filter(Boolean), what: label || mpvLine() ? `<span class="tick">${ic('tick')}</span>${[label, mpvLine()].filter(Boolean).join(' · ')}` : '' };
+  return { name: e.title || '', sub: [e.sub || '', resTag()].filter(Boolean), what: label ? `<span class="tick">${ic('tick')}</span>${label}` : '' };
 }
 function corner() {
   if (P.R) {

@@ -636,6 +636,8 @@ html.kb .gd-c:focus-visible { box-shadow: var(--a-focus-ring-inset) !important; 
 .tb-np svg { color: var(--a-pink-text); }
 .tb-np span { overflow: hidden; text-overflow: ellipsis; max-width: 220px; line-height: 18px; }
 .omni { flex: none; }
+#dk-tbar.over:not(.down) .tb-np, #dk-tbar.over:not(.down) .omni, #dk-tbar.over:not(.down) .tb-lv { background: rgba(21,19,29,.72); }
+#dk-tbar.over:not(.down) .tb-np:hover, #dk-tbar.over:not(.down) .omni:hover { background: rgba(61,59,69,.95); }
 .omni.digits { background: var(--a-surface-3); color: var(--a-pink-text); }
 .avatar { position: relative; width: 32px; height: 32px; border-radius: 50%; background: var(--a-grad); display: grid; place-items: center; color: var(--a-ink); font: 700 14px/1 var(--a-font-display); flex: none; }
 .avatar svg { width: 17px; height: 17px; stroke: var(--a-ink); }
@@ -756,6 +758,7 @@ body[data-screen="signin"] #dk-tbar > * { display: none; }
 .pg-home .field .side span { font: 500 15px/20px var(--a-font-text); }
 .pg-home .field .away { left: 0; }
 .pg-home .field .home { left: 80%; } .pg-home .field .edge { left: 80%; }
+@media (max-width: 1500px) { .pg-home .field .side .crest { width: 160px !important; height: 160px !important; } .pg-home .field .side.a { right: 24%; } .pg-home .field .side.h { right: 3.5%; } }
 .pg-home .gn-score { top: calc(19vh + 296px); left: 52%; right: 4%; }
 .pg-home .gn-score .clock, .pg-home .gn-score .plate { height: 60px; padding: 0 24px; }
 .pg-home .gn-score .clock > * { font-size: 34px; text-transform: uppercase; }
@@ -1322,7 +1325,7 @@ body.playing #dk-tbar { background: #0b0a10; }
 .ks-k i { font-style: normal; color: var(--a-text-3); font-size: 12px; }
 @media print { body * { visibility: hidden; } .ks, .ks * { visibility: visible; } .ks { position: absolute; inset: 0; width: auto; } }
 .pg-home .hm-pic { height: auto; }
-.pg-home .field .side .crest { width: 200px !important; height: 200px !important; background: none; }
+.pg-home .field .side .crest { width: 200px; height: 200px; background: none; }
 .crest { display: inline-grid; place-items: center; border-radius: 50%; overflow: hidden; flex: none; }
 .crest img { width: 100%; height: 100%; object-fit: contain; }
 
