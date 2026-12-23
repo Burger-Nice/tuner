@@ -308,8 +308,18 @@ jobs:
           node scripts/build-web.js tv
           npx cap sync android
           cd android
+          # Maven Central sometimes answers 429 for a minute: only then, wait and try again (a compile error fails at once)
+          gradle_try() {
+            local i
+            for i in 1 2 3 4; do
+              ./gradlew "$@" > gradle.log 2>&1 && return 0
+              grep -qE "status code (429|50[0-9])|Read timed out|Connection reset|Connect timed out" gradle.log || return 1
+              [ $i = 4 ] || { echo "Maven did not answer (try $i), waiting $((i * 45)) s"; sleep $((i * 45)); }
+            done
+            return 1
+          }
           # Surface compiler errors as annotations (the raw log isn't always easy to get to).
-          if ! ./gradlew assembleRelease --no-daemon -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsEnv=${{ github.ref_name == 'main' && 'production' || 'dev' }} > gradle.log 2>&1; then
+          if ! gradle_try assembleRelease --no-daemon -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsEnv=${{ github.ref_name == 'main' && 'production' || 'dev' }}; then
             grep -E "error:|e: |What went wrong|FAILURE|Could not|> " gradle.log | head -40 | sed 's/^/::error title=Android build::/'
             tail -25 gradle.log | sed 's/^/::error title=Android build tail::/'
             exit 1
@@ -434,7 +444,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [windows, android]
     # Only main becomes a version; running the workflow on another branch builds and tests it without publishing.
-    if: always() && needs.windows.result == 'success' && github.ref == 'refs/heads/main'
+    # (both or neither: a release without android.json leaves the TV with nothing to update from, as 0.4.165 did)
+    if: always() && needs.windows.result == 'success' && needs.android.result == 'success' && github.ref == 'refs/heads/main'
     outputs:
       ship: ${{ steps.what.outputs.ship }}
     steps:
@@ -491,6 +502,10 @@ jobs:
             gh release upload "v$VERSION" out/Tuner.ipa out/altstore-source.json --clobber
           else
             # No new iPhone build: keep AltStore pointing at the last one that worked.
-            prev=$(gh release list --limit 2 --json tagName --jq '.[1].tagName')
-            gh release download "$prev" -p altstore-source.json -D out && gh release upload "v$VERSION" out/altstore-source.json --clobber
+            # (the newest version that has the file: the list also holds the tests' pre-releases and versions without an iPhone build)
+            for t in $(gh release list --limit 40 --exclude-pre-releases --json tagName --jq '.[].tagName'); do
+              [ "$t" = "v$VERSION" ] && continue
+              if gh release download "$t" -p altstore-source.json -D out 2>/dev/null; then echo "AltStore keeps $t"; break; fi
+            done
+            gh release upload "v$VERSION" out/altstore-source.json --clobber
           fi
