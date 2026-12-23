@@ -287,7 +287,7 @@ function lineView(l) {
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden'];
       v.meta = ['Replay', row.kind === 'looking' ? 'Looking for a replay' : 'From tip-off, no spoilers', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }];
-      v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.play = row.kind === 'morning'; v.right = 'Game page'; v.hold = 'Reveal, more';
+      v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.play = row.kind === 'morning'; v.right = 'Game page'; v.hold = 'Reveal';   // (three hints beside 'Watch from tip-off': no room for more)
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
       v.meta = hid ? ['Ended', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }] : ['Final'];
