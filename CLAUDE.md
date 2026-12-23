@@ -108,7 +108,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   (`app/desktop/win32.js` over koffi) with mpv `--wid` inside it; plan A (a child of the window, proved on CI) or C (an owned
   popup; Account > Windows > the picture). Everything that floats is built in the page in `#floats` and mirrored to a
   never-focused transparent overlay window while a picture is up (`float.js` → `overlay.html`/`overlay.js`, clicks replayed by
-  path). Views: `app/desktop.html` + `app/desktop/` (`main.js` title bar, sidebar, keys; `ui.js` pages with history, right
+  path). Views: `app/desktop.html` + `app/desktop/` (`main.js` the one top bar (also the title bar), keys; `ui.js` pages with history, right
   sheets, menus at the pointer; `keys.js` the one key map and the ? sheet; `palette.js` Ctrl K; `home`, `live` (the guide
   grid), `nba*` (from the iPhone's), `library`, `detail`, `search`, `saved`, `account` (two panes, Windows); `player.js` the host
   behind TUNER_NATIVE with the v2 bar, the docked game panel, skip intro / Up next, subtitles via `sub-add memory://`, the mini
@@ -148,7 +148,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   between walkthrough runs, it keeps the reports). NBA page scripts: `tests/tv/nba-{host,league,news,team}.js`, and the
   bug-hunt scripts `tests/tv/hunt-*.js`. Home: `tests/tv/home-{marquee,gamenight,rows,cold,library,curate}.js` (a fake TMDB,
   `tests/mock-tmdb.js`, on the fake provider; `home-common.js` seeds an owner-like history).
-- CI (`.github/workflows/build.yml`, `gh workflow run build.yml --ref tv-redesign [-f tests=tv|phone|windows]`; `tests=phone` skips the
+- CI (`.github/workflows/build.yml`, `gh workflow run build.yml --ref tv-redesign [-f tests=tv|phone|windows|hold]`; `hold` is a 6.5-minute watch that checks the page behind the player stays awake; `tests=phone` skips the
   40-minute TV emulator for iPhone-only changes, `tv` skips the simulator, `windows` runs only the Windows desktop test; a change in `app/tv/js` or `app/core.js` needs both) builds Windows, Android, iOS and runs
   `tests/android-test-boot.js` on an Android TV emulator (about 57 checks; the run fails if a check fails or the test doesn't finish). Its screenshots and `reports.json` are uploaded
   to the `android-test` release as `android-test-shots.tgz`.

@@ -1,6 +1,24 @@
 # Rapt (was airglow): next round
 
-**23 Dec 2026, after that pass: the game clock in team colours, clearer greys, on `tv-redesign`, not released.** The clock's panel wears my team's
+**23 Dec 2026: the Windows app's top bar and a round over its pages, on `tv-redesign`, not released.** The owner found the
+sidebar "lame" and asked for a rethought top bar with Netflix as inspiration, and the whole Windows UI improved. This overrules
+`desktop-v1/SPEC.md`'s sidebar.
+- One 56 px bar that is also the title bar (`main.js` `drawBar`): Back in the page's margin, the logo, six words (the logo's
+  curve under the chosen one), his team's live score beside NBA, what the mini player plays, Search (Ctrl K), the account menu.
+  Clear over Home's and a title's picture, solid on scroll. In the player it is the 40 px strip (`html.theater`). Windows'
+  caption buttons are clear and as tall as the bar (`win:titlebar`). No more rail or Ctrl B.
+- One left edge on every page: `--gx` 56 px. Home: no box round the lit line, the lineup sits right above the first row.
+  `home.js` `drawRows` replaces only the cards that changed; keep it so, a full redraw makes clicks miss.
+- Movies and Series: one line with a Genres button. Saved: an empty tab says what to do. The guide was empty after the
+  player (it was measured while hidden, width 0): fixed in `live.js` `dims` / `seen`.
+- `PART=1` and `PART=2` of `tests/desktop/views.js` can run side by side.
+
+**23 Dec 2026: the page behind the TV player froze, fix on `tv-redesign`, not released.** Android's web engine freezes a page
+hidden for about 5 minutes, so another copy, the next episode and the saved place waited until the player closed.
+`TunerPlayerPlugin.wakePage` tells the page it is visible for a moment every 25 s and before every question. CI's
+`tests=hold` watches a channel for 6.5 minutes and measures the page's longest silence.
+
+**23 Dec 2026: the game clock in team colours, clearer greys, released as v0.4.152.** The clock's panel wears my team's
 colours when they play, otherwise the home team's (`util.js` `clockPalette`, `games.js` `clockVars`; Memphis is navy and gold). The owner tried a
 version with less pink and said no: pink stays. `--a-text-3` is a real step below text-2 now; over video, and in the TV's native player, it keeps the old bright value.
 
