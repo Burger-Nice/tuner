@@ -1,6 +1,6 @@
 # Rapt (was airglow): next round
 
-**24 Dec 2026: Continue watching redesigned, not released yet.** The owner: "tucked in the bottom and super small and looks lame".
+**24 Dec 2026: Continue watching redesigned, released 24 Dec.** The owner: "tucked in the bottom and super small and looks lame".
 It is now Home's first row on all three apps, called Continue watching (was Your shows). Windows and iPhone have new big cards
 (a scene, the logo, the episode, what is left) that also hold the next episode of followed shows, with Mark watched and Remove
 in the menu; Windows Saved > History uses the same cards. Not tried on a real PC, iPhone or TV.
