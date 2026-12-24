@@ -91,10 +91,10 @@ app.whenReady().then(async () => {
     const other = new BrowserWindow({ x: 100, y: 100, width: 300, height: 200 }); await sleep(800); other.close(); await sleep(800); win.focus(); await works('after another window was in front');
     win.minimize(); await sleep(1000); win.restore(); await sleep(1500); await works('after minimising');
     win.unmaximize(); await sleep(1500);
-    // a click the overlay let through goes to the page, never to mpv's window
-    { const o = A.overlays.main, was = mpv().pause, [x, y] = middle(); IN.move(...at(x, y)); await sleep(200); o.setIgnoreMouseEvents(true, { forward: true }); await sleep(60); IN.press(...at(x, y)); await sleep(80); IN.release(); await sleep(600);
-      check('a click the overlay let through still pauses', mpv().pause !== was, `overlay ${await seen()} pause ${was} -> ${mpv().pause} ${await state()}`); o._inside = null; if (mpv().pause) { IN.key(0x20); await sleep(500); } }
-    // a film: its time and bar change by themselves all the time (counted), and nothing here redraws on purpose
+    // the window dragged by its title strip: the overlay hides meanwhile and comes back
+    { const was = win.getBounds(); IN.press(...at(500, 15)); for (let i = 1; i <= 10; i++) { IN.move((was.x + 500 + i * 6) * sc.scaleFactor, (was.y + 15 + i * 3) * sc.scaleFactor); await sleep(40); } IN.release(); await sleep(1200);
+      const b = win.getBounds(); check('(the window was dragged)', b.x !== was.x, `${was.x},${was.y} -> ${b.x},${b.y}`); await works('after dragging the window'); }
+    // closed and opened again, a film now: its time and bar change by themselves all the time (counted), and nothing here redraws on purpose
     await ev("window.__tunerTest.player.closePlayer()"); await sleep(1500);
     await ev(`await window.TUNER_NATIVE.player.play({ mode: "vod", index: 0, entries: [{ id: "movie:5000", kind: "movie", title: "A film", url: "${H}/movie/demo/demo/5000.mp4" }] })`); await sleep(1000);
     if (check('a film plays', await wait('window.__tunerTest.state().player?.playing'))) {
@@ -105,6 +105,9 @@ app.whenReady().then(async () => {
       hit = await mutes(15, async (p) => { IN.move(...at(p[0] - 3, p[1])); await sleep(120); IN.press(...at(...p)); await sleep(130); IN.release(); });
       check('fifteen plain clicks during a film', hit === 15, `${hit} of 15, the controls redrawn ${per.toFixed(1)} times a second`);
     }
+    // a click the overlay let through goes to the page, never to mpv's window
+    { const o = A.overlays.main, was = mpv().pause, [x, y] = middle(); IN.move(...at(x, y)); await sleep(200); o.setIgnoreMouseEvents(true, { forward: true }); await sleep(60); IN.press(...at(x, y)); await sleep(80); IN.release(); await sleep(600);
+      check('a click the overlay let through still pauses', mpv().pause !== was, `overlay ${await seen()} pause ${was} -> ${mpv().pause} ${await state()}`); o._inside = null; if (mpv().pause) { IN.key(0x20); await sleep(500); } }
   } catch (e) { check('the test ran', false, e.stack || e.message); }
   finish();
 });

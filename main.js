@@ -143,7 +143,18 @@ function syncOverlay(name) {
   const ov = any ? overlayFor(name) : overlays[name];
   if (!ov || ov.isDestroyed()) return;
   const show = any && w && !w.isDestroyed() && w.isVisible() && !w.isMinimized() && !w._moving;
-  if (show) { fitOverlay(name); if (!ov.isVisible()) { ov._inside = null; ov.showInactive(); } raiseOverlay(name); pointerOn(); } else if (ov.isVisible()) ov.hide();
+  if (show) { fitOverlay(name); if (!ov.isVisible()) { ov._inside = null; ov.showInactive(); wakeOverlay(name); } raiseOverlay(name); pointerOn(); } else if (ov.isVisible()) ov.hide();
+}
+// A window that is never focused and never throttled gets no mouse presses after hide() and show(): Chromium leaves its
+// input child window (Chrome_RenderWidgetHostHWND) hidden, and Windows drops every button-down while moves and releases
+// still arrive (electron/electron#56379, open on 45.8.1). The overlay hides whenever the player closes or the window is
+// moved, so the player's buttons went dead until something resized it (full screen, by its key). A change of size shows
+// the child again: one pixel less, and back.
+function wakeOverlay(name) {
+  if (process.platform !== 'win32') return;
+  const ov = overlays[name], b = wins[name].getContentBounds();
+  ov.setBounds({ ...b, height: b.height - 1 });
+  ov.setBounds(b);
 }
 function raiseOverlay(name) {
   // plan C: the popup hosts sit just under the overlay
