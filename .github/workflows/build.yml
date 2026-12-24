@@ -448,6 +448,10 @@ jobs:
             console.log(checks.length + ' checks, ' + bad.length + ' failed' + (r.some((x) => x.step === 'done') ? '' : ', the test did not finish'));
             if (!checks.length || bad.length || !r.some((x) => x.step === 'done')) process.exit(1);
           "
+      # (the release below holds the newest run's only, whichever branch that was; these stay with their run)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-shots, path: android-shots, if-no-files-found: ignore, retention-days: 14 }
       - name: Share the test screenshots
         if: always()
         continue-on-error: true
