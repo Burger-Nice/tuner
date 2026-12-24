@@ -14,7 +14,7 @@ reconnect waits, Sync's clocks, the file's own subtitles), `hostprefs.js` (the A
 - Test: `PW=... node tests/players.js desktop|phone <outdir>` (serve.sh first), `node tests/hostkit-test.js`. Not tried on a real
   PC, iPhone or provider. Not done: the TV's diagnosis card, its first-replay check on Windows (`replayCheck: false`).
 
-**24 Dec 2026: a provider changed on one device opens on the others, not released.** The owner changed his provider on the TV
+**24 Dec 2026: a provider changed on one device opens on the others, released 24 Dec with the combined release.** The owner changed his provider on the TV
 and the laptop stayed on the old, ended one: the login synced into the list, but which provider is open (`active`) is each
 device's own, nothing listened to the change, and Windows and the iPhone had no way to switch.
 - `account/flow.js` `follow()`: a provider added on another device opens here, a changed login is used at once, an ended or
@@ -47,10 +47,10 @@ sidebar "lame" and asked for a rethought top bar with Netflix as inspiration, an
 - 24 Dec: the Windows player went dead to the mouse until a key resized it (the owner). An Electron fault
   (electron/electron#56379): a never-focused, never-throttled window shown again gets no presses until it is resized;
   `main.js` `wakeOverlay()` resizes it by a pixel and back (released, 0.4.185), and `W32.showInput()` shows the hidden input
-  window itself when the pointer comes onto the overlay (needed at 125 % and 150 % scaling, not released). Take both out once Electron has the fix and `tests/desktop/pointer.js`
+  window itself when the pointer comes onto the overlay (needed at 125 % and 150 % scaling). Take both out once Electron has the fix and `tests/desktop/pointer.js`
   passes without it. Also: a click no longer needs the button to survive a redraw (`overlay.js`), and Mute stays put when the
   volume slider unfolds. Test alone: `-f tests=pointer`.
-- 24 Dec, not released: the mini player grew without end while it was moved at 125 % or 150 % scaling (bounds read back and set
+- 24 Dec, released 24 Dec with the combined release: the mini player grew without end while it was moved at 125 % or 150 % scaling (bounds read back and set
   again round up each time, electron/electron#27651): its size is kept in `m._size`, never read back to be set. A sized-up
   `mini.json` from before is dropped once. It also stays on top when it opens from full screen (`pinMini`).
 - The Windows player's controls could come up empty (6 of about 45 CI runs, both picture modes, long before the redesign). Likely
