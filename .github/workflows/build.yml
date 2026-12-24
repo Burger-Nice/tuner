@@ -89,12 +89,16 @@ jobs:
       - name: The player keeps answering the mouse
         if: always()
         shell: bash
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: |
           node tests/mock-provider.js > mock-pointer.log 2>&1 &
           node node_modules/electron/install.js   # (Electron comes on its first use; the test above has done that when it ran)
           node_modules/electron/dist/electron.exe tests/desktop/pointer.js 2>&1 | tee pointer.log
-          grep -q ' checks, 0 failed' pointer.log
+          for scale in 1.25 1.5; do
+            echo "== display scaling $scale =="
+            node_modules/electron/dist/electron.exe tests/desktop/pointer.js --mini --scale=$scale 2>&1 | tee mini-$scale.log
+          done
+          grep -q ' checks, 0 failed' pointer.log && grep -q ' checks, 0 failed' mini-1.25.log && grep -q ' checks, 0 failed' mini-1.5.log
         env: { MEDIA_DIR: tests/media }
       - name: A window that comes up without its bridge is loaded again
         if: inputs.tests != 'pointer'
