@@ -51,6 +51,8 @@ app.whenReady().then(async () => {
 
   const size = (w) => { if (!w || w.isDestroyed()) return 'gone'; const b = w.getBounds(); return `${b.width}x${b.height}`; };
   const still = async (name, w, ms = 2500) => { const a = size(w); await sleep(ms); check(`${name}: keeps its size`, size(w) === a && a !== 'gone', `${a} -> ${size(w)}`); };
+  const mpv = () => [...A.hosts.values()][0]?.mpv.state;
+  const mutes = async (n, how = press) => { let hit = 0; for (let i = 0; i < n; i++) { await nudge(); const was = mpv().mute; await await spy(); await ov('window.seen.length = 0'); const p = await centre('[data-act="mute"]'); await how(p); await sleep(400); if (mpv().mute !== was) hit++; else console.log('     missed at', p.map(Math.round), await seen(), 'then', await centre('[data-act="mute"]'), 'mpv', mpv().mute, was, 'page', await ev("return document.querySelector('#floats .pv-vol')?.textContent + ' ' + JSON.stringify(window.__tunerTest.state().player)"), await state()); } return hit; };
   async function mini() {
     console.log('scale', screen.getPrimaryDisplay().scaleFactor, 'screen', JSON.stringify(screen.getPrimaryDisplay().workArea));
     const before = size(win);
@@ -80,13 +82,16 @@ app.whenReady().then(async () => {
     // (the fault itself, on a window of our own: moved sixty times with the bounds it reads back, as the mini player was)
     { const w = new BrowserWindow({ x: 60, y: 60, width: 480, height: 270, frame: false, thickFrame: true, show: false }); w.setAspectRatio(16 / 9); w.showInactive(); const a = size(w); for (let i = 0; i < 60; i++) { const b = w.getBounds(); w.setBounds({ ...b, x: 60 + i, y: 60 + i }); await sleep(16); } console.log(`     (moved the old way: ${a} -> ${size(w)})`); w.destroy(); }
     // the pointer runs out ahead of the window and is let go at once
-    await drag([[60, 0], [-300, 120]], 5); IN.release(); await sleep(400);
+    await drag([[60, 0], [-300, -120]], 5); IN.release(); await sleep(400);
     const b2 = m.getBounds(); mv(200, 200); await sleep(200); mv(300, 320); await sleep(1200);
     const b3 = m.getBounds();
     check('let go after a quick drag: it stays where it was left', b2.x === b3.x && b2.y === b3.y && size(m) === want, JSON.stringify([b2, b3]));
     // three times back and into the corner again
     for (let i = 0; i < 3; i++) { await ev("window.__tunerTest.player.fromMini()"); await sleep(1000); await ev("window.__tunerTest.player.toMini()"); await sleep(1300); }
     check('opened again three times: the same size', size(A.wins.mini) === want, `${want} -> ${size(A.wins.mini)}`);
+    // and the big player's buttons at this scaling (in full screen: the window is larger than CI's small screen here)
+    await ev("window.__tunerTest.player.fromMini()"); await sleep(1200); IN.key(0x46); await sleep(1500);
+    const k = await mutes(3); check('the player after the mini player: the mouse works', k === 3, `${k} of 3`);
   }
 
   try {
@@ -123,8 +128,6 @@ app.whenReady().then(async () => {
       if (!ok) { IN.key(0x46); await sleep(1500); console.log('     after the F key:', win.isFullScreen() !== was, await state()); }   // (what the owner did)
     }
     // many clicks, each with a redraw under it
-    const mpv = () => [...A.hosts.values()][0]?.mpv.state;
-    const mutes = async (n, how = press) => { let hit = 0; for (let i = 0; i < n; i++) { await nudge(); const was = mpv().mute; await await spy(); await ov('window.seen.length = 0'); const p = await centre('[data-act="mute"]'); await how(p); await sleep(400); if (mpv().mute !== was) hit++; else console.log('     missed at', p.map(Math.round), await seen(), 'then', await centre('[data-act="mute"]'), 'mpv', mpv().mute, was, 'page', await ev("return document.querySelector('#floats .pv-vol')?.textContent + ' ' + JSON.stringify(window.__tunerTest.state().player)"), await state()); } return hit; };
     let hit = await mutes(10);
     check('ten clicks on Mute, the controls redrawn under each', hit === 10, `${hit} of 10`);
     // the places the pointer comes back from, and the window's other shapes

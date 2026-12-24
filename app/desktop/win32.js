@@ -32,6 +32,7 @@ function lib() {
     mouse_event: user32.func('void __stdcall mouse_event(uint32_t flags, uint32_t dx, uint32_t dy, uint32_t data, uintptr_t extra)'),
     keybd_event: user32.func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t flags, uintptr_t extra)'),
     GetWindowLongPtrW: user32.func('intptr_t __stdcall GetWindowLongPtrW(intptr_t hwnd, int index)'),
+    FindWindowExW: user32.func('intptr_t __stdcall FindWindowExW(intptr_t parent, intptr_t after, str16 cls, str16 name)'),
     WindowFromPoint: user32.func('intptr_t __stdcall WindowFromPoint(AG_POINT p)'),
     GetAncestor: user32.func('intptr_t __stdcall GetAncestor(intptr_t hwnd, uint32_t flags)'),
     GetAsyncKeyState: user32.func('int16_t __stdcall GetAsyncKeyState(int vk)'),
@@ -100,6 +101,14 @@ function info(h) {
   const kid = Number(u.GetWindow(h, 5 /* GW_CHILD */)) || 0;
   return { visible: !!u.IsWindowVisible(h), parent: Number(u.GetParent(h)) || 0, screen: r, client: c, mpvChild: kid };
 }
+// Chromium's input child of an Electron window: shown again if it was left hidden (main.js wakeOverlay). True: it was hidden
+function showInput(h) {
+  const u = lib();
+  const kid = u && h ? Number(u.FindWindowExW(h, 0, 'Chrome_RenderWidgetHostHWND', null)) : 0;
+  if (!kid || u.IsWindowVisible(kid)) return false;
+  u.ShowWindow(kid, 8 /* SW_SHOWNA */);
+  return true;
+}
 // is a mouse button held right now? (either one: this reads the real button, and the main one may be swapped)
 const buttonDown = () => { const u = lib(); return !u || !!((u.GetAsyncKeyState(0x01) | u.GetAsyncKeyState(0x02)) & 0x8000); };
 // tests: a real click / key at screen pixels (mouse_event / keybd_event go through Windows' own hit-testing)
@@ -121,4 +130,4 @@ const test = {
   foreground() { return Number(lib()?.GetForegroundWindow()) || 0; },
 };
 
-module.exports = { IS_WIN, available: () => !!lib(), hwndOf, createHost, place, placeUnder, reparent, destroy, clientToScreen, info, buttonDown, test };
+module.exports = { IS_WIN, available: () => !!lib(), hwndOf, createHost, place, placeUnder, reparent, destroy, clientToScreen, info, showInput, buttonDown, test };

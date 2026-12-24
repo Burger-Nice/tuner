@@ -149,7 +149,8 @@ function syncOverlay(name) {
 // input child window (Chrome_RenderWidgetHostHWND) hidden, and Windows drops every button-down while moves and releases
 // still arrive (electron/electron#56379, open on 45.8.1). The overlay hides whenever the player closes or the window is
 // moved, so the player's buttons went dead until something resized it (full screen, by its key). A change of size shows
-// the child again: one pixel less, and back.
+// the child again: one pixel less, and back. At 150 % scaling that wasn't always enough, so the child is also looked at
+// itself whenever the pointer comes onto the overlay (pointerOn), and shown if it is hidden.
 function wakeOverlay(name) {
   if (process.platform !== 'win32') return;
   const ov = overlays[name], b = wins[name].getContentBounds();
@@ -303,6 +304,7 @@ function pointerOn() {
       const b = ov.getBounds(), x = c.x - b.x, y = c.y - b.y;
       const within = x >= 0 && y >= 0 && x < b.width && y < b.height;
       const inside = ov._hold || (within && (ov._hits || []).some(([l, t, w, h]) => x >= l && y >= t && x < l + w && y < t + h));
+      if (inside && W32.IS_WIN && W32.showInput(W32.hwndOf(ov)) && TEST) console.log(`     (${name}: the overlay's input window was hidden, shown again)`);
       if (inside !== ov._inside) { ov._inside = inside; ov.setIgnoreMouseEvents(!inside, { forward: true }); }
       // the pointer's moves over this window (the controls show, the cursor hides after 3 s): only when it moved
       const key = `${c.x},${c.y}`;
@@ -360,6 +362,7 @@ function openMini() {
   m.once('ready-to-show', () => { m.showInactive(); pinMini(); });
   wins.mini = m;
   m._size = { width: b.width, height: b.height };
+  placeMini(m, b.x, b.y);   // (a new window comes up a few pixels larger than asked at 125 %: electron/electron#51679)
   followMoves('mini', m);
   m.on('moved', () => { if (!m.isDestroyed()) saveMini(m); });
   m.on('resized', () => { const z = m.getBounds(); m._size = { width: z.width, height: z.height }; saveMini(m); send('mini', { size: m.getContentBounds() }); });
