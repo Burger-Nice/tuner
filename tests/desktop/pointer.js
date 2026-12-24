@@ -65,11 +65,17 @@ app.whenReady().then(async () => {
     await still('the mini player after full screen', m); await still('the window behind it', win, 500);
     const want = size(m), S = screen.getPrimaryDisplay().scaleFactor, b0 = m.getBounds();
     const mv = (x, y) => IN.move(x * S, y * S);
-    const drag = async (path, wait) => { const b = m.getBounds(), x = b.x + b.width * 0.45, y = b.y + 16; mv(x, y + 60); await sleep(300); mv(x, y); await sleep(300); IN.press(x * S, y * S); await sleep(80); for (const [dx, dy] of path) { mv(x + dx, y + dy); await sleep(wait); } };
+    const drag = async (path, wait) => { const b = m.getContentBounds(), o = A.overlays.mini;
+      mv(b.x + b.width / 2, b.y + b.height / 2); await sleep(200); mv(b.x + b.width / 2 + 5, b.y + b.height / 2); await sleep(400);
+      const t = await o.webContents.executeJavaScript("if (!window.seen) { window.seen = []; for (const k of ['mousedown', 'mouseup']) document.addEventListener(k, (e) => window.seen.push([k, e.target.className || e.target.tagName, e.clientX, e.clientY]), true); } (() => { const r = document.querySelector('.mini-top .sp').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()");
+      const x = b.x + t[0], y = b.y + t[1]; mv(x, y); await sleep(300); IN.press(x * S, y * S); await sleep(80); for (const [dx, dy] of path) { mv(x + dx, y + dy); await sleep(wait); } };
     await drag(Array.from({ length: 60 }, (_, i) => [-i * 3, -i * 2]), 25); IN.release(); await sleep(500);
     const b1 = m.getBounds();
+    console.log('     the overlay saw', JSON.stringify(await A.overlays.mini.webContents.executeJavaScript('window.seen')), 'overlay', JSON.stringify(A.overlays.mini.getBounds()), 'hits', JSON.stringify(A.overlays.mini._hits), 'inside', A.overlays.mini._inside, 'style', IN.exStyle(A.W32.hwndOf(A.overlays.mini)).toString(16));
     check('the mini player was dragged', Math.abs(b1.x - b0.x) > 80, JSON.stringify([b0, b1]));
     check('dragging the mini player: it keeps its size', size(m) === want, `${want} -> ${size(m)}`);
+    // (the fault itself, on a window of our own: moved sixty times with the bounds it reads back, as the mini player was)
+    { const w = new BrowserWindow({ x: 60, y: 60, width: 480, height: 270, frame: false, thickFrame: true, show: false }); w.setAspectRatio(16 / 9); w.showInactive(); const a = size(w); for (let i = 0; i < 60; i++) { const b = w.getBounds(); w.setBounds({ ...b, x: 60 + i, y: 60 + i }); await sleep(16); } console.log(`     (moved the old way: ${a} -> ${size(w)})`); w.destroy(); }
     // the pointer runs out ahead of the window and is let go at once
     await drag([[60, 0], [-300, 120]], 5); IN.release(); await sleep(400);
     const b2 = m.getBounds(); mv(200, 200); await sleep(200); mv(300, 320); await sleep(1200);
@@ -128,7 +134,7 @@ app.whenReady().then(async () => {
     win.minimize(); await sleep(1000); win.restore(); await sleep(1500); await works('after minimising');
     win.unmaximize(); await sleep(1500);
     // the window dragged by its title strip: the overlay hides meanwhile and comes back
-    { const was = win.getBounds(); IN.press(...at(500, 15)); for (let i = 1; i <= 10; i++) { IN.move((was.x + 500 + i * 6) * sc.scaleFactor, (was.y + 15 + i * 3) * sc.scaleFactor); await sleep(40); } IN.release(); await sleep(1200);
+    { const was = win.getBounds(); IN.move(...at(500, 15)); await sleep(250); IN.press(...at(500, 15)); await sleep(80); for (let i = 1; i <= 10; i++) { IN.move((was.x + 500 + i * 6) * sc.scaleFactor, (was.y + 15 + i * 3) * sc.scaleFactor); await sleep(40); } IN.release(); await sleep(1200);
       const b = win.getBounds(); check('(the window was dragged)', b.x !== was.x, `${was.x},${was.y} -> ${b.x},${b.y}`); await works('after dragging the window'); }
     // closed and opened again, a film now: its time and bar change by themselves all the time (counted), and nothing here redraws on purpose
     await ev("window.__tunerTest.player.closePlayer()"); await sleep(1500);
