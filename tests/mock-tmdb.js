@@ -167,6 +167,7 @@ function discover(type, q) {
     if (withG?.any && !withG.any.some((id) => g.includes(id))) return false;
     if (without.some((id) => g.includes(id))) return false;
     if (q.get('with_keywords') === '210024' && !x.anime) return false;
+    if (q.get('without_keywords') === '210024' && x.anime) return false;
     if (q.get('with_original_language') && x.lang !== q.get('with_original_language')) return false;
     if (+q.get('vote_count.gte') && x.votes < +q.get('vote_count.gte')) return false;
     if (+q.get('vote_average.gte') && x.rating < +q.get('vote_average.gte')) return false;
@@ -181,7 +182,7 @@ function discover(type, q) {
     return true;
   });
   const sort = q.get('sort_by') || 'popularity.desc';
-  list.sort(sort.startsWith('vote_average') ? (a, b) => b.rating - a.rating : (a, b) => b.pop - a.pop);
+  list.sort(/date/.test(sort) ? (a, b) => date(b).localeCompare(date(a)) : sort.startsWith('vote_average') ? (a, b) => b.rating - a.rating : (a, b) => b.pop - a.pop);
   const page = Math.max(1, +q.get('page') || 1), pages = Math.max(1, Math.ceil(list.length / 20));
   return { page, results: list.slice((page - 1) * 20, page * 20).map(result), total_results: list.length, total_pages: pages };
 }

@@ -3,73 +3,55 @@
 // genre catalogs re-filtered when there is no TMDB key), the other add-ons' catalogs, Saved and History. The grid is
 // six posters a row (124 px, 20 px gutters from x 58, so every ring stays inside the safe area); scrolled, a solid band
 // at the top holds where you are, the focused title and its facts, and the bubble while a key repeats.
+// Finding something: several genres at once, genres left out, quick picks and Surprise me are browse.js's
+// (design/ui-v1/browse/SPEC.md); this file draws them for the remote.
 // The provider's own films and series are never listed here (the owner's decision): a title the provider also has
 // opens the provider's page, where its copy is ranked with the add-ons' (shelves.js titleOf).
 import { esc, ic, dot, setHtml, initials } from '../util.js';
 import { on, store, scoped, toggleFav, isFav, markWatched } from '../state.js';
 import { barHidden, current, go } from '../router.js';
 import { focus } from '../focus.js';
-import { openOverlay, contextMenu, toast, scrollList, radioMenu } from '../ui.js';
+import { openOverlay, contextMenu, toast, scrollList, radioMenu, SPIN } from '../ui.js';
 import { anyStreamAddon } from '../imdb.js';
 import * as SH from '../shelves.js';
 import * as TM from '../tmdb.js';
 import * as R from '../rows.js';
+import * as B from '../browse.js';
 import { videoMask } from '../catchup.js';
 
 const COLS = 6, PITCH = 210, COLW = 144, TOP0 = 184, TOPF = 156, BEFORE = 3, AFTER = 4;
 const ORDERS = [['popular', 'Popular'], ['new', 'New'], ['top', 'Top rated'], ['az', 'Title A–Z']];
-const DECADES = [['2020s', 2020, 2099], ['2010s', 2010, 2019], ['2000s', 2000, 2009], ['1990s', 1990, 1999], ['Older', 0, 1989]];
-const RUNTIMES = { movie: [['short', 'Under 1h 30m', 0, 89], ['mid', '1h 30m to 2h', 90, 120], ['long', 'Over 2 hours', 121, 999]], series: [['short', 'Under 30 min', 0, 29], ['mid', '30 to 50 min', 30, 50], ['long', 'Over 50 min', 51, 999]] };
-const LANGS = [['en', 'English', 'United States|United Kingdom|Canada|Australia|Ireland|New Zealand'], ['is', 'Icelandic', 'Iceland'], ['ja', 'Japanese', 'Japan'], ['ko', 'Korean', 'Korea'], ['fr', 'French', 'France'], ['es', 'Spanish', 'Spain|Mexico|Argentina']];
 const DEFAULT_G = { movie: ['Comedy', 'Action', 'Drama', 'Sci-Fi'], series: ['Comedy', 'Drama', 'Crime', 'Sci-Fi'] };
 
 export default function lib(kind) {
   const label = kind === 'movie' ? 'Movies' : 'Series';
   let el, grid, view = null, pager = null, list = [], row = 0, inGrid = false, bubbleT = 0, repeatSince = 0, gen = 0, myG = DEFAULT_G[kind], want = 0;
-  const vkey = () => scoped(`${kind}Shelf`);
-  const loadView = () => { const v = store.get(vkey(), {}); view = { shelf: v.shelf || 'popular', order: v.order || 'popular', f: v.f && typeof v.f === 'object' ? v.f : {} }; };
-  const saveView = () => store.set(vkey(), view);
+  const loadView = () => { view = B.loadView(kind); };
+  const saveView = () => B.saveView(kind, view);
   // ---------- the shelf in use ----------
-  const genreOf = (k) => (k.startsWith('g:') ? k.slice(2) : '');
-  function shelfDef() {
-    const k = view.shelf, g = genreOf(k);
-    if (g) return { ...SH.genreShelf(kind, g), order: view.order };
-    const s = SH.shelves(kind).find((x) => x.key === k);
-    if (s?.src === 'anime') return { ...s, order: view.order };
-    return s || SH.shelves(kind)[0];
-  }
-  const shelfName = () => { const k = view.shelf, g = genreOf(k); return g || SH.shelves(kind).find((x) => x.key === k)?.label || 'Popular'; };
-  // (a fixed shelf names its order only when it's A–Z; Saved and History keep their own order)
+  const shelfName = () => SH.shelves(kind).find((x) => x.key === view.shelf)?.label || 'Popular';
   const fixedShelf = () => ['popular', 'new', 'top'].includes(view.shelf);
   const sortKey = () => (view.order === 'az' || !fixedShelf() ? view.order : view.shelf);
+  // (a fixed shelf names its order only when it's A–Z; Saved and History keep their own order)
   const orderName = () => (['saved', 'history'].includes(view.shelf) || (fixedShelf() && view.order !== 'az') ? '' : ORDERS.find(([k]) => k === view.order)?.[1] || '');
-  // the pager for this shelf and order (a genre's New is its own list: newest first; Title A–Z sorts what is loaded)
+  // "Comedy + Crime, no Horror · Popular"
+  const context = () => [B.words(view.f, kind), shelfName(), orderName()].filter(Boolean).join(' · ');
+  // the pager for this shelf, order and filter
   function openShelf() {
-    const d = shelfDef();
-    const o = view.order;
-    const def = d.src === 'genre' || d.src === 'anime' ? { ...d, ...(o === 'top' ? { tmOrder: 'top' } : o === 'new' ? { tmOrder: 'new' } : {}) } : d;
-    pager = new SH.Pager(def);
+    pager = B.open(kind, view);
     list = [];
     row = 0;
     const my = ++gen;
     loadMore(my);
   }
-  // Filters over the shelf (SPEC 7): applied to what has loaded, and it keeps loading until 50 match or 10 more pages
-  const fCount = () => Object.values(view.f).filter((v) => v != null && v !== '').length;
-  function passes(it) {
-    const f = view.f;
-    if (f.genre && !(it.genres || []).map(SH.canon).includes(f.genre)) return false;
-    if (f.decade) { const d = DECADES.find(([l]) => l === f.decade); if (d && !(it.year >= d[1] && it.year <= d[2])) return false; }
-    if (f.imdb && !(it.rating >= +f.imdb)) return false;
-    if (f.runtime) { const r = RUNTIMES[kind].find(([k]) => k === f.runtime); const m = it.runtime || it._d?.runtime || 0; if (r && !(m >= r[2] && m <= r[3])) return false; }
-    if (f.lang) { const l = LANGS.find(([k]) => k === f.lang); if (l && !(it.lang === l[0] || (!it.lang && new RegExp(`^(${l[2]})`).test(SH.firstCountry(it.country))))) return false; }
-    if (videoMask({ kind: 'movie', id: it.id, name: it.name })) return false;   // (a hidden game's video: left out, SPEC 10 of the add-ons)
-    return true;
-  }
+  const fCount = () => B.count(view.f);
+  // is the filter worked out here, over what has loaded? (else TMDB answers it, and its count is the real one)
+  const local = () => !!pager && B.local(pager, view.f);
   function relist() {
-    let l = pager.items.filter(passes);
+    // (a hidden game's video: left out, SPEC 10 of the add-ons)
+    let l = B.visible(pager, view.f, kind).filter((it) => !videoMask({ kind: 'movie', id: it.id, name: it.name }));
     if (view.order === 'az') l = [...l].sort((a, b) => a.name.localeCompare(b.name));
-    else if (view.order === 'new' && !pager.tm && (genreOf(view.shelf) || view.shelf === 'anime')) l = [...l].sort((a, b) => (b.year || 0) - (a.year || 0));
+    else if (sortKey() === 'new' && !pager.tm && (view.f.inc.length || view.shelf === 'anime')) l = [...l].sort((a, b) => (b.year || 0) - (a.year || 0));
     list = l;
   }
   async function loadMore(my = gen, rounds = 0) {
@@ -79,33 +61,36 @@ export default function lib(kind) {
     try { await pager.more(); } catch { if (my !== gen) return; draw(); return; }
     if (my !== gen) return;
     relist();
-    // filtered: keep reading until there are 50 matches (or 10 pages); unfiltered: until the focus has room below
-    const need = fCount() ? 50 : (row + AFTER + 2) * COLS;
-    if (!pager.end && list.length < need && rounds < (fCount() ? 10 : 3) && list.length - before < need) return loadMore(my, rounds + 1);
+    // filtered here: keep reading until there are 50 matches (or 10 pages); else until the focus has room below
+    const need = Math.max(local() ? 50 : 0, (row + AFTER + 2) * COLS);
+    if (!pager.end && list.length < need && rounds < (local() ? 10 : 3) && list.length - before < need) return loadMore(my, rounds + 1);
     draw();
   }
   // ---------- the header and the chips ----------
+  // The lists, then what is on (each tag takes itself off), then his genres (on or off), the picker, the other lists
   function chipDefs() {
-    const key = TM.hasKey();
-    const base = [['popular', 'Popular'], ['new', 'New'], ...(key ? [['top', 'Top rated']] : [])];
-    const g = myG.slice(0, 4).map((x) => [`g:${x}`, x]);
-    const more = SH.shelves(kind).filter((s) => !['popular', 'new', 'top'].includes(s.key)).map((s) => [s.key, s.label, s.by]);
-    return [...base, ...g, ['more', 'More genres'], ...more];
+    const key = TM.hasKey(), mine = myG.slice(0, 4);
+    const lists = [['popular', 'Popular'], ['new', 'New'], ...(key ? [['top', 'Top rated']] : [])].map(([k, label]) => ({ k, label, on: k === view.shelf }));
+    const on = B.tags(view.f, kind).map((t) => ({ k: `x:${t.k}:${t.v || ''}`, label: t.label, tag: true, out: t.out }));
+    const g = mine.filter((x) => !B.stateOf(view.f, x)).map((x) => ({ k: `g:${x}`, label: B.genreLabel(kind, x) }));
+    const more = SH.shelves(kind).filter((s) => !['popular', 'new', 'top'].includes(s.key)).map((s) => ({ k: s.key, label: s.label, by: s.by, on: s.key === view.shelf }));
+    return [...lists, ...on, ...(fCount() > 1 ? [{ k: 'clear', label: 'Clear all', quiet: true }] : []), ...g, { k: 'more', label: 'More genres' }, ...more];
   }
   const countLine = () => {
     if (!pager) return '';
-    if (fCount()) return `${list.length.toLocaleString()} so far${pager.end ? '' : ' · still looking'}`;
     if (view.order === 'az') return `${list.length.toLocaleString()} loaded, A–Z`;
+    if (local()) return `${list.length.toLocaleString()} so far${pager.end ? '' : ' · still looking'}`;
+    if (!pager.items.length && !pager.end) return pager.failed ? '' : 'Looking…';
     { const t = pager.totalLabel(); return `${t} title${t === '1' ? '' : 's'}`; }
   };
   function header() {
-    const ctx = [shelfName(), orderName()].filter(Boolean).join(' · ');
-    const chips = chipDefs().map(([k, l, by]) => `<span class="chip lg fx${k === view.shelf || (k === 'more' && genreOf(view.shelf) && !myG.includes(genreOf(view.shelf))) ? ' sel' : ''}" tabindex="-1" data-chip="${esc(k)}">${esc(k === 'more' && genreOf(view.shelf) && !myG.includes(genreOf(view.shelf)) ? genreOf(view.shelf) : l)}${by ? `<span class="ad-by">${esc(by)}</span>` : ''}</span>`).join('');
-    return `<div class="lib-head" data-row><span class="t-head">${label}</span><span class="t-cap" style="margin-top:6px">${esc(ctx)}${dot}${esc(countLine())}</span><span class="grow"></span>
-      <span class="pillbtn fx" tabindex="-1" data-act="search">${ic('search')}Search</span>
-      <span class="pillbtn fx" tabindex="-1" data-act="sort">${ic('sort')}Sort<b>${esc(ORDERS.find(([k]) => k === sortKey())?.[1] || 'Popular')}</b></span>
+    const chips = chipDefs().map((c) => `<span class="chip lg fx${c.on ? ' sel' : ''}${c.tag ? ` bw-t${c.out ? ' out' : ''}` : ''}${c.quiet ? ' bw-q' : ''}" tabindex="-1" data-chip="${esc(c.k)}">${c.tag ? (c.out ? B.NO : B.TICK) : ''}${c.out ? `<s>${esc(c.label)}</s>` : esc(c.label)}${c.by ? `<span class="ad-by">${esc(c.by)}</span>` : ''}${c.tag ? B.X : ''}</span>`).join('');
+    return `<div class="lib-head" data-row><span class="t-head">${label}</span><span class="t-cap ellipsis bw-cx">${fCount() ? '' : `${esc(context())}${dot}`}${esc(countLine())}</span><span class="grow"></span>
+      <span class="pillbtn fx" tabindex="-1" data-act="picks">${B.DICE}Pick for me</span>
       <span class="pillbtn fx" tabindex="-1" data-act="filters">${ic('sliders')}Filters${fCount() ? `<span class="cnt">${fCount()}</span>` : ''}</span>
-      <span class="pillbtn fx" tabindex="-1" data-act="jump">${ic('chevD')}Jump</span></div>
+      <span class="pillbtn fx" tabindex="-1" data-act="sort">${ic('sort')}<b>${esc(ORDERS.find(([k]) => k === sortKey())?.[1] || 'Popular')}</b></span>
+      <span class="pillbtn fx bw-ico" tabindex="-1" data-act="search" aria-label="Search">${ic('search')}</span>
+      <span class="pillbtn fx bw-ico" tabindex="-1" data-act="jump" aria-label="Jump down the list">${ic('chevD')}</span></div>
       <div class="lib-chips" data-row>${chips}</div>`;
   }
   // ---------- the grid ----------
@@ -122,6 +107,7 @@ export default function lib(kind) {
     const b = act && grid.querySelector(`[data-act="${act}"]`);
     if (b) focus(b);
   }
+  const mixed = () => !view.f.any && view.f.inc.filter((g) => g !== 'Anime').length > 1;
   function drawGrid(focusIdx) {
     if (!anyStreamAddon()) {
       setState(`<div class="state big" style="position:relative;margin:24px auto 0;left:0;width:620px"><div class="ico">${ic('film')}</div><b>Films and series come from your add-ons</b><p>Add a Stremio add-on for films and series. Your provider stays your live TV.</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="addons">Add an add-on</span></span></div>`);
@@ -132,7 +118,7 @@ export default function lib(kind) {
       const loading = pager && !pager.end && !pager.failed;
       setState(loading ? Array.from({ length: 12 }, (_, i) => `<span class="skb" style="position:absolute;left:${(i % COLS) * COLW}px;top:${Math.floor(i / COLS) * PITCH}px;width:124px;height:186px;border-radius:12px"></span>`).join('')
         : pager?.failed ? `<div class="state big" style="position:relative;margin:24px auto 0;left:0"><div class="ico">${ic('wifiOff')}</div><b>This shelf isn't answering</b><p>Try again in a minute, or pick another shelf.</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="retry">Try again</span></span></div>`
-        : `<div class="state big" style="position:relative;margin:24px auto 0;left:0"><div class="ico">${ic('sliders')}</div><b>${fCount() ? 'Nothing matches these filters' : 'Nothing here yet'}</b><p>${fCount() ? 'Remove the last one, or clear them all.' : view.shelf === 'saved' ? 'Titles you save show up here.' : view.shelf === 'history' ? 'Titles you watch show up here.' : 'This shelf came back empty. Pick another one, or look again later.'}</p>${fCount() ? '<span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="clear">Clear filters</span></span>' : ''}</div>`);
+        : `<div class="state big" style="position:relative;margin:24px auto 0;left:0"><div class="ico">${ic('sliders')}</div><b>${fCount() ? 'Nothing matches these filters' : 'Nothing here yet'}</b><p>${mixed() ? `Nothing is ${esc(B.words({ ...B.blank(), inc: view.f.inc }, kind))} at once${fCount() > view.f.inc.length ? ' with the rest of the filters' : ''}.` : fCount() ? 'Take one off, or clear them all.' : view.shelf === 'saved' ? 'Titles you save show up here.' : view.shelf === 'history' ? 'Titles you watch show up here.' : 'This shelf came back empty. Pick another one, or look again later.'}</p>${fCount() ? `<span class="row-flex" data-row style="gap:12px;justify-content:center">${mixed() ? '<span class="btn fx" tabindex="-1" data-act="any">Any of these genres</span>' : ''}<span class="${mixed() ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="clear">Clear filters</span></span>` : ''}</div>`);
       grid.style.transform = `translateY(${TOP0}px)`;
       return;
     }
@@ -167,7 +153,7 @@ export default function lib(kind) {
     barHidden(inGrid && current() === kind);
     if (!inGrid) return;
     const a = document.activeElement, it = a?.closest?.('.lb-p') ? list[+a.dataset.i] : null;
-    const ctx = [label, shelfName(), orderName() || (fixedShelf() || ['saved', 'history'].includes(view.shelf) ? '' : 'Popular'), fCount() ? `${fCount()} filter${fCount() > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+    const ctx = `${label} · ${context()}`;
     const d = it?._d || {};
     const rt = d.runtime || it?.runtime;
     const facts = it ? [it.year ? (kind === 'series' ? `${it.year}–` : String(it.year)) : '', rt ? (kind === 'series' ? `${rt} min` : rt >= 60 ? `${Math.floor(rt / 60)}h ${String(rt % 60).padStart(2, '0')}m` : `${rt} min`) : '', (it.genres || []).slice(0, 2).join(' · '), it.rating && it.src !== 'tmdb' ? `IMDb ${it.rating.toFixed(1)}` : ''].filter(Boolean).join('  ·  ') : '';
@@ -212,22 +198,36 @@ export default function lib(kind) {
     if (!rep) { repeatSince = 0; b.hidden = true; return; }
     if (!repeatSince) repeatSince = Date.now();
     if (Date.now() - repeatSince < 700) return;
-    b.innerHTML = `<b>#${(i + 1).toLocaleString()}</b><span>of ${esc(fCount() ? `${list.length} so far` : pager.totalLabel())}</span>`;
+    b.innerHTML = `<b>#${(i + 1).toLocaleString()}</b><span>of ${esc(local() ? `${list.length} so far` : pager.totalLabel())}</span>`;
     b.hidden = false;
     clearTimeout(bubbleT);
     bubbleT = setTimeout(() => (b.hidden = true), 700);
   }
   // ---------- sheets ----------
   function setShelf(shelf, order) {
-    view = { ...view, shelf, order: order || (['popular', 'new', 'top'].includes(shelf) ? shelf : view.order === 'az' ? 'popular' : view.order) };
+    const fixed = ['popular', 'new', 'top'].includes(shelf);
+    view = { ...view, shelf, order: order || (fixed ? shelf : view.order === 'az' || !ORDERS.some(([k]) => k === view.order) ? 'popular' : view.order) };
     saveView(); openShelf(); draw();
   }
-  function genreSheet() {
-    const all = SH.GENRES[kind];
-    radioMenu({ title: 'Genres', value: genreOf(view.shelf), rows: all.map((g) => ({ v: g, l: g })), onPick: (g) => { setShelf(`g:${g}`); focus(el.querySelector('.lib-chips .chip.sel')); } });
+  function setFilter(f) {
+    if (B.same(f, view.f)) return;
+    view = { ...view, f }; saveView(); inGrid = false; openShelf(); draw();
+  }
+  // Focus after the chips were redrawn: the same chip (a genre moves between his genres and the tags), else the one that
+  // took its place
+  const chipAt = (k, i) => { const c = el.querySelector(`[data-chip="${CSS.escape(k)}"]`) || [...el.querySelectorAll('.lib-chips .chip')][Math.max(0, i)]; if (c) focus(c); };
+  function pressChip(chip) {
+    const k = chip.dataset.chip, i = [...el.querySelectorAll('.lib-chips .chip')].indexOf(chip);
+    if (k === 'more') return filterSheet();
+    chip.blur();   // (it may be gone from the redrawn row, and focus would go to the posters: chipAt puts it back)
+    if (k === 'clear') { setFilter(B.blank()); return chipAt(view.shelf, 0); }
+    if (k.startsWith('g:')) { setFilter(B.toggle(view.f, k.slice(2))); return chipAt(`x:${k}`, i); }
+    if (k.startsWith('x:')) { const [, a, v] = k.split(':'); setFilter(B.without(view.f, a, v)); return chipAt(k.slice(2), i); }
+    setShelf(k);
+    chipAt(k, i);
   }
   function sortMenu() {
-    const fixed = ['popular', 'new', 'top'].includes(view.shelf);
+    const fixed = fixedShelf();
     const rows = ORDERS.filter(([k]) => k !== 'top' || TM.hasKey()).map(([v, l]) => ({ v, l, sub: v === 'az' ? 'What has loaded so far' : '' }));
     radioMenu({ title: 'Sort by', value: sortKey(), rows, onPick: (v) => {
       if (fixed && v !== 'az') setShelf(v, v);
@@ -235,24 +235,77 @@ export default function lib(kind) {
       focus(el.querySelector('[data-act="sort"]'));
     } });
   }
+  // The filters: genres in a grid (OK once: want it, twice: leave it out), then the rest. Back keeps what was chosen.
   function filterSheet() {
-    let draft = { ...view.f };
-    const gs = SH.GENRES[kind];
-    const secs = [['Genre', 'genre', gs.map((g) => [g, g])], ['Decade', 'decade', DECADES.map(([l]) => [l, l])], ['IMDb', 'imdb', [['6', '6+'], ['7', '7+'], ['8', '8+']]], ['Runtime', 'runtime', RUNTIMES[kind].map(([k, l]) => [k, l])], ['Language', 'lang', LANGS.map(([k, l]) => [k, l])]];
-    const n = () => pager.items.filter((it) => { const keep = view.f; view.f = draft; const ok = passes(it); view.f = keep; return ok; }).length;
-    const body = () => secs.map(([t, key, opts]) => `<div class="sec">${t}</div><div class="chips" data-row><span class="chip fx${!draft[key] ? ' sel' : ''}" tabindex="-1" data-act="f" data-k="${key}" data-v="">Any</span>${opts.map(([v, l]) => `<span class="chip fx${draft[key] === v ? ' sel' : ''}" tabindex="-1" data-act="f" data-k="${key}" data-v="${esc(v)}">${esc(l)}</span>`).join('')}</div>`).join('');
-    const foot = () => `Show ${n().toLocaleString()} so far`;
-    const ov = openOverlay(`<div class="sheet" style="gap:8px"><div class="row-flex" data-row style="gap:12px"><h3 class="grow">Filters</h3><span class="t-cap">Over the titles loaded; more load as you scroll</span><span class="pillbtn fx" tabindex="-1" data-act="clear" style="height:32px;padding:0 14px;font-size:14px">Clear all</span></div>
-      <div class="sheet-body"><div class="inner">${body()}</div></div><div class="sheet-foot" data-row><span class="btn btn-full fx" tabindex="-1" data-act="show">${foot()}</span></div></div>`, {
-      focusSel: '.chip.sel',
+    let draft = view.f;
+    const ov = openOverlay(`<div class="sheet bw-sheet"><div class="row-flex" data-row style="gap:12px"><h3 class="grow">Filters</h3><span class="pillbtn fx" tabindex="-1" data-act="reset" style="height:32px;padding:0 14px;font-size:14px">Clear all</span></div>
+      <div class="sheet-body"><div class="inner">${B.sheetBody(kind, draft, { tv: true })}</div></div><div class="sheet-foot" data-row><span class="btn btn-full fx" tabindex="-1" data-act="show">${B.showText(kind)}</span></div></div>`, {
+      focusSel: '.bw-g.in, .bw-g',
       onClick: (act, t) => {
-        if (act === 'f') { const k = t.dataset.k, v = t.dataset.v; draft = { ...draft, [k]: v }; if (!v) delete draft[k]; ov.el.querySelectorAll(`[data-k="${k}"]`).forEach((c) => c.classList.toggle('sel', c === t)); ov.el.querySelector('[data-act="show"]').textContent = foot(); }
-        else if (act === 'clear') { draft = {}; ov.el.querySelector('.inner').innerHTML = body(); ov.el.querySelector('[data-act="show"]').textContent = foot(); focus(ov.el.querySelector('.chip')); }
-        else if (act === 'show') ov.close();
+        if (act === 'show') return ov.close();
+        const next = act === 'reset' ? B.blank() : B.press(draft, act, t.dataset);
+        if (!next) return;
+        draft = next;
+        setHtml(ov.el.querySelector('.inner'), B.sheetBody(kind, draft, { tv: true }), false);
+        focus(act === 'reset' ? ov.el.querySelector('.bw-g') : ov.el.querySelector(act === 'genre' ? `.bw-g[data-g="${CSS.escape(t.dataset.g)}"]` : `[data-act="${act}"][data-k="${t.dataset.k}"][data-v="${CSS.escape(t.dataset.v)}"]`));
+        tell(draft);
       },
-      onClose: () => { if (JSON.stringify(draft) !== JSON.stringify(view.f)) { view = { ...view, f: draft }; saveView(); relist(); row = 0; inGrid = false; loadMore(); draw(); } },
+      onClose: () => setFilter(draft),
+    });
+    const tell = B.counter(kind, view, pager, (txt) => { const b = ov.el.querySelector('[data-act="show"]'); if (b) b.textContent = txt; });
+    tell(draft);
+    scrollList(ov.el);
+  }
+  // Pick for me: Surprise me, then the moods
+  function picksMenu() {
+    const ps = B.picks(kind), rowOf = (act, icon, l, sub, on) => `<div class="lr fx" tabindex="-1" data-act="${act}">${icon}<span class="grow"><span class="a">${esc(l)}</span><span class="b">${esc(sub)}</span></span>${on ? B.TICK : ''}</div>`;
+    const ov = openOverlay(`<div class="sheet bw-sheet"><h3>Pick for me</h3><div class="sheet-body"><div class="inner" data-col>
+      ${rowOf('surprise', B.DICE, 'Surprise me', `One title from ${fCount() ? B.words(view.f, kind) : label.toLowerCase()}`)}
+      <div class="sec">In the mood for</div>${ps.map((x) => rowOf(x.key, '', x.label, x.sub, B.isPick(kind, x.key, view.f))).join('')}</div></div></div>`, {
+      onClick: (act) => {
+        ov.close();
+        if (act === 'surprise') return surprise();
+        // (a mood is a list of its own: on Saved or an add-on's list it starts from Popular)
+        const shelf = ['popular', 'new', 'top'].includes(view.shelf) ? view.shelf : 'popular';
+        view = { ...view, shelf, order: shelf, f: B.pickFilter(kind, act, view.f) };
+        saveView(); inGrid = false; openShelf(); draw();
+      },
     });
     scrollList(ov.el);
+  }
+  // One title, its picture and what it's about; Another one draws again without closing
+  async function surprise() {
+    let it = null, my = 0;
+    const card = () => (!it ? `<div class="bw-wait">${SPIN}<span>Finding one…</span></div>` : `<div class="bw-pic">${it.background || it.poster ? `<img src="${esc(it.background || it.poster)}" alt="">` : ''}</div><div class="bw-tx"><b>${esc(it.name)}</b><span class="fa">${B.facts(it).map(esc).join('<i>·</i>')}</span><p>${esc(it.overview || '')}</p></div>`);
+    const ov = openOverlay(`<div class="menu bw-card"><div class="bw-in">${card()}</div><div class="row-flex" data-row style="gap:12px"><span class="btn fx" tabindex="-1" data-act="open">Open</span><span class="btn2 fx" tabindex="-1" data-act="again">${B.DICE}Another one</span><span class="btn2 fx" tabindex="-1" data-act="save">Save</span></div></div>`, {
+      onClick: async (act) => {
+        if (act === 'again') return next();
+        if (!it) return;
+        if (act === 'open') { ov.close(); return SH.openItem(it); }
+        if (act === 'save') { const x = it; await toggleSaved(x); if (x === it) saved(); }
+      },
+      onClose: () => { my = -1; },
+    });
+    const saved = () => { const b = ov.el.querySelector('[data-act="save"]'); b.textContent = it && isFav(favOf(it)) ? 'Saved' : 'Save'; };
+    async function next() {
+      const id = ++my; it = null;
+      const box = ov.el.querySelector('.bw-in');
+      const wait = setTimeout(() => { if (id === my) box.innerHTML = card(); }, 250);
+      const got = await B.surprise(kind, view, pager).catch(() => undefined);
+      clearTimeout(wait);
+      if (id !== my) return;
+      it = got || null;
+      box.innerHTML = it ? card() : `<div class="bw-wait"><span>${got === undefined ? 'The list isn\'t answering. Try again in a minute.' : 'Nothing left in this list that you haven\'t seen. Take a filter off, or pick another list.'}</span></div>`;
+      saved();
+    }
+    next();
+  }
+  const favOf = (it) => ({ kind, id: it.imdb || it.id, key: it.imdb || it.id, name: it.name, poster: it.poster, year: it.year ? String(it.year) : '', addon: { type: kind }, _genres: it.genres });
+  async function toggleSaved(it) {
+    const fav = favOf(it), id = await SH.imdbOfItem(it);
+    if (!id) return toast('Rapt couldn\'t find this title\'s details');
+    fav.id = fav.key = id;
+    toast(toggleFav(fav) ? `Saved ${it.name}` : `Removed ${it.name}`);
   }
   function jumpMenu() {
     const marks = [0, 100, 250, 500, 1000, 2000].filter((x) => x < list.length);
@@ -263,7 +316,7 @@ export default function lib(kind) {
     try {
       const p = await R.profile();
       const top = Object.entries(p.share).filter(([g]) => SH.GENRES[kind].includes(g)).sort((a, b) => b[1] - a[1]).map(([g]) => g);
-      const next = [...new Set([...top, ...DEFAULT_G[kind]])].slice(0, 4);
+      const next = [...new Set([...top, ...DEFAULT_G[kind]])].filter((g) => B.GENRES[kind].includes(g)).slice(0, 4);
       if (next.join() !== myG.join()) { myG = next; if (current() === kind) setHtml(el.querySelector('[data-head]'), header()); }
     } catch {}
   }
@@ -277,25 +330,27 @@ export default function lib(kind) {
       grid.navHook = gridHook;
       root.addEventListener('click', (e) => {
         const chip = e.target.closest('[data-chip]');
-        if (chip) { const k = chip.dataset.chip; if (k === 'more') return genreSheet(); setShelf(k); focus(el.querySelector(`[data-chip="${CSS.escape(k)}"]`)); return; }
+        if (chip) return pressChip(chip);
         const b = e.target.closest('[data-act]');
         const act = b?.dataset.act;
         if (act === 'sort') return sortMenu();
         if (act === 'filters') return filterSheet();
+        if (act === 'picks') return picksMenu();
         if (act === 'jump') return jumpMenu();
         if (act === 'search') return go('search', { scope: kind, from: kind });
         if (act === 'addons') return go('account', { group: 'addons' });
         if (act === 'retry') { openShelf(); return; }
-        if (act === 'clear') { view = { ...view, f: {} }; saveView(); relist(); draw(); return; }
+        if (act === 'clear') { setFilter(B.blank()); focus(el.querySelector('.lib-chips .chip.sel')); return; }
+        if (act === 'any') { setFilter({ ...view.f, any: true }); focus(el.querySelector('.lib-chips .chip.sel')); return; }
         const card = e.target.closest('.lb-p');
         if (card) SH.openItem(card._t || list[+card.dataset.i]);   // (the title drawn on it)
       });
       root.addEventListener('tvhold', (e) => {
         const card = e.target.closest('.lb-p'); if (!card) return;
         const it = card._t || list[+card.dataset.i]; if (!it) return;
-        const fav = { kind, id: it.imdb || it.id, key: it.imdb || it.id, name: it.name, poster: it.poster, year: it.year ? String(it.year) : '', addon: { type: kind }, _genres: it.genres };
+        const fav = favOf(it);
         contextMenu(card, [
-          { icon: 'saved', label: isFav(fav) ? 'Remove from Saved' : 'Save to Saved', run: async () => { const id = await SH.imdbOfItem(it); if (!id) return toast('Rapt couldn\'t find this title\'s details'); fav.id = fav.key = id; toast(toggleFav(fav) ? `Saved ${it.name}` : `Removed ${it.name}`); } },
+          { icon: 'saved', label: isFav(fav) ? 'Remove from Saved' : 'Save to Saved', run: () => toggleSaved(it) },
           { icon: 'check', label: 'Mark watched', run: async () => { const id = await SH.imdbOfItem(it); if (id) { markWatched({ kind: kind === 'series' ? 'series' : 'movie', id, name: it.name, _title: it.name, year: it.year }); toast(`${it.name} is marked watched`); } } },
           { icon: 'info', label: 'Details', run: () => SH.openItem(it) },
         ]);
@@ -316,17 +371,19 @@ export default function lib(kind) {
       on('session', () => { view = null; pager = null; list = []; });
       on('addons', () => { if (current() === kind) draw(); });
       on('tmdb', () => { if (view) { pager = null; if (current() === kind) { openShelf(); draw(); } } });
+      on('progress', () => { if (view?.f.unseen && pager && current() === kind) { relist(); draw(); } });
       on('nba', () => { if (current() === kind && pager) { relist(); drawGrid(); } });   // (the shield's masks follow what you've seen)
     },
     enter(root, params, { fresh }) {
       if (!view) loadView();
-      if (params?.shelf) { view = { ...view, shelf: params.shelf, order: ['popular', 'new', 'top'].includes(params.shelf) ? params.shelf : 'popular', f: {} }; saveView(); pager = null; inGrid = false; }
-      if (genreOf(view.shelf) && !SH.GENRES[kind].includes(genreOf(view.shelf))) view.shelf = 'popular';
-      if (!SH.shelves(kind).some((s) => s.key === view.shelf) && !genreOf(view.shelf)) view.shelf = 'popular';
+      // (a door or a See all: that list, without the filters from before)
+      if (params?.shelf) { view = B.fixView(kind, { shelf: params.shelf, order: ['popular', 'new', 'top'].includes(params.shelf) ? params.shelf : 'popular', f: {} }); saveView(); pager = null; inGrid = false; }
+      else { const v = B.fixView(kind, view); if (!B.same(v, view)) { view = v; pager = null; } }   // (an add-on or the key went away)
       if (!pager) openShelf();
       if (fresh) { inGrid = false; row = 0; }
       draw();
       learnGenres();
+      B.loadSeen().then(() => { if (view?.f.unseen && pager && current() === kind) { relist(); draw(); } });
       // the provider's films and series, for its copies of what the add-ons list (once, quietly, after a rest here)
       clearTimeout(want); want = setTimeout(() => { if (current() === kind) SH.warmProvider(kind); }, 800);
     },

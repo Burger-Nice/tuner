@@ -223,3 +223,26 @@ html.rep .lb-grid{transition:none}
 /* Account > About: TMDB's own logo (from its attribution page), smaller than airglow's mark */
 .tmdb-credit{gap:14px}
 .tmdb-mark{display:block;width:92px;height:12px;flex:none;background:url("credits/tmdb.svg") left center/contain no-repeat;margin-right:14px}
+/* finding something (browse.css has what the three apps share) */
+.bw-cx{margin-top:6px;min-width:0}
+.pillbtn.bw-ico{padding:0 9px}
+.bw-sheet{width:600px;gap:8px}
+.bw-gs.movie{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bw-sheet .sec{margin:14px 0 8px}
+.bw-sheet .inner>.sec:first-child{margin-top:0}
+.bw-g.fx:focus,.chip.bw-t.out.fx:focus{box-shadow:var(--a-focus-ring);position:relative;z-index:3}
+.bw-sheet .lr .a{display:block;font:600 16px/20px var(--a-font-text);color:var(--a-text-1)}
+.bw-sheet .lr .b{display:block;font:500 14px/18px var(--a-font-text);color:var(--a-text-3)}
+.bw-sheet .lr{height:auto;min-height:52px;padding-top:6px;padding-bottom:6px}
+.menu.bw-card{left:210px;top:62px;width:540px;padding:0 0 20px;overflow:hidden}
+.bw-in{height:330px}
+.bw-pic{height:190px;overflow:hidden;position:relative;background:var(--a-surface-1)}
+.bw-pic img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.bw-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,27,40,0) 55%,var(--a-bg-1))}
+.bw-tx{padding:6px 20px 0}
+.bw-tx b{display:block;font:700 24px/28px var(--a-font-display);color:var(--a-text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bw-tx .fa{display:block;margin-top:4px;font:500 14px/18px var(--a-font-text);color:var(--a-text-2)}
+.bw-tx .fa i{font-style:normal;margin:0 7px;color:var(--a-text-3)}
+.bw-tx p{margin:8px 0 0;font:500 15px/21px var(--a-font-text);color:var(--a-text-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bw-wait{height:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 60px;box-sizing:border-box;text-align:center;font:500 16px/24px var(--a-font-text);color:var(--a-text-2)}
+.bw-card>.row-flex{padding:0 20px}
