@@ -1,5 +1,10 @@
 # Rapt (was airglow): next round
 
+**24 Dec 2026: Continue watching redesigned, released 24 Dec.** The owner: "tucked in the bottom and super small and looks lame".
+It is now Home's first row on all three apps, called Continue watching (was Your shows). Windows and iPhone have new big cards
+(a scene, the logo, the episode, what is left) that also hold the next episode of followed shows, with Mark watched and Remove
+in the menu; Windows Saved > History uses the same cards. Not tried on a real PC, iPhone or TV.
+
 **24 Dec 2026: Play on a game opens the channel that has it.** The owner: Play mostly opened a channel that wasn't on, and
 the provider seems to make a channel when a game starts. What was wrong: the channel list was only checked when the app
 started; one team's name was enough (yesterday's "Grizzlies @ Lakers" passed for tonight's "Grizzlies @ Jazz"); the best

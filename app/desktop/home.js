@@ -2,10 +2,10 @@
 // at the left: the lines in their order, the lit one its card in place with buttons instead of hints) and the personal
 // rows under it (8 posters of 170 x 255 at 1920, a row index, hover discs; the wheel moves a row a notch). The lines follow the TV's rules (home-final SPEC 3, 4): the game leads from 3 h
 // before tip-off (and the morning after), then what you're in the middle of, what is new in your shows, a film for
-// tonight, the last channel. The rows are rows.js's page; the live rows (Your shows, the NBA, Saved, Channels) are
+// tonight, the last channel. The rows are rows.js's page; the live rows (Continue watching, the NBA, Saved, Channels) are
 // drawn from what the app has.
 import { hm, leftText, sized, teamPalette } from '../tv/js/util.js';
-import { S, on, store, scoped, settings, continueRows, favList, isFav, toggleFav, progressOf, inProgress } from '../tv/js/state.js';
+import { S, on, store, scoped, settings, markWatched, favList, isFav, toggleFav } from '../tv/js/state.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
 import { nba, myGame, clockVars, clockText, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
@@ -14,13 +14,15 @@ import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playLive, playGame } from '../tv/js/player.js';
 import { resumeItem } from '../tv/js/actions.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
+import { contCard } from '../tv/js/contcard.js';
+import { startedNow, watchingNow, removeFromHome } from '../tv/js/homeplan.js';
 import * as R from '../tv/js/rows.js';
 import * as SH from '../tv/js/shelves.js';
 import * as AD from '../tv/js/addons.js';
 import * as TM from '../tv/js/tmdb.js';
 import { analyse, capFor, glowOf } from '../tv/js/art.js';
 import { avatar, ic, esc, push, go, isShown, menu, sheet, longPress, facts, crestImg, tileOf, cleanCh } from './ui.js';
-import { gameCard, posterCard, contCard, dayWord } from './cards.js';
+import { gameCard, posterCard, dayWord } from './cards.js';
 import { openTitle, playNow } from './detail.js';
 import * as rem from './reminders.js';
 import { tipsIn } from '../tv/js/nba/common.js';
@@ -38,9 +40,12 @@ function metaOf(type, imdb) {
   if (!imdb) return null;
   const k = `${type}:${imdb}`;
   if (metas.has(k)) { const v = metas.get(k); return v instanceof Promise ? null : v; }
-  metas.set(k, AD.meta(type, imdb).then((m) => { metas.set(k, m || false); soon(); return m; }, () => metas.set(k, false)));
+  metas.set(k, AD.meta(type, imdb).then((m) => { metas.set(k, m || false); landed(); return m; }, () => { metas.set(k, false); landed(); }));
   return null;
 }
+// (Saved's History draws the same cards: it redraws when one's details land too)
+export const onMeta = new Set();
+const landed = () => { soon(); for (const f of onMeta) f(); };
 let soonT = 0;
 const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => { if (el && isShown('home')) draw(); }, 150); };
 
@@ -55,11 +60,13 @@ function heroGame() {
   }
   return morningGame();
 }
+const contInRow = () => !page || page.rows.some((r) => r.id === 'yourshows');   // (not when that row is off or hidden)
 function buildLines() {
   const out = [];
   const lead = heroGame(), g = lead || (settings().heroGame === false ? null : myGame());
-  const cont = continueRows()[0];
-  if (cont) out.push({ kind: 'cont', p: cont });
+  const cont = startedNow()[0];
+  // (a game on top: the Continue watching row right under the lines has it, so it isn't said twice)
+  if (cont && !(lead && contInRow())) out.push({ kind: 'cont', p: cont });
   const contShow = cont?.item.kind === 'episode' ? imdbOfItem(cont.item) : '';
   const nw = shows.find((f) => f.fresh && f.count && f.next && f.imdb !== contShow);
   if (nw) out.push({ kind: 'new', f: nw });
@@ -81,7 +88,7 @@ function lineView(l) {
       const g = it.game, mk = it.kind === 'movie' ? videoMask(it) : null;
       v.name = mk ? mk.title : g ? `${short(g.away.name)} at ${short(g.home.name)}` : it.title || it.name;
       const where = it.pos?.chapter ? `Stopped in ${it.pos.chapter}` : 'Started';
-      v.facts = ['Continue', 'Replay', where]; v.ey = 'Continue watching'; v.big = g ? `${g.away.name} at ${g.home.name}` : v.name;
+      v.facts = ['Continue', 'Replay', where]; v.ey = contInRow() ? 'Pick up where you left off' : 'Continue watching'; v.big = g ? `${g.away.name} at ${g.home.name}` : v.name;
       v.meta = [g ? 'NBA · Replay' : 'Replay', where]; v.bar = pct(p); v.verb = 'Resume'; v.right = g ? ['tipoff', 'From tip-off'] : null;
       v.pic = g ? { kind: 'game', g: gameById(g.id) || g } : { kind: 'flat' };
       return v;
@@ -90,7 +97,7 @@ function lineView(l) {
     const left = leftText(p.d - p.t), vid = ep ? m?.videos?.find((x) => x.season === +it.season && x.episode === +it.ep) : null;
     v.name = ep ? it.seriesName || it._title || m?.name || '' : it._title || it.name;
     v.facts = ['Continue', ep ? `S${it.season} · E${it.ep}` : '', left];
-    v.ey = 'Continue watching'; v.logo = m?.logo || ''; v.big = v.name;
+    v.ey = contInRow() ? 'Pick up where you left off' : 'Continue watching'; v.logo = m?.logo || ''; v.big = v.name;
     v.meta = [...(ep ? [`S${it.season} · E${it.ep}`, vid?.name || it.name] : [it.year ? String(it.year) : '']), left, `Ends ${hm(Date.now() + (p.d - p.t) * 1000)}`];
     v.line = ep ? AD.englishOnly(vid?.overview) || AD.englishOnly(m?.description) : AD.englishOnly(m?.description);   // (English, or none)
     v.bar = pct(p); v.verb = 'Resume'; v.right = ['details', ep ? 'Episodes' : 'Details'];
@@ -278,9 +285,9 @@ function drawLit(i) {
 }
 
 // ---------- the rows ----------
-const NAMES = { yourshows: 'Your shows', nba: 'Tonight in the NBA', saved: 'Saved', library: 'Browse your library', channels: 'Channels', noaddons: 'Films and series' };
+const NAMES = { yourshows: 'Continue watching', nba: 'Tonight in the NBA', saved: 'Saved', library: 'Browse your library', channels: 'Channels', noaddons: 'Films and series' };
 function rowItems(r) {
-  if (r.live === 'yourshows') return continueRows().slice(0, 12).map((p) => ({ cont: p }));
+  if (r.live === 'yourshows') return watchingNow(shows);
   if (r.live === 'nba') return nba.today.slice(0, 15);
   if (r.live === 'saved') return [...SH.savedItems('movie'), ...SH.savedItems('series')].filter((it) => it.poster);
   if (r.live === 'channels') {
@@ -295,7 +302,7 @@ function rowItems(r) {
   return r.items || [];
 }
 function reasonOf(r, items) {
-  if (r.live === 'yourshows') return `Where you are · ${items.length}`;
+  if (r.live === 'yourshows') return '';
   if (r.live === 'nba') { const n = items.length, lv = items.filter((g) => g.state === 'in').length, fin = items.filter((g) => g.state === 'post').length, pre = items.filter((g) => g.state === 'pre').length; return [`${n} game${n === 1 ? '' : 's'}`, lv && `${lv} live`, fin && `${fin} final`, pre && `${pre} later`].filter(Boolean).join(' · '); }
   if (r.live === 'saved') return `${items.length} title${items.length === 1 ? '' : 's'}`;
   if (r.live === 'channels') return 'Saved and recent';
@@ -306,16 +313,17 @@ function rowsMarkup() {
   const p = page?.rows || [];
   rows = p.map((r) => { const items = rowItems(r); return items.length ? { ...r, name: r.live ? NAMES[r.live] : r.name, reason: reasonOf(r, items), list: items } : null; }).filter(Boolean);
   if (!rows.length) {
-    // no page yet: what the app has (your shows, the NBA, channels)
+    // no page yet: what the app has (Continue watching, the NBA, channels)
     const tmp = [{ id: 'yourshows', type: 'wide', live: 'yourshows' }, { id: 'nba', type: 'game', live: 'nba' }, { id: 'channels', type: 'channel', live: 'channels' }];
     rows = tmp.map((r) => { const items = rowItems(r); return items.length ? { ...r, name: NAMES[r.live], reason: reasonOf(r, items), list: items } : null; }).filter(Boolean);
   }
-  return rows.map((r, ri) => `<div class="row" data-ri="${ri}" data-id="${esc(r.id)}"><div class="sec-h"><span class="ellipsis">${esc(r.name)}</span>${r.isNew ? '<span class="badge">New row</span>' : ''}<span class="sp"></span>${ri === 0 ? `<button class="more" data-act="index">${rows.length} rows ${ic('chevD')}</button>` : ''}</div>${r.reason && r.reason !== 'Popular now' ? `<div class="why">${esc(r.reason)}</div>` : ''}<div class="cards">${r.list.slice(0, 30).map((x, i) => cardOf(r, x, i)).join('')}</div><button class="ra l" data-ra="-1" aria-label="Scroll back">${ic('chevL')}</button><button class="ra r" data-ra="1" aria-label="Scroll on">${ic('chevR')}</button></div>`).join('') + (anyStreamAddon() ? '' : '<div class="state"><b>Films and series</b><p>Add a Stremio add-on for films and series.</p><button class="ghost" data-act="addons">Account › Add-ons</button></div>')
+  return rows.map((r, ri) => `<div class="row" data-ri="${ri}" data-id="${esc(r.id)}"><div class="sec-h"><span class="ellipsis">${esc(r.name)}</span>${r.isNew ? '<span class="badge">New row</span>' : ''}<span class="sp"></span>${ri === 0 ? `<button class="more" data-act="index">All rows ${ic('chevD')}</button>` : ''}</div>${r.reason && r.reason !== 'Popular now' ? `<div class="why">${esc(r.reason)}</div>` : ''}<div class="cards">${r.list.slice(0, 30).map((x, i) => cardOf(r, x, i)).join('')}</div><button class="ra l" data-ra="-1" aria-label="Scroll back">${ic('chevL')}</button><button class="ra r" data-ra="1" aria-label="Scroll on">${ic('chevR')}</button></div>`).join('') + (anyStreamAddon() ? '' : '<div class="state"><b>Films and series</b><p>Add a Stremio add-on for films and series.</p><button class="ghost" data-act="addons">Account › Add-ons</button></div>')
     + (anyStreamAddon() && !TM.hasKey() ? '<div class="state"><b>More rows with your TMDB key</b><p>Trending, top rated, the streaming services and rows for what you like come from TMDB. Type the key from the TV here once.</p><button class="ghost" data-act="tmdb">Account › TMDB key</button></div>' : '')
     + (anyStreamAddon() && hist === false && !R.picked().length ? '<div class="state"><b>Pick what you like</b><p>Three genres start your own rows.</p><button class="pill noicon" data-act="pick">Pick genres</button></div>' : '');
 }
+export const CW = { metaOf, done: () => soon(), crest: (t, n) => crestImg({ ...t, logo: t.logo || window.NBA?.logoFor?.(t.abbr) || '' }, n), get over() { return `<span class="go">${ic('play')}</span><span class="mo" data-pd="more" data-tip="More · right-click">${ic('more')}</span>`; } };
 function cardOf(r, x, i) {
-  if (x.cont) return contCard(x.cont, i);
+  if (x.cont || x.show) return contCard(x, i, CW);
   if (r.live === 'nba' || r.type === 'game') return gameCard(x, { wide: false }).replace('class="gcard', `data-i="${i}" class="gcard`);
   if (r.live === 'channels' || r.type === 'channel') {
     const pr = onNow(guideNow(x));
@@ -327,19 +335,36 @@ function cardOf(r, x, i) {
 // play now (double-click, ▶, Shift Enter): a channel tunes, a game plays live (or opens), a title plays its best copy
 function playRowItem(r, x) {
   if (x.cont) return resumeItem(x.cont.item);
+  if (x.show) return playShow(x.show);
   if (r.live === 'nba' || r.type === 'game') { if (x.state === 'in') return playGame(x); if (x.state === 'post' && replaysOf(x)?.length) return watchFromTipoff(x); return push('game', { id: x.id }); }
   if (r.live === 'channels' || r.type === 'channel') return tune(x);
   return playNow(x);
 }
 async function openRowItem(r, x) {
   if (x.cont) return resumeItem(x.cont.item);
+  if (x.show) return playShow(x.show);
   if (r.live === 'nba' || r.type === 'game') return push('game', { id: x.id });
   if (r.live === 'channels' || r.type === 'channel') return tune(x);
   return openTitle(x);
 }
+// something he is part-way through (the TV's menu): a replay can't be marked watched, and has a game page instead of a title's
+function contMenu(it) {
+  const rp = it.kind === 'rp';
+  return menu(rp && it.game ? `${it.game.away.name} at ${it.game.home.name}` : it.seriesName || it._title || it.title || it.name || 'Continue watching', [
+    { label: 'Resume', icon: 'play', run: () => resumeItem(it) },
+    { label: rp && it.game ? 'From tip-off' : 'Start over', icon: 'rew', run: () => resumeItem(it, { restart: true }) },
+    rp ? (it.game ? { label: 'Game page', icon: 'chevR', run: () => push('game', { id: it.game.id }) } : null) : { label: it.kind === 'episode' ? 'Episodes' : 'Details', icon: 'chevR', run: () => openTitleOf(it) },
+    rp ? null : { label: 'Mark watched', icon: 'tick', run: () => markWatched(it) },
+    { label: 'Remove from Continue watching', icon: 'close', run: () => { removeFromHome(it); draw(); } },
+  ]);
+}
+// (its title page opens and plays the next episode's best copy)
+const playShow = (f) => playNow(showTitle(f));
+const showTitle = (f) => ({ kind: 'series', id: f.imdb, imdb: f.imdb, name: f.name, poster: f.meta?.poster || '' });
 function rowMenu(r, x) {
   if (!x) return;
-  if (x.cont) { const it = x.cont.item; return menu(it.seriesName || it._title || it.name, [{ label: 'Resume', icon: 'play', run: () => resumeItem(it) }, { label: 'Start over', icon: 'rew', run: () => resumeItem(it, { restart: true }) }]); }
+  if (x.show) return menu(x.show.name, [{ label: `Play S${x.show.next.season} · E${x.show.next.episode}`, icon: 'play', run: () => playShow(x.show) }, { label: 'Episodes', icon: 'chevR', run: () => openTitle(showTitle(x.show)) }]);
+  if (x.cont) return contMenu(x.cont.item);
   if (r.live === 'nba' || r.type === 'game') {
     const g = x;
     return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, g.state !== 'pre' ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null, g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g) } : null, { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) }]);
@@ -400,7 +425,7 @@ function openTitleOf(it) {
 }
 function lineMenu(l) {
   if (l.kind === 'game') { const g = l.g; return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, g.state !== 'pre' ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null, g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g) } : null, { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }]); }
-  if (l.kind === 'cont') { const it = l.p.item; return menu(it.seriesName || it._title || it.name || 'Continue', [{ label: 'Start over', icon: 'rew', run: () => resumeItem(it, { restart: true }) }, it.kind !== 'rp' ? { label: 'Details', icon: 'chevR', run: () => openTitleOf(it) } : null]); }
+  if (l.kind === 'cont') return contMenu(l.p.item);
   if (l.kind === 'ch') return menu(cleanCh(l.ch.name), [{ label: isFav(l.ch) ? 'Remove from Saved' : 'Save', icon: 'star', run: () => toggleFav(l.ch) }, { label: 'Open the guide', icon: 'chevR', run: () => go('live') }]);
   if (l.kind === 'film') return menu(l.it.name, [{ label: 'Details', icon: 'chevR', run: () => openTitle(l.it) }, { label: 'Save', icon: 'heart', run: () => toggleFav(SH.asTitle(l.it, l.it.imdb || l.it.id)) }]);
   return null;
@@ -440,7 +465,7 @@ export default {
     root.addEventListener('mouseover', (e) => { const ln = e.target.closest('.hm-lineup .e[data-line]'); clearTimeout(hovT); if (ln) hovT = setTimeout(() => drawLit(+ln.dataset.line), 150); });
     root.addEventListener('focusin', (e) => { const ln = e.target.closest('.hm-lineup .e[data-line]'); if (ln) drawLit(+ln.dataset.line); });
     // S saves, X not interested (the focused card)
-    root.addEventListener('cardkey', (e) => { const card = e.target.closest('.row [data-i]'); if (!card) return; const r = rows[+card.closest('.row').dataset.ri], x = r?.list[+card.dataset.i]; if (!x || x.cont || r.live) return; const t = SH.asTitle(x, x.imdb || x.id); if (e.detail === 'save') { toggleFav(t); import('../tv/js/ui.js').then((u) => u.toast(isFav(t) ? `${x.name} is saved` : `${x.name} left Saved`)); } if (e.detail === 'notint') { R.notWanted(x); r.items = (r.items || []).filter((y) => y !== x); draw(); } });
+    root.addEventListener('cardkey', (e) => { const card = e.target.closest('.row [data-i]'); if (!card) return; const r = rows[+card.closest('.row').dataset.ri], x = r?.list[+card.dataset.i]; if (!x || r.live) return; const t = SH.asTitle(x, x.imdb || x.id); if (e.detail === 'save') { toggleFav(t); import('../tv/js/ui.js').then((u) => u.toast(isFav(t) ? `${x.name} is saved` : `${x.name} left Saved`)); } if (e.detail === 'notint') { R.notWanted(x); r.items = (r.items || []).filter((y) => y !== x); draw(); } });
     longPress(root, '.row [data-i]', (card) => { const r = rows[+card.closest('.row').dataset.ri]; rowMenu(r, r?.list[+card.dataset.i]); });
     longPress(root, '.hm-card', () => lineMenu(lines[lit]));
     const redraw = () => { if (isShown('home')) soon(); };
@@ -463,7 +488,6 @@ export default {
     if (!shows.length && anyStreamAddon()) R.followed().then((s) => { shows = s || []; soon(); }).catch(() => {});
   },
 };
-void progressOf; void inProgress;
 
 // Pick what you like (the TV's cold start, home.js pickSheet): up to three genres seed the rows
 const PICKABLE = ['Comedy', 'Drama', 'Crime', 'Anime', 'Action', 'Sci-Fi', 'Thriller', 'Horror', 'Romance', 'Documentary', 'Fantasy', 'Mystery', 'Animation', 'Family', 'Adventure', 'History', 'War', 'Western'];
