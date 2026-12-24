@@ -71,6 +71,22 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   const home = await ev(() => ({ lines: document.querySelectorAll('.hm-lineup > *').length, card: !!document.querySelector('.hm-card'), rows: document.querySelectorAll('.pg-home .row').length, nav: [...document.querySelectorAll('#dk-tbar .tb-i > span:first-child')].map((x) => x.textContent).join(' '), sel: document.querySelector('.tb-i.sel')?.dataset.sec, side: !!document.getElementById('dk-side'), clear: getComputedStyle(document.getElementById('dk-tbar')).backgroundColor }));
   check('Home: the lineup with its lit card, the rows, the six sections along the top', home.card && home.lines >= 1 && home.rows >= 1 && home.nav === 'Home Live NBA Movies Series Saved' && home.sel === 'home' && !home.side, JSON.stringify(home));
   check('Home: the bar is clear over the picture', /, 0\)$/.test(home.clear), home.clear);
+  // Continue watching: the first row, whole on the first screen, each card saying where you are; Remove takes a card away
+  await ev(async () => {
+    const { emit, S } = await import('/tv/js/state.js');
+    const it = (n, at) => ({ t: 1500, d: 3000, at: Date.now() - at, item: { kind: 'episode', id: `cwtest${n}:2:3`, name: 'Who Is Alive?', season: 2, ep: 3, seriesId: `cwtest${n}`, seriesName: `Test Show ${n}`, poster: '' } });
+    S.progress['episode:cwtest1:2:3'] = it(1, 1000); S.progress['episode:cwtest2:2:3'] = it(2, 9000);
+    emit('progress');
+  });
+  await wait(() => document.querySelector('.pg-home .row')?.dataset.id === 'yourshows' && document.querySelectorAll('.pg-home .cw').length >= 2);
+  const cw = await ev(() => { const r = document.querySelector('.pg-home .row'), c = [...r.querySelectorAll('.cw')]; return { first: r.dataset.id, title: r.querySelector('.sec-h').innerText, w: c[0]?.offsetWidth || 0, bottom: Math.round(c[0]?.getBoundingClientRect().bottom || 0), h: innerHeight, text: c.map((x) => x.getAttribute('aria-label')).join(' | ') }; });
+  check('Continue watching: the first row, big cards, whole on the first screen', cw.first === 'yourshows' && /^Continue watching/.test(cw.title) && cw.w >= 380 && cw.bottom < cw.h, JSON.stringify(cw));
+  check('Continue watching: the show, the episode, what is left', /Resume, Test Show 1, S2 · E3, Who Is Alive\?, 25 min left/.test(cw.text), cw.text);
+  await shot('home-continue');
+  await (await p.$('.pg-home .cw')).click({ button: 'right' }); await p.waitForTimeout(300);
+  await p.getByText('Remove from Continue watching').click(); await p.waitForTimeout(500);
+  check('Continue watching: Remove takes the card off Home', await ev(() => !/Test Show 1,/.test(document.querySelector('.pg-home .cw')?.getAttribute('aria-label') || '')));
+  await ev(async () => { const { S, emit } = await import('/tv/js/state.js'); for (const n of [1, 2]) delete S.progress[`episode:cwtest${n}:2:3`]; emit('progress'); });
   // the Stremio sync's notices ('addon-toast', from the TV's addons.js) are shown here too (ui.js has the listener)
   check('Windows: the Stremio sync notice shows', await ev(async () => {
     const St = await import('/tv/js/state.js');

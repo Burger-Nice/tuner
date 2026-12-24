@@ -85,10 +85,10 @@ window.TUNER_TEST = true;
       await wait(4000);
       check('Home', T().state().screen === 'home' && !!$('.hm-card'), $('.hm-card')?.innerText.replace(/\s+/g, ' ').slice(0, 120));
       await shot('home');
-      await until(() => /Trending/.test(document.querySelector('.row .sec-h')?.innerText || ''), 25000);
+      await until(() => /Trending/.test([...document.querySelectorAll('.row .sec-h')].slice(0, 2).map((x) => x.innerText).join()), 25000);
       document.querySelector('[data-screen="home"]').scrollTo({ top: 640 });
       await wait(1500);
-      check('Home: rows with TMDB\'s (Trending first)', /Trending/.test(document.querySelector('.row .sec-h')?.innerText || ''), document.querySelector('.row .sec-h')?.innerText);
+      check('Home: rows with TMDB\'s (Trending first, or right after Continue watching)', /Trending/.test([...document.querySelectorAll('.row .sec-h')].slice(0, 2).map((x) => x.innerText).join()), document.querySelector('.row .sec-h')?.innerText);
       await shot('home-rows');
       document.querySelector('[data-screen="home"]').scrollTo({ top: 0 });
 

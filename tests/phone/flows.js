@@ -282,6 +282,19 @@ const OVERFLOW = (sel) => {
   const home = await ev(() => ({ card: document.querySelector('.hm-card')?.innerText || '', lines: document.querySelectorAll('.hm-lines .e').length, rows: document.querySelectorAll('.row').length, tabs: !document.querySelector('#ph-tabs').hidden }));
   check('Home: the Marquee card and its lines', home.card.length > 5, `${home.lines} lines · ${home.card.replace(/\s+/g, ' ').slice(0, 80)}`);
   check('Home: rows under it', home.rows >= 1, `${home.rows} rows`);
+  // Continue watching: the first row under the lines, each card saying where you are
+  await ev(async () => {
+    const { emit, S } = await import('./tv/js/state.js');
+    const it = (n, at) => ({ t: 1500, d: 3000, at: Date.now() - at, item: { kind: 'episode', id: `cwtest${n}:2:3`, name: 'Who Is Alive?', season: 2, ep: 3, seriesId: `cwtest${n}`, seriesName: `Test Show ${n}`, poster: '' } });
+    S.progress['episode:cwtest1:2:3'] = it(1, 1000); S.progress['episode:cwtest2:2:3'] = it(2, 9000);
+    emit('progress');
+  });
+  await wait(() => document.querySelector('.row')?.dataset.id === 'yourshows' && document.querySelectorAll('.cw').length >= 2);
+  const cw = await ev(() => { const r = document.querySelector('.row'), c = [...r.querySelectorAll('.cw')]; return { first: r.dataset.id, title: r.querySelector('.sec-h').innerText, w: c[0]?.offsetWidth || 0, bottom: Math.round(c[0]?.getBoundingClientRect().bottom || 0), h: innerHeight, text: c.map((x) => x.getAttribute('aria-label')).join(' | ') }; });
+  check('Continue watching: the first row, big cards', cw.first === 'yourshows' && /^Continue watching/.test(cw.title) && cw.w >= 260, JSON.stringify(cw));
+  check('Continue watching: the show, the episode, what is left', /Resume, Test Show 1, S2 · E3, Who Is Alive\?, 25 min left/.test(cw.text), cw.text);
+  await shot('home-continue');
+  await ev(async () => { const { S, emit } = await import('./tv/js/state.js'); for (const n of [1, 2]) delete S.progress[`episode:cwtest${n}:2:3`]; emit('progress'); });
   check('the tab bar shows', home.tabs);
   // the Stremio sync's notices ('addon-toast', from the TV's addons.js) are shown here too (ui.js has the listener)
   check('iPhone: the Stremio sync notice shows', await ev(async () => {
