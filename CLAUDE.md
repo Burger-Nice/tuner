@@ -91,6 +91,11 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     - `tests/tv/reports-leak.js` (`serve.sh` starts the fake ingest `tests/mock-sentry.js` on :8791)
     - the emulator's leak probe
   - Our own errors throw `AppError(code, text)`: the text is shown on screen, and the code is what a report carries.
+- When your team scores (`design/ui-v1/score-lights/SPEC.md`): the TV's lights (Ambilight) or a glow along the picture's edge
+  flash as the picture shows the basket. `js/scoreflash.js` (Account > NBA, the TV's code, Try the flash); native `Cheer.java`
+  (which basket is due, never early, only on a synced channel), `Ambilight.java` (Philips' JointSpace v6, this device only),
+  `Lights.java`, `Glow.java`. Tests: `CheerTest`, `AmbilightTest`, `tests/tv/score-flash.js`, `tests/mock-philips.js` (a fake
+  Philips TV; the emulator reaches it with `adb reverse`). Not tried on the real TV yet.
 - Rapt accounts (`design/ui-v1/accounts-v1/SPEC.md`, its "As built"): `app/tv/js/account/` shared by all three apps:
   `crypto.js` (WebCrypto: KDF with floor/ceiling, wraps, records, the TV handover, recovery keys), `acct.js` (session,
   tokens, the per-platform secure store: TV Keystore `Secret.java`, iPhone Keychain plugin, Windows safeStorage),

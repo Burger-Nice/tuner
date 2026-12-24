@@ -288,3 +288,11 @@ input.field[readonly]{caret-color:transparent}
 
 /* text-3 is a real step below text-2; on the lighter surface-3 (focus, a chosen chip) it steps up so it stays readable */
 .fx:focus,.f-ring,.f-in,.chip,.sel{--a-text-3:var(--a-text-2)}
+/* when your team scores (scoreflash.js): the TV's code, and the glow at the picture's edge (Glow.java draws the player's) */
+.sf-pin{display:flex;gap:10px;margin-top:6px}
+.sf-pin span{width:56px;height:64px;border-radius:12px;background:var(--a-surface-1);border:2px solid var(--a-border-strong);display:grid;place-items:center;font:700 32px/1 var(--a-font-display)}
+.sf-pin span.on{border-color:var(--a-pink)}
+.sf-line{min-height:20px}
+.sf-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sf-keys .key{height:48px}
+.sf-edge{--sf:#fff;position:fixed;inset:0;z-index:90;pointer-events:none;opacity:0;background:linear-gradient(180deg,var(--sf),transparent) top/100% 77px no-repeat,linear-gradient(0deg,var(--sf),transparent) bottom/100% 77px no-repeat,linear-gradient(90deg,var(--sf),transparent) left/77px 100% no-repeat,linear-gradient(270deg,var(--sf),transparent) right/77px 100% no-repeat}
