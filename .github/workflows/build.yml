@@ -346,8 +346,8 @@ jobs:
           # Same file under the old name, so the first Downloader link keeps working.
           cp ../Tuner-TV.apk ../Tuner.apk
           ls -la ../Tuner-TV.apk
-      - name: Test the error reports' native rules (ReportsTest)
-        run: cd android && ./gradlew testDebugUnitTest --tests app.tuner.player.ReportsTest --no-daemon -q
+      - name: Test the native rules (error reports, the clock test)
+        run: cd android && ./gradlew testDebugUnitTest --tests app.tuner.player.ReportsTest --tests app.tuner.player.ClockReadTest --no-daemon -q
       - if: steps.key.outputs.signed == 'yes'
         uses: actions/upload-artifact@v4
         with:

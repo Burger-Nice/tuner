@@ -1555,6 +1555,7 @@ public class PlayerActivity extends AppCompatActivity {
                 closeOverlay();
                 showText("Score on picture: " + (bugOn() ? "On" : "Off"), 1800);
             }));
+            if (gameLinked) items.add(row("Clock test", "Can Rapt read the clock on the picture?", null, "clock", () -> { closeOverlay(); clockTest(30); }));
         } else {
             float sp = player.getPlaybackParameters().speed;
             items.add(row("Speed", null, speedName(sp), "speed", this::openSpeed));
@@ -1752,6 +1753,78 @@ public class PlayerActivity extends AppCompatActivity {
         e.put("state", state); e.put("count", count); e.put("from", "native"); e.put("text", text);
         TunerPlayerPlugin.emit(e);
     }
+    // ---------- the clock test (Options, on a game) ----------
+    // Can the player see its own picture on this TV, and read the game clock on it? A minute of looks, then what came of it.
+    // It changes nothing: Sync stays as it was picked.
+    private ClockTest clock;
+    private void stopClockTest() { if (clock != null) { clock.stop(); clock = null; } }
+    private void clockTest(int looks) {
+        stopClockTest();
+        if (!live || rp != null || !(view.getVideoSurfaceView() instanceof android.view.SurfaceView)) return;
+        final String id = game == null ? "" : game.optString("id"), espn = game == null ? "" : game.optString("espn"), on = cur == null ? "" : cur.id;
+        final int set = game == null || !game.has("synced") || game.isNull("synced") ? -1 : game.optInt("synced");
+        showText("Clock test: reading the picture for a minute…", 4000);
+        try {
+            clock = new ClockTest(this, (android.view.SurfaceView) view.getVideoSurfaceView(), looks, new ClockTest.Told() {
+                @Override public void look(ClockTest.Result r) {
+                    if (cur == null || !on.equals(cur.id)) { stopClockTest(); showText("Clock test stopped: the channel changed", 3000); return; }
+                    if (open == null) showText("Clock test " + r.looks + " of " + r.wanted + " · " + (r.last.isEmpty() ? "no clock yet" : "last read " + r.last), 4000);
+                }
+                @Override public void done(ClockTest.Result r) {
+                    clock = null;
+                    boolean any = false;
+                    for (int i = 0; i < r.list.size(); i++) any |= ClockRead.running(r.list, i);
+                    if (id.isEmpty() || !any) { clockTold(r, null, any ? "No game to compare with" : "The clock wasn't seen running", set); return; }
+                    Espn.fetch(espn, id, 10000, new Espn.Done() {
+                        @Override public void ok(Espn.Summary s) {
+                            List<ClockRead.Mark> plays = new ArrayList<>();
+                            for (Espn.Play p : s.plays) { double left = ClockRead.seconds(p.clock); if (left >= 0) plays.add(new ClockRead.Mark(p.period, left, p.at)); }
+                            ClockRead.Behind b = ClockRead.behind(r.list, plays);
+                            clockTold(r, b, "ESPN has no plays that fit yet", set);
+                        }
+                        @Override public void fail(String why) { clockTold(r, null, why, set); }
+                    });
+                }
+            });
+            clock.start();
+        } catch (Throwable e) {   // (a test must never take the player down: the reader's own library may not load on a TV)
+            stopClockTest();
+            showText("Clock test: the reader didn't start (" + e.getClass().getSimpleName() + ")", 6000);
+            clockState("error", new ClockTest.Result(), null);
+        }
+    }
+    private void clockTold(ClockTest.Result r, ClockRead.Behind b, String why, int set) {
+        if (isFinishing() || stopped) return;
+        toast.setVisibility(View.GONE);
+        int found = 0;
+        for (ClockRead.Look k : r.list) if (k.clock != null) found++;
+        int good = r.seen - r.black;
+        String see = good > 0 ? "Yes, " + good + " of " + r.looks + " looks" : r.black > 0 ? "No, the TV gives a blank picture" : "No, the TV refuses (" + (r.code != 0 ? "code " + r.code : r.trouble) + ")";
+        ListPanel p = new ListPanel(this, "Clock test", true, 384);
+        List<ListPanel.Item> items = new ArrayList<>();
+        items.add(told("Rapt can see the picture", see));
+        items.add(told("The clock was read", found + " of " + r.looks + " looks" + (r.last.isEmpty() ? "" : " · last " + r.last)));
+        items.add(told("Behind the real game", b != null && b.n > 0 ? Math.round(b.sec) + " s, from " + b.n + (b.n == 1 ? " look" : " looks, " + Math.round(b.spread) + " s apart at most") + (set >= 0 ? " · Sync has " + set + " s" : "") : why));
+        items.add(told("Time for one look", good > 0 ? r.grabMs / Math.max(1, r.seen) + " ms to copy, " + (r.read > 0 ? r.readMs / r.read + " ms to read" : "not read" + (r.trouble.isEmpty() ? "" : " (" + r.trouble + ")")) : "None"));
+        items.add(told("Picture", r.w + " × " + r.h));
+        ListPanel.Item ok = row("Close", null, null, null, this::closeOverlay);
+        items.add(ok);
+        p.source(ListPanel.of(items), items.size() - 1);
+        p.setFoot(r.words.isEmpty() ? "No words were read on the last picture." : "Last words read: " + (r.words.length() > 110 ? r.words.substring(0, 110) + "…" : r.words));
+        p.hintKeys = new String[][] { { "OK", "Close" }, { "Back", "Close" } };
+        show(p);
+        clockState("done", r, b);
+    }
+    private static ListPanel.Item told(String title, String sub) { ListPanel.Item it = new ListPanel.Item(title); it.sub = sub; it.disabled = true; it.info = true; it.subLit = true; it.height = 52; return it; }
+    private void clockState(String state, ClockTest.Result r, ClockRead.Behind b) {   // (the emulator test reads it)
+        int found = 0;
+        for (ClockRead.Look k : r.list) if (k.clock != null) found++;
+        JSObject e = event("clock-state");
+        e.put("state", state); e.put("looks", r.looks); e.put("seen", r.seen - r.black); e.put("found", found); e.put("last", r.last); e.put("behind", b == null || b.n == 0 ? -1 : Math.round(b.sec));
+        e.put("grabMs", r.seen > 0 ? r.grabMs / r.seen : -1); e.put("readMs", r.read > 0 ? r.readMs / r.read : -1);
+        TunerPlayerPlugin.emit(e);
+    }
+
     void openSync() {
         if (rp != null && !rp.gameOnChannel()) { showText("A video has no clock to match", 3000); return; }
         syncSeenAt = System.currentTimeMillis();
@@ -2495,6 +2568,7 @@ public class PlayerActivity extends AppCompatActivity {
     void command(String what, String arg) {
         try {
             switch (what) {
+                case "clock-test": clockTest(Integer.parseInt(arg)); break;   // (the emulator test; people start it from Options)
                 case "show-text": handler.removeCallbacks(syncSlow); showText(arg, 4000); break;
                 case "lag-reset": lagMs = 0; if (stallAt > 0) stallAt = SystemClock.uptimeMillis(); sentLag = -1; sendLag(); break;
                 case "linked": {
@@ -2772,7 +2846,7 @@ public class PlayerActivity extends AppCompatActivity {
     // with the TV on its own home screen the page may sleep.
     private final Runnable pageAwake = new Runnable() { @Override public void run() { TunerPlayerPlugin.wakePage(300); handler.postDelayed(this, 25000); } };
 
-    @Override protected void onStop() { super.onStop(); stopped = true; handler.removeCallbacks(pageAwake); cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
+    @Override protected void onStop() { super.onStop(); stopped = true; stopClockTest(); handler.removeCallbacks(pageAwake); cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
     // Live, left for more than 10 s: onStart tunes afresh whatever happens, so the stream, its decoder and its buffer are
     // let go meanwhile (the provider counts one stream less, and another app gets the memory).
     private final Runnable freeStream = () -> { if (this.stopped && live && player != null && !isFinishing()) releasePlayback(); };
