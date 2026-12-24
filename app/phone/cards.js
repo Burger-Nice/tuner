@@ -1,6 +1,6 @@
 // The cards the phone's screens share: game cards (the TV's shape at full width or 260 pt), posters, wide cards.
 // Every score goes through games.js show() / hidden() / recordFor(), so the shield holds as on the TV.
-import { hm, leftText, sized, teamPalette } from '../tv/js/util.js';
+import { hm, sized, teamPalette } from '../tv/js/util.js';
 import { progressOf, inProgress } from '../tv/js/state.js';
 import { show, clockText, isMine, favTeam, recordFor, shielded, behindReplay, replayProgress, liveByClock } from '../tv/js/games.js';
 import { replaysOf, videoMask } from '../tv/js/catchup.js';
@@ -50,19 +50,4 @@ export function posterCard(it, i, { q = '', mkv = false } = {}) {
   const meta = [it.year || '', it.runtime ? `${Math.floor(it.runtime / 60) ? `${Math.floor(it.runtime / 60)}h ` : ''}${it.runtime % 60}m` : '', it.rating ? (+it.rating).toFixed(1) : ''].filter(Boolean).join(' · ');
   const art = it.poster ? `<img src="${esc(sized(String(it.poster).replace(/\/poster\/(medium|large)\//, '/poster/small/'), 342))}" alt="" loading="lazy" decoding="async">` : `<div class="noart">${esc(it.name)}</div>`;
   return `<button class="poster" data-i="${i}"><div class="box">${art}${q ? `<span class="q">${esc(q)}</span>` : mkv ? '<span class="q">MKV</span>' : ''}${p && inProgress(p) ? `<div class="pb"><i style="--p:${pct(p)}%"></i></div>` : ''}</div><div class="cap">${esc(it.name)}<small>${esc(meta)}</small></div></button>`;
-}
-// Continue watching / a replay you stopped as a 198 x 111 card
-export function contCard(p, i) {
-  const it = p.item;
-  if (it.kind === 'rp') {
-    const g = it.game;
-    const where = it.pos?.chapter ? `Stopped in ${it.pos.chapter}` : 'Started';
-    const bg = g ? `background:linear-gradient(120deg,${teamPalette(g.away).p} 0 48%,${teamPalette(g.home).p} 52% 100%)` : '';
-    return `<button class="wide" data-i="${i}"><div class="box" style="${bg}"><div class="shd"></div><div class="tl">${g ? `${crestImg(team(g.away), 24)}${crestImg(team(g.home), 24)}` : ''}</div><div class="bt"><b>${esc(g ? `${g.away.name} at ${g.home.name}` : it.title || it.name)}</b><span>${esc(g ? `NBA · Replay · ${where}` : `${it.channel || ''} · Replay`)}</span></div><div class="pb"><i style="--p:${pct(p)}%"></i></div></div></button>`;
-  }
-  const mk = it.kind === 'movie' ? videoMask(it) : null;
-  const title = mk ? mk.title : it.kind === 'episode' ? it.seriesName : it._title || it.name;
-  const sub = it.kind === 'episode' ? `S${it.season} · E${it.ep} · ${leftText(p.d - p.t)}` : mk ? 'Replay' : leftText(p.d - p.t);
-  const art = !mk && (it.still || it.poster) ? `<img src="${esc(sized(it.still || it.poster, 500))}" alt="" loading="lazy">` : '';
-  return `<button class="wide" data-i="${i}"><div class="box">${art}<div class="shd"></div><div class="bt"><b>${esc(title)}</b><span>${esc(sub)}</span></div><div class="pb"><i style="--p:${pct(p)}%"></i></div></div></button>`;
 }

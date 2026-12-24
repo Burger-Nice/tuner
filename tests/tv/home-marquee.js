@@ -23,7 +23,7 @@ module.exports = async (ctx) => {
   check('the lines under it sit 158 px lower (292, 334, 376)', g[1].y === 292 && g[2].y === 334 && g[3].y === 376, g.map((x) => x.y).join(' '));
   check('every name and its facts fit the 470 px lineup', g.every((x) => x.w <= 438), g.map((x) => x.w).join(' '));
   const peek = await ev(() => document.querySelector('[data-screen="home"] .hf-peek').innerText.replace(/\s+/g, ' '));
-  check('the peek: the first row, its reason and P− Browse', /^Comedy for you Because you watch .* P− Browse · \d+ rows/.test(peek), peek);
+  check('the peek: the first row, its reason and P− Browse', /^Continue watching Where you are, and what is new .* P− Browse · \d+ rows/.test(peek), peek);
   const pill = () => ev(() => { const p = document.querySelector('#topbar [data-tab="nba"] .a-live'); return { seen: !!p && getComputedStyle(p).visibility !== 'hidden', movies: Math.round(document.querySelector('#topbar [data-tab="movie"]')?.getBoundingClientRect().x || 0) }; });
   const p0 = await pill();
   check('the NBA tab shows no LIVE pill while the game is lit', !p0.seen, JSON.stringify(p0));
@@ -84,7 +84,7 @@ module.exports = async (ctx) => {
   await shot('marquee-new');
   // Down past the last line: the rows, on row 1
   await key('ArrowDown', 1, 300); await key('ArrowDown', 1, 1200);
-  check('Down from the last line: row 1, Comedy for you', /^t:/.test(await HC.focusKey(p)) && /Comedy for you/.test(await HC.index(p)), await HC.focusKey(p));
+  check('Down from the last line: row 1, Continue watching', /^p:/.test(await HC.focusKey(p)) && /Continue watching/.test(await HC.index(p)), await HC.focusKey(p));
   await key('ArrowUp', 1, 900);
   check('Up from row 1: the line he left lit (the film)', (await HC.focusKey(p)) === 'line:film', await HC.focusKey(p));
   // Continue watching on a title with no backdrop anywhere (one no catalog knows): a glow of its poster's colour, never a box

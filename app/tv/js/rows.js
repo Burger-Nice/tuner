@@ -277,7 +277,7 @@ export function resetRows() { noted.clear(); store.set(k('hiddenRows'), {}); sto
 const OFF_AT_FIRST = { addon: true };
 export const rowsOff = () => { const m = S.acc ? store.get(k('rowsOff'), {}) : {}; const out = {}; for (const [kk] of ROW_KINDS) if (kk in m ? m[kk] : OFF_AT_FIRST[kk]) out[kk] = true; return out; };
 export function setRowOn(kind, on) { const m = S.acc ? store.get(k('rowsOff'), {}) : {}; m[kind] = !on; store.set(k('rowsOff'), m); emit('rows-stale'); buildPage({ force: true }).catch(() => {}); }
-export const ROW_KINDS = [['yourshows', 'Your shows'], ['nba', 'Tonight in the NBA'], ['genre', 'Your genres'], ['blend', 'Blends of two of your genres'], ['because', 'Because you watched'], ['different', 'Something different'], ['popular', 'Popular films and series'], ['trending', 'Trending this week'], ['services', 'New on the streaming services'], ['new', 'New this year'], ['top', 'Top rated'], ['gems', 'Hidden gems'], ['decades', 'A decade you like'], ['short', 'Films under 100 minutes'], ['family', 'Family night'], ['anime', 'Anime'], ['iceland', 'In Icelandic'], ['stremio', 'Your Stremio watchlist'], ['addon', 'Lists from your add-ons'], ['saved', 'Saved'], ['library', 'Browse your library'], ['channels', 'Channels']];
+export const ROW_KINDS = [['yourshows', 'Continue watching'], ['nba', 'Tonight in the NBA'], ['genre', 'Your genres'], ['blend', 'Blends of two of your genres'], ['because', 'Because you watched'], ['different', 'Something different'], ['popular', 'Popular films and series'], ['trending', 'Trending this week'], ['services', 'New on the streaming services'], ['new', 'New this year'], ['top', 'Top rated'], ['gems', 'Hidden gems'], ['decades', 'A decade you like'], ['short', 'Films under 100 minutes'], ['family', 'Family night'], ['anime', 'Anime'], ['iceland', 'In Icelandic'], ['stremio', 'Your Stremio watchlist'], ['addon', 'Lists from your add-ons'], ['saved', 'Saved'], ['library', 'Browse your library'], ['channels', 'Channels']];
 
 // ---------- the candidates (SPEC 6: Row candidates) ----------
 const BLENDS = { 'Anime+Comedy': 'Anime comedy', 'Action+Anime': 'Action anime', 'Crime+Drama': 'Crime dramas', 'Crime+Thriller': 'Crime thrillers', 'Sci-Fi+Thriller': 'Sci-fi thrillers', 'Comedy+Romance': 'Rom-coms', 'Comedy+Horror': 'Horror comedies', 'Comedy+Drama': 'Comedy dramas', 'Documentary+Sport': 'Sports documentaries', 'Mystery+Thriller': 'Mystery thrillers', 'Action+Comedy': 'Action comedies', 'Adventure+Fantasy': 'Fantasy adventures', 'Drama+History': 'Period dramas' };
@@ -519,7 +519,7 @@ function candidates(p, { key, gameDay }) {
 }
 
 // ---------- the page (SPEC 6: Selection) ----------
-// { day, at, rows: [{ id, kind, type, name, reason, items?, isNew, see, live? }] }; live rows (Your shows, the NBA,
+// { day, at, rows: [{ id, kind, type, name, reason, items?, isNew, see, live? }] }; live rows (Continue watching, the NBA,
 // Saved, the doors, Channels) are drawn from what the app has at the time, not kept.
 let page = null, building = null;
 const PAGE = () => scoped('homePage');
@@ -527,9 +527,12 @@ const sig = () => `v${PAGE_VER}|${TM.hasKey() ? 'k' : 'n'}|${anyStreamAddon() ? 
 export async function cachedPage() {
   if (page && page.acc === S.acc?.id) return page;
   const v = S.acc ? await window.Core.cache.get(PAGE()) : null;
-  if (v && v.acc === S.acc?.id && v.ver === PAGE_VER) page = v;   // (an older version's page is never shown)
+  if (v && v.acc === S.acc?.id && v.ver === PAGE_VER) { page = v; pinFirst(page.rows); }   // (an older version's page is never shown)
   return page;
 }
+// Continue watching is always the first row (24 Dec 2026, the owner: it was tucked away under the browsing rows). The rest
+// of the page is chosen without it, so the top browsing row keeps its own place right after it.
+function pinFirst(rows) { const i = rows.findIndex((r) => r.id === 'yourshows'); if (i > 0) rows.unshift(...rows.splice(i, 1)); return rows; }
 export const pageNow = () => (page && page.acc === S.acc?.id ? page : null);
 export const pageStale = () => { const p = pageNow(); return !p || p.preview || p.day !== dayNo() || p.sig !== sig() || (p.partial && Date.now() - p.at > 5 * 60e3); };
 on('rows-stale', () => { if (page) page.sig = ''; });
@@ -550,7 +553,7 @@ export function buildPage({ force = false } = {}) {
 export const isBuilding = () => !!building;
 async function build() {
   const acc = S.acc.id, t0 = Date.now();
-  // nothing to show yet (a first start, a cleared cache): Your shows, the NBA, Saved and Channels at once, while the taste
+  // nothing to show yet (a first start, a cleared cache): Continue watching, the NBA, Saved and Channels at once, while the taste
   // and the rows' first pages come
   if (!pageNow() && anyStreamAddon()) {
     const pv = { ver: PAGE_VER, acc, day: dayNo(), at: Date.now(), sig: '', preview: true, rows: layout({ P: [], B: [], D: [], S: [] }, [], { key: TM.hasKey(), gameDay: !!myGame(), st: stats(), hiddenR: hiddenRows() }).rows };
@@ -665,7 +668,7 @@ function layout(c, all, { key, gameDay, st, hiddenR }) {
   }
   const keep = (l) => l.filter((r) => kept.has(r)).map((r) => kept.get(r));
   const P = keep(Pc), D = keep(c.D), Sx = keep(c.S);
-  // the order: row 1 the top browsing row; personal and discovery alternate; Your shows after the personal rows; then
+  // the order: the top browsing row; personal and discovery alternate; then (Continue watching goes above them all, pinFirst)
   // the rest of discovery with Something different; Saved, Browse your library and Channels last
   const seq = [];
   const off = rowsOff();
@@ -698,6 +701,7 @@ function layout(c, all, { key, gameDay, st, hiddenR }) {
     const by = Math.floor((idle - 14) / 7) + 1, j = Math.min(rows.length - 1, i + by);
     rows.splice(j, 0, rows.splice(i, 1)[0]);
   }
+  pinFirst(rows);
   // dropped: what the page left out and why (the tests and Why this row read it); src: what the rows came from (Account >
   // Provider shows it, so a TV that can't reach TMDB says so)
   const src = { rows: rows.filter((r) => !r.live).length, tmdb: rows.filter((r) => !r.live && r.items?.some((it) => it.src === 'tmdb')).length, addon: rows.filter((r) => r.kind === 'addon').length, key, tmdbErr: TM.status.fail ? TM.status.last : '' };
