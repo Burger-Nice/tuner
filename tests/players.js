@@ -57,6 +57,15 @@ const X = which === 'phone' ? 'm3u8' : 'ts';
   ok('dropped while paused: no error, no reconnect', !(await st()).err);
   await stop();
 
+  if (which === 'desktop') {   // (mpv pauses itself at a stream's end: the controls must not stay up as if he had)
+    await play(live); await until((s) => s.playing); await p.waitForTimeout(3600);
+    await ev(() => { const [id, inst] = [...window.__stub.inst][0]; inst.pause = true; for (const [name, value] of [['pause', true], ['eof-reached', true], ['pause', true]]) window.__ls.forEach((f) => f({ id, type: 'prop', name, value })); });
+    await p.waitForTimeout(600);
+    ok('a live stream that ends isn\'t a pause', !(await ev(() => !!document.querySelector('.pv-layer.up'))));
+    ok('and it is asked for again', await until((s) => s.playing, 6000));
+    await stop();
+  }
+
   console.log('a film whose copy fails');
   const film = (o = {}) => ({ id: 'movie:tt1', title: 'Film', url: M('bear-film'), sourceKind: 'addon', source: 'addon', copyKey: 'a', label: 'A', mime: 'video/mp4', filename: 'a.mp4', copies: [{ key: 'b', source: 'addon', label: 'B', mime: 'video/mp4', filename: 'b.mp4', notReady: true }, { key: 'c', source: 'addon', label: 'C', mime: 'video/mp4', filename: 'c.mp4' }], ...o });
   await play({ mode: 'vod', index: 0, entries: [film()], subs: null });

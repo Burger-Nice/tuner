@@ -127,6 +127,7 @@ MPV?.onTick((all) => {
   if (!mid || !all[mid] || !M) return;
   Object.assign(M, all[mid]);
   if (!P) return;
+  if (P.recon?.pending) M.pause = false;
   tick();
 });
 const trackRows = (l) => (l || []).map((t) => ({ id: t.id, type: t.type, lang: t.lang || '', title: t.title || '', codec: t.codec || '', selected: !!t.selected, external: !!t.external, forced: !!t.forced, channels: t['demux-channel-count'] || 0 }));
@@ -135,7 +136,8 @@ MPV?.onEvent((e) => {
   if (e.type === 'prop') {
     const k = { 'track-list': 'tracks', width: 'w', height: 'h', 'hwdec-current': 'hwdec', 'eof-reached': 'eof', 'paused-for-cache': 'buffering' }[e.name] || e.name;
     if (e.name === 'track-list') M.tracks = trackRows(e.value); else M[k] = e.value;
-    if (e.name === 'pause') { pausedAt = e.value ? Date.now() : 0; mediaKeys(); }
+    if (P?.recon?.pending) M.pause = false;   // (mpv pauses itself at the end of a stream, keep-open: that isn't him pausing)
+    if (e.name === 'pause') { pausedAt = M.pause ? Date.now() : 0; mediaKeys(); }
     if (e.name === 'eof-reached' && e.value) onEnded();
     if (['pause', 'mute', 'volume', 'width', 'hwdec-current', 'track-list', 'paused-for-cache'].includes(e.name)) draw();
     if (e.name === 'track-list' && P) { ownSubs(); applySubPick(); }
@@ -345,7 +347,7 @@ function replayExtend(o) {
 }
 function onEnded() {
   if (!P || P.ended || P.clip || P.rp?.wait) return;
-  if (P.mode === 'live') { if (P.playing && !P.err) { P.playing = false; reconnect('The stream stopped.'); } return; }   // (a live stream that ends: tune it again)
+  if (P.mode === 'live') { if (P.playing && !P.err) { P.playing = false; M.pause = false; pausedAt = 0; reconnect('The stream stopped.'); } return; }   // (a live stream that ends: tune it again)
   if (P.rp && replayEnded()) return;
   if (P.mode === 'vod' && !P.R) {
     const i = P.index;
