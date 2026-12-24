@@ -41,6 +41,10 @@ app.whenReady().then(async () => {
   const rest = async () => { IN.move(...at(...middle())); await sleep(4600); };
   const nudge = async () => { const [x, y] = middle(); for (let i = 1; i <= 8; i++) { IN.move(...at(x + i * 6, y + i * 4)); await sleep(40); } await sleep(500); };
 
+  // what the overlay's page saw and what it sent, printed when something fails
+  const spy = () => ov(`if (!window.seen) { window.seen = []; for (const t of ['mousedown', 'mouseup', 'mousemove']) document.addEventListener(t, (e) => { if (t !== 'mousemove' || window.seen.at(-1)?.[0] !== 'mousemove') window.seen.push([t, e.target.closest?.('[data-act]')?.dataset.act || e.target.tagName + '.' + e.target.className, Math.round(e.clientX), Math.round(e.clientY)]); }, true); } 0`);
+  const seen = async () => JSON.stringify(await ov('window.seen.splice(0)'));
+
   try {
     // in, signed in to the fake provider, a channel playing
     await wait("window.__desktopReady && document.querySelector('[data-act=\"noacct\"]')", 30000);
@@ -75,7 +79,7 @@ app.whenReady().then(async () => {
     }
     // many clicks, each with a redraw under it
     const mpv = () => [...A.hosts.values()][0]?.mpv.state;
-    const mutes = async (n, how = press) => { let hit = 0; for (let i = 0; i < n; i++) { await nudge(); const was = mpv().mute; await how(await centre('[data-act="mute"]')); await sleep(400); if (mpv().mute !== was) hit++; } return hit; };
+    const mutes = async (n, how = press) => { let hit = 0; for (let i = 0; i < n; i++) { await nudge(); const was = mpv().mute; await await spy(); await ov('window.seen.length = 0'); const p = await centre('[data-act="mute"]'); await how(p); await sleep(400); if (mpv().mute !== was) hit++; else console.log('     missed at', p.map(Math.round), await seen(), 'then', await centre('[data-act="mute"]'), 'mpv', mpv().mute, was, 'page', await ev("return document.querySelector('#floats .pv-vol')?.textContent + ' ' + JSON.stringify(window.__tunerTest.state().player)"), await state()); } return hit; };
     let hit = await mutes(10);
     check('ten clicks on Mute, the controls redrawn under each', hit === 10, `${hit} of 10`);
     // the places the pointer comes back from, and the window's other shapes
@@ -88,8 +92,8 @@ app.whenReady().then(async () => {
     win.minimize(); await sleep(1000); win.restore(); await sleep(1500); await works('after minimising');
     win.unmaximize(); await sleep(1500);
     // a click the overlay let through goes to the page, never to mpv's window
-    { const o = A.overlays.main, was = mpv().pause, [x, y] = middle(); IN.move(...at(x, y)); await sleep(200); o.setIgnoreMouseEvents(true, { forward: true }); IN.press(...at(x, y)); await sleep(80); IN.release(); await sleep(600);
-      check('a click the overlay let through still pauses', mpv().pause !== was); o._inside = null; if (mpv().pause) { IN.key(0x20); await sleep(500); } }
+    { const o = A.overlays.main, was = mpv().pause, [x, y] = middle(); IN.move(...at(x, y)); await sleep(200); o.setIgnoreMouseEvents(true, { forward: true }); await sleep(60); IN.press(...at(x, y)); await sleep(80); IN.release(); await sleep(600);
+      check('a click the overlay let through still pauses', mpv().pause !== was, `overlay ${await seen()} pause ${was} -> ${mpv().pause} ${await state()}`); o._inside = null; if (mpv().pause) { IN.key(0x20); await sleep(500); } }
     // a film: its time and bar change by themselves all the time (counted), and nothing here redraws on purpose
     await ev("window.__tunerTest.player.closePlayer()"); await sleep(1500);
     await ev(`await window.TUNER_NATIVE.player.play({ mode: "vod", index: 0, entries: [{ id: "movie:5000", kind: "movie", title: "A film", url: "${H}/movie/demo/demo/5000.mp4" }] })`); await sleep(1000);

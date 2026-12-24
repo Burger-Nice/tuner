@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tests:
-        description: 'Which device tests to run (the builds always run): both (all three), tv (the Android TV emulator), phone (the iPhone simulator), windows (the Windows desktop), hold (a 6-minute watch on the TV emulator) or accounts (none: the Worker only)'
+        description: 'Which device tests to run (the builds always run): both (all three), tv (the Android TV emulator), phone (the iPhone simulator), windows (the Windows desktop), pointer (only its mouse part), hold (a 6-minute watch on the TV emulator) or accounts (none: the Worker only)'
         type: choice
-        options: [both, tv, phone, windows, hold, accounts]
+        options: [both, tv, phone, windows, pointer, hold, accounts]
         default: both
 
 permissions:
@@ -59,7 +59,7 @@ jobs:
   # with plan C beside it), the overlay's pointer and focus rules with real OS input, multiview, the mini player's
   # hand-off, then the app's own flows against the fake provider. Screenshots go to the windows-test release.
   windows-test:
-    if: ${{ !inputs.tests || inputs.tests == 'both' || inputs.tests == 'windows' }}
+    if: ${{ !inputs.tests || inputs.tests == 'both' || inputs.tests == 'windows' || inputs.tests == 'pointer' }}
     runs-on: windows-latest
     needs: test-media
     timeout-minutes: 30
@@ -74,6 +74,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: test-media, path: tests/media }
       - name: Test on the Windows desktop
+        if: inputs.tests != 'pointer'
         continue-on-error: true
         shell: pwsh
         run: |
@@ -96,10 +97,12 @@ jobs:
           grep -q ' checks, 0 failed' pointer.log
         env: { MEDIA_DIR: tests/media }
       - name: A window that comes up without its bridge is loaded again
+        if: inputs.tests != 'pointer'
         shell: bash
         timeout-minutes: 3
         run: node_modules/electron/dist/electron.exe tests/desktop/bridged.js 2>&1 | tee bridged.log; grep -q ' checks, 0 failed' bridged.log
       - name: Check the Windows test's results
+        if: inputs.tests != 'pointer'
         shell: bash
         run: |
           node -e "
@@ -115,7 +118,7 @@ jobs:
             if (!checks.length || bad.length || !r.some((x) => x.step === 'done')) process.exit(1);
           "
       - name: Share the test screenshots
-        if: always()
+        if: always() && inputs.tests != 'pointer'
         continue-on-error: true
         shell: bash
         env:
