@@ -96,7 +96,7 @@ function createMain() {
   win.on('focus', () => send('win', { focused: true }));
   win.on('blur', () => send('win', { focused: false }));
   win.on('enter-full-screen', () => { send('win', { fullscreen: true }); });
-  win.on('leave-full-screen', () => { send('win', { fullscreen: false }); });
+  win.on('leave-full-screen', () => { send('win', { fullscreen: false }); setTimeout(pinMini, 200); });
   win.on('hide', () => { if (prefs.pauseHidden) send('win', { hidden: true }); });
   win.on('show', () => send('win', { hidden: false }));
   followMoves('main', win);
@@ -337,6 +337,12 @@ function miniBounds() {
   if (!screen.getAllDisplays().some((d) => x >= d.workArea.x - 10 && x < d.workArea.x + d.workArea.width - 40 && y >= d.workArea.y - 10 && y < d.workArea.y + d.workArea.height - 40)) { x = wa.x + wa.width - w - 24; y = wa.y + wa.height - h - 24; }
   return { x, y, width: w, height: h };
 }
+// On top of the other windows, said again: opened while the main window leaves full screen it lost its place and lay behind it
+function pinMini() {
+  const m = wins.mini;
+  if (!m || m.isDestroyed() || !m._top || !m.isVisible()) return;
+  m.setAlwaysOnTop(false); m.setAlwaysOnTop(true, 'floating');
+}
 function openMini() {
   if (wins.mini && !wins.mini.isDestroyed()) return wins.mini;
   const b = miniBounds();
@@ -350,7 +356,8 @@ function openMini() {
   bridged(m);
   m.loadFile(path.join(__dirname, 'app', 'desktop', 'mini.html'));
   guard(m);
-  m.once('ready-to-show', () => m.showInactive());
+  m._top = !!prefs.miniOnTop;
+  m.once('ready-to-show', () => { m.showInactive(); pinMini(); });
   wins.mini = m;
   m._size = { width: b.width, height: b.height };
   followMoves('mini', m);
@@ -366,7 +373,7 @@ ipcMain.handle('mini:open', async () => {
   return m.getContentBounds();
 });
 ipcMain.on('mini:close', () => { const m = wins.mini; if (m && !m.isDestroyed()) m.close(); });
-ipcMain.on('mini:top', (_, on) => { const m = wins.mini; if (m) m.setAlwaysOnTop(!!on, 'floating'); });
+ipcMain.on('mini:top', (_, on) => { const m = wins.mini; if (m) { m._top = !!on; m.setAlwaysOnTop(!!on, 'floating'); } });
 // the corners (Ctrl Shift ← →, and a drop within 24 px of one)
 ipcMain.on('mini:snap', (_, dir) => {
   const m = wins.mini;

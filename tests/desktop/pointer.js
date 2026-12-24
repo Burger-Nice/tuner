@@ -62,6 +62,7 @@ app.whenReady().then(async () => {
     await ev("window.__tunerTest.player.leave()"); await sleep(2500);   // (live: into the mini player, straight from full screen)
     const m = A.wins.mini;
     if (!check('leaving from full screen opens the mini player', !!m && !m.isDestroyed())) return;
+    check('the mini player is on top of the window', !!(IN.exStyle(A.W32.hwndOf(m)) & 8 /* WS_EX_TOPMOST */) && m.isAlwaysOnTop(), IN.exStyle(A.W32.hwndOf(m)).toString(16));
     await still('the mini player after full screen', m); await still('the window behind it', win, 500);
     const want = size(m), S = screen.getPrimaryDisplay().scaleFactor, b0 = m.getBounds();
     const mv = (x, y) => IN.move(x * S, y * S);
