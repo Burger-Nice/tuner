@@ -98,7 +98,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   game panel, options, quality, subtitles…), `TunerPlayerPlugin` (the JS bridge, updater, UI sounds), `ListPanel`,
   `GamePanel`, `VodControls`, `Ui` (tokens, icons), the player controls v2 (`design/ui-v1/player-v2/`: `Track` the one bar,
   `Hud` the shared scrims, title block, buttons row and labels); the diagnosis `Diag`, `PathView`; catch-up `Timeline`, `Replay`, `Card`,
-  `LivePause`; the copy check `Probe`, subtitles `Subs`, `SrtTrack`; add-ons `ClockTest` (Options > Clock test on a game: copies the picture, reads its words with ML Kit, changes nothing) and its rules `ClockRead` (`ClockReadTest`), `Handover` (hand a link to another app),
+  `LivePause`; `ClockTest` (Options > Clock test on a game: copies the picture, reads its words with ML Kit, changes nothing) and its rules `ClockRead` (`ClockReadTest`); the copy check `Probe`, subtitles `Subs`, `SrtTrack`; add-ons `Handover` (hand a link to another app),
   `PhonePage` (the page a phone opens to type into the TV), `Launch`. Each feature's native side: its `PORT-NATIVE.md`. JS → native via `command` (meta, game, ring, tune, queue, versions…);
   native → JS via events (track, need, pick, version, progress, setting, exit…).
 - The iPhone app (`design/ui-v1/phone-v1/`, PORT-NATIVE.md there): `app/phone.html` + `app/phone/` (the views: tab bar,

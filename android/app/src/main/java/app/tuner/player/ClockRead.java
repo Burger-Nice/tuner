@@ -23,9 +23,11 @@ final class ClockRead {
         String label() {
             int s = (int) left;
             String c = left < 60 && left != s ? String.format(java.util.Locale.ROOT, "%.1f", left) : s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
-            return (period > 0 ? Espn.ordinal(period) + " " : "") + c;
+            return (period > 0 ? ordinal(period) + " " : "") + c;
         }
     }
+    // (as Espn.ordinal, which a unit test can't call: its class needs Android's main looper)
+    private static String ordinal(int n) { return n <= 4 ? "Q" + n : n == 5 ? "OT" : (n - 4) + "OT"; }
     /** One look at the picture: when, and the clock on it (null: none found). */
     static final class Look {
         final long at; final Clock clock;
