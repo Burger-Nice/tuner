@@ -55,6 +55,8 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `js/art.js` the 32 px probe (the brightness cap, the glow) and logos cropped to their ink. Styles: `home.css`.
   - `js/screens/` home, live (the guide), nba (the NBA tab host), team, game, lib (Movies/Series: the add-on library,
     never the provider's VOD), detail, search, saved, account, first (sign-in).
+  - Continue watching is always Home's first row on all three apps (`rows.js` `pinFirst`; what is in it: `homeplan.js`
+    `watchingNow`). Its card on Windows and iPhone is `js/contcard.js` (`.cw` in each app's CSS); the TV draws its own.
   - One look. The second look that was being built beside it (the Rapt layout, behind a Look switch) was dropped and
     removed on 10 Dec 2026; only its start-up survived. Logic that was pulled out of the screen files for it stays where
     it is: `ring.js`, `gamemenu.js`, `teamsheet.js`, `homeplan.js` (Home's lines and rows), `canvas.js` (the crossfading

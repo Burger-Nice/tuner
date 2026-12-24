@@ -343,7 +343,7 @@ more`; a click jumps), the focused row (title, reason, `New row`, `See all ›` 
 px gaps (a 9th peeks), an arrow at the row's right edge on hover, the next row's title and the top of its cards under it.
 Hover on a poster: lift, a `▶` disc and a `⋯` disc on its bottom scrim (nothing is printed on the art itself); click =
 Details, double-click or `▶` = play now, right-click = the menu. The wheel moves one row per notch; `Home` returns to the
-top. Game cards and wide cards as the TV's (`Your shows`, `Channels`).
+top. Game cards and wide cards as the TV's (`Channels`; `Continue watching` has its own, bigger: home-final SPEC 6, 24 Dec 2026).
 
 **1366 × 768 (`12`)**: the rail, the lineup 520 wide (lines 30 / 34, the card 520 × 232 so the bar and the buttons keep
 their own rows, the logo 54), posters 140 × 210 (7 across), the peek 150 high, the key caption hidden. Nothing is dropped.

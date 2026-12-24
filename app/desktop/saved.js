@@ -11,7 +11,9 @@ import { keyOf } from '../tv/js/util.js';
 import * as SH from '../tv/js/shelves.js';
 import * as DL from '../tv/js/downloads.js';
 import { ic, esc, go, isShown, menu, longPress, tileOf, cleanCh } from './ui.js';
-import { posterCard, contCard } from './cards.js';
+import { posterCard } from './cards.js';
+import { contCard } from '../tv/js/contcard.js';
+import { CW, onMeta } from './home.js';
 import { openTitle, playNow } from './detail.js';
 
 let el, seg = '';
@@ -36,7 +38,7 @@ function draw() {
       : emptyChannels();
   } else if (seg === 'history') {
     const rows = continueRows();
-    body = rows.length ? `<div class="sv-grid wide">${rows.map((p, i) => contCard(p, i)).join('')}</div>` : empty('Nothing started yet', 'What you start and don\'t finish waits here, at the minute you left it.', 'movie', 'Browse movies');
+    body = rows.length ? `<div class="sv-grid hist">${rows.map((p, i) => contCard({ cont: p }, i, { ...CW, over: `<span class="go">${ic('play')}</span>`, done: soonHistory })).join('')}</div>` : empty('Nothing started yet', 'What you start and don\'t finish waits here, at the minute you left it.', 'movie', 'Browse movies');
   } else if (seg === 'downloading') {
     const l = DL.waitingFor();
     body = l.length ? `<p class="sv-hint">Your debrid service is fetching these. Open one to play it once it's there.</p><div class="sv-list">${l.map((r, i) => `<div class="sv-ch dl">${r.poster ? `<img class="dlp" src="${esc(r.poster)}" alt="">` : ''}<button class="col" data-dl="${i}"><b>${esc(r.name)}</b><small>${esc(DL.lineOf(r))}</small></button><button class="ib off" data-undl="${i}" aria-label="Remove" data-tip="Remove from this list">${ic('close')}</button></div>`).join('')}</div>` : empty('Nothing is downloading', 'A film or an episode your debrid service still has to fetch waits here.', 'movie', 'Browse movies');
@@ -46,6 +48,9 @@ function draw() {
   }
   el.innerHTML = `<div class="lb-head"><div class="lb-top"><h1>Saved</h1><div class="lb-tabs">${segs}</div></div></div>${body}`;
 }
+let histT = 0;
+const soonHistory = () => { clearTimeout(histT); histT = setTimeout(() => { if (seg === 'history' && isShown('saved')) draw(); }, 150); };
+onMeta.add(soonHistory);
 const savedMenu = (it) => menu(it.name, [{ label: 'Play now', icon: 'play', run: () => playNow(it) }, { label: 'Details', icon: 'chevR', run: () => openTitle(it) }, { label: isFav(it) ? 'Remove from Saved' : 'Save', icon: 'heart', run: () => toggleFav(SH.asTitle(it, it.imdb || it.id)) }]);
 const itemsOf = (k) => [...SH.savedItems(k), ...favList(k).filter((f) => !String(f.id).startsWith('tt') && !f.addon)];
 const itemsNow = () => (seg === 'movie' || seg === 'series' ? itemsOf(seg) : []);
@@ -72,7 +77,7 @@ export default {
       const ac = e.target.closest('[data-act]')?.dataset.act; if (ac === 'live') return go('live'); if (ac === 'movie' || ac === 'series') return go('lib', { seg: ac });
       const u = e.target.closest('[data-unfav]'); if (u) { const ch = chans()[+u.dataset.unfav]; if (ch) toggleFav(ch); return; }
       const p = e.target.closest('.poster[data-i]'); if (p) { const it = itemsNow()[+p.dataset.i], d = e.target.closest('[data-pd]')?.dataset.pd; if (it) (d === 'play' ? playNow : d === 'more' ? savedMenu : openTitle)(it); return; }
-      const w = e.target.closest('.wide[data-i]'); if (w) { const r = continueRows()[+w.dataset.i]; if (r) resumeItem(r.item); }
+      const w = e.target.closest('.cw[data-i]'); if (w) { const r = continueRows()[+w.dataset.i]; if (r) resumeItem(r.item); }
     });
     longPress(root, '.poster[data-i]', (p) => { const it = itemsNow()[+p.dataset.i]; if (it) savedMenu(it); });
     // drag the grip to reorder

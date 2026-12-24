@@ -477,6 +477,8 @@ comedies`, `Fantasy+Adventure → Fantasy adventures`, `Drama+History → Period
 7. Row 1 is always a browsing row (the top personal row, else `Popular films`), never a copy of a Marquee line;
    `Your shows` (Continue watching and new episodes in one wide-card row) sits after the personal rows.
 
+**Changed 24 Dec 2026 (the owner: the row was "tucked in the bottom and super small"):** `Your shows` is now `Continue watching` and is always row 1, on all three apps (`rows.js` `pinFirst`); the browsing rows keep their order after it. On Windows and iPhone its cards are `tv/js/contcard.js` (a 16:9 scene, the title's logo, the episode and its name, what is left, the bar; 392 px wide at 1920, 268 pt on the iPhone), it also holds the next episode of the shows he follows, and on a game night the lineup drops its Continue line there, since the row is right under it.
+
 **Refresh and change.** The profile and the page are computed once a day (04:00) and when a title is finished; the
 order holds for the day (a seeded sort). Each day the discovery rows take Cinemeta's own new order and the personal
 rows reshuffle their unseen titles with the daily seed; a row he scrolled to the end gets new titles the next day.
