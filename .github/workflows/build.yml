@@ -346,8 +346,8 @@ jobs:
           # Same file under the old name, so the first Downloader link keeps working.
           cp ../Tuner-TV.apk ../Tuner.apk
           ls -la ../Tuner-TV.apk
-      - name: Test the error reports' native rules (ReportsTest)
-        run: cd android && ./gradlew testDebugUnitTest --tests app.tuner.player.ReportsTest --tests app.tuner.player.CheerTest --tests app.tuner.player.AmbilightTest --no-daemon -q
+      - name: Test the native rules (error reports, the clock test, the score flash)
+        run: cd android && ./gradlew testDebugUnitTest --tests app.tuner.player.ReportsTest --tests app.tuner.player.ClockReadTest --tests app.tuner.player.CheerTest --tests app.tuner.player.AmbilightTest --no-daemon -q
       - if: steps.key.outputs.signed == 'yes'
         uses: actions/upload-artifact@v4
         with:
@@ -415,6 +415,7 @@ jobs:
             adb logcat -d -b crash 2>&1 | head -40 | sed 's/^/::notice title=TV crash::/'
             adb logcat -d 2>&1 | grep -E "FATAL|AndroidRuntime|Capacitor/Console|chromium.*CONSOLE|E Capacitor" | head -40 | sed 's/^/::notice title=TV log::/'
             node tests/android-shots.js 2>&1 | sed 's/^/::notice title=TV test::/'
+            adb logcat -d -b crash 2>&1 | head -60 | sed 's/^/::notice title=TV crashes in the test::/'
             # (the test ends with a forced Java crash: start the app again so Sentry sends it to the fake ingest)
             sleep 8
             adb shell am start -W -n app.tuner.player/.MainActivity 2>&1 | tail -1 | sed 's/^/::notice title=TV test::restart /'
