@@ -84,6 +84,17 @@ jobs:
           Start-Sleep -Seconds 2
           node tests/desktop/windows.js windows-shots --app 2>&1 | Tee-Object -FilePath windows-test.log
           Stop-Process -Id $mock.Id -ErrorAction SilentlyContinue
+      # (without Playwright: it starts Electron with switches that hide the fault this looks for)
+      - name: The player keeps answering the mouse
+        if: always()
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          node tests/mock-provider.js > mock-pointer.log 2>&1 &
+          sleep 2
+          node_modules/electron/dist/electron.exe tests/desktop/pointer.js 2>&1 | tee pointer.log
+          grep -q ' checks, 0 failed' pointer.log
+        env: { MEDIA_DIR: tests/media }
       - name: A window that comes up without its bridge is loaded again
         shell: bash
         timeout-minutes: 3

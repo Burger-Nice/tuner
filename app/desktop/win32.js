@@ -31,6 +31,7 @@ function lib() {
     SetCursorPos: user32.func('bool __stdcall SetCursorPos(int x, int y)'),
     mouse_event: user32.func('void __stdcall mouse_event(uint32_t flags, uint32_t dx, uint32_t dy, uint32_t data, uintptr_t extra)'),
     keybd_event: user32.func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t flags, uintptr_t extra)'),
+    GetWindowLongPtrW: user32.func('intptr_t __stdcall GetWindowLongPtrW(intptr_t hwnd, int index)'),
     GetForegroundWindow: user32.func('intptr_t __stdcall GetForegroundWindow()'),
     POINT, RECT,
   };
@@ -104,6 +105,9 @@ const test = {
     const d = button === 'r' ? MOUSE.rdown : MOUSE.ldown, up = button === 'r' ? MOUSE.rup : MOUSE.lup;
     for (let i = 0; i < (double ? 2 : 1); i++) { u.mouse_event(d, 0, 0, 0, 0); u.mouse_event(up, 0, 0, 0, 0); }
   },
+  press(x, y) { const u = lib(); if (!u) return; u.SetCursorPos(Math.round(x), Math.round(y)); u.mouse_event(MOUSE.ldown, 0, 0, 0, 0); },
+  release() { lib()?.mouse_event(MOUSE.lup, 0, 0, 0, 0); },
+  exStyle(h) { return Number(lib()?.GetWindowLongPtrW(h, -20 /* GWL_EXSTYLE */)) >>> 0; },
   wheel(x, y, delta) { const u = lib(); if (!u) return; u.SetCursorPos(Math.round(x), Math.round(y)); u.mouse_event(MOUSE.wheel, 0, 0, delta >>> 0, 0); },
   key(vk) { const u = lib(); if (!u) return; u.keybd_event(vk, 0, 0, 0); u.keybd_event(vk, 0, 2, 0); },
   foreground() { return Number(lib()?.GetForegroundWindow()) || 0; },
