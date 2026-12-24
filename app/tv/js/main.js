@@ -170,6 +170,8 @@ on('signed-out', (msg) => go('first', { error: msg }));
 // account leaves with it; then the first screen comes back with the one-time line.
 on('acct-out', (r) => { if (!S.acc) go('first', { error: r?.line || '' }); else if (r?.line) toast(r.line, 6000); });
 on('acct-provider-gone', () => { store.del('active'); endSession(); go('first', { provider: true }); });
+// (account/flow.js: a provider added or changed on another device is open here now)
+on('provider-switched', (a) => { go('home'); toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
 on('acct', () => { if (S.acc) { const n = acct.displayName() || S.acc.name || ''; setBar({ avatar: (n.match(/\p{L}/u)?.[0] || '').toUpperCase() }); } });
 setBusy(() => watching());
 // Offline: a slim bar that stays while the provider can't be reached (a toast went by unseen under the launch),

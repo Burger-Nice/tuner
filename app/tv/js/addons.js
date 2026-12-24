@@ -11,6 +11,7 @@ import { S, store, scoped, emit, on } from './state.js';
 import { native } from './native.js';
 import { problem } from './reports.js';
 import { readName, originalLang } from './copies.js';
+import { syncNow } from './account/sync.js';
 
 // Is this text English? (the owner's rule: descriptions always in English). Most of a sentence in another script is
 // not; in a Latin script, English shows its common little words ("the", "and", "of", "his"...) in any real sentence,
@@ -111,7 +112,11 @@ on('acct', () => { list = null; listFor = null; });
 on('session', () => {
   list = null; listFor = null; streamCache.clear();
   // keeping in step with Stremio: at every start (a little after, so the start-up stays quick)
-  if (S.acc) setTimeout(() => { if (S.acc) { refreshManifests(); stremioSync({ toast: (m) => emit('addon-toast', m) }).catch(() => {}); } }, 8000);
+  // (the Rapt account first: a Stremio link or add-on changed on another device is asked with, not the old one)
+  if (S.acc) setTimeout(async () => {
+    if (S.user && store.get(`acctMerged:${S.user}`, false)) await syncNow().catch(() => {});
+    if (S.acc) { refreshManifests(); stremioSync({ toast: (m) => emit('addon-toast', m) }).catch(() => {}); }
+  }, 8000);
 });
 export const byKey = (k) => addons().find((a) => a.key === k) || null;
 export const enabled = () => addons().filter((a) => a.on && a.manifest);

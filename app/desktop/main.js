@@ -2,7 +2,7 @@
 // 2, 3, 8). The bridge goes first: the TV modules below read it when they load (bridge.js).
 import './bridge.js';
 import { S, on, emit, settings, store } from '../tv/js/state.js';
-import { resume } from '../tv/js/session.js';
+import { resume, accountFacts } from '../tv/js/session.js';
 import { startNba, myGame, nba, liveShown, gameById, bestChannel, show as gameView } from '../tv/js/games.js';
 import { busy, ensure, catalog } from '../tv/js/catalog.js';
 import { staleGuides } from '../tv/js/guide.js';
@@ -26,6 +26,7 @@ import detail from './detail.js';
 import search from './search.js';
 import account from './account.js';
 import signin from './signin.js';
+import { toast } from '../tv/js/ui.js';
 import { startLater } from '../tv/js/account/flow.js';
 import * as acct from '../tv/js/account/acct.js';
 import { syncStatus } from '../tv/js/account/sync.js';
@@ -72,7 +73,7 @@ function drawBar() {
   const html = `<button class="tb-back${canBack() ? '' : ' off'}" data-act="back" aria-label="Back" data-tip="${esc(tip('Back', 'back'))}">${ic('back')}</button>
     <button class="tb-logo" data-sec="home" aria-label="Rapt, Home"><img src="tv/brand/assets/lockup-compact.svg" alt="Rapt" draggable="false"></button>
     <nav class="tb-nav" aria-label="Sections">${items}</nav>
-    <div class="tb-r">${S.offline ? `<span class="offl">${ic('globe')}<span>Offline</span></span>` : ''}${mini ? `<button class="tb-np" data-act="np" data-tip="Back to the player · Ctrl P">${ic('pip')}<span>${esc(mini.title)}</span></button>` : ''}
+    <div class="tb-r">${S.offline ? `<span class="offl">${ic('globe')}<span>${accountFacts().ended ? 'Subscription ended' : 'Provider not answering'}</span></span>` : ''}${mini ? `<button class="tb-np" data-act="np" data-tip="Back to the player · Ctrl P">${ic('pip')}<span>${esc(mini.title)}</span></button>` : ''}
       ${S.acc ? `<button class="omni sq${mv.isOpen() ? ' sel' : ''}" data-act="mv" data-tip="Multiview · Ctrl Shift M" aria-label="Multiview">${ic('grid')}</button>` : ''}<button class="omni" data-act="palette" data-tip="Search · Ctrl K" aria-label="Search">${ic('search')}<span>Search</span></button>
       ${S.acc ? `<button class="avatar${current() === 'account' && !mv.isOpen() ? ' sel' : ''}" data-act="me" aria-label="${esc(acctWord())}" data-tip="${esc(acctWord())}">${n ? esc(n) : ic('user')}${upd ? '<i class="dotu"></i>' : ''}</button>` : ''}</div>`;
   if (tbar._html !== html) { tbar.innerHTML = html; tbar._html = html; }
@@ -310,6 +311,8 @@ on('signed-out', (msg) => go('signin', { error: msg }));
 // airglow accounts: signed out here or from elsewhere; a provider that left with the account
 on('acct-out', (r) => { if (!S.acc) go('signin', { error: r?.line || '' }); });
 on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin'); });
+// (account/flow.js: a provider added or changed on another device is open here now)
+on('provider-switched', (a) => { go('home'); toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
 on('acct-sync', drawBar);
 on('acct', drawBar);
 on('nba', () => rem.trayNext());

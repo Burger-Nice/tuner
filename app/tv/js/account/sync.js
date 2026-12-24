@@ -40,8 +40,10 @@ const ADAPTERS = {
   providers: {
     read: () => new Map(withPid().filter((a) => !(a.type === 'm3u' && !a.url)).map((a) => [`prov|${a.pid}`, providerFields(a)])),
     keyOf: () => 'accounts',
-    write(ch) {
+    // `pulled`: this device has synced before, so a provider that is new here was just added on another device
+    write(ch, { pulled = false } = {}) {
       let list = accountsList();
+      const added = [];
       for (const [n, v] of ch) {
         const pid = n.slice(5);
         if (v === null) { for (const a of list.filter((x) => x.pid === pid)) dropProvider(a); list = list.filter((x) => x.pid !== pid); continue; }
@@ -52,19 +54,21 @@ const ADAPTERS = {
           const j = list.findIndex((x) => R.natural(x) === natural);
           if (j >= 0) { if (!list[j].pid || pid < list[j].pid) { list[j] = { ...list[j], ...f, pid }; } continue; }
           list.push({ id: Math.random().toString(36).slice(2, 10), ...f, pid, fromAccount: true });
+          if (pulled) added.push(pid);
         } else list[i] = { ...list[i], ...f, pid };
       }
       store.set('accounts', list); S.accounts = list;
-      emit('acct-providers');
+      emit('acct-providers', { added, pulled });
     },
   },
   keys: {
-    read() { const m = new Map(), t = store.get('tmdbKey', ''), s = store.get(uKey('stremio'), null); if (t) m.set('key|tmdb', { key: t }); if (s) m.set('key|stremio', s); return m; },
+    read() { const m = new Map(), t = store.get('tmdbKey', ''), s = store.get(uKey('stremio'), null); if (t) m.set('key|tmdb', { key: t }); if (s) m.set('key|stremio', strip({ ...s, syncedAt: undefined })); return m; },   // (syncedAt: when this device last asked Stremio)
+    merge: (l, r, c) => (c.n === 'key|stremio' ? R.stremio : R.lww)(l, r, c.localAt, c.remoteAt),
     keyOf: (n) => (n === 'key|tmdb' ? 'tmdbKey' : uKey('stremio')),
     write(ch) {
       for (const [n, v] of ch) {
         if (n === 'key|tmdb') { if (v?.key) store.set('tmdbKey', v.key); else store.del('tmdbKey'); store.del('tmdbBad'); emit('tmdb', 'key'); }
-        if (n === 'key|stremio') { if (v) store.set(uKey('stremio'), v); else store.del(uKey('stremio')); }
+        if (n === 'key|stremio') { if (v) store.set(uKey('stremio'), strip({ ...v, syncedAt: store.get(uKey('stremio'), null)?.syncedAt })); else store.del(uKey('stremio')); }
       }
     },
   },
@@ -283,7 +287,7 @@ async function pull({ apply = true } = {}) {
         if (apply && hash(kept) !== hash(lv)) { ch.set(n, kept === undefined ? null : kept); local.set(n, kept); }
         st.recs[key] = { col, n, ver: rec.ver, h: hash(rv), v: col === 'snapshots' ? undefined : rv, at: plain?.at || 0, deleted: !!rec.deleted };
       }
-      if (ch.size) await quiet(() => a.write(ch));
+      if (ch.size) await quiet(() => a.write(ch, { pulled: !!st.lastSync }));
     }
     st.cursor = r.seq; more = r.more;
   }
@@ -415,6 +419,9 @@ export function start() {
   // (still in view after 4 s: behind the TV's player the page is shown for a moment now and then only to stay awake)
   let seen = 0;
   document.addEventListener('visibilitychange', () => { clearTimeout(seen); if (!document.hidden) seen = setTimeout(() => { if (!document.hidden) schedule(0); }, 4000); });
+  // (on a PC the window is seldom hidden: coming back to it asks as well, at most once a minute)
+  let asked = 0;
+  window.addEventListener('focus', () => { if (Date.now() - asked > 60e3) { asked = Date.now(); poll(); } });
   schedule(2500);
 }
 
@@ -424,7 +431,8 @@ export const synced = (k) => SYNCED.test(k);   // (a store key, without tuner.: 
 Core.store.onChange = Core.cache.onChange = (k) => {
   if (applying || !acct.me() || !SYNCED.test(k)) return;
   changed()[k] = Date.now(); try { localStorage.setItem(CKEY(), JSON.stringify(chg)); } catch { /* full */ }
-  schedule(5000);
+  // (a provider change goes at once: nothing syncs while a stream plays, and a channel is often opened right after it)
+  schedule(k === 'accounts' ? 300 : 5000);
 };
 acct.beforeSignOut(async () => { await loadState(); await pull(); await push(); });
 

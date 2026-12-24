@@ -4,6 +4,8 @@ import { S, store, on, emit } from '../state.js';
 import * as acct from './acct.js';
 import * as M from './merge.js';
 import * as Y from './sync.js';
+import { switchTo, openAnother, accountFacts } from '../session.js';
+import { busy } from '../catalog.js';
 
 // ask(summary) -> Promise<'merge' | 'replace'>: the app's own question screen (02)
 export async function afterSignIn(ask) {
@@ -43,3 +45,30 @@ export function accountLine() {
 // A pasted M3U (no link) can't travel: Account names it by provider (SPEC 3.1)
 export const localOnly = () => S.accounts.filter((a) => a.type === 'm3u' && !a.url);
 on('acct-out', () => emit('acct'));
+
+// ---------- the provider follows the account ----------
+// Which provider is open is each device's own, so a new one added on the TV only joined the list everywhere else, and
+// the old one stayed open. Now a device goes over to a provider added on another device, takes a changed login into use
+// at once, and leaves a provider that has ended for another that answers. Never while something plays; a provider that
+// doesn't answer is never switched to.
+const sameLogin = (a, b) => ['type', 'server', 'username', 'password', 'url'].every((k) => (a?.[k] || '') === (b?.[k] || ''));
+let want = null, followT = 0, following = false;   // want: the pid added elsewhere, still to open
+async function follow() {
+  clearTimeout(followT);
+  if (!S.user || following) return;
+  if (busy.watching?.()) { followT = setTimeout(follow, 15e3); return; }
+  following = true;
+  const epoch = S.epoch, gone = () => S.epoch !== epoch;
+  try {
+    const here = S.accounts.find((a) => a.id === S.acc?.id), added = want && S.accounts.find((a) => a.pid === want);
+    want = null;
+    let to = null;
+    if (added && added.id !== S.acc?.id) to = await switchTo(added, gone).then((d) => d && added, () => null);
+    if (!to && !gone() && here && !sameLogin(here, S.acc)) to = await switchTo(here, gone).then((d) => d && here, () => null);
+    if (!to && !gone() && (!S.acc || (S.offline && accountFacts().ended))) to = await openAnother();
+    if (to) emit('provider-switched', to);
+  } finally { following = false; if (want) follow(); }
+}
+on('acct-providers', (r) => { if (!r?.pulled) return; if (r.added.length) want = r.added[r.added.length - 1]; setTimeout(follow, 0); });
+// The provider stopped answering: maybe it was changed on another device, so the account is asked now
+on('offline', () => { if (!S.user) return; Y.schedule(0); follow(); });

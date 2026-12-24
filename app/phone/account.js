@@ -2,7 +2,7 @@
 // line, Active, expiry, Connections, Check streams on this iPhone, Refresh), Playback, NBA (your team, the shield),
 // Films and series (add-ons and the Stremio account, the TMDB key), App (version: AltStore refreshes it; Sign out).
 import { S, on, settings, saveSettings } from '../tv/js/state.js';
-import { accountFacts, signOut } from '../tv/js/session.js';
+import { accountFacts, signOut, switchTo } from '../tv/js/session.js';
 import { refreshNow, cacheAt } from '../tv/js/catalog.js';
 import { resetGuides } from '../tv/js/guide.js';
 import { shieldMode, favTeam } from '../tv/js/games.js';
@@ -35,7 +35,7 @@ function checkHtml() {
 function mainHtml() {
   const f = S.acc ? accountFacts() : null;
   const host = (() => { try { return new URL(S.acc?.server || S.acc?.url || '').host; } catch { return S.acc?.name || ''; } })();
-  const exp = f?.exp ? `Expires ${f.exp.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${f.days != null ? ` · ${f.days} day${f.days === 1 ? '' : 's'} left` : ''}` : S.acc?.type === 'm3u' ? 'M3U playlist' : '';
+  const exp = f?.exp ? `${f.ended ? 'Ended' : 'Expires'} ${f.exp.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${f.ended ? ' · Renew it with your provider' : ` · ${f.days} day${f.days === 1 ? '' : 's'} left`}` : S.acc?.type === 'm3u' ? 'M3U playlist' : '';
   const tmdb = TM.hasKey() ? 'Set' : 'Not set';
   const st = TM.status, pg = R.pageNow()?.src;
   const tmdbLine = !TM.hasKey() ? 'For the Home rows and Top rated: trending, the services, rows for what you like'
@@ -50,6 +50,7 @@ function mainHtml() {
     ${group('Provider', [
       row({ icon: 'server', g: true, t: esc(host || 'Provider'), s: esc(exp), v: f ? (f.active ? `${ic('tick')}${esc(f.status === 'Playlist' ? 'Playlist' : 'Active')}` : esc(f.status)) : '', vcls: f?.active ? 'ok' : 'bad', chev: false }),
       f?.cons ? row({ icon: 'wifi', t: 'Connections', s: `${esc(f.cons)} · one stream each for the TV and this iPhone`, chev: false }) : '',
+      S.accounts.length > 1 && S.acc ? row({ icon: 'server', t: 'Switch provider', s: esc(S.accounts.filter((a) => a.id !== S.acc.id).map((a) => a.name).join(' · ')), act: 'switchprov' }) : '',
       row({ icon: 'phone', t: 'Check streams on this iPhone', s: 'Tries a live channel and a replay the way the player does, and says if each plays here', act: 'check' }),
       row({ icon: 'refresh', t: 'Refresh channels and guide', s: cacheAt('live') ? `Channels from ${new Date(cacheAt('live')).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : '', act: 'refresh' }),
     ], checkHtml())}
@@ -137,6 +138,7 @@ export default {
       if (a === 'back') return back();
       if (a.startsWith('ag')) return groupAct(a, draw);
       if (a === 'up') { sub = null; draw(); return; }
+      if (a === 'switchprov') return menu('Switch provider', S.accounts.filter((x) => x.id !== S.acc?.id).map((x) => ({ label: x.name || 'Provider', sub: x.username || '', icon: 'server', run: () => switchTo(x).then(() => { toast(`Now using ${x.name || 'the other provider'}`); draw(); }).catch((er) => toast(er.message, 5000)) })));
       if (a === 'check') { if (!checking) runCheck(); return; }
       if (a === 'refresh') { toast('Refreshing channels…'); refreshNow().then(() => { resetGuides(); toast('Channels are up to date'); draw(); }).catch((er) => toast(er?.message || 'Couldn\'t refresh the channels')); return; }
       if (a === 'team') return teamSheet(draw);

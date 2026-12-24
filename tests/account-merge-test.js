@@ -21,6 +21,12 @@ check('shield: a clock running ahead is clamped to the server\'s time + 5 min', 
   assert.equal(R.shield(ahead, { since: 1, upTo: now - H, ids: [] }, now).upTo, now + R.MIN5);
   assert.equal(R.shield({ since: now + 864e5, upTo: 0, ids: [] }, null, now).since, now + R.MIN5, 'a future epoch can\'t win forever');
 });
+check('stremio: a newer sign-in wins even when the old link was touched later', () => {
+  const old = { authKey: 'A', at: now - 9 * H }, fresh = { authKey: 'B', at: now - H };
+  assert.equal(R.stremio(old, fresh, now, now - H), fresh); assert.equal(R.stremio(fresh, old, now - H, now), fresh);
+  const off = { ...old, keep: false };
+  assert.equal(R.stremio(off, old, now, now - H), off, 'one link: the last change');
+});
 check('forget: max, clamped (a TV a month ahead can\'t forget next month\'s plays)', () => {
   assert.equal(R.forget({ upTo: now + 30 * 864e5 }, { upTo: now - H }, now).upTo, now + R.MIN5);
   assert.equal(R.forget({ upTo: 5 }, { upTo: 9 }, now).upTo, 9);

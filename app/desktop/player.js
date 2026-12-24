@@ -16,6 +16,7 @@ import { playLive } from '../tv/js/player.js';
 import { hm, leftText, fmtTime, teamPalette } from '../tv/js/util.js';
 import { ic, esc, menu, radio, confirm, sheet, tileOf, cleanCh, crestImg } from './ui.js';
 import { floatRoot, setMirror, setPictures, setCursor, onPointerMove, sizeRoot } from './float.js';
+import { providerTrouble } from '../tv/js/session.js';
 import { limitReached, handOff } from './streams.js';
 import { tip } from './keys.js';
 import { langName } from '../tv/js/subs/lang.js';
@@ -175,7 +176,9 @@ function fail(why) {
     problem('play-failed', { stage: P.playing ? 'playing' : 'start', what: P.mode === 'live' ? 'live' : 'vod', source: e?.sourceKind === 'addon' ? 'addon' : S.acc?.type === 'm3u' ? 'm3u' : 'xtream', player: 'mpv', ...wf }, { key: wf.error }); }
   copyFailed();
   draw();
-  limitReached().then((lim) => { if (lim && P?.err === why) { P.err = lim; draw(); } });
+  // the provider's own trouble first (ended, not answering), then its stream limit; an add-on's copy isn't the provider's
+  const own = P.mode === 'live' || P.entries[P.index]?.sourceKind !== 'addon', me = P;
+  (own ? providerTrouble() : Promise.resolve(null)).then((t) => t || limitReached()).then((x) => { if (x && P === me && P.err === why) { P.err = x; draw(); } });
 }
 function onEnded() {
   if (!P || P.ended) return;
@@ -481,7 +484,7 @@ function msgHtml() {
     if (P.err === 'missing') return '<div class="pv-msg"><b>The player is not installed</b><p>Rapt\'s copy of mpv is missing. Reinstall Rapt from the GitHub release.</p><div class="act"><button class="pill noicon" data-act="reinstall">Get Rapt</button></div></div>';
     const lim = typeof P.err === 'object' && P.err.limit;
     const nx = lim ? null : nextCopy();
-    return `<div class="pv-msg"><b>${esc(lim ? P.err.text : 'This stream stopped')}</b><p>${lim ? 'Stop it on the other device, then try again.' : esc(String(P.err))}</p>${nx ? `<p class="nx">Next: ${esc(nx.line)}</p>` : ''}<div class="act">${nx ? '<button class="pill noicon" data-act="nextcopy">Try the next copy</button>' : ''}<button class="${nx ? 'ghost' : 'pill noicon'}" data-act="retry">Try again</button><button class="ghost" data-act="external">Open in mpv's own window</button></div></div>`;
+    return `<div class="pv-msg"><b>${esc(lim ? P.err.text : P.err.title || 'This stream stopped')}</b><p>${lim ? 'Stop it on the other device, then try again.' : esc(P.err.text || String(P.err))}</p>${nx ? `<p class="nx">Next: ${esc(nx.line)}</p>` : ''}<div class="act">${nx ? '<button class="pill noicon" data-act="nextcopy">Try the next copy</button>' : ''}<button class="${nx ? 'ghost' : 'pill noicon'}" data-act="retry">Try again</button><button class="ghost" data-act="external">Open in mpv's own window</button></div></div>`;
   }
   const slow = (P.waiting && Date.now() - (P.startedAt || 0) > 2000) || M?.buffering;
   return slow ? '<div class="pv-msg spin-only"><span class="spin"></span></div>' : '';
