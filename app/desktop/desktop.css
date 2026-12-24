@@ -1140,7 +1140,8 @@ body.playing #dk-tbar { background: #0b0a10; }
 .pv-act.on { border-color: transparent; background: var(--a-grad); color: var(--a-ink); }
 .pv-act svg { width: 16px; height: 16px; }
 .pv-act .k { border-color: currentColor; color: inherit; }
-.pv-vol { display: inline-flex; align-items: center; border-radius: 999px; }
+/* the slider unfolds to the left of the button: the button is on the right side of the bar, and on its other side it slid away from under the pointer */
+.pv-vol { display: inline-flex; flex-direction: row-reverse; align-items: center; border-radius: 999px; }
 .pv-vol .vs { width: 0; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; transition: width var(--a-dur); }
 .pv-vol:hover .vs, .pv-vol.hov .vs { width: 170px; padding: 0 10px; }
 .pv-vol .vt { position: relative; width: 120px; height: 18px; display: flex; align-items: center; cursor: pointer; }

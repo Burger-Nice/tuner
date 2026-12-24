@@ -116,6 +116,14 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   // tune the first channel: the player
   await click('.gd-r .gd-ch');
   check('the player opens on a tune (theater)', await wait(() => window.__tunerTest.state().player?.playing, 8000), JSON.stringify((await state()).player));
+  {
+    const at = () => ev(() => { const r = document.querySelector('#floats [data-act="mute"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2].map(Math.round); });
+    await p.mouse.move(700, 400); await p.waitForTimeout(500);
+    const a = await at(); await p.mouse.move(a[0], a[1]); await p.waitForTimeout(700);
+    const z = await at(), open = await ev(() => document.querySelector('#floats .pv-vol .vs').getBoundingClientRect().width);
+    check('the volume slider unfolds and Mute stays under the pointer', open > 100 && Math.abs(z[0] - a[0]) <= 1, `${a} -> ${z}, slider ${open}`);
+    await shot('volume'); await p.mouse.move(700, 400);
+  }
   await p.mouse.move(900, 500); await p.waitForTimeout(400);
   await shot('player-live');
   check('the player shows the game\'s score once it knows the game', await ev(() => !window.__tunerTest.state().player?.game) || await wait(() => /\d/.test(document.querySelector('.pv-corner .pv-sc')?.textContent || ''), 5000), await ev(() => document.querySelector('.pv-corner')?.textContent));
