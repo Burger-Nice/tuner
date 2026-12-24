@@ -1,6 +1,6 @@
 // node design/ui-v1/copies/copies-test.js   -> proves copies.js against RANKING.md, with every case the subtitles review 2
 // (M3, S3, S6) and the add-ons reviews raised. Exit 1 on a failure. Started from design/ui-v1/addons/tools/copies-test.js.
-const { readName, rank, pinNote, waitPlan, matchLevel, episodeNote, allows, recheck, isDub, notReadyByLength, episodeNotReady, cutLabel, CUT } = require('./copies.js');
+const { readName, rank, pinNote, waitPlan, matchLevel, episodeNote, allows, recheck, isDub, notReadyByLength, episodeNotReady, cutLabel, CUT, isPlaceholder } = require('./copies.js');
 let bad = 0, n = 0;
 const eq = (what, got, want) => { n++; const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : `: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`}`); };
 const nm = (filename, name = '') => readName({ name, behaviorHints: { filename } });
@@ -183,5 +183,25 @@ eq('M2: a 12 min special is ready (no provider length; the floor is 3 min)', epi
 eq('M2: a 30 s clip is not ready', episodeNotReady({ lenSec: 30 }), true);
 eq('M2: with the provider episode\'s own length (20 min), a 15 min add-on copy is ready', episodeNotReady({ lenSec: 15 * 60, providerLenSec: 20 * 60 }), false);
 eq('M2: ... and a 5 min one isn\'t', episodeNotReady({ lenSec: 5 * 60, providerLenSec: 20 * 60 }), true);
+
+// ---- RANKING.md 2.2: links that only start a download at the debrid service (Dec 2026) ----
+const dl = (name, description = '') => readName({ name, description }).notReady;
+for (const n of ['[RD download] 4K', '[TB ⏳] 1080p', '[RD⬇️] 1080p', 'UNCACHED 1080p', '☁️ 1080p', '[AD downloading]']) eq(`"${n}" is only a download`, dl(n), true);
+for (const n of ['[RD+] 4K', '[TB ⚡] 1080p', '☁️ ⚡ 1080p', 'cached 1080p']) eq(`"${n}" is ready`, dl(n), false);
+eq('"not cached" in the description counts', dl('RD 1080p', 'not cached'), true);
+eq('⬇️ in the description can be a speed: not a download', dl('RD 1080p', '⬇️ 20 Mb/s'), false);
+const dc = (id, name, more = {}) => ({ id, source: 'a', match: 'sure', claim: readName({ name }), notReady: readName({ name }).notReady, ...more });
+const best4k = dc('d', '[RD download] 2160p BluRay REMUX'), sd = dc('s', '[RD+] 480p DVDRip');
+eq('a 4K download ranks under an SD copy that plays', ids(rank([best4k, sd])), ['s', 'd']);
+eq('... also when the download is his pick', ids(rank([{ ...best4k, pinned: true }, sd])), ['s', 'd']);
+eq('... and the menu says why', pinNote([{ ...best4k, pinned: true }, sd]), 'Your pick isn\'t downloaded yet');
+eq('... also under a copy that failed', ids(rank([best4k, { ...sd, failed: true }])), ['s', 'd']);
+eq('a title with only a download still has its copy', ids(rank([best4k])), ['d']);
+eq('a 4K download in hand doesn\'t end the wait for add-ons', waitPlan({ best: best4k, asking: ['A'] }).wait, true);
+eq('a 20 s clip of a 2 h film is the clip', isPlaceholder({ sec: 20, runtime: 7200 }), true);
+eq('... also with no runtime known', isPlaceholder({ sec: 20 }), true);
+eq('a 5 min short with no runtime is a film', isPlaceholder({ sec: 300 }), false);
+eq('an episode of 2 min 30 s with no runtime is the clip', isPlaceholder({ sec: 150, episode: true }), true);
+eq('no length known yet decides nothing', isPlaceholder({ sec: 0, runtime: 7200 }), false);
 
 console.log(`\n${n} cases, ${bad} failed`); process.exit(bad ? 1 : 0);

@@ -117,6 +117,7 @@ function moreLikeThis() {
 }
 
 let behind = false;
+on('downloading', () => { if (el && t && !el.hidden) draw(); });
 on('player-closed', () => { if (behind) { behind = false; draw(); } });
 function draw() {
   let epsShift = '', seasShift = '', moreShift = '';
@@ -140,8 +141,9 @@ function draw() {
   if (movie && wait) play = `<span class="btn fx ad-wbtn" tabindex="-1" data-act="play">${ringSvg(wait)}Playing in ${wait.left()} s</span>`;
   else if (movie && nothing) play = `<span class="btn fx" tabindex="-1" data-act="again">${ic('refresh')}Look again</span>`;
   else if (movie && on && !best) play = `<span class="btn fx" tabindex="-1" data-act="wait">${SPIN}${tc.asking().length || !tc.match ? 'Looking for copies…' : 'No copy yet'}</span>`;
+  else if (movie && best?.notReady && tc.onlyDownload()) play = `<span class="btn fx" tabindex="-1" data-act="play">${ic('download')}${tc.downloading() ? 'Check the download' : 'Download'}</span>`;
   else if (movie) play = resume ? `<span class="btn fx" tabindex="-1" data-act="play">${ic('play')}Resume ${fmtTime(p.t)}</span><span class="btn2 fx" tabindex="-1" data-act="restart">${ic('restart')}Start over</span>` : `<span class="btn fx" tabindex="-1" data-act="play">${ic('play')}Play</span>`;
-  else { const r = info && episodes().length && seriesResume(); play = r ? `<span class="btn fx" tabindex="-1" data-act="play">${ic('play')}${esc(r.label)}</span>` : `<span class="btn fx" tabindex="-1" data-act="wait">${ic('play')}${info ? 'No episodes' : 'Loading…'}</span>`; }
+  else { const r = info && episodes().length && seriesResume(); const dl = r && on && tc.onlyDownload(rowOf.get(r.ep)); play = r ? `<span class="btn fx" tabindex="-1" data-act="play">${ic(dl ? 'download' : 'play')}${esc(dl ? `${tc.downloading(rowOf.get(r.ep)) ? 'Check' : 'Download'} S${r.ep.season} · E${r.ep.ep}` : r.label)}</span>` : `<span class="btn fx" tabindex="-1" data-act="wait">${ic('play')}${info ? 'No episodes' : 'Loading…'}</span>`; }
   const saved = isFav(t);
   const credits = [d.director ? `Directed by <span class="t-2">${esc(d.director)}</span>` : '', d.cast ? `<span class="t-2">${esc(d.cast)}</span>` : ''].filter(Boolean).join(dot);
   // the pill-row slot, one text by priority (SPEC 5.1): 1 the time left, 2 who is still asking, 3 the subtitles' text
@@ -154,7 +156,7 @@ function draw() {
   const vpill = on ? (tc.pillShows() ? (vtext ? `<span class="pillbtn fx st-wait" tabindex="-1" data-act="version">${vtext}</span>` : `<span class="pillbtn fx" tabindex="-1" data-act="version">${tc.pillHtml()}</span>`) : '') : t.versions.length > 1 ? `<span class="pillbtn fx" tabindex="-1" data-act="version">${ic('film')}${esc(versionLabel(ver))} ${ic('chevD')}</span>` : '';
   const subsPill = ts ? ts.pillHtml({ slotTaken: !!taken }) : `<span class="pillbtn fx st-wait" tabindex="-1" data-act="subs">${ic('cc')}Subtitles: looking…</span>`;
   const pills = `${vpill}${subsPill}${slot ? `<span class="st-side">${slot}</span>` : ''}`;
-  const wcap = wait ? '<span class="ad-wcap">Looking for a better copy · <b>OK</b> plays this one now · <b>Back</b> stops</span>' : '';
+  const wcap = wait ? '<span class="ad-wcap">Looking for a better copy · <b>OK</b> plays this one now · <b>Back</b> stops</span>' : movie && on && best?.notReady && tc.onlyDownload() ? `<span class="ad-wcap">${tc.downloading() ? 'Your debrid service is fetching it · it plays when it\'s there' : 'It goes to your debrid service first, then plays from here'}</span>` : '';
   const backdrop = d.backdrop || t.poster;
   let below = '';
   if (movie) {
@@ -255,7 +257,7 @@ function seriesPill() {
 // the focused episode's one line: its name and plot, its best copy at the right (SPEC 5.8)
 function synLine(e) {
   const row = rowOf.get(e), best = row && tc?.active ? tc.episodeCopies(row)[0] : null;
-  const right = best && best.source !== 'provider' ? `<span class="ad-r">${esc([best.claim.res, best.claim.dv ? 'Dolby Vision' : best.claim.hdr ? 'HDR10' : ''].filter(Boolean).join(' ') || 'Copy')} · ${esc(best.source)}</span>` : row?.soon ? `<span class="ad-r">Not out yet</span>` : '';
+  const right = best && best.source !== 'provider' ? `<span class="ad-r">${esc([best.notReady ? 'Download' : '', best.claim.res, best.claim.dv ? 'Dolby Vision' : best.claim.hdr ? 'HDR10' : ''].filter(Boolean).join(' ') || 'Copy')} · ${esc(best.source)}</span>` : row?.soon ? `<span class="ad-r">Not out yet</span>` : '';
   const subs = ts?.epText(e) || '';
   return `${right}<b>${epLine(e)}</b>${subs ? `${dot}${esc(subs)}` : ''}${e.plot ? `${dot}${esc(e.plot)}` : ''}`;
 }

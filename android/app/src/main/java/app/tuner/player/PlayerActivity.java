@@ -110,6 +110,7 @@ public class PlayerActivity extends AppCompatActivity {
         Map<String, String> headers;
         JSONArray copies;
         double runtime;
+        boolean download;   // a link whose name says it only starts a download at the debrid service (he chose it, or there is nothing else)
         boolean addon() { return "addon".equals(sourceKind); }
         static Entry from(JSONObject o) throws JSONException {
             Entry e = new Entry();
@@ -137,6 +138,7 @@ public class PlayerActivity extends AppCompatActivity {
             e.label = str(o, "label");
             e.runtime = Math.max(0, o.optDouble("runtime", 0));
             if (Double.isNaN(e.runtime)) e.runtime = 0;
+            e.download = o.optBoolean("download");
             e.copies = o.optJSONArray("copies");
             JSONObject h = o.optJSONObject("headers");
             if (h != null) {

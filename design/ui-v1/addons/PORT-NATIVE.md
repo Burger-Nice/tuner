@@ -31,7 +31,8 @@ most the host. The app never sends them anywhere but to the player.
 | `source` | `'provider'` or the add-on's name (`Northlight`, `Torrentio · RD`) | the title block's line, the hand-over card's wording, **Diag's checks and wording (2.3)** |
 | `sourceKind` | `'provider'` \| `'addon'` | the same, without parsing names |
 | `copyKey` | `cp:<add-on key>:<hash>` | this copy's identity (never its link) |
-| `copies` | `[{ key, source, label, provider }]` | **the next 5 copies in rank order, as identities, not links** (RANKING.md 2). `label` is `4K · HDR10 · Blu-ray`. Ask for a link with `need: copy` (2.1) |
+| `copies` | `[{ key, source, label, provider, notReady }]` | **the next 5 copies in rank order, as identities, not links** (RANKING.md 2). `label` is `4K · HDR10 · Blu-ray`. Ask for a link with `need: copy` (2.1) |
+| `download` | boolean | the link's name says it only starts a download at the debrid service (he chose it, or there is nothing else): a clip under 3 minutes is the "downloading" clip, and nothing is handed over to by itself |
 | `binge` | string | `behaviorHints.bingeGroup` (Up next, 3) |
 | `key` | `tt…` or `tt…:s:e` | the IMDb key |
 | `runtime` | seconds | a film: Cinemeta's runtime; an episode: the provider episode's own length, else 0. **The not-ready rule (2.2)** |
@@ -50,7 +51,7 @@ A **provider copy** played from a title that has add-on copies gets `source: 'pr
 | player → app | event `need` | `{ what: 'copy', key }` (one of `entry.copies[].key`). With `key: null` and `speedMbps` (Diag just measured the Wi-Fi or internet) the app re-ranks with that speed (RANKING.md band b) and answers with the best copy that fits |
 | app → player | command `copy` | `{ key, entry }`: an entry as in 1 (the link resolved now; debrid links expire) · or `{ key, error: 'gone' }` |
 | player → app | event `copy-failed` | `{ key, cause }`: the copy didn't play on this TV this session (band e: it drops to the bottom, `didn't play on this TV`) |
-| player → app | event `copy-notready` | `{ key }`: the copy was a placeholder (band e, `wasn't ready yet`) |
+| player → app | event `copy-notready` | `{ key }`: the copy was a placeholder (band f, RANKING.md 2.2) |
 
 ### 2.2 The rules the player applies
 
@@ -59,7 +60,8 @@ A **provider copy** played from a title that has add-on copies gets `source: 'pr
 - **Not ready** (RANKING.md 2.2), decided once the duration is known:
   - a film: shorter than 50% of `runtime`;
   - an episode: shorter than 50% of `runtime` when it is not 0, else shorter than 180 s;
-  - never against a series runtime (the app never sends one).
+  - never against a series runtime (the app never sends one);
+  - a film with no `runtime`: under 90 s, or under 180 s with `download`.
 
   The card reads `That copy isn't ready yet` / `Northlight sent a short "still downloading" clip instead of the film.`,
   the next copy plays in 3 s, and **no progress is saved**: send no `progress` events for it, and if the player closes
@@ -68,7 +70,9 @@ A **provider copy** played from a title that has add-on copies gets `source: 'pr
   `Northlight stopped sending its 4K Dolby Vision copy. Your place is kept.`, the next best with a 3 s ring and where it
   starts (`starts at 1:12:30`, 10 s back), `Play it now` (focused) / `Choose another`; hint bar
   `OK Play it now · ◀ ▶ Move · Back Stop`.
-- **Which copy is next:**
+- **When he chose a download, or no other copy is ready:** no hand-over. The card reads `Downloading to your debrid
+  service`, and the app keeps the title under Saved › Downloading (`js/downloads.js`).
+- **Which copy is next** (never one with `notReady`: it would start another download)**:**
   - a **source-wide** failure (a timeout, 5xx, refused, stopped sending): the next in `copies` from **another source**;
   - a failure of **one copy** (a placeholder, a decoder or a profile it can't play): simply the next in `copies`, even
     from the same add-on;

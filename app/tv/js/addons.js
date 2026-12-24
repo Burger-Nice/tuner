@@ -566,6 +566,10 @@ function learn(a, r, n) {
 }
 // Who is still asking, for the pill-row slot and the one wait: never info-only, other-app-only or Not answering ones
 export const stillAsking = (q) => (q ? [...q.results.values()].filter((r) => r.state === 'asking' && !neverWaited(r.a)).map((r) => label(r.a)) : []);
+// A kept answer that lists links still to be downloaded is asked for again after a minute: they may be ready by now
+export function forgetDownloads(type, id) {
+  for (const [k, q] of [...streamCache]) if (k.startsWith(`${type}:${id}|`) && Date.now() - q.at > 60e3 && copiesOf(q).some((c) => c.claim.notReady)) streamCache.delete(k);
+}
 export const copiesOf = (q) => (q ? [...q.results.values()].flatMap((r) => r.copies) : []);
 
 // Subtitles from add-ons (SPEC 7), for the subtitles work: every enabled subtitles add-on for this type and id, 8 s

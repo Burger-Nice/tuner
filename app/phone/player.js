@@ -8,6 +8,7 @@
 // hand-off to VLC or Infuse. hls.js is only loaded in a desktop browser (tests): the iPhone plays HLS itself.
 // Subtitles are drawn by the app inside the picture (WebKit's own drawing landed off it on the iPhone); Options >
 // Copies (films, episodes) and Feeds (live) switch to another copy from the same place, as the TV's Copies does.
+import { isPlaceholder } from '../tv/js/copies.js';
 import { host, emitEvent } from './bridge.js';
 import { problem, whyFacts } from '../tv/js/reports.js';
 import { S, on, emit } from '../tv/js/state.js';
@@ -92,7 +93,7 @@ function open() {
   document.body.classList.add('playing');
   el.innerHTML = '<div class="pv"><div class="pv-video"><video playsinline webkit-playsinline x-webkit-airplay="allow" preload="auto"></video><div class="pv-paused" hidden></div><div class="pv-subs" hidden></div><div class="ov"></div><div class="pv-msgbox"></div></div><div class="pv-under"></div></div>';
   video = el.querySelector('video');
-  video.addEventListener('playing', () => { clearTimeout(startT); P && (P.playing = true, P.err = null, P.waiting = false); failedOnce = false; draw(); });
+  video.addEventListener('playing', () => { clearTimeout(startT); clipCheck(); if (P?.clip) return; P && (P.playing = true, P.err = null, P.waiting = false); failedOnce = false; draw(); });
   video.addEventListener('waiting', () => { if (P) { P.waiting = true; drawMsg(); } });
   video.addEventListener('pause', () => draw());
   video.addEventListener('play', () => draw());
@@ -127,7 +128,7 @@ function orient(first) {
 }
 function load() {
   const v = video;
-  P.playing = false; P.err = null; P.waiting = true; P.startedAt = Date.now();
+  P.playing = false; P.err = null; P.waiting = true; P.startedAt = Date.now(); P.checked = false; P.clip = false;
   destroyHls();
   const src = sourceNow();
   P.src = src;
@@ -188,12 +189,12 @@ function fail(why) {
   if (why !== 'mkv') (own ? providerTrouble() : Promise.resolve(null)).then((t) => t || limitReached()).then((x) => { if (x && P === me && P.err === why) { P.err = x; draw(); } });
 }
 function onEnded() {
-  if (!P) return;
+  if (!P || P.clip) return;
   if (P.mode === 'vod' && !P.R) {
     const i = P.index;
     sendProgress(true);
     emitEvent({ type: 'watched', session: P.s, index: i });
-    if (P.entries[i + 1]) { P.index = i + 1; emitEvent({ type: 'track', session: P.s, index: P.index }); load(); return; }
+    if (P.entries[i + 1]) { P.index = i + 1; P.autoCopies = 0; emitEvent({ type: 'track', session: P.s, index: P.index }); load(); return; }
   }
   draw();
 }
@@ -204,7 +205,7 @@ function tick() {
   if (Math.floor(Date.now() / 1000) % 15 === 0) drawCorner();
 }
 function sendProgress(final) {
-  if (!P || P.mode !== 'vod' || !video) return;
+  if (!P || P.mode !== 'vod' || !video || !maySave()) return;
   P.lastProg = Date.now();
   const d = P.R ? P.R.windowMs / 1000 : video.duration;
   if (!isFinite(d) || !d) return;
@@ -215,7 +216,7 @@ function end({ quiet = false, then } = {}) {
   if (!P) return;
   const was = P;
   sendProgress(true);
-  const t = video?.currentTime || 0, d = was.R ? was.R.windowMs / 1000 : video?.duration || 0;
+  const t = video?.currentTime || 0, d = was.R ? was.R.windowMs / 1000 : maySave() ? video?.duration || 0 : 0;   // (0: nothing is saved)
   P = null;
   clearTimeout(startT); clearInterval(progT); clearTimeout(hideT);
   destroyHls();
@@ -231,6 +232,34 @@ function end({ quiet = false, then } = {}) {
   emit('phone-player-closed');
 }
 export const closePlayer = () => end({});
+
+// ---------- a link that only downloads (copies/RANKING.md 2.2): the add-on sent its short "downloading" clip ----------
+// Known once the length is: the clip stops, nothing is saved for it, and the next copy that plays starts by itself (at
+// most 3 in a row, and never when he chose the download). With none, the card says what is happening.
+const isAddon = (e) => e?.sourceKind === 'addon';
+const readyCopy = (e) => { const k = playingKey(e); return chainOf(e).find((y) => y.key !== k && !y.failed && !y.clip && !y.notReady && hereC(y)) || null; };
+function clipCheck(d = video?.duration) {
+  const e = P?.mode === 'vod' && !P.R ? P.entries[P.index] : null;
+  if (!e || P.checked || !isAddon(e) || !(d > 0) || !isFinite(d)) return;
+  P.checked = true;
+  if (!isPlaceholder({ sec: d, runtime: +e.runtime || 0, episode: /^episode:/.test(String(e.id)), download: !!e.download })) return;
+  P.clip = true;
+  try { video.pause(); } catch { /* gone */ }
+  const k = playingKey(e) || e.copyKey, c = chainOf(e).find((y) => y.key === k);
+  if (c) c.clip = true;
+  emitEvent({ type: 'copy-notready', session: P.s, key: k });
+  P.err = { clip: true }; P.waiting = false;
+  const next = e.download ? null : readyCopy(e);
+  if (next && (P.autoCopies = (P.autoCopies || 0) + 1) <= 3) { P.err.next = copyName(next); switchCopy(next, +e.startAt || 0); }
+  draw();
+}
+// what may be saved: nothing for the clip, and nothing before it is known not to be one
+const maySave = () => !P?.clip && (P?.checked || !isAddon(P?.entries?.[P.index]));
+function clipWords() {
+  const e = P.entries[P.index], what = /^episode:/.test(String(e?.id)) ? 'episode' : 'film';
+  if (P.err.next && P.switching) return { b: 'That link only downloads', p: `Getting the next copy: ${P.err.next}…` };
+  return { b: 'Downloading to your debrid service', p: `${e?.source || 'Your add-on'} has started it, and the ${what} plays once it's there. Small ones take a few minutes, big ones longer. It waits in Library › Saved.` };
+}
 
 // ---------- live: tuning inside the ring ----------
 function tune(i) {
@@ -344,6 +373,11 @@ function drawMsg() {
   const box = $p()?.querySelector('.pv-msgbox');
   if (!box || !P) return;
   if (P.err) {
+    if (P.err.clip) {
+      const w = clipWords(), nc = P.switching ? null : nextCopy();
+      box.innerHTML = `<div class="pv-msg"><b>${esc(w.b)}</b><p>${esc(w.p)}</p>${nc ? `<p class="nx">Next: ${esc(nc.line)}</p>` : ''}<div class="act">${P.switching ? '' : `${nc ? '<button class="pill noicon" data-act="nextcopy">Play the next copy</button>' : ''}<button class="${nc ? 'ghost' : 'pill noicon'}" data-act="retry">Check again</button>`}</div></div>`;
+      return;
+    }
     const src = P.src || {};
     const mkv = P.err === 'mkv';
     const lim = typeof P.err === 'object' && P.err.limit;
@@ -658,7 +692,7 @@ function copiesSheet() {
     const now = playingKey(e);
     return menu('Copies', ch.map((c, i) => ({
       label: copyName(c),
-      sub: [srcName(c) !== copyName(c) ? srcName(c) : '', i === 0 ? 'Best' : '', c.key === now ? 'playing' : hereC(c) ? 'plays here' : 'MKV · Infuse or VLC', c.facts || '', c.failed ? 'didn\'t play' : ''].filter(Boolean).join(' · '),
+      sub: [srcName(c) !== copyName(c) ? srcName(c) : '', i === 0 ? 'Best' : '', c.key === now ? 'playing' : hereC(c) ? 'plays here' : 'MKV · Infuse or VLC', c.facts || '', c.clip ? 'still downloading' : c.failed ? 'didn\'t play' : ''].filter(Boolean).join(' · '),
       icon: c.key === now ? 'tick' : hereC(c) ? 'film' : 'ext', run: () => switchCopy(c),
     })), { sub: 'Switching keeps your place' });
   }
@@ -699,15 +733,15 @@ function pickVersion(x, next) {
   say(`${pending.say}…`);
   emitEvent({ type: 'version', session: P.s, id: x.id, index: P.index, t, d: isFinite(d) ? d : 0, ...(next ? { next: true } : {}) });
 }
-function switchCopy(c) {
+function switchCopy(c, t = P.clip ? +P.entries[P.index].startAt || 0 : vodTime()) {
   const e = P.entries[P.index];
-  if (c.key === playingKey(e)) { say('This copy is playing'); return; }
-  const w = { key: c.key, t: vodTime(), label: copyName(c), index: P.index };
+  if (c.key === playingKey(e) && !P.clip) { say('This copy is playing'); return; }
+  const w = { key: c.key, t, label: copyName(c), index: P.index };
   P.switching = w;
   say(`Switching to ${w.label}…`);
   emitEvent({ type: 'need', session: P.s, what: 'copy', key: c.key, index: P.index });
   const me = P;
-  setTimeout(() => { if (P === me && P.switching === w) { P.switching = null; say('That copy didn\'t answer · try another'); } }, 10000);
+  setTimeout(() => { if (P === me && P.switching === w) { P.switching = null; c.failed = true; say('That copy didn\'t answer · try another'); draw(); } }, 10000);
 }
 // the link for a copy asked for (need: copy): it plays here, from where he was; an MKV goes to Infuse or VLC
 function gotCopy(x) {
@@ -715,7 +749,7 @@ function gotCopy(x) {
   if (!w || !x || x.key !== w.key) return;
   P.switching = null;
   const e = P.entries[w.index], ch = chainOf(e), c = ch.find((y) => y.key === x.key);
-  if (x.error || !x.entry?.url) { if (c) c.failed = true; say('That copy has gone · try another'); return; }
+  if (x.error || !x.entry?.url) { if (c) c.failed = true; say('That copy has gone · try another'); draw(); return; }
   const u = x.entry.url;
   if (!playsHere({ url: u, mime: x.entry.mime, filename: x.entry.filename })) {
     menu(`${w.label}: an MKV copy`, [
@@ -724,6 +758,7 @@ function gotCopy(x) {
     ], { sub: 'This iPhone can\'t play MKV. Subtitles don\'t go with it.' });
     return;
   }
+  if (c) c.clip = false;
   P.entries[w.index] = { ...x.entry, title: x.entry.title || e.title, sub: x.entry.sub || e.sub, copies: e.copies, startAt: w.t, _chain: ch, _playing: x.key };
   if (w.index !== P.index) return;
   failedOnce = false;
@@ -743,8 +778,8 @@ function nextCopy() {
   if (!P || P.mode !== 'vod' || P.R) return null;
   const e = P.entries[P.index], ch = chainOf(e);
   if (ch.length > 1) {
-    const k = playingKey(e), c = ch.find((y) => y.key !== k && !y.failed && hereC(y));
-    return c ? { line: [copyName(c), srcName(c) !== copyName(c) ? srcName(c) : ''].filter(Boolean).join(' · '), go: () => switchCopy(c) } : null;
+    const k = playingKey(e), c = readyCopy(e) || ch.find((y) => y.key !== k && !y.failed && !y.clip && hereC(y));
+    return c ? { line: [c.notReady ? 'Download' : '', copyName(c), srcName(c) !== copyName(c) ? srcName(c) : ''].filter(Boolean).join(' · '), go: () => switchCopy(c) } : null;
   }
   const nx = P.versions?.next;
   return nx ? { line: nx.line || 'Another copy', go: () => pickVersion({ id: nx.id, name: nx.line }, true) } : null;

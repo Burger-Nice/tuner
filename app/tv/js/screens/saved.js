@@ -15,6 +15,8 @@ import { contextMenu, toast } from '../ui.js';
 import { resumeItem, openTitle, openDetail } from '../actions.js';
 import { videoMask, programmeView } from '../catchup.js';
 import { chName } from '../names.js';
+import * as DL from '../downloads.js';
+import { openItem } from '../shelves.js';
 
 let el, tab = 'channels', picked = false, lift = null, liftFrom = 0, order = [], gridTop = 0;
 const keyOf = (f) => `${f.kind}:${f.id}`;
@@ -56,6 +58,11 @@ function draw() {
       // (in a clip under the header, so scrolled posters never paint over it or the top bar)
       ? `<div class="abs" style="left:36px;right:36px;top:122px;bottom:0;overflow:hidden"><div class="lib-grid" data-grid data-cols="6" style="left:12px;top:12px;transform:translateY(${-gridTop}px);transition:transform 320ms var(--a-ease)">${list.map((t, i) => poster(t, i).replace('class="pc fx', `data-c="${i % 6}" class="pc fx`)).join('')}</div></div>`
       : `<div class="center-col" style="top:180px"><div class="state big"><div class="ico">${ic('saved')}</div><b>Nothing saved yet</b><p>Open a ${tab === 'movie' ? 'movie' : 'series'} and choose Save, or hold OK on its poster.</p></div></div>`;
+  } else if (tab === 'downloading') {
+    const l = DL.waitingFor();
+    el._dl = l;
+    body = l.length ? `<div class="abs t-cap" style="left:48px;top:134px">Your debrid service is fetching these. OK opens the page, where it plays once it's there. Hold OK to remove it.</div><div class="abs" style="left:36px;top:158px;width:888px;height:355px;padding:6px 12px;box-sizing:border-box;overflow:hidden"><div class="inner" data-col style="transform:translateY(${-gridTop}px);transition:transform 200ms var(--a-ease)">${l.map((r, i) => `<div class="rrow fx" tabindex="-1" data-hold data-di="${i}" data-key="dl:${esc(r.id)}" style="margin-bottom:8px"><div class="mini2" style="height:40px;width:28px"><div class="art">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : ''}</div></div><div class="grow" style="min-width:0"><div class="t-sub ellipsis">${esc(r.name)}</div><div class="t-cap ellipsis">${esc(DL.lineOf(r))}</div></div>${DL.stateOf(r.id) === 'ready' ? ic('play') : ic('download')}</div>`).join('')}</div></div>`
+      : `<div class="center-col" style="top:180px"><div class="state big"><div class="ico">${ic('download')}</div><b>Nothing is downloading</b><p>A film or an episode your debrid service still has to fetch waits here.</p></div></div>`;
   } else {
     const h = history();
     el._hist = h;
@@ -67,7 +74,7 @@ function draw() {
       return `<div class="rrow fx" tabindex="-1" data-hi="${i}" style="margin-bottom:8px"><div class="mini2" style="height:40px;width:28px"><div class="art">${it.poster && !mk ? `<img src="${esc(it.poster)}" alt="">` : ''}</div></div><div class="grow" style="min-width:0"><div class="t-sub ellipsis">${esc(title)}</div><div class="t-cap">${done ? 'Watched' : left}${dot}${new Date(p.at).toLocaleDateString([], { day: 'numeric', month: 'short' })}</div></div></div>`;
     }).join('')}</div></div>` : `<div class="center-col" style="top:180px"><div class="state big"><div class="ico">${ic('clock')}</div><b>Nothing watched yet</b><p>Films and episodes you start show up here.</p></div></div>`;
   }
-  setHtml(el, `<div class="lib-head" data-row><span class="t-head">Saved</span><span class="grow"></span>${chip('channels', 'Channels', counts.channels)}${chip('movie', 'Movies', counts.movie)}${chip('series', 'Series', counts.series)}${chip('history', 'History')}</div>${body}`);
+  setHtml(el, `<div class="lib-head" data-row><span class="t-head">Saved</span><span class="grow"></span>${chip('channels', 'Channels', counts.channels)}${chip('movie', 'Movies', counts.movie)}${chip('series', 'Series', counts.series)}${chip('history', 'History')}${tab === 'downloading' || DL.waitingFor().length ? chip('downloading', 'Downloading', DL.waitingFor().length) : ''}</div>${body}`);
 }
 // Keep the focused row inside the visible list.
 function place() {
@@ -93,16 +100,20 @@ export default {
         return;
       }
       const p = e.target.closest('.pc'); if (p) { const x = el._list?.[+p.dataset.i]; if (x) openDetail(x); return; }
+      const d = e.target.closest('[data-di]'); if (d) { const r = el._dl?.[+d.dataset.di]; if (r) openItem(DL.itemOf(r)); return; }
       const h = e.target.closest('[data-hi]'); if (h) { const x = el._hist?.[+h.dataset.hi]; if (x) resumeItem(x.item); }
     });
     root.addEventListener('tvhold', (e) => {
       const r = e.target.closest('[data-ci]');
       if (r) { lift = +r.dataset.ci; liftFrom = lift; draw(); focus(el.querySelector(`[data-ci="${lift}"]`)); return; }
+      const d = e.target.closest('[data-di]');
+      if (d) { const x = el._dl?.[+d.dataset.di]; if (x) contextMenu(d, [{ icon: 'close', label: 'Remove from this list', run: () => { DL.remove(x.id); focus(el.querySelector('[data-di]') || el.querySelector(`[data-tab-s="${tab}"]`)); } }]); return; }
       const p = e.target.closest('.pc');
       if (p) { const x = el._list?.[+p.dataset.i], i = +p.dataset.i; if (x) contextMenu(p, [{ icon: 'saved', label: 'Remove from Saved', run: () => { toggleFav(x); draw(); place(); focus(el.querySelector(`.lib-grid [data-i="${Math.min(i, (el._list?.length || 1) - 1)}"]`) || el.querySelector(`[data-tab-s="${tab}"]`)); } }, { icon: 'info', label: 'Details', run: () => openDetail(x) }]); }
     });
-    root.addEventListener('tvfocus', (e) => { place(); const t = e.target.dataset.tabS; if (t && t !== tab) { tab = t; picked = true; lift = null; gridTop = 0; draw(); } });
+    root.addEventListener('tvfocus', (e) => { place(); const t = e.target.dataset.tabS; if (t && t !== tab) { tab = t; picked = true; lift = null; gridTop = 0; draw(); if (t === 'downloading') DL.check().catch(() => {}); } });
     on('favs', () => { if (current() === 'saved' && lift == null) draw(); });
+    on('downloading', () => { if (current() === 'saved' && lift == null) draw(); });
     on('progress', () => { if (current() === 'saved') draw(); });
     on('probed', () => { if (current() === 'saved' && (tab === 'movie' || tab === 'series') && lift == null) draw(); });   // (the posters' real quality fills in)
   },
@@ -110,12 +121,13 @@ export default {
     lift = null; gridTop = 0;
     // open on a tab that has something (an empty Channels beside "Movies 1" reads as nothing saved)
     // (a tab you moved to yourself stays while it has something)
-    const n = { channels: favList('live').length, movie: favList('movie').length, series: favList('series').length, history: history().length };
-    if (!picked || !n[tab]) tab = ['channels', 'movie', 'series', 'history'].find((k) => n[k]) || 'channels';
+    const n = { channels: favList('live').length, movie: favList('movie').length, series: favList('series').length, history: history().length, downloading: DL.waitingFor().length };
+    if (!picked || !n[tab]) tab = ['channels', 'movie', 'series', 'history', 'downloading'].find((k) => n[k]) || 'channels';
+    if (tab === 'downloading') DL.check().catch(() => {});
     ensure('live').then(() => { if (current() === 'saved') { draw(); warm(chans(), { still: () => current() === 'saved' }).then((n) => { if (n) draw(); }); } }).catch(() => {});
     draw();
   },
-  entry: (root) => root.querySelector('[data-ci], .pc, [data-hi]') || root.querySelector('.chip.sel'),
+  entry: (root) => root.querySelector('[data-ci], .pc, [data-hi], [data-di]') || root.querySelector('.chip.sel'),
   key(k) {
     if (lift == null) return false;
     if (k === 'up' || k === 'down') {

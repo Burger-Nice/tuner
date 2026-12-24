@@ -37,6 +37,13 @@ function soundLangs(t, raw) {
   }
   return [...out];
 }
+// RANKING.md 2.2: a link that only starts a download at the debrid service (it plays a short "downloading" clip). Add-ons
+// say so in the stream's name: "[RD download]", "[TB ⏳]", "[RD⬇️]", "UNCACHED", "☁️" (the marks AIOStreams reads from the
+// others). In the description only the word counts: there ⬇️ and ⏳ can stand for a speed or a length.
+function downloadOnly(stream) {
+  const name = String(stream.name || ''), more = String(stream.description || stream.title || '');
+  return /⏳|⬇|\bdownload(ing)?\b/i.test(name) || (name.includes('☁') && !name.includes('⚡')) || /\b(un|not[ -]|non-?)cached\b/i.test(`${name} ${more}`);
+}
 function readName(stream) {
   const raw = [stream.name, stream.description || stream.title, stream.behaviorHints?.filename].filter(Boolean).join(' ');
   const t = TOK(raw);
@@ -61,7 +68,7 @@ function readName(stream) {
   c.langs = soundLangs(t, String(raw));
   c.lang = has(t, ['multi', 'dual']) || c.langs.length > 1 ? 'Multi' : c.langs[0] || '';
   c.dub = /með íslensku tali|islensku tali|\bisl(\.|\s)?tal\b|\bdubbed\b|\bdub\b/i.test(String(raw));   // RANKING.md 5: a name that says "dubbed"
-  c.notReady = /⏳|\bdownload(ing)?\b/i.test(String(stream.name || ''));
+  c.notReady = downloadOnly(stream);
   return c;
 }
 
@@ -121,14 +128,14 @@ function mainCut(copies, ctx) {
 }
 const cutLabel = (len, ref, fps) => { const l = fps && Math.abs(fps - 25) < 0.1 ? len * (25 / 23.976) : len; return !l || !ref || Math.abs(l - ref) / ref <= CUT ? '' : l > ref ? 'Longer cut' : 'Shorter cut'; };
 // band (key 2): a fits; b faster than 0.7 x the measured speed; c add-on copy whose match isn't Sure; d cinema recording;
-// e failed or not ready this session
-const band = (c, f) => (c.failed || c.notReady ? 4 : c.claim.kind === 'cinema' ? 3 : c.source !== 'provider' && c.match !== 'sure' ? 2 : f.tooFast ? 1 : 0);
+// e failed this session; f only a download (never opened first while anything else might play)
+const band = (c, f) => (c.notReady ? 5 : c.failed ? 4 : c.claim.kind === 'cinema' ? 3 : c.source !== 'provider' && c.match !== 'sure' ? 2 : f.tooFast ? 1 : 0);
 function rank(copies, ctx = {}) {
   const langs = withEnglish(ctx.langs);
   const inMain = mainCut(copies, ctx);
   const key = (c) => {
     const f = facts(c, ctx);
-    const pin = c.pinned && !c.failed && plays(c, ctx) ? 0 : 1;            // key 1: a pin that hasn't failed and plays now
+    const pin = c.pinned && !c.failed && !c.notReady && plays(c, ctx) ? 0 : 1;   // key 1: a pin that hasn't failed, is ready and plays now
     const subs = c.checked && (c.checked.subsInFile || []).some((l) => langs.includes(l)) ? 0 : 1;
     return [pin, band(c, f), plays(c, ctx) ? 0 : 1, langRank(c, langs), inMain(c) ? 0 : 1, -f.cls, c.source === 'provider' && !f.checked ? 1 : 0, -f.kind, -f.range, -f.mbps, -f.sound, subs, c.source === 'provider' ? 0 : 1, c.order || 0, -f.size];
   };
@@ -138,6 +145,7 @@ function rank(copies, ctx = {}) {
 function pinNote(copies, ctx = {}) {
   const p = copies.find((c) => c.pinned); if (!p) return '';
   if (p.failed) return 'Your pick didn\'t play this time';
+  if (p.notReady) return 'Your pick isn\'t downloaded yet';
   if (!plays(p, ctx)) return 'Your pick has no sound on this TV right now';
   return '';
 }
@@ -151,7 +159,7 @@ function pinNote(copies, ctx = {}) {
 //        language could be 4K) }
 function waitPlan({ best, asking = [], uncheckedBetter = [], maxCons = 1 } = {}) {
   void uncheckedBetter; void maxCons;                                       // never a reason to wait (RANKING.md 3.1)
-  const bestCls = best ? ((best.checked && best.checked.res) || best.claim.res || '') : '';
+  const bestCls = best && !best.notReady ? ((best.checked && best.checked.res) || best.claim.res || '') : '';
   if (!asking.length || bestCls === '4K') return { wait: false, budgetMs: 0, for: [] };
   return { wait: true, budgetMs: 4000, for: asking.map((a) => a.name || a) };
 }
@@ -218,6 +226,13 @@ function isDub({ nameSaysDub = false, prefixLang = '', taggedSound = '', country
 // A film: under 50% of IMDb's runtime. An episode: under 50% of the provider episode's own length when there is one,
 // else under an absolute floor of 3 minutes (never a fraction of the series runtime: specials and short episodes are real).
 // The add-on's own ⏳ / "download" marker counts either way (readName().notReady).
+// A play that turned out to be the clip, for the players (sec: what plays, runtime: the title's, both in seconds). With no
+// runtime: an episode under 3 minutes; a film under 90 seconds; a link already known to be a download, under 3 minutes.
+function isPlaceholder({ sec, runtime = 0, episode = false, download = false }) {
+  if (!sec || sec <= 0) return false;
+  if (runtime > 0) return sec < 0.5 * runtime;
+  return sec < (episode || download ? 180 : 90);
+}
 const notReadyByLength = (lenSec, runtimeMin) => !!(lenSec && runtimeMin && lenSec < 0.5 * runtimeMin * 60);
 function episodeNotReady({ lenSec, providerLenSec }) {
   if (!lenSec) return false;
@@ -225,4 +240,4 @@ function episodeNotReady({ lenSec, providerLenSec }) {
   return lenSec < 180;
 }
 
-module.exports = { readName, rank, pinNote, waitPlan, matchLevel, episodeNote, allows, recheck, isDub, notReadyByLength, episodeNotReady, cutLabel, CUT, withEnglish };
+module.exports = { isPlaceholder, readName, rank, pinNote, waitPlan, matchLevel, episodeNote, allows, recheck, isDub, notReadyByLength, episodeNotReady, cutLabel, CUT, withEnglish };

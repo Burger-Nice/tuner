@@ -27,7 +27,7 @@
       create: async (id, o) => { inst.set(id, { t: 0, d: 0, pause: false, mute: !!o?.mute, volume: o?.volume ?? 100, loaded: false, url: '' }); log.push(['create', id]); return { ok: true, plan: 'A', hwnd: 1 }; },
       load: async (id, o) => {
         const s = inst.get(id); if (!s) return { ok: false };
-        Object.assign(s, { url: o.url, loaded: false, t: o.start || 0, d: /\/live\//.test(o.url) ? 0 : 1321, pause: false });
+        Object.assign(s, { url: o.url, loaded: false, t: o.start || 0, d: /\/live\//.test(o.url) ? 0 : /\/short\.mp4$/.test(o.url) ? 20 : 1321, pause: false });
         log.push(['load', id, o.url]);
         setTimeout(() => { s.loaded = true; if (!s.d) s.d = 0; ev(id, { type: 'file-loaded' }); ev(id, { type: 'prop', name: 'track-list', value: tracks }); ev(id, { type: 'prop', name: 'height', value: 1080 }); ev(id, { type: 'prop', name: 'hwdec-current', value: 'd3d11va' }); }, 150);
         return { ok: true };

@@ -9,6 +9,7 @@ import { S, store, scoped, emit, on, settings, progressOf, inProgress } from './
 import { esc, ic, dot } from './util.js';
 import { prefLangs } from './catalog.js';
 import * as AD from './addons.js';
+import * as DL from './downloads.js';
 import { matchTitle, pickMatch, anyStreamAddon } from './imdb.js';
 import { rank, waitPlan, providerCopy, copyLine, copyFacts, sizeText, originalLang, pinNote, episodeNotReady, cutLabel } from './copies.js';
 import { checkFor, checkedFor } from './subs.js';
@@ -23,8 +24,8 @@ import { focus } from './focus.js';
 // The pill-row slot's third text (RANKING.md / subtitles SPEC 4.2): the subtitles work sets slotHooks.subtitles =
 // (title, info) => html | ''. 1 the time left and 2 "Still asking …" come first.
 export const slotHooks = { subtitles: null };
-// A failed or not-ready copy this session (band e), by copy key
-const failed = new Map();   // key -> 'failed' | 'notready'
+// A copy that failed this session (band e), by copy key; the ones that only download are downloads.js's
+const failed = new Map();   // key -> 'failed'
 const VKEY = () => scoped('ver');
 const pins = () => store.get(VKEY(), {});
 const pinOf = (t) => pins()[t.key];
@@ -66,18 +67,24 @@ export function titleCopies(t, onChange) {
     await tc.start(info);
   };
   const ask = () => {
+    AD.forgetDownloads('movie', tc.match.id);
     tc.q = AD.askStreams('movie', tc.match.id, { match: tc.match.level, origin: originalLang(tc.meta?.country) });
     unq.push(tc.q.on(changed));
   };
   tc.lookAgain = () => { if (!tc.match?.id) return; AD.forgetStreams('movie', tc.match.id); ask(); changed(); };
   // ---- the copies, ranked ----
   const provCopies = (vs) => vs.map((v) => { const c = providerCopy(v, { pinned: pinOf(t) === v.id, checked: checkedFor(v) }); c.failed = failed.get(c.key) === 'failed'; return c; });
-  const addonCopies = (q) => AD.copiesOf(q).map((c) => Object.assign(c, { pinned: pinOf(t) === c.key, failed: failed.get(c.key) === 'failed', notReady: c.claim.notReady || failed.get(c.key) === 'notready', match: tc.match?.level || 'likely' }));
+  const addonCopies = (q) => AD.copiesOf(q).map((c) => Object.assign(c, { pinned: pinOf(t) === c.key, failed: failed.get(c.key) === 'failed', notReady: DL.downloads(c), match: tc.match?.level || 'likely' }));
   // (pm: "plays on this TV" for the checked provider copies, subs.js playable(), filled by the page)
   const playsNow = (c) => { const x = c.source === 'provider' ? tc.pm.get(c.id) : null; return x ? x.video && x.audio : undefined; };
   tc.rankCtx = () => ({ langs: prefLangs(), runtime: (tc.meta?.runtime || 0) * 60, playsNow });
   tc.copies = () => rank([...provCopies(t.versions || []), ...addonCopies(tc.q)], tc.rankCtx());
   tc.best = () => tc.copies()[0] || null;
+  // Nothing plays yet, every add-on has answered, and the best there is only starts a download: that copy, else null.
+  // row: an episode's
+  tc.onlyDownload = (row) => { const c = (row ? tc.episodeCopies(row) : tc.copies())[0]; return c?.notReady && !(row ? tc.episodeAsking(row) : tc.asking()).length ? c : null; };
+  // it was started before (the Downloading list): the button checks on it
+  tc.downloading = (row) => DL.isWaiting(row ? row.vid?.id : tc.match?.id);
   tc.asking = () => AD.stillAsking(tc.q);
   tc.answered = () => !!tc.q && !tc.asking().length;
   // ---- words ----
@@ -94,11 +101,12 @@ export function titleCopies(t, onChange) {
   // are in the list (subtitles SPEC 15)
   tc.pillHtml = (best = tc.best(), n = tc.copies().length, suffix = '', list = null) => {
     if (!best) return '';
+    if (n > 1 && !best.notReady) n -= (list || tc.copies()).filter((c) => c.notReady).length;   // ("best of" counts what plays)
     const k = best.checked, res = (k && k.res) || best.claim.res || '';
     const range = k ? (k.dv ? 'Dolby Vision' : k.hdr === 'HDR10' ? 'HDR10' : k.hdr ? 'HDR' : '') : '';
     const word = [res, range, KIND_SHORT[best.claim.kind] && best.source !== 'provider' ? KIND_SHORT[best.claim.kind] : ''].filter(Boolean).join(' ');
     const mixed = best.source !== 'provider' || (list || tc.copies()).some((c) => c.source !== 'provider') || (tc.addons && !!tc.q);
-    const tail = best.pinned ? ' · your pick' : n > 1 ? ` · best of ${n}` : tc.unsure() && !suffix ? ' · which film is it?' : '';
+    const tail = best.notReady ? ' · download' : best.pinned ? ' · your pick' : n > 1 ? ` · best of ${n}` : tc.unsure() && !suffix ? ' · which film is it?' : '';
     const head = mixed ? `${word ? `${esc(word)} · ` : ''}${esc(srcName(best))}` : esc(word || 'Copies');
     return `${ic('film')}${k ? TICK : ''}<span>${head}</span><span class="ad-of">${esc(tail)}</span>${suffix ? `<span class="ad-of ad-ep">${esc(suffix)}</span>` : ''}${ic('chevD')}`;
   };
@@ -142,7 +150,7 @@ export function titleCopies(t, onChange) {
     tc.wait = { until, opts, left: () => Math.max(0, Math.ceil((until - Date.now()) / 1000)) };
     tc.wait.timer = setInterval(() => {
       if (tc.dead) return;
-      const b = tc.best(), top4k = b && ((b.checked && b.checked.res) || b.claim.res) === '4K' && (b.lang || '') === 'English';
+      const b = tc.best(), top4k = b && !b.notReady && ((b.checked && b.checked.res) || b.claim.res) === '4K' && (b.lang || '') === 'English';
       if (Date.now() >= until || !tc.asking().length || top4k) { tc.stopWait(); playCopy(t, tc.best(), tc, opts); }
       else if (!tc.dead) onChange?.(tc, 'tick');   // (only the button's countdown changes)
     }, 250);
@@ -158,14 +166,14 @@ export function titleCopies(t, onChange) {
   tc.askEpisode = (row) => {
     if (!tc.addons || !row?.vid) return null;
     const k = row.vid.id;
-    if (!tc.epQ.has(k)) { const q = AD.askStreams('series', k, { match: tc.match?.level || 'likely', origin: originalLang(tc.meta?.country) }); unq.push(q.on(changed)); tc.epQ.set(k, q); }
+    if (!tc.epQ.has(k)) { AD.forgetDownloads('series', k); const q = AD.askStreams('series', k, { match: tc.match?.level || 'likely', origin: originalLang(tc.meta?.country) }); unq.push(q.on(changed)); tc.epQ.set(k, q); }
     return tc.epQ.get(k);
   };
   tc.episodeCopies = (row) => {
     const q = row?.vid ? tc.epQ.get(row.vid.id) : null;
     const prov = row?.prov ? [providerCopy(row.prov)] : [];
     const lenSec = row?.prov ? durSec(row.prov.duration) : 0;
-    const ad = AD.copiesOf(q).map((c) => Object.assign(c, { match: tc.match?.level === 'sure' ? 'sure' : 'likely', failed: failed.get(c.key) === 'failed', notReady: c.claim.notReady || failed.get(c.key) === 'notready', providerLenSec: lenSec }));
+    const ad = AD.copiesOf(q).map((c) => Object.assign(c, { match: tc.match?.level === 'sure' ? 'sure' : 'likely', failed: failed.get(c.key) === 'failed', notReady: DL.downloads(c), providerLenSec: lenSec }));
     return rank([...prov, ...ad], { langs: prefLangs() });
   };
   tc.episodeAsking = (row) => AD.stillAsking(row?.vid ? tc.epQ.get(row.vid.id) : null);
@@ -232,7 +240,7 @@ export function addonItem(t, c, tc, row) {
     copy: { source: c.source, addonKey: c.addonKey, key: c.key, binge: c.binge, filename: c.filename, size: c.size, title: t.name, kind: t.kind, tkey: t.key, tid: t.id, runtime: ep ? (c.providerLenSec || 0) : (tc.meta?.runtime || 0) * 60 },
   };
   const runtime = ep ? (c.providerLenSec || 0) : (tc.meta?.runtime || 0) * 60;
-  const entry = { headers: c.headers || null, mime: mimeOf(c), source: c.source, sourceKind: 'addon', key: id, binge: c.binge || '', runtime, copyKey: c.key, label: copyLine(c), art: artOf(t, tc, row) };
+  const entry = { headers: c.headers || null, mime: mimeOf(c), source: c.source, sourceKind: 'addon', key: id, binge: c.binge || '', runtime, copyKey: c.key, label: copyLine(c), art: artOf(t, tc, row), ...(c.notReady ? { download: true } : {}) };
   Object.defineProperty(it, 'url', { value: c.url, enumerable: false });
   Object.defineProperty(it, '_entry', { value: entry, enumerable: false });
   return it;
@@ -246,7 +254,7 @@ function artOf(t, tc, row) {
 const mimeOf = (c) => { const m = String(c.filename || c.url || '').toLowerCase().split('?')[0].match(/\.(mkv|mp4|m4v|ts|m3u8|webm|avi|mov)$/); return m ? { mkv: 'video/x-matroska', mp4: 'video/mp4', m4v: 'video/mp4', ts: 'video/mp2t', m3u8: 'application/x-mpegURL', webm: 'video/webm', avi: 'video/x-msvideo', mov: 'video/quicktime' }[m[1]] : ''; };
 // the next copies, as identities (never links): the player asks for one with need: copy (SPEC 8.1)
 // (mime: the file's kind from its name, never its link: the iPhone's Copies says which ones play there)
-const identities = (list) => list.slice(0, 5).map((c) => ({ key: c.key, source: c.source === 'provider' ? 'provider' : c.source, label: copyLine(c) || 'Copy', facts: copyFacts(c).slice(0, 4).join(' · '), provider: c.source === 'provider', mime: mimeOf(c) }));
+const identities = (list) => list.slice(0, 5).map((c) => ({ key: c.key, source: c.source === 'provider' ? 'provider' : c.source, label: copyLine(c) || 'Copy', facts: [c.notReady ? 'downloads first' : '', ...copyFacts(c).slice(0, 4)].filter(Boolean).join(' · '), ...(c.notReady ? { notReady: true } : {}), provider: c.source === 'provider', mime: mimeOf(c) }));
 // lastPlay: { tc, t, item (what was played first), playing (the copy's key now), rows (the series' episodes) or rowsP
 // (their promise), eps: Map(item -> { row, list }) for each episode of this play (the first one and every one Up next
 // added), list / row: the first item's }
@@ -281,7 +289,7 @@ export async function resumeAddonItem(it, opts = {}) {
 }
 // An add-on item's copies from an ask, ranked (the ones that failed or weren't ready this session last)
 // (a copy whose name now says it's being downloaded, the debrid cache gone, isn't the same copy any more: 8.2)
-const addonList = (q, cp) => rank(AD.copiesOf(q).map((c) => Object.assign(c, { match: 'sure', notReady: c.claim.notReady || failed.get(c.key) === 'notready', failed: failed.get(c.key) === 'failed', providerLenSec: cp?.runtime || 0 })), { langs: prefLangs() });
+const addonList = (q, cp) => rank(AD.copiesOf(q).map((c) => Object.assign(c, { match: 'sure', notReady: DL.downloads(c), failed: failed.get(c.key) === 'failed', providerLenSec: cp?.runtime || 0 })), { langs: prefLangs() });
 // Until the ask has the copy (key; with none, until it is done), at most ms (the player waits 12 s for a link)
 const waitKey = (q, key, ms) => new Promise((res) => {
   const has = () => !!key && AD.copiesOf(q).some((c) => c.key === key);
@@ -311,12 +319,13 @@ function addonCtx(it, getAll) {
 }
 async function resumeAddonItem0(it, { restart } = {}) {
   const cp = it.copy;
+  AD.forgetDownloads(it.kind === 'episode' ? 'series' : 'movie', it.id);
   const q = AD.askStreams(it.kind === 'episode' ? 'series' : 'movie', it.id, { match: 'sure' });
   toast(cp.key ? 'Asking your add-ons for this copy…' : 'Asking your add-ons for the best copy…');
   // the copy he was watching, as soon as its add-on answers (not the slowest one); else every answer
   // (one that failed this session isn't waited for: the best of the others plays)
   await new Promise((res) => {
-    const has = () => failed.has(cp.key) || AD.copiesOf(q).some((c) => c.key === cp.key && !c.claim.notReady);
+    const has = () => failed.has(cp.key) || DL.isClip(cp.key) || AD.copiesOf(q).some((c) => c.key === cp.key && !c.claim.notReady);
     const off = q.on(() => { if (has()) { off(); res(); } });
     if (has()) { off(); res(); }
     q.done.then(() => { off(); res(); });
@@ -340,7 +349,7 @@ async function resumeAddonItem0(it, { restart } = {}) {
 // session), need: next (Up next keeps the source). The links go only to the player, never anywhere else.
 native?.player.onEvent((e) => {
   if (e.type === 'copy-failed' || e.type === 'copy-notready') {   // (kept for the session whatever the page knows of the play)
-    failed.set(e.key, e.type === 'copy-notready' ? 'notready' : 'failed');
+    if (e.type === 'copy-notready') { DL.markClip(e.key); noteDownload(e.key); } else failed.set(e.key, 'failed');
     emit('copies');
     return;
   }
@@ -351,6 +360,17 @@ native?.player.onEvent((e) => {
   if (e.what === 'copy') answerCopy(e, c).catch((er) => { console.error(er); if (playing.cur === c) playerCommand('copy', { key: e.key, error: 'gone' }); });
   else nextPlay(c).then((lp) => (lp ? answerNext(e, c, lp) : playerCommand('queue-next', { none: 'unknown' }))).catch((er) => { console.error(er); playerCommand('queue-next', { none: 'unknown' }); });
 });
+
+// The copy that played was the "downloading" clip: the title joins the Downloading list when that is all it has, or when he
+// chose the download himself (with another copy to go on to, nobody is waiting for it)
+function noteDownload(key) {
+  const c = playing.cur, lp = c?.kind === 'vod' ? playOf(c) : null, it = c?.items[c.index];
+  if (!lp || !it?.copy) return;
+  const list = epInfo(lp, it).list || [], x = list.find((y) => y.key === key);
+  if (!x || (!x.claim.notReady && list.some((y) => y !== x && !DL.downloads(y) && !failed.has(y.key)))) return;
+  const ep = it.kind === 'episode', imdb = ep ? seriesImdb(it) : it.id;
+  DL.add({ id: it.id, kind: ep ? 'series' : 'movie', imdb, name: lp.t.name, poster: it.poster || '', year: it.year || '', ep: ep ? { season: it.season, ep: it.ep, name: it.name } : null, key, named: !!x.claim.notReady, source: x.source });
+}
 
 // The play a player event belongs to: the one started here, or (another press made a new item of the same title while
 // the player started; the page came back behind the player, lastPlay gone) one built again from what the kept item
@@ -401,7 +421,7 @@ async function answerCopy(e, c) {
   const now = info.playing || lp.playing;
   // key null with speedMbps: Diag just measured the Wi-Fi or internet; re-rank with it (band b) and take the best that fits
   let x = e.key ? list.find((y) => y.key === e.key)
-    : rank(list.filter((y) => y.key !== now && !failed.has(y.key)), { langs: prefLangs(), runtime: (lp.tc.meta?.runtime || 0) * 60, speedMbps: +e.speedMbps || 0 })[0];
+    : rank(list.filter((y) => y.key !== now && !failed.has(y.key) && !DL.downloads(y)), { langs: prefLangs(), runtime: (lp.tc.meta?.runtime || 0) * 60, speedMbps: +e.speedMbps || 0 })[0];
   if (!x) { playerCommand('copy', { key: e.key, error: 'gone' }); return; }
   x = await fresher(x, lp, info, it);
   if (playing.cur !== c) return;
@@ -473,11 +493,11 @@ async function answerNext(e, c, lp) {
     if (q) await q.done;
     if (!live()) return;
     const list = tc.episodeCopies(next) || [];
-    const usable = list.filter((x) => !x.failed && !x.notReady), pool = usable.length ? usable : list;
+    const usable = list.filter((x) => !x.failed && !x.notReady), pool = usable.length ? usable : list.filter((x) => !x.notReady);   // (Up next never starts a download by itself)
     const binge = e.binge || '';
     const same = binge ? pool.find((x) => x.binge === binge) || (binge === 'provider' ? pool.find((x) => x.source === 'provider') : null) : null;
     const pick = same || pool[0];
-    if (!pick) { lp.nocopy.add(nk); playerCommand('queue-next', { none: 'nocopy', say: 'None of your add-ons has a copy of it yet' }); return; }
+    if (!pick) { lp.nocopy.add(nk); playerCommand('queue-next', { none: 'nocopy', say: list.length ? 'The next episode has to be downloaded to your debrid service first: open it from its page' : 'None of your add-ons has a copy of it yet' }); return; }
     lp.nocopy.delete(nk);
     const prov = pick.source === 'provider';
     const item = prov ? next.prov : addonItem(lp.t, pick, tc, next);
@@ -529,24 +549,26 @@ export function copiesMenu(tc, { title, onDone, row, which }) {
     const line2 = (c) => {
       if (c.source === 'provider') return provLine2(c);
       const k = c.checked, bits = [`<em>${esc(srcName(c))}</em>`];
-      if (c.failed) bits.push('didn\'t play on this TV'); else if (c.notReady) bits.push('wasn\'t ready yet');
+      if (c.notReady) bits.push(DL.isClip(c.key) ? 'was still downloading' : 'downloads first, then plays'); else if (c.failed) bits.push('didn\'t play on this TV');
       else if (likely && !c.pinned) bits.push(`for ${esc(tc.t.name)}${tc.meta?.year ? ` (${tc.meta.year})` : ''}`, 'the name says');
       else if (c.claim.dv && (c.claim.kind === 'bluray' || c.claim.remux)) bits.push('its name says Dolby Vision');
       if (c.pinned && pinNote(list)) bits.splice(1, 0, `<span class="ad-pin">${esc(pinNote(list))}</span>`);
       bits.push(...copyFacts(c).map(esc));   // sound, codec, size, language, release group
       return bits.join(' · ');
     };
-    const rowOf = (c, i) => two('copy', c.key, `${c.checked ? TICK : ''}${esc(copyLine(c) || 'Quality not known yet')}`, line2(c), i === 0 ? '<span class="tag ad-best">Best</span>' : '', c.failed || c.notReady ? ' dim' : '');
+    const rowOf = (c, i) => two(c.notReady ? 'dl' : 'copy', c.key, `${c.checked ? TICK : ''}${esc(copyLine(c) || 'Quality not known yet')}`, line2(c), c.notReady ? ic('download') : i === 0 ? '<span class="tag ad-best">Best</span>' : '', c.failed && !c.notReady ? ' dim' : '');
     const good = list.filter((c) => !(c.source !== 'provider' && c.match !== 'sure') || c.failed || c.notReady);
     const maybe = list.filter((c) => c.source !== 'provider' && c.match !== 'sure' && !c.failed && !c.notReady);
-    const ends = good.filter((c) => c.failed || c.notReady);
-    const main = good.filter((c) => !ends.includes(c));
+    const dls = good.filter((c) => c.notReady);   // (their own section: OK starts the download, it is never the pick)
+    const ends = good.filter((c) => c.failed && !c.notReady);
+    const main = good.filter((c) => !ends.includes(c) && !dls.includes(c));
     const nowLine = !best ? '' : mixed ? [copyLine(best).split(' · ').filter((x) => !/Mb\/s/.test(x)).join(' · '), srcName(best)].filter(Boolean).join(' · ') : copyLine(best) || 'quality not known yet';
-    let html = two('copy', '', 'Always the best copy', best ? `Now: ${esc(nowLine)}. Changes if a better copy shows up` : 'Changes if a better copy shows up');
+    let html = two('copy', '', 'Always the best copy', best?.notReady ? 'Only downloads so far. Changes if a copy that plays shows up' : best ? `Now: ${esc(nowLine)}. Changes if a better copy shows up` : 'Changes if a better copy shows up');
     html += main.map((c) => rowOf(c, list.indexOf(c))).join('');
     if (maybe.length) html += `<div class="ad-grp2">From add-ons · might be another film</div>${maybe.map((c) => rowOf(c, list.indexOf(c))).join('')}`;
     html += asking.map((n) => `<div class="lr ad-two"><span class="ad-spin-wrap" style="width:20px;display:grid;place-items:center">${SPIN}</span><span class="grow"><span class="a">${esc(n)} is still looking</span><span class="b">Its copies join this list as they come</span></span></div>`).join('');
     html += ends.map((c) => rowOf(c, list.indexOf(c))).join('');
+    if (dls.length) html += `<div class="ad-grp2">Downloads to your debrid service</div>${dls.map((c) => rowOf(c, list.indexOf(c))).join('')}`;
     const others = row ? [] : tc.others();
     if (others.length) html += `<div class="lr ad-two fx" tabindex="-1" data-act="apps"><span class="ico" style="width:20px">${ic('chevR')}</span><span class="grow"><span class="a">Watch in another app</span><span class="b">${esc(listNames(others.map((o) => o.name)))} · ${esc(others[0].from)}</span></span></div>`;
     const tr = row ? [] : tc.trailers();
@@ -563,6 +585,7 @@ export function copiesMenu(tc, { title, onDone, row, which }) {
     focusSel: '[data-act="copy"][data-v=""]',
     onClick: (act, el) => {
       if (act === 'copy') { ov.close(); tc.pick(el.dataset.v); onDone?.(); }
+      else if (act === 'dl') { const c = (row ? tc.episodeCopies(row) : tc.copies()).find((x) => x.key === el.dataset.v); ov.close(); if (c) tc.playThis(c, row ? { row } : {}); }
       else if (act === 'apps') otherApps(tc.others());
       else if (act === 'trailer') openUri(`vnd.youtube:${tc.trailers()[0].ytId}`, 'YouTube');
       else if (act === 'which') { ov.close(); whichFilm(tc, onDone); }   // (focus back on the opener first: the picker returns there)
@@ -571,7 +594,7 @@ export function copiesMenu(tc, { title, onDone, row, which }) {
   });
   scrollList(ov.el);
   // copies that arrive while it is open join the list in place (focus stays on the same row)
-  const off = on('addon-streams', () => { if (!ov.el.isConnected) return off(); const ae = document.activeElement?.dataset || {}, at = ae.v, act = ae.act; ov.el.querySelector('.menu').innerHTML = draw(); scrollList(ov.el); const f = (act === 'copy' ? ov.el.querySelector(`[data-act="copy"][data-v="${CSS.escape(at ?? '')}"]`) : act && ov.el.querySelector(`[data-act="${CSS.escape(act)}"]`)) || ov.el.querySelector('.fx'); f?.focus({ preventScroll: true }); });
+  const off = on('addon-streams', () => { if (!ov.el.isConnected) return off(); const ae = document.activeElement?.dataset || {}, at = ae.v, act = ae.act; ov.el.querySelector('.menu').innerHTML = draw(); scrollList(ov.el); const f = (act === 'copy' || act === 'dl' ? ov.el.querySelector(`[data-act="${act}"][data-v="${CSS.escape(at ?? '')}"]`) : act && ov.el.querySelector(`[data-act="${CSS.escape(act)}"]`)) || ov.el.querySelector('.fx'); f?.focus({ preventScroll: true }); });
   return ov;
 }
 function otherApps(list) {

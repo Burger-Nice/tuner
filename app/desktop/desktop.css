@@ -943,6 +943,8 @@ body[data-screen="signin"] #dk-tbar > * { display: none; }
 .sv-ch .col b { display: block; font: 650 16px/20px var(--a-font-text); }
 .sv-ch .col small { display: block; font: 500 13px/18px var(--a-font-text); color: var(--a-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sv-ch .ib { color: var(--a-pink-text); }
+.sv-ch.dl .dlp { width: 32px; height: 48px; border-radius: 6px; object-fit: cover; }
+.sv-ch.dl .ib { color: var(--a-text-3); }
 
 /* =====================================================================================================================
    Account (SPEC 5.8): two panes; sign-in

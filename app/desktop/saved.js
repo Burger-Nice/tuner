@@ -9,6 +9,7 @@ import { playLive } from '../tv/js/player.js';
 import { resumeItem } from '../tv/js/actions.js';
 import { keyOf } from '../tv/js/util.js';
 import * as SH from '../tv/js/shelves.js';
+import * as DL from '../tv/js/downloads.js';
 import { ic, esc, go, isShown, menu, longPress, tileOf, cleanCh } from './ui.js';
 import { posterCard, contCard } from './cards.js';
 import { openTitle, playNow } from './detail.js';
@@ -23,11 +24,11 @@ function emptyChannels() {
   return `<div class="sv-empty"><b>Keep the channels you watch here</b><p>Star one and it comes first in Live, and in the player when you change channel.</p><button class="ghost" data-act="live">Open Live</button></div>${list.length ? `<h2 class="sv-h">${watched().length ? 'Watched recently' : 'From your channels'}</h2><div class="sv-list">${list.map((c, i) => { const p = onNow(guideNow(c)); return `<div class="sv-ch">${tileOf(c)}<button class="col" data-tuner="${i}"><b>${esc(cleanCh(c.name))}</b><small>${esc(p ? `${programmeView(c, p).title} · until ${hm(p.end)}` : c.num ? `Channel ${c.num}` : '')}</small></button><button class="ib off" data-fav="${i}" aria-label="Save" data-tip="Save">${ic('star')}</button></div>`; }).join('')}</div>` : ''}`;
 }
 const empty = (b, p, act, verb) => `<div class="sv-empty"><b>${b}</b><p>${p}</p><button class="pill noicon" data-act="${act}">${verb}</button></div>`;
-const filled = (k) => (k === 'channels' ? chans().length : k === 'history' ? continueRows().length : itemsOf(k).length);
+const filled = (k) => (k === 'channels' ? chans().length : k === 'history' ? continueRows().length : k === 'downloading' ? DL.waitingFor().length : itemsOf(k).length);
 function draw() {
   if (!el) return;
-  if (!seg) seg = ['channels', 'movie', 'series', 'history'].find(filled) || 'channels';   // the first tab with something in it
-  const segs = [['channels', 'Channels'], ['movie', 'Movies'], ['series', 'Series'], ['history', 'History']].map(([k, l]) => `<button class="lb-t${k === seg ? ' sel' : ''}" data-seg="${k}">${l}</button>`).join('');
+  if (!seg) seg = ['channels', 'movie', 'series', 'history', 'downloading'].find(filled) || 'channels';   // the first tab with something in it
+  const segs = [['channels', 'Channels'], ['movie', 'Movies'], ['series', 'Series'], ['history', 'History'], ...(seg === 'downloading' || filled('downloading') ? [['downloading', 'Downloading']] : [])].map(([k, l]) => `<button class="lb-t${k === seg ? ' sel' : ''}" data-seg="${k}">${l}</button>`).join('');
   let body = '';
   if (seg === 'channels') {
     const list = chans();
@@ -36,6 +37,9 @@ function draw() {
   } else if (seg === 'history') {
     const rows = continueRows();
     body = rows.length ? `<div class="sv-grid wide">${rows.map((p, i) => contCard(p, i)).join('')}</div>` : empty('Nothing started yet', 'What you start and don\'t finish waits here, at the minute you left it.', 'movie', 'Browse movies');
+  } else if (seg === 'downloading') {
+    const l = DL.waitingFor();
+    body = l.length ? `<p class="sv-hint">Your debrid service is fetching these. Open one to play it once it's there.</p><div class="sv-list">${l.map((r, i) => `<div class="sv-ch dl">${r.poster ? `<img class="dlp" src="${esc(r.poster)}" alt="">` : ''}<button class="col" data-dl="${i}"><b>${esc(r.name)}</b><small>${esc(DL.lineOf(r))}</small></button><button class="ib off" data-undl="${i}" aria-label="Remove" data-tip="Remove from this list">${ic('close')}</button></div>`).join('')}</div>` : empty('Nothing is downloading', 'A film or an episode your debrid service still has to fetch waits here.', 'movie', 'Browse movies');
   } else {
     const items = itemsOf(seg);
     body = items.length ? `<div class="lb-grid">${items.map((it, i) => posterCard(it, i)).join('')}</div>` : seg === 'movie' ? empty('Save films for later', 'Press Save on a film\'s page, or S while the pointer is on its poster.', 'movie', 'Browse movies') : empty('Save series to follow', 'Press Save on a series\' page, or S while the pointer is on its poster.', 'series', 'Browse series');
@@ -59,7 +63,9 @@ export default {
   mount(root) {
     el = root;
     root.addEventListener('click', (e) => {
-      const s = e.target.closest('[data-seg]'); if (s) { seg = s.dataset.seg; draw(); return; }
+      const s = e.target.closest('[data-seg]'); if (s) { seg = s.dataset.seg; draw(); if (seg === 'downloading') DL.check().catch(() => {}); return; }
+      const dl = e.target.closest('[data-dl]'); if (dl) { const r = DL.waitingFor()[+dl.dataset.dl]; if (r) openTitle(DL.itemOf(r)); return; }
+      const ud = e.target.closest('[data-undl]'); if (ud) { const r = DL.waitingFor()[+ud.dataset.undl]; if (r) DL.remove(r.id); return; }
       const t = e.target.closest('[data-tune]'); if (t) { const list = chans(), ch = list[+t.dataset.tune]; if (ch) playLive(ch, list, 'Saved'); return; }
       const rt = e.target.closest('[data-tuner]'); if (rt) { const ch = recent()[+rt.dataset.tuner]; if (ch) playLive(ch, catalog.live?.items || [ch], 'All channels'); return; }
       const fv = e.target.closest('[data-fav]'); if (fv) { const ch = recent()[+fv.dataset.fav]; if (ch) toggleFav(ch); return; }
@@ -76,6 +82,7 @@ export default {
     root.addEventListener('drop', (e) => { const r = e.target.closest('.sv-ch'); if (!r || from < 0) return; e.preventDefault(); const to = +r.dataset.i; const keys = favList('live').map((f) => keyOf(f)); const [k] = keys.splice(from, 1); keys.splice(to, 0, k); setFavOrder(keys); from = -1; draw(); });
     root.addEventListener('keydown', (e) => { if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return; const r = e.target.closest('.sv-ch'); if (!r) return; e.preventDefault(); e.stopPropagation(); move(+r.dataset.i, e.key === 'ArrowUp' ? -1 : 1); }, true);
     on('favs', () => { if (isShown('saved')) draw(); });
+    on('downloading', () => { if (isShown('saved')) draw(); });
   },
-  enter(root, params) { if (params.seg) seg = params.seg; draw(); },
+  enter(root, params) { if (params.seg) seg = params.seg; draw(); if (seg === 'downloading') DL.check().catch(() => {}); },
 };

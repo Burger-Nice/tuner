@@ -20,6 +20,7 @@ import { providerTrouble } from '../tv/js/session.js';
 import { limitReached, handOff } from './streams.js';
 import { tip } from './keys.js';
 import { langName } from '../tv/js/subs/lang.js';
+import { isPlaceholder } from '../tv/js/copies.js';
 
 const T = window.tuner || null;
 const MPV = T?.mpv || null;
@@ -129,7 +130,7 @@ MPV?.onEvent((e) => {
     if (['pause', 'mute', 'volume', 'width', 'hwdec-current', 'track-list', 'paused-for-cache'].includes(e.name)) draw();
     if (e.name === 'track-list' && P) applySubPick();
   } else if (e.type === 'file-loaded') {
-    if (P) { P.playing = true; P.err = null; P.waiting = false; failedOnce = false; clearTimeout(P.startT); askNext(); draw(); }
+    if (P) { P.playing = true; P.err = null; P.waiting = false; P.loadedAt = Date.now(); failedOnce = false; clearTimeout(P.startT); askNext(); draw(); }
   } else if (e.type === 'end-file') {
     if (!P) return;
     if (e.reason === 'error') fail(e.error || 'The stream stopped.');
@@ -146,6 +147,7 @@ function load() {
   const src = sourceNow();
   P.src = src;
   P.subFile = null; P.cueFlag = false;
+  P.checked = false; P.clip = false; P.loadedAt = 0;
   draw();
   if (!src?.url) { fail('There is no link to play.'); return; }
   clearTimeout(P.startT);
@@ -181,7 +183,7 @@ function fail(why) {
   (own ? providerTrouble() : Promise.resolve(null)).then((t) => t || limitReached()).then((x) => { if (x && P === me && P.err === why) { P.err = x; draw(); } });
 }
 function onEnded() {
-  if (!P || P.ended) return;
+  if (!P || P.ended || P.clip) return;
   if (P.mode === 'live') { if (P.playing && !P.err) { P.playing = false; setTimeout(() => P && load(), 800); } return; }   // (a live stream that ends: tune it again)
   if (P.mode === 'vod' && !P.R) {
     const i = P.index;
@@ -213,7 +215,7 @@ const nextLine = () => { const n = P.entries?.[P.index + 1]; return n ? { title:
 function nextEpisode() {
   if (!P || !P.entries[P.index + 1]) return;
   sendProgress(true);
-  P.index++; P.upnext = null; P.ended = false; P.done = {}; P.nextInfo = null; P.nextNone = null;
+  P.index++; P.upnext = null; P.ended = false; P.autoCopies = 0; P.done = {}; P.nextInfo = null; P.nextNone = null;
   emitEvent({ type: 'track', session: P.s, index: P.index });
   if (P.segAhead) { P.seg[P.segAhead.id] = P.segAhead; P.segAhead = null; }
   load();
@@ -221,6 +223,9 @@ function nextEpisode() {
 let progN = 0;
 function tick() {
   if (!P || !M) return;
+  // (a moment after the file opened: until then the length can still be the one before's)
+  if (!P.checked && P.loadedAt && Date.now() - P.loadedAt > 500) clipCheck(M.d);
+  if (P.clip) return;
   if (P.mode === 'vod' && M.t > 0 && Date.now() - (P.lastProg || 0) > 5000) sendProgress(false);
   segments();
   if (++progN % 2 === 0) drawTrack();
@@ -228,7 +233,7 @@ function tick() {
   if (pausedAt && Date.now() - pausedAt > 120e3 && !P.dim) { P.dim = true; draw(); mediaKeys(); }   // (the OLED rule: paused 2 min, the controls fade)
 }
 function sendProgress(final) {
-  if (!P || P.mode !== 'vod' || !M) return;
+  if (!P || P.mode !== 'vod' || !M || !maySave()) return;
   P.lastProg = Date.now();
   const d = P.R ? P.R.windowMs / 1000 : M.d;
   if (!d || !isFinite(d)) return;
@@ -239,7 +244,7 @@ function end({ quiet = false } = {}) {
   if (!P) return;
   const was = P;
   sendProgress(true);
-  const t = M?.t || 0, d = was.R ? was.R.windowMs / 1000 : M?.d || 0;
+  const t = M?.t || 0, d = was.R ? was.R.windowMs / 1000 : maySave() ? M?.d || 0 : 0;   // (0: nothing is saved)
   P = null;
   clearTimeout(was.startT); clearTimeout(hideT); clearTimeout(bannerT);
   emitEvent({ type: 'exit', session: was.s, index: was.index, t, d: isFinite(d) ? d : 0, played: was.R ? t * 1000 : undefined });
@@ -252,6 +257,34 @@ function end({ quiet = false } = {}) {
   emit('desktop-player-closed');
 }
 export const closePlayer = () => end({});
+
+// ---------- a link that only downloads (copies/RANKING.md 2.2): the add-on sent its short "downloading" clip ----------
+// Known once the length is: the clip stops, nothing is saved for it, and the next copy that plays starts by itself (at
+// most 3 in a row, and never when he chose the download). With none, the card says what is happening.
+const isAddon = (e) => e?.sourceKind === 'addon';
+const readyCopy = (e) => { const k = playingKey(e); return chainOf(e).find((y) => y.key !== k && !y.failed && !y.clip && !y.notReady) || null; };
+function clipCheck(d) {
+  const e = P?.mode === 'vod' && !P.R ? P.entries[P.index] : null;
+  if (!e || P.checked || !isAddon(e) || !(d > 0) || !isFinite(d)) return;
+  P.checked = true;
+  if (!isPlaceholder({ sec: d, runtime: +e.runtime || 0, episode: /^episode:/.test(String(e.id)), download: !!e.download })) return;
+  P.clip = true;
+  mset('pause', true); if (M) M.pause = true;
+  const k = playingKey(e) || e.copyKey, c = chainOf(e).find((y) => y.key === k);
+  if (c) c.clip = true;
+  emitEvent({ type: 'copy-notready', session: P.s, key: k });
+  P.err = { clip: true }; P.waiting = false;
+  const next = e.download ? null : readyCopy(e);
+  if (next && (P.autoCopies = (P.autoCopies || 0) + 1) <= 3) { P.err.next = copyName(next); switchCopy(next, +e.startAt || 0); }
+  draw();
+}
+// what may be saved: nothing for the clip, and nothing before it is known not to be one
+const maySave = () => !P?.clip && (P?.checked || !isAddon(P?.entries?.[P.index]));
+function clipWords() {
+  const e = P.entries[P.index], what = /^episode:/.test(String(e?.id)) ? 'episode' : 'film';
+  if (P.err.next && P.switching) return { b: 'That link only downloads', p: `Getting the next copy: ${P.err.next}…` };
+  return { b: 'Downloading to your debrid service', p: `${e?.source || 'Your add-on'} has started it, and the ${what} plays once it's there. Small ones take a few minutes, big ones longer. It waits in Saved › Downloading.` };
+}
 
 // ---------- the layout: theater, full screen, docked, mini ----------
 function enterTheater() {
@@ -482,6 +515,10 @@ function trackHtml() {
 function msgHtml() {
   if (P.err) {
     if (P.err === 'missing') return '<div class="pv-msg"><b>The player is not installed</b><p>Rapt\'s copy of mpv is missing. Reinstall Rapt from the GitHub release.</p><div class="act"><button class="pill noicon" data-act="reinstall">Get Rapt</button></div></div>';
+    if (P.err.clip) {
+      const w = clipWords(), nc = P.switching ? null : nextCopy();
+      return `<div class="pv-msg"><b>${esc(w.b)}</b><p>${esc(w.p)}</p>${nc ? `<p class="nx">Next: ${esc(nc.line)}</p>` : ''}<div class="act">${P.switching ? '' : `${nc ? '<button class="pill noicon" data-act="nextcopy">Play the next copy</button>' : ''}<button class="${nc ? 'ghost' : 'pill noicon'}" data-act="retry">Check again</button>`}<button class="ghost" data-act="close">Close</button></div></div>`;
+    }
     const lim = typeof P.err === 'object' && P.err.limit;
     const nx = lim ? null : nextCopy();
     return `<div class="pv-msg"><b>${esc(lim ? P.err.text : P.err.title || 'This stream stopped')}</b><p>${lim ? 'Stop it on the other device, then try again.' : esc(P.err.text || String(P.err))}</p>${nx ? `<p class="nx">Next: ${esc(nx.line)}</p>` : ''}<div class="act">${nx ? '<button class="pill noicon" data-act="nextcopy">Try the next copy</button>' : ''}<button class="${nx ? 'ghost' : 'pill noicon'}" data-act="retry">Try again</button><button class="ghost" data-act="external">Open in mpv's own window</button></div></div>`;
@@ -830,7 +867,7 @@ function copiesMenu() {
   const e = P.entries[P.index], ch = chainOf(e);
   if (ch.length > 1) {
     const now = playingKey(e);
-    return menu('Copies', ch.map((c, i) => ({ label: copyName(c), sub: [srcName(c) !== copyName(c) ? srcName(c) : '', i === 0 ? 'Best' : '', c.key === now ? 'playing' : '', c.failed ? 'didn\'t play' : ''].filter(Boolean).join(' · '), icon: c.key === now ? 'tick' : 'film', run: () => switchCopy(c) })), { sub: 'Switching keeps your place' });
+    return menu('Copies', ch.map((c, i) => ({ label: copyName(c), sub: [srcName(c) !== copyName(c) ? srcName(c) : '', i === 0 ? 'Best' : '', c.key === now ? 'playing' : '', c.clip ? 'still downloading' : c.notReady ? 'downloads to your debrid service first' : c.failed ? 'didn\'t play' : ''].filter(Boolean).join(' · '), icon: c.key === now ? 'tick' : c.notReady || c.clip ? 'download' : 'film', run: () => switchCopy(c) })), { sub: 'Switching keeps your place' });
   }
   const v = P.versions;
   if (!v) { P.openCopies = true; emitEvent({ type: 'need', session: P.s, what: 'versions' }); const me = P; setTimeout(() => { if (P === me && P.openCopies) { P.openCopies = false; say('No other copies came'); } }, 6000); return; }
@@ -851,22 +888,23 @@ function pickVersion(x, next) {
   say(`${pending.say}…`);
   emitEvent({ type: 'version', session: P.s, id: x.id, index: P.index, t, d: M?.d || 0, ...(next ? { next: true } : {}) });
 }
-function switchCopy(c) {
+function switchCopy(c, t = P.clip ? +P.entries[P.index].startAt || 0 : vodTime()) {
   const e = P.entries[P.index];
-  if (c.key === playingKey(e)) { say('This copy is playing'); return; }
-  const w = { key: c.key, t: vodTime(), label: copyName(c), index: P.index };
+  if (c.key === playingKey(e) && !P.clip) { say('This copy is playing'); return; }
+  const w = { key: c.key, t, label: copyName(c), index: P.index };
   P.switching = w;
   say(`Switching to ${w.label}…`);
   emitEvent({ type: 'need', session: P.s, what: 'copy', key: c.key, index: P.index });
   const me = P;
-  setTimeout(() => { if (P === me && P.switching === w) { P.switching = null; say('That copy didn\'t answer · try another'); } }, 10000);
+  setTimeout(() => { if (P === me && P.switching === w) { P.switching = null; c.failed = true; say('That copy didn\'t answer · try another'); draw(); } }, 10000);
 }
 function gotCopy(x) {
   const w = P.switching;
   if (!w || !x || x.key !== w.key) return;
   P.switching = null;
   const e = P.entries[w.index], ch = chainOf(e), c = ch.find((y) => y.key === x.key);
-  if (x.error || !x.entry?.url) { if (c) c.failed = true; say('That copy has gone · try another'); return; }
+  if (x.error || !x.entry?.url) { if (c) c.failed = true; say('That copy has gone · try another'); draw(); return; }
+  if (c) c.clip = false;
   P.entries[w.index] = { ...x.entry, title: x.entry.title || e.title, sub: x.entry.sub || e.sub, copies: e.copies, startAt: w.t, _chain: ch, _playing: x.key };
   if (w.index !== P.index) return;
   failedOnce = false;
@@ -882,7 +920,7 @@ function copyFailed() {
 function nextCopy() {
   if (!P || P.mode !== 'vod' || P.R) return null;
   const e = P.entries[P.index], ch = chainOf(e);
-  if (ch.length > 1) { const k = playingKey(e), c = ch.find((y) => y.key !== k && !y.failed); return c ? { line: [copyName(c), srcName(c) !== copyName(c) ? srcName(c) : ''].filter(Boolean).join(' · '), go: () => switchCopy(c) } : null; }
+  if (ch.length > 1) { const k = playingKey(e), c = readyCopy(e) || ch.find((y) => y.key !== k && !y.failed && !y.clip); return c ? { line: [c.notReady ? 'Download' : '', copyName(c), srcName(c) !== copyName(c) ? srcName(c) : ''].filter(Boolean).join(' · '), go: () => switchCopy(c) } : null; }
   const nx = P.versions?.next;
   return nx ? { line: nx.line || 'Another copy', go: () => pickVersion({ id: nx.id, name: nx.line }, true) } : null;
 }
