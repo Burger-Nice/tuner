@@ -199,11 +199,18 @@ function fail(why) {
   if (P.mode === 'live' && P.played) return reconnect(why);
   if (P.rp) { if (replayFailed()) return; }
   else if (P.mode === 'vod' && handOver(why)) return;
-  if (P.mode === 'live' && !failedOnce && !P.playing) { failedOnce = true; setTimeout(() => { if (P && !P.playing) load(); }, 1200); return; }
+  if (P.mode === 'live' && !failedOnce && !P.playing) {
+    failedOnce = true;
+    const me = P, i = P.index;
+    setTimeout(() => { if (P === me && P.index === i && !P.playing) load(); }, 1200);
+    if (/in 20 seconds/.test(why)) noFeed();   // (it has waited long enough: a game goes to its next channel at once)
+    return;
+  }
   P.err = why; P.waiting = false;
   report(why);
   copyFailed();
   draw();
+  noFeed();
   // the provider's own trouble first (ended, not answering), then its stream limit; an add-on's copy isn't the provider's
   const own = P.mode === 'live' || P.entries[P.index]?.sourceKind !== 'addon', me = P;
   (own ? providerTrouble() : Promise.resolve(null)).then((t) => t || limitReached()).then((x) => { if (x && P === me && P.err === why) { P.err = x; draw(); } });
@@ -211,6 +218,14 @@ function fail(why) {
 // ---------- a drop, a dead copy, no internet: the TV's rules (PlayerActivity.reconnect, Handover) ----------
 const lag = lagClock((sec) => { if (P?.mode === 'live') emitEvent({ type: 'lag', session: P.s, sec }); });
 // a live channel that played and dropped: asked for again after 2, 4, 8, 16, 16, 16 s, then the message with Try again
+// the app hears of a live channel that doesn't send: a game goes on to its next channel (player.js nextFeed)
+const noFeed = () => { if (P?.mode === 'live' && navigator.onLine !== false) emitEvent({ type: 'nofeed', session: P.s, id: chNow()?.id }); };
+// a stream that ends within a minute, twice in a row, is a clip in place of the channel ("no event right now")
+function endedLive() {
+  P.ends = Date.now() - (P.startedAt || 0) < 60e3 ? (P.ends || 0) + 1 : 0;
+  reconnect('The stream stopped.');
+  if (P.ends === 2) noFeed();
+}
 function reconnect(why) {
   const r = P.recon ||= { n: 0, limit: 0 }, me = P;
   if (r.pending) return;
@@ -220,6 +235,7 @@ function reconnect(why) {
   P.waiting = true; P.err = null; r.pending = true;
   r.t = setTimeout(() => { r.pending = false; if (P === me && P.recon === r) load(); }, wait);
   draw();
+  if (r.n === 4 && !r.limited) noFeed();
   // the provider's own trouble in words, while it goes on trying
   if (r.n >= 2 || r.limited) providerTrouble().then((t) => t || limitReached()).then((x) => { if (P === me && P.recon === r) { r.why = x; r.limited = !!x?.limit; draw(); } }).catch(() => {});
 }
@@ -347,7 +363,7 @@ function replayExtend(o) {
 }
 function onEnded() {
   if (!P || P.ended || P.clip || P.rp?.wait) return;
-  if (P.mode === 'live') { if (P.playing && !P.err) { P.playing = false; M.pause = false; pausedAt = 0; reconnect('The stream stopped.'); } return; }   // (a live stream that ends: tune it again)
+  if (P.mode === 'live') { if (P.playing && !P.err) { P.playing = false; M.pause = false; pausedAt = 0; endedLive(); } return; }   // (a live stream that ends: tune it again)
   if (P.rp && replayEnded()) return;
   if (P.mode === 'vod' && !P.R) {
     const i = P.index;
@@ -875,7 +891,7 @@ function tune(i) {
   if (was && was.id !== P.ring[P.index].id) lastLive = was.id;
   P.game = null; failedOnce = false;
   if (P.recon) clearTimeout(P.recon.t);
-  P.recon = null; P.played = false; lag.stop();
+  P.recon = null; P.played = false; P.ends = 0; lag.stop();
   if (layout.docked) dock(false);
   emitEvent({ type: 'track', session: P.s, id: P.ring[P.index].id });
   load();

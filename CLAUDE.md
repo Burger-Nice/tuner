@@ -23,7 +23,13 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   - `js/catalog.js` channel / movie / series lists (saved in IndexedDB in parts, prepared once, `PREP` versions per kind).
   - `js/guide.js` the EPG: a queue (3 at a time, on-screen rows first), retries, the provider clock offset.
   - `js/games.js` NBA: scoreboard, box scores, the spoiler shield (seen store `{ upTo, ids }`, `recordFor`, copies kept at
-    tip-off, the news scan), the per-channel score delay, which channels carry a game, `bestChannel` (best quality).
+    tip-off, the news scan), the per-channel score delay, which channels carry a game, `bestChannel`.
+  - Play on a game (`player.js` `playGame`, all three apps; never `playLive(bestChannel(g))`): the provider's NBA groups are
+    asked for again (`catalog.js` `freshGames`: providers rename or make channels when a game starts), `js/feedrank.js` orders
+    the channels (the right game before the best picture; another game in the name rules it out), and a channel that
+    doesn't send (the players' `nofeed` event) hands over to the next (`nextFeed`). What worked or failed is kept per game
+    (`gameFeeds`). A picked numbered channel ("NBA 03") counts for one game, never as the team's channel.
+    Tests: `tests/feedrank-test.js`, `tests/game-channel.js desktop|phone <outdir>`.
   - `js/league.js` the Team/League pages' ESPN data (peek/want, kept in IndexedDB, 'league' events).
   - `js/screens/nba.js` the NBA tab host: section row `Games · [crest] team · Standings · Leaders · Team stats · News`,
     each section a module in `js/nba/` (hub, standings, leaders, teamstats, news, team, player sheet, picker, common).

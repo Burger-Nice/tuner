@@ -273,13 +273,16 @@ public class PlayerActivity extends AppCompatActivity {
     };
     // (a reconnect starts again at the live edge: the lag goes; until the picture is back, scores wait as if still stalled)
     // (behind the home screen nothing re-tunes: it waits, and onStart picks it up)
-    private final Runnable retune = () -> { if (this.stopped) { this.droppedWhilePaused = true; return; } if (player != null && cur != null) { player.setMediaItem(item(cur)); player.prepare(); player.play(); lagMs = 0; if (stallAt > 0) stallAt = SystemClock.uptimeMillis(); sendLag(); nextTryAt = 0; updateRight(); } };
+    private final Runnable retune = () -> { if (this.stopped) { this.droppedWhilePaused = true; return; } if (player != null && cur != null) { player.setMediaItem(item(cur)); player.prepare(); player.play(); askedAt = SystemClock.uptimeMillis(); lagMs = 0; if (stallAt > 0) stallAt = SystemClock.uptimeMillis(); sendLag(); nextTryAt = 0; updateRight(); } };
     private final Runnable doTune = () -> {
         if (player == null || cur == null) return;
         if (this.stopped) { this.droppedWhilePaused = true; return; }
         player.setMediaItem(item(cur));
         player.prepare();
         player.play();
+        askedAt = SystemClock.uptimeMillis();
+        handler.removeCallbacks(noPicture);
+        if (live) handler.postDelayed(noPicture, 15000);
         TunerPlayerPlugin.emit(event("track"));
     };
     private final Runnable askMeta = this::requestMeta;
@@ -468,7 +471,7 @@ public class PlayerActivity extends AppCompatActivity {
                 // (an add-on episode whose next one isn't lined up yet: the end card, and OK gets it; only the last one closes)
                 if (s == Player.STATE_ENDED && !live && !player.hasNextMediaItem()) { if (ho != null && ho.mayHaveNext()) showEndCardSoon(); else finish(); }
                 // A live stream the server closed, or one stuck buffering: reconnect instead of freezing.
-                if (live && s == Player.STATE_ENDED) { quietTry = true; reconnect(); }   // (the puck covers a routine one; the card only if it doesn't come back)
+                if (live && s == Player.STATE_ENDED) { shortEnds = SystemClock.uptimeMillis() - askedAt < 60000 ? shortEnds + 1 : 0; quietTry = true; reconnect(); if (shortEnds == 2) noFeed(); }   // (the puck covers a routine one; the card only if it doesn't come back)
                 if (live && s == Player.STATE_BUFFERING && played) handler.postDelayed(stall, 12000);
             }
             // Live: whenever the picture isn't moving (a stall, a pause, the Assistant taking the sound for a moment), it falls
@@ -2163,6 +2166,7 @@ public class PlayerActivity extends AppCompatActivity {
         reconnecting = false;
         cause = c;
         error = c.title;
+        if (!"ended".equals(c.id) && !c.limit) noFeed();
         reportFailed(null, c);
         JSObject ev = event("failed");
         ev.put("error", error);
@@ -2221,6 +2225,7 @@ public class PlayerActivity extends AppCompatActivity {
     private void reconnect() {
         if (player == null || isFinishing() || !live) return;
         boolean limit = (cause != null && cause.limit) || limitEvidence();
+        if (!limit && retries >= (played ? 3 : 1)) noFeed();
         if (!limit && retries >= 6) { showFailed(cause); return; }
         long wait = limit ? (limitTries < 3 ? 10000L * (limitTries + 1) : 30000L) : 2000L << Math.min(retries, 3);
         if (limit) limitTries++; else retries++;
@@ -2241,6 +2246,17 @@ public class PlayerActivity extends AppCompatActivity {
         updateRight();
     }
     private boolean quietTry;
+    /** The app hears of a channel that doesn't send (no picture, dropped for good, a clip that keeps ending), once per
+     * tune: a game goes on to its next channel (player.js nextFeed). Not while the TV itself is offline. */
+    private void noFeed() {
+        if (noFeedSaid || !live || cur == null || !rd.connected) return;
+        noFeedSaid = true;
+        TunerPlayerPlugin.emit(event("nofeed"));
+    }
+    private boolean noFeedSaid;
+    private long askedAt;      // when this channel's link was last asked for
+    private int shortEnds;     // streams that ended within a minute, in a row: a clip in place of the channel
+    private final Runnable noPicture = () -> { if (live && !played && !stopped && player != null && player.getPlayWhenReady() && !limitEvidence()) noFeed(); };
     private boolean limitEvidence() {
         if (cur != null && cur.addon()) return false;   // an add-on has no provider connection limit
         int h = rd.http;
@@ -2288,6 +2304,9 @@ public class PlayerActivity extends AppCompatActivity {
         error = null; quality = ""; hdr = false; textTracks = audioTracks = 0; retries = 0; played = false;
         resetLag();
         resetDiag();
+        noFeedSaid = false; shortEnds = 0;
+        handler.removeCallbacks(noPicture);
+        if (open instanceof FailedCard) closeOverlay();   // (it was about the channel before)
         card.setVisibility(View.GONE);
         tunedAt = SystemClock.uptimeMillis();
         if (chipUp && !chipIsUpNext) hideChip();

@@ -9,11 +9,10 @@ import { on, emit, saveSettings } from '../state.js';
 import { nba, favTeam, bestChannel, findFeeds, unseenFor, recordFor, show, clockText, storyCover, shielded, behindReplay, liveByClock, replayProgress } from '../games.js';
 import { peek, want, failed, loading } from '../league.js';
 import { ensure } from '../catalog.js';
-import { playLive, watching } from '../player.js';
+import { playGame, watching } from '../player.js';
 import { push, go, current } from '../router.js';
 import { focus } from '../focus.js';
 import { toast, contextMenu, confirmMenu, radioMenu } from '../ui.js';
-import { ringFor, ringName } from '../ring.js';
 import nbaHost, { openSection } from '../screens/nba.js';
 import { tc, names, tileDate, whenWord, shortDay, tipsIn, gameName, sideOf, revealBtn, reveal, pinView, espnMeta } from './common.js';
 import { openPlayer, seasonOf, ordinalOf, posName } from './player.js';
@@ -444,9 +443,7 @@ export function teamPage({ pushed = false } = {}) {
     if (act === 'rp:golive') return backToLive(g);
     if (act === 'rp:pickch') return pickChannel(g);
     if (act === 'watch') {
-      const ch = bestChannel(g);
-      if (ch) return playLive(ch, ringFor(ch), ringName(ch));
-      findFeeds(g).then((f) => { if (f[0]) playLive(f[0].ch, ringFor(f[0].ch), ringName(f[0].ch)); else toast('No channel found for this game yet. Pick it from Home or the guide and it will be remembered.', 5000); });
+      return playGame(g);
     }
   }
   // Season ranks -> Team stats on that category (the NBA tab's section; from a pushed page, the NBA tab first).
@@ -468,8 +465,7 @@ export function teamPage({ pushed = false } = {}) {
     // with a replay (catch-up 5.4): Watch from tip-off first (live: Watch live, From tip-off), the opponent's crest
     rows[0].lead = tc(s.op, 's24');
     if (g.state === 'in') {
-      const ch = bestChannel(g);
-      rows.unshift({ icon: 'play', label: 'Watch live', run: () => (ch ? playLive(ch, ringFor(ch), ringName(ch)) : push('game', { id: g.id })) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
+      rows.unshift({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
     } else rows.unshift({ icon: 'play', label: 'Watch from tip-off', run: () => watchFromTipoff(g) });
     contextMenu(tile, rows, { cls: 'cu-w' });
   }

@@ -1,5 +1,15 @@
 # Rapt (was airglow): next round
 
+**24 Dec 2026: Play on a game opens the channel that has it.** The owner: Play mostly opened a channel that wasn't on, and
+the provider seems to make a channel when a game starts. What was wrong: the channel list was only checked when the app
+started; one team's name was enough (yesterday's "Grizzlies @ Lakers" passed for tonight's "Grizzlies @ Jazz"); the best
+picture came before the right game; a numbered channel picked once stayed the team's channel; nothing moved on from a dead one.
+- Now `playGame` (player.js, all three apps), `freshGames` (catalog.js), `feedrank.js`, and the players' `nofeed` event: no
+  picture in 15 s (20 s on Windows and iPhone), two failed starts, a drop that stays, or a clip that ends within a minute twice.
+- Not tried on the owner's provider: how it names its game channels is a guess from how others do it. A channel that shows a
+  still "no event" picture without ever ending can't be told from a game; switching to another of the game's channels within
+  3 minutes puts it last for that game. Multiview uses the new order but doesn't move on from a dead channel.
+
 **24 Dec 2026: the Windows and iPhone players catch up with the TV, in the combined release of 24 Dec** (with the provider,
 debrid-download and small-viewer changes below). What the two shared modules hold: `hostkit.js` (the score's lag clock, the
 reconnect waits, Sync's clocks, the file's own subtitles), `hostprefs.js` (the Account settings), `guidecheck.js`.

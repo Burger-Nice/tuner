@@ -10,7 +10,7 @@ import { catalog, ensure } from '../tv/js/catalog.js';
 import { nba, gameById, show, clockText, ordinal, wantSummary, summaryOf, holdGame, bestChannel, findFeeds, favTeam, recordFor, shielded, behindReplay, liveByClock, replayProgress, replayPick, setReplayPick, isSeen, watchedOn, shieldMode, boxTable, teamStatsOf } from '../tv/js/games.js';
 import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, nightLabel, keptFor, keptWords, videosNaming, videoMask, matchVideo } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame, lookAgain, playVideoFor } from '../tv/js/replay.js';
-import { playLive } from '../tv/js/player.js';
+import { playLive, playGame } from '../tv/js/player.js';
 import { toast } from '../tv/js/ui.js';
 import { tipsIn, gameName } from '../tv/js/nba/common.js';
 import { esc, ic, push, back, isShown, menu, confirm, longPress } from './ui.js';
@@ -19,7 +19,6 @@ import { crest, revealIds, onReveal, paint } from './nbakit.js';
 import { ringFor } from './home.js';
 
 const { NBA } = window;
-const tune = (ch) => playLive(ch, ringFor(ch), 'All channels');
 const team = (t) => ({ ...t, logo: t.logo || NBA.logoFor(t.abbr) });
 const TABS = [['sum', 'Summary'], ['box', 'Box score'], ['plays', 'Plays'], ['replays', 'Replays']];
 
@@ -141,7 +140,7 @@ function drawGame() { if (gEl && isShown('game')) paint(gEl, gameHtml()); }
 function goLive(g) {
   const p = replayProgress(g.id), id = p?.item?.src?.startsWith('channel:') ? p.item.src.slice(8) : watchedOn(g.id);
   const ch = (id && (catalog.live?.byId.get(String(id)) || catalog.live?.byId.get(+id))) || bestChannel(g);
-  const go = () => { if (p) { p.item.live = true; store.set(scoped('progress'), S.progress); } if (ch) tune(ch); else toast('No channel found for this game yet. Pick it in Live and it will be remembered.'); };
+  const go = () => { if (p) { p.item.live = true; store.set(scoped('progress'), S.progress); } if (ch) playLive(ch, ringFor(ch), 'All channels', { game: g.id }); else playGame(g); };
   if (!shielded(g) || isSeen(g)) return go();
   confirm({ title: 'Going live may show the score', text: `${ch?.name || 'The channel'} is live now. Your replay stays where you left it.`, no: 'Stay in the replay', yes: 'Go live', onYes: go });
 }
@@ -192,7 +191,7 @@ export const gamePage = {
       const act = a.dataset.gact;
       if (act === 'mv') { const g = gameById(gId); return g && import('./multiview.js').then((m) => m.addGame(g)); }
       if (act === 'team') return push('team', { abbr: a.dataset.abbr });
-      if (act === 'live') { const ch = bestChannel(g); if (ch) tune(ch); else { toast('No channel found for this game yet. Pick it in Live and it will be remembered.', 4500); findFeeds(g); } }
+      if (act === 'live') playGame(g);
       if (act === 'tipoff' || act === 'again') watchFromTipoff(g);
       if (act === 'resume') resumeGame(g);
       if (act === 'golive') goLive(g);

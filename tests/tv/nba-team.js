@@ -13,6 +13,8 @@ module.exports = async ({ p, shot, key, log }) => {
   const sb = JSON.parse(fs.readFileSync(`${F}/scoreboard.json`, 'utf8'));
   const jazz = sched.events.find((e) => e.id === '401909875');
   const board = { ...sb, day: { date: '2026-10-26' }, events: [jazz, ...sb.events.filter((e) => e.id !== '401909850')] };
+  // (the fake provider's NBA 01 is named for another game: here it has tonight's)
+  await p.route('**/player_api.php*action=get_live_streams*', async (r) => { const res = await r.fetch(), l = await res.json(); l[0].name = 'NBA 01: Utah Jazz @ Memphis Grizzlies HD'; return r.fulfill({ response: res, json: l }); });
   await p.route('**/espn/scoreboard*', (r) => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(board) }));
   // the Kings final has no box score in the fixtures: the Warriors one stands in (the player sheet counts seen games with it)
   await p.route('**/espn/summary?event=401909867', (r) => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(`${F}/summary-401909850.json`, 'utf8') }));

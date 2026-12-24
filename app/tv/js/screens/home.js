@@ -9,9 +9,9 @@ import { esc, ic, setHtml, hm, leftText, sized, crest, teamPalette, initials, wh
 import { S, on, store, scoped, settings, favList, continueRows, toggleFav, isFav, markWatched, progressOf, inProgress } from '../state.js';
 import { catalog, ensure } from '../catalog.js';
 import { guideNow, onNow, warm } from '../guide.js';
-import { nba, myGame, mySide, clockVars, findFeeds, feedsKnown, bestChannel, setTeamChannel, channelCandidates, reveal, show, recordFor, heldLive, gameById, ordinal, liveShown, behindReplay, shielded } from '../games.js';
+import { nba, myGame, clockVars, findFeeds, feedsKnown, bestChannel, pickFeed, channelCandidates, reveal, show, recordFor, heldLive, gameById, ordinal, liveShown, behindReplay, shielded } from '../games.js';
 import { gameCard } from '../cards.js';
-import { playLive, watching } from '../player.js';
+import { playLive, playGame, watching } from '../player.js';
 import { push, go, current, setBar, focusTab } from '../router.js';
 import { focus } from '../focus.js';
 import { openOverlay, contextMenu, toast, scrollList, confirmMenu } from '../ui.js';
@@ -775,9 +775,7 @@ function gameAct(g, v, act) {
   if (act === 'ok') {
     if (heroAct(g, kind, 'primary')) return;
     if (g.state === 'post' || v.verb === 'Game page') return push('game', { id: g.id });
-    const ch = bestChannel(g);
-    if (!ch) return chooseChannel(g);
-    return tune(ch);
+    return playGame(g, { none: () => chooseChannel(g) });
   }
   // Right: the line's "more"
   const r = v.right;
@@ -819,8 +817,8 @@ function lineHold(l, node) {
     const hid = show(g).hidden;
     const rowsM = [];
     const ch = bestChannel(g);
-    if (g.state === 'in' && ch) rowsM.push({ icon: 'play', label: 'Watch live', run: () => tune(ch) }, { icon: 'live', label: 'Other channels', run: () => otherFeeds(g) });
-    if (g.state === 'pre' && ch) rowsM.push({ icon: 'play', label: 'Watch pre-game', run: () => tune(ch) });
+    if (g.state === 'in') rowsM.push({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'live', label: 'Other channels', run: () => otherFeeds(g) });
+    if (g.state === 'pre' && ch) rowsM.push({ icon: 'play', label: 'Watch pre-game', run: () => playGame(g) });
     if (hid) rowsM.push({ icon: 'eyeOff', label: 'Reveal score', run: () => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'The score, the clock and the records show everywhere.', yes: 'Reveal', no: 'Keep hidden', onYes: () => reveal(g.id) }) });
     rowsM.push({ icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) }, { icon: 'chevR', label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) }, { icon: 'chevR', label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) });
     return contextMenu(node, rowsM);
@@ -905,7 +903,7 @@ async function chooseChannel(g) {
     const p = onNow(guideNow(x.ch));
     return `<div class="lr fx" tabindex="-1" data-act="${i}" style="height:60px"><span class="logo sm">${x.ch.logo ? `<img src="${esc(x.ch.logo)}" alt="">` : esc(initials(chName(x.ch)))}</span><span class="grow ellipsis">${esc(chName(x.ch))}<div class="t-cap ellipsis" style="margin-top:0">${esc(p ? programmeView(x.ch, p).title : '')}</div></span><small>${esc(x.why)}</small></div>`;
   }).join('')}</div></div><div class="t-cap" style="padding:8px 8px 2px">Your pick is remembered for this team.</div></div>`, {
-    onClick: (act) => { const x = list[+act]; if (!x) return; ov.close(false); setTeamChannel(mySide(g).abbr, x.ch.id); tune(x.ch); },
+    onClick: (act) => { const x = list[+act]; if (!x) return; ov.close(false); pickFeed(g, x.ch); playLive(x.ch, ringFor(x.ch), ringName(x.ch), { game: g.id }); },
   });
   scrollList(ov.el);
 }
@@ -913,7 +911,7 @@ async function otherFeeds(g) {
   const feeds = await findFeeds(g);
   if (feeds.length < 2) return chooseChannel(g);
   const ov = openOverlay(`<div class="menu" style="left:48px;top:150px;width:480px"><h3>Other channels for this game</h3><div data-col>${feeds.map((f, i) => `<div class="lr fx" tabindex="-1" data-act="${i}"><span class="grow ellipsis">${esc(chName(f.ch))}</span><small>Feed ${i + 1} of ${feeds.length}</small></div>`).join('')}<div class="lr fx" tabindex="-1" data-act="choose"><span class="grow">Choose another channel</span></div></div></div>`, {
-    onClick: (act) => { ov.close(false); if (act === 'choose') return chooseChannel(g); const f = feeds[+act]; setTeamChannel(mySide(g).abbr, f.ch.id); tune(f.ch); },
+    onClick: (act) => { ov.close(false); if (act === 'choose') return chooseChannel(g); const f = feeds[+act]; pickFeed(g, f.ch); playLive(f.ch, ringFor(f.ch), ringName(f.ch), { game: g.id }); },
   });
 }
 function cardAct(r, x, node) {

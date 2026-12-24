@@ -3,7 +3,8 @@
 import { launchDone } from './launch.js';
 import { dateText, breathe, clockPalette } from './util.js';
 import { S, store, settings, saveSettings, scoped, emit, on } from './state.js';
-import { catalog, ensure } from './catalog.js';
+import { catalog, ensure, freshGames } from './catalog.js';
+import { fit, otherDay, eventChannel, order } from './feedrank.js';
 import { guideFor, onNow, warm } from './guide.js';
 import { peek, peekAll, want as wantData } from './league.js';
 
@@ -541,57 +542,115 @@ const feedCache = new Map();   // gameId -> { at, list }
 export function feedsNow(g) { return feedCache.get(g?.id)?.list || []; }
 // How good a channel's picture is, from its name: 4K 4, Full HD 3, HD 2, no tag 1.5, SD 1.
 export const quality = (name) => (/\b(4k|uhd|2160p?)\b/i.test(name) ? 4 : /\b(fhd|full ?hd|1080p?)\b/i.test(name) ? 3 : /\b(hd|720p?)\b/i.test(name) ? 2 : /\bsd\b/i.test(name) ? 1 : 1.5);
-// The channel to watch a game on: the best-quality channel known to carry it (your pick is one of them, so a 4K twin
-// of the channel you picked wins over it), else your pick.
+// What this device learned about a game's channels tonight: the one that worked (watched for two minutes, or picked by
+// hand) and those that failed (for 10 minutes: a provider can switch a channel on late). { gameId: { ok, bad: { id: at }, at } }
+const marksKey = () => scoped('gameFeeds');
+const BAD_FOR = 10 * 60e3;
+function marksOf(gameId) {
+  const m = store.get(marksKey(), {})[gameId] || {};
+  return { ok: m.ok || '', bad: new Set(Object.keys(m.bad || {}).filter((id) => Date.now() - m.bad[id] < BAD_FOR)) };
+}
+export function markFeed(gameId, chId, ok) {
+  if (!S.acc || !gameId || !chId) return;
+  const all = store.get(marksKey(), {}), id = String(chId), m = all[gameId] || { bad: {} };
+  if (ok) { if (m.ok === id && !m.bad[id]) return; m.ok = id; delete m.bad[id]; } else { m.bad[id] = Date.now(); if (m.ok === id) m.ok = ''; }
+  m.at = Date.now();
+  all[gameId] = m;
+  for (const k of Object.keys(all)) if (Date.now() - all[k].at > 2 * 864e5) delete all[k];
+  store.set(marksKey(), all);
+  const hit = feedCache.get(gameId);
+  if (hit) { hit.list = order(hit.list, marksOf(gameId)); emit('feeds', gameId); }
+}
+// Your pick for the team, while it can still be this game's: a numbered channel that has moved on to another game isn't.
+function teamPick(g, live) {
+  const id = isMine(g) ? teamChannel(mySide(g).abbr) : null, ch = id && live?.byId.get(id);
+  return ch && !eventChannel(NBA, ch.name) ? ch : null;
+}
+// A channel picked by hand for a game: this game's from now on, and the team's too unless it changes game every night.
+export function pickFeed(g, ch) {
+  if (isMine(g) && !eventChannel(NBA, ch.name)) setTeamChannel(mySide(g).abbr, ch.id);
+  markFeed(g.id, ch.id, true);
+}
+// The channel to watch a game on: the first of those known to carry it (feedrank.js), else your pick for the team.
 export function bestChannel(g) {
-  const live = catalog.live;
-  const pick = isMine(g) ? teamChannel(mySide(g).abbr) : null;
-  const best = feedsNow(g)[0]?.ch;
-  const picked = pick && live?.byId.get(pick);
-  return best && (!picked || quality(best.name) > quality(picked.name)) ? best : picked || best || null;
+  return feedsNow(g)[0]?.ch || teamPick(g, catalog.live) || null;
 }
 export const feedsKnown = (g) => feedCache.has(g?.id);
-const feedJobs = new Map();   // gameId -> the scan in progress, so callers that poll don't start another
-export function findFeeds(g) {
-  if (!g) return Promise.resolve([]);
+const feedJobs = new Map();   // gameId -> the scan in progress ({ all, quick }), so callers that poll don't start another
+// A list holds for 5 minutes (2 when nothing sure was found for a game that's on), and not past tip-off or a change in
+// the provider's channels.
+function heldFeeds(g) {
   const hit = feedCache.get(g.id);
-  if (hit && Date.now() - hit.at < 5 * 60000) return Promise.resolve(hit.list);
-  if (!feedJobs.has(g.id)) feedJobs.set(g.id, scanFeeds(g).finally(() => feedJobs.delete(g.id)));
+  const sure = hit?.list.some((f) => f.tier >= 3);
+  return hit && hit.state === g.state && hit.live === catalog.live && Date.now() - hit.at < (sure || g.state !== 'in' ? 5 : 2) * 60000 ? hit : null;
+}
+function scan(g) {
+  if (!feedJobs.has(g.id)) {
+    let first;
+    const named = new Promise((r) => (first = r));
+    const all = scanFeeds(g, first).finally(() => feedJobs.delete(g.id));
+    feedJobs.set(g.id, { all, quick: Promise.race([named, all]) });
+  }
   return feedJobs.get(g.id);
 }
-async function scanFeeds(g) {
+export function findFeeds(g) {
+  if (!g) return Promise.resolve([]);
+  const hit = heldFeeds(g);
+  return hit ? Promise.resolve(hit.list) : scan(g).all;
+}
+// For Play: the provider's game channels as they are now (asked again after 90 s, or at once: again), then the list as
+// soon as one is named for the game, without waiting for the guide.
+const within = (p, ms, or) => Promise.race([p, new Promise((r) => setTimeout(() => r(or), ms))]);
+export async function feedsForPlay(g, { again = false } = {}) {
+  await within(freshGames(again ? 0 : 90e3).catch(() => null), 6000);
+  const hit = heldFeeds(g);
+  if (hit && !(again && hit.at < Date.now() - 5000)) return hit.list;
+  if (again) feedCache.delete(g.id);
+  return within(scan(g).quick, 12000, feedsNow(g));
+}
+async function scanFeeds(g, first) {
   await launchDone;   // dozens of guide requests: not while the app is starting
-  const live = await ensure('live').catch(() => null);
+  let live = await ensure('live').catch(() => null);
   if (!live) return [];
-  const named = [], sporty = [];
+  // near a game: with the channels the provider has added or renamed for it
+  if (g.state === 'in' || (g.state === 'pre' && g.date - Date.now() < 3600e3)) { await within(freshGames().catch(() => null), 8000); live = catalog.live || live; }
+  const found = [], sporty = [], asLive = { ...g, state: 'in' };   // (a first sieve: fit() decides)
+  const groupOf = (ch) => live.catName.get(ch.cat) || '';
   let i = 0;
   for (const ch of live.items) {
     if (++i % 2000 === 0) await breathe();   // (30,000 names in one go held the remote up for a tenth of a second)
-    if (NBA.matchGame(ch.name, [g])) named.push(ch);
-    else if (SPORTY.test(ch.name) || SPORTY.test(live.catName.get(ch.cat) || '')) sporty.push(ch);
+    if (ch._sep) continue;
+    const sp = SPORTY.test(ch.name) || SPORTY.test(groupOf(ch));
+    let tier = NBA.matchScore(ch.name, asLive) ? fit(NBA, ch.name, g, { group: groupOf(ch), sporty: sp }) : 0;
+    if (tier === 3 && otherDay(ch.name, g.date)) tier = 0.5;
+    if (tier) found.push({ ch, why: tier === 3 ? 'Named for this game' : tier === 2 ? 'Team channel' : 'Maybe', tier, q: quality(ch.name) });
+    if (sp && tier < 3) sporty.push(ch);
   }
+  const pick = teamPick(g, live);
+  const keep = (done) => {
+    const by = new Map();
+    // (your pick first within the same certainty and quality; the surest reason for a channel counts)
+    if (pick) by.set(pick.id, { ch: pick, why: 'Your pick', tier: 2.5, q: quality(pick.name) });
+    for (const f of found) { const was = by.get(f.ch.id); if (!was) by.set(f.ch.id, f); else if (f.tier > was.tier) Object.assign(was, { tier: f.tier, why: was.why === 'Your pick' ? was.why : f.why }); }
+    let list = [...by.values()];
+    if (list.some((f) => f.tier >= 2)) list = list.filter((f) => f.tier >= 2);
+    list = order(list, marksOf(g.id));
+    if (done || list.some((f) => f.tier >= 3)) { feedCache.set(g.id, { at: Date.now(), list, state: g.state, live }); emit('feeds', g.id); }
+    return list;
+  };
+  const marks = marksOf(g.id), named = keep(false);
+  if (named.some((f) => f.tier >= 3 && !marks.bad.has(String(f.ch.id)))) first(named);
   // Ask the guide about the likeliest sports channels (a few at a time, at most 40).
   const probe = sporty.filter((ch) => /\bnba\b|league pass/i.test(ch.name)).concat(sporty.filter((ch) => !/\bnba\b|league pass/i.test(ch.name))).slice(0, 40);
+  if (pick && !probe.includes(pick)) probe.unshift(pick);
   await warm(probe, { batch: 4 });
-  const guided = [];
   for (const ch of probe) {
     const list = await guideFor(ch);
-    const now = onNow(list, Date.now()) || onNow(list, g.date + 60000);
-    if (now && NBA.matchGame(now.title, [g])) guided.push(ch);
+    const now = (g.state === 'in' && onNow(list, Date.now())) || onNow(list, g.date + 60000);
+    const tier = now ? fit(NBA, now.title, g, { group: `${groupOf(ch)} ${ch.name}`, sporty: true }) : 0;
+    if (tier >= 2) found.push({ ch, why: 'Guide match', tier, q: quality(ch.name) });
   }
-  const picked = isMine(g) ? teamChannel(mySide(g).abbr) : null;
-  const seen = new Set(), list = [];
-  const add = (ch, why) => { if (ch && !seen.has(ch.id)) { seen.add(ch.id); list.push({ ch, why }); } };
-  if (picked) add(live.byId.get(picked), 'Your pick');
-  named.forEach((ch) => add(ch, 'Named for this game'));
-  guided.forEach((ch) => add(ch, 'Guide match'));
-  // Best picture first: of the channels that carry it, the highest quality the name promises (4K, then Full HD, HD, a
-  // channel with no tag, SD), and within the same quality the order above (your pick, named for the game, the guide).
-  const ranked = list.map((f, i) => ({ f, i, q: quality(f.ch.name) })).sort((a, b) => b.q - a.q || a.i - b.i).map((x) => x.f);
-  list.splice(0, list.length, ...ranked);
-  feedCache.set(g.id, { at: Date.now(), list });
-  emit('feeds', g.id);
-  return list;
+  return keep(true);
 }
 // Other candidates to choose from when no channel is known: NBA / League Pass channels, then the Sports group.
 export async function channelCandidates() {

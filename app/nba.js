@@ -153,6 +153,11 @@
     if (score && g.state === 'in') score += 1;
     return score;
   }
+  // The teams a text names: { named: by nickname, cities: by city only } (abbreviations).
+  function teamsIn(text) {
+    const named = TEAMS.filter((t) => t.nameRe.test(text || '')).map((t) => t.abbr);
+    return { named, cities: TEAMS.filter((t) => !named.includes(t.abbr) && t.cityRe?.test(text || '')).map((t) => t.abbr) };
+  }
   // Which of `games` does this text (channel name, guide title) refer to? Returns a game or null.
   function matchGame(text, games) {
     if (!text) return null;
@@ -311,5 +316,5 @@
     return { headline: h.headline || '', byline: h.byline || '', published: Date.parse(h.published) || 0, paragraphs: paras, premium: !!h.premium };
   }
 
-  global.NBA = { TEAMS, team, scoreboard, summary, matchGame, matchScore, logoFor, ESPN_ID, idOf, abbrOfId, LEADERS, standings, leaders, teamPlayers, teamStats, schedule, roster, news, story };
+  global.NBA = { TEAMS, team, scoreboard, summary, matchGame, matchScore, teamsIn, logoFor, ESPN_ID, idOf, abbrOfId, LEADERS, standings, leaders, teamPlayers, teamStats, schedule, roster, news, story };
 })(window);

@@ -12,13 +12,11 @@ import { nba, startNba, myGame, favTeam, isMine, clockVars, show, bestChannel, f
 import { peek, want, failed, fetchedAt } from '../tv/js/league.js';
 import { heroRow, findReplays, replaysOf, sourceCaption, nightLabel } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
-import { playLive } from '../tv/js/player.js';
+import { playGame } from '../tv/js/player.js';
 import { tipsIn, gameName } from '../tv/js/nba/common.js';
-import { toast } from '../tv/js/ui.js';
 import { ic, esc, push, go, current, isShown, menu, radio, longPress, crestImg, cleanCh } from './ui.js';
 import * as rem from './reminders.js';
 import { gameCard, recText } from './cards.js';
-import { ringFor } from './home.js';
 import { paint, onReveal, revealIds, downState } from './nbakit.js';
 import { teamHtml, teamWant, placeRails, wireTeam, pickerHtml, teamScreen } from './nbateam.js';
 import { L, standingsHtml, standingsWant, leadersHtml, leadersWant, leaderList, teamStatsHtml, teamStatsWant } from './nbaleague.js';
@@ -29,7 +27,6 @@ import { gamePage } from './nbagame.js';
 const { NBA } = window;
 let el, sec = 'games', offset = 0, games = [], loading = false, err = '';
 const team = (t) => ({ ...t, logo: t.logo || NBA.logoFor(t.abbr) });
-const tune = (ch) => playLive(ch, ringFor(ch), 'All channels');
 
 // the channel as Home says it: its own name when short, otherwise the broadcaster
 const chanWord = (g, ch) => { const n = cleanCh(ch.name); return n.length <= 18 ? n : g.tv?.[0] || n.replace(/^([^:]{2,10}):\s.{12,}$/, '$1'); };
@@ -105,8 +102,7 @@ function heroHtml(g0) {
     <div class="act">${acts}</div>${m.cap || score ? `<div class="cap">${esc(m.cap)}${score && !m.cap.includes('Final') ? '' : ''}</div>` : ''}</div>`;
 }
 function heroAct(a, g) {
-  const ch = bestChannel(g);
-  if (a === 'live') { if (!ch) { toast('No channel found for this game yet. Pick it in Live and it will be remembered.', 4500); findFeeds(g); return; } return tune(ch); }
+  if (a === 'live') return playGame(g);
   if (a === 'tipoff') return watchFromTipoff(g);
   if (a === 'resume') return resumeGame(g);
   if (a === 'game') return push('game', { id: g.id });
@@ -239,11 +235,10 @@ export default {
   enter: () => enterNba(),
   toTop() { if (sec !== 'games') select('games'); },
 };
-function watchGame(g) { const ch = bestChannel(g); if (g.state === 'in' && ch) return tune(ch); if (g.state !== 'pre' && replaysOf(g)?.length) return watchFromTipoff(g); return push('game', { id: g.id }); }
+function watchGame(g) { if (g.state === 'in') return playGame(g); if (g.state !== 'pre' && replaysOf(g)?.length) return watchFromTipoff(g); return push('game', { id: g.id }); }
 function cardMenu(g) {
-      const ch = bestChannel(g);
       menu(gameName(g), [
-        g.state === 'in' ? { label: 'Watch live', icon: 'play', key: 'Shift Enter', run: () => (ch ? tune(ch) : toast('No channel found yet')) } : null,
+        g.state === 'in' ? { label: 'Watch live', icon: 'play', key: 'Shift Enter', run: () => playGame(g) } : null,
         g.state !== 'pre' ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
         g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null,
         g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g).then(draw) } : null,

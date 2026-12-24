@@ -10,7 +10,7 @@ import { on, emit, saveSettings } from '../tv/js/state.js';
 import { nba, favTeam, bestChannel, findFeeds, unseenFor, recordFor, show, clockText, shielded, behindReplay, liveByClock, replayProgress, storyCover } from '../tv/js/games.js';
 import { peek, want, failed } from '../tv/js/league.js';
 import { ensure } from '../tv/js/catalog.js';
-import { playLive } from '../tv/js/player.js';
+import { playGame } from '../tv/js/player.js';
 import { toast } from '../tv/js/ui.js';
 import { names, tileDate, whenWord, shortDay, tipsIn, gameName, sideOf, pinView } from '../tv/js/nba/common.js';
 import { seasonOf, ordinalOf } from '../tv/js/nba/player.js';
@@ -22,10 +22,8 @@ import { esc, ic, push, back, isShown, menu, radio, confirm, sheet, longPress, n
 import { crest, revealIds, revealBtn, onReveal, paint } from './nbakit.js';
 import { openPlayer } from './nbaplayer.js';
 import { storyCard, openStory, storyById } from './nbanews.js';
-import { ringFor } from './home.js';
 
 const { NBA } = window;
-const tune = (ch) => playLive(ch, ringFor(ch), 'All channels');
 
 // ---------- Season ranks: Team stats' categories, in the design's order ----------
 const TILE_ORDER = ['Points', 'Points allowed', 'Rebounds', '3-point %', 'Blocks', 'Assists', 'Field goal %', 'Steals', 'Turnovers'];
@@ -277,9 +275,7 @@ function heroAct(abbr, act, b, redraw) {
   if (act === 'rp:resume') return resumeGame(g);
   if (act === 'rp:golive' || act === 'rp:pickch') return push('game', { id: g.id, tab: 'replays' });
   if (act === 'watch') {
-    const ch = bestChannel(g);
-    if (ch) return tune(ch);
-    findFeeds(g).then((f) => { if (f[0]) tune(f[0].ch); else toast('No channel found for this game yet. Pick it in Live and it will be remembered.', 5000); });
+    return playGame(g);
   }
 }
 function openStats(cat) { import('./nba.js').then((m) => m.openSection('teamstats', { cat })); }
@@ -301,9 +297,8 @@ function tileMenu(abbr, tile, redraw) {
   const g = list(abbr).find((x) => x.id === tile.dataset.g);
   if (!g) return;
   const s = sideOf(g, abbr), v = show(g), rp = g.state !== 'pre' && replaysOf(g)?.length;
-  const ch = bestChannel(g);
   menu(gameName(g), [
-    g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => (ch ? tune(ch) : push('game', { id: g.id })) } : null,
+    g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null,
     rp ? { label: g.state === 'in' ? 'From tip-off' : 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
     { label: `${s.op.name} page`, lead: crest(s.op, 28), run: () => push('team', { abbr: s.op.abbr }) },
     { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) },

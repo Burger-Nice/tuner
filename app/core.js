@@ -205,6 +205,13 @@
     const api = (action, extra = '', ms) => getJSON(`${base}/player_api.php?${cred}${action ? '&action=' + action : ''}${extra}`, ms);
     const path = (kind, id, ext) => `${base}/${kind}/${encodeURIComponent(acc.username)}/${encodeURIComponent(acc.password)}/${id}.${ext}`;
     const cats = (list) => arr(list).map((c) => ({ id: String(c.category_id), name: c.category_name || 'Untitled' }));
+    const liveItem = (x, i) => ({
+      kind: 'live', id: String(x.stream_id), name: String(x.name || 'Channel').trim(), logo: x.stream_icon || '',
+      cat: String(x.category_id ?? ''), num: +x.num || i + 1,
+      ...('epg_channel_id' in x && !String(x.epg_channel_id ?? '').trim() ? { noEpg: 1 } : {}),   // the panel links no guide to it
+      archive: +x.tv_archive ? Math.max(1, +x.tv_archive_duration || 0) : 0,   // days the panel keeps
+      sources: liveSources(path('live', x.stream_id, 'm3u8'), path('live', x.stream_id, 'ts')),
+    });
     const BIG = 120000; // full VOD catalogs can be tens of MB
 
     return {
@@ -217,17 +224,11 @@
       },
       async live() {
         const [c, s] = await Promise.all([api('get_live_categories'), api('get_live_streams', '', BIG)]);
-        return {
-          cats: cats(c),
-          items: arr(s).map((x, i) => ({
-            kind: 'live', id: String(x.stream_id), name: String(x.name || 'Channel').trim(), logo: x.stream_icon || '',
-            cat: String(x.category_id ?? ''), num: +x.num || i + 1,
-            ...('epg_channel_id' in x && !String(x.epg_channel_id ?? '').trim() ? { noEpg: 1 } : {}),   // the panel links no guide to it
-            archive: +x.tv_archive ? Math.max(1, +x.tv_archive_duration || 0) : 0,   // days the panel keeps
-            sources: liveSources(path('live', x.stream_id, 'm3u8'), path('live', x.stream_id, 'ts')),
-          })),
-        };
+        return { cats: cats(c), items: arr(s).map(liveItem) };
       },
+      // The groups alone, and one group's channels: a small answer, for the channels a provider adds or renames at a game
+      async liveCats() { return cats(await api('get_live_categories')); },
+      async liveIn(cat) { return arr(await api('get_live_streams', `&category_id=${encodeURIComponent(cat)}`)).map(liveItem).filter((x) => x.cat === String(cat)); },
       async movie() {
         const [c, s] = await Promise.all([api('get_vod_categories'), api('get_vod_streams', '', BIG)]);
         return {

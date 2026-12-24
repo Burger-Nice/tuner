@@ -15,7 +15,7 @@ import {
   fetchSummary, recentClocks, ordinal, isSporty, shieldMode, behindReplay, liveByClock, watchedOn, boxTable, teamStatsOf,
 } from './games.js';
 import { findReplays, replaysOf, bestReplay, nightLabel, keptUntil, videosNaming, videoMask, matchVideo, WINDOW, etDate, datesIn, programmeView, keptFor, keptWords } from './catchup.js';
-import { playLive, playVod, ctx, replayNative, playerCommand, startReplaySession } from './player.js';
+import { playLive, playGame, playVod, ctx, replayNative, playerCommand, startReplaySession } from './player.js';
 import { push } from './router.js';
 import { openOverlay, toast, confirmMenu, scrollList } from './ui.js';
 import { focus } from './focus.js';
@@ -283,7 +283,7 @@ function handleReplayEvent(e) {
     const played = replay.played;
     close(played);
     if (g) { const p = S.progress[`rp:${g.id}`]; if (p) { p.item.live = true; store.set(scoped('progress'), S.progress); } }
-    if (ch) playLive(ch, ringOf(), 'All channels');
+    if (ch) playLive(ch, ringOf(), 'All channels', { game: g?.id || '' });
   } else if (e.type === 'seen') {
     if (g && !cur.seen) { cur.seen = true; cur.item.seen = true; markSeen(g.id); }
   }
@@ -335,7 +335,7 @@ export async function watchOnChannel(g, ch, p) {
 // Back to live from the Home hero (5.1, S9): under the shield the same copy as the player's card, Stay focused.
 export function backToLive(g) {
   const p = replayProgress(g.id), ch = chOf(p?.item?.src?.startsWith('channel:') ? p.item.src.slice(8) : watchedOn(g.id));
-  const go = () => { if (p) { p.item.live = true; store.set(scoped('progress'), S.progress); } if (ch) playLive(ch, ringOf(), 'All channels'); else toast('No channel found for this game yet. Pick it in the guide.'); emit('nba'); };
+  const go = () => { if (p) { p.item.live = true; store.set(scoped('progress'), S.progress); } if (ch) playLive(ch, ringOf(), 'All channels', { game: g.id }); else playGame(g); emit('nba'); };
   if (!shielded(g) || isSeen(g)) return go();
   confirmMenu({ title: 'Going live may show the score', text: `${ch?.name || 'The channel'} is live now. Your replay stays where you left it.`, no: 'Stay in the replay', yes: 'Go live', onYes: go });
 }

@@ -170,6 +170,19 @@ window.TUNER_TEST = true;
       await press(['BACK'], 'back-to-tab');
       check('back focuses the tab', document.activeElement?.classList.contains('tab'));
 
+      // A game played on a dead channel (BBC One answers 404 at the fake provider) goes on by itself to the one that has it
+      try {
+        const [GM, CA, PL] = await Promise.all(['games', 'catalog', 'player'].map((m) => import(`./tv/js/${m}.js`)));
+        const g = GM.gameById('401909850'), byId = CA.catalog.live.byId;
+        await GM.findFeeds(g);
+        await PL.playLive(byId.get('1003'), CA.catalog.live.items, 'All channels', { game: g.id });
+        const now = () => String(PL.ctx.cur?.items[PL.ctx.cur.index]?.id || '');
+        await until(() => now() === '1000', 45000);
+        await shot('game-next-channel');
+        check('a dead channel: the game\'s next one, by itself', now() === '1000' && state()?.watching, { now: now(), tried: PL.ctx.cur?.game?.tried, feeds: GM.feedsNow(g).map((f) => f.ch.name) });
+        for (let k = 0; k < 3 && state()?.watching; k++) await press(['BACK'], 'game-next-closed', 1500);
+      } catch (e) { check('a dead channel: the game\'s next one, by itself', false, { error: String(e) }); }
+
       // Catch-up (design/ui-v1/catchup): the native player's side. US: ESPN HD keeps 3 days at the fake provider and carries
       // LA Clippers at Los Angeles Lakers, live (ESPN's plays are moved to now), so: live Options and the game panel with
       // Watch from tip-off, live TV paused on the timeline, then the game's replay from tip-off on that channel (the

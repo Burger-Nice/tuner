@@ -10,7 +10,7 @@ import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
 import { nba, myGame, clockVars, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
 import { WINDOW, morningGame, heroRow, findReplays, replaysOf, programmeView, videoMask } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
-import { playLive } from '../tv/js/player.js';
+import { playLive, playGame } from '../tv/js/player.js';
 import { resumeItem } from '../tv/js/actions.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
 import * as R from '../tv/js/rows.js';
@@ -305,8 +305,8 @@ function rowMenu(r, x) {
   if (!x) return;
   if (x.cont) { const it = x.cont.item; return menu(it.seriesName || it._title || it.name, [{ label: 'Resume', icon: 'play', run: () => resumeItem(it) }, { label: 'Start over', icon: 'rew', run: () => resumeItem(it, { restart: true }) }]); }
   if (r.live === 'nba' || r.type === 'game') {
-    const g = x, ch = bestChannel(g);
-    return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' && ch ? { label: 'Watch live', icon: 'play', run: () => tune(ch) } : null, g.state !== 'pre' ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) }]);
+    const g = x;
+    return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, g.state !== 'pre' ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) }]);
   }
   if (r.live === 'channels' || r.type === 'channel') return menu(cleanCh(x.name), [{ label: 'Tune', icon: 'play', run: () => tune(x) }, { label: isFav(x) ? 'Remove from Saved' : 'Save', icon: 'star', run: () => toggleFav(x) }]);
   const t = SH.asTitle(x, x.imdb || x.id);
@@ -329,15 +329,15 @@ function lineAct(act) {
   const l = lines[lit], v = lineView(l);
   if (act === 'more') return lineMenu(l);
   if (l.kind === 'game') {
-    const g = l.g, ch = bestChannel(g), row = heroRow(g);
+    const g = l.g, row = heroRow(g);
     if (act === 'primary') {
       if (v.verb === 'Resume') return resumeGame(g);
       if (v.verb === 'Watch from tip-off') return watchFromTipoff(g);
-      if (v.noplay || !ch) { if (!ch && !v.noplay) toastNoChannel(); return push('game', { id: g.id }); }
-      return tune(ch);
+      if (v.noplay) return push('game', { id: g.id });
+      return playGame(g, { none: () => { toastNoChannel(); push('game', { id: g.id }); } });
     }
     if (act === 'tipoff') return watchFromTipoff(g);
-    if (act === 'golive') { const c = ch; return c ? tune(c) : toastNoChannel(); }
+    if (act === 'golive') return playGame(g);
     if (act === 'game') return push('game', { id: g.id });
     if (act === 'guide') return go('live');
     void row;

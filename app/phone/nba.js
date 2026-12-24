@@ -12,12 +12,10 @@ import { nba, startNba, myGame, favTeam, isMine, clockVars, show, bestChannel, f
 import { peek, want, failed, fetchedAt } from '../tv/js/league.js';
 import { heroRow, findReplays, replaysOf, sourceCaption, nightLabel } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
-import { playLive } from '../tv/js/player.js';
+import { playGame } from '../tv/js/player.js';
 import { tipsIn, gameName } from '../tv/js/nba/common.js';
-import { toast } from '../tv/js/ui.js';
 import { avatar, ic, esc, push, go, current, isShown, menu, radio, longPress, crestImg, cleanCh } from './ui.js';
 import { gameCard, recText } from './cards.js';
-import { ringFor } from './home.js';
 import { paint, onReveal, revealIds, downState } from './nbakit.js';
 import { teamHtml, teamWant, placeRails, wireTeam, pickerHtml, teamScreen } from './nbateam.js';
 import { L, standingsHtml, standingsWant, leadersHtml, leadersWant, leaderList, teamStatsHtml, teamStatsWant } from './nbaleague.js';
@@ -28,7 +26,6 @@ import { gamePage } from './nbagame.js';
 const { NBA } = window;
 let el, sec = 'games', offset = 0, games = [], loading = false, err = '';
 const team = (t) => ({ ...t, logo: t.logo || NBA.logoFor(t.abbr) });
-const tune = (ch) => playLive(ch, ringFor(ch), 'All channels');
 
 // ---------- the hero ----------
 export function heroGame() {
@@ -93,8 +90,7 @@ function heroHtml(g0) {
     <div class="act">${acts}</div>${m.cap || score ? `<div class="cap">${esc(m.cap)}${score && !m.cap.includes('Final') ? '' : ''}</div>` : ''}</div>`;
 }
 function heroAct(a, g) {
-  const ch = bestChannel(g);
-  if (a === 'live') { if (!ch) { toast('No channel found for this game yet. Pick it in Live and it will be remembered.', 4500); findFeeds(g); return; } return tune(ch); }
+  if (a === 'live') return playGame(g);
   if (a === 'tipoff') return watchFromTipoff(g);
   if (a === 'resume') return resumeGame(g);
   if (a === 'game') return push('game', { id: g.id });
@@ -215,9 +211,8 @@ export default {
     longPress(root, '.gcard[data-g]', (card) => {
       const g = gameById(card.dataset.g) || games.find((x) => x.id === card.dataset.g);
       if (!g) return;
-      const ch = bestChannel(g);
       menu(gameName(g), [
-        g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => (ch ? tune(ch) : toast('No channel found yet')) } : null,
+        g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null,
         g.state !== 'pre' ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
         { label: `${g.away.name} page`, lead: crestImg(team(g.away), 28), run: () => push('team', { abbr: g.away.abbr }) },
         { label: `${g.home.name} page`, lead: crestImg(team(g.home), 28), run: () => push('team', { abbr: g.home.abbr }) },
