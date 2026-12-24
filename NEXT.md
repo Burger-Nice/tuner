@@ -1,5 +1,10 @@
 # Rapt (was airglow): next round
 
+**24 Dec 2026: Continue watching redesigned, not released yet.** The owner: "tucked in the bottom and super small and looks lame".
+It is now Home's first row on all three apps, called Continue watching (was Your shows). Windows and iPhone have new big cards
+(a scene, the logo, the episode, what is left) that also hold the next episode of followed shows, with Mark watched and Remove
+in the menu; Windows Saved > History uses the same cards. Not tried on a real PC, iPhone or TV.
+
 **24 Dec 2026: the Windows and iPhone players catch up with the TV, in the combined release of 24 Dec** (with the provider,
 debrid-download and small-viewer changes below). What the two shared modules hold: `hostkit.js` (the score's lag clock, the
 reconnect waits, Sync's clocks, the file's own subtitles), `hostprefs.js` (the Account settings), `guidecheck.js`.

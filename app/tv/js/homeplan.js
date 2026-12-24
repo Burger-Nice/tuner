@@ -16,6 +16,15 @@ export let lineData = { day: -1, film: null, cold: null, shows: [], hist: null }
 export function resetLineData() { lineData = { day: -1, film: null, cold: null, shows: [], hist: null }; }
 export const lastChannel = () => catalog.live?.byId.get(store.get(scoped('lastLive'), '')) || null;
 export const homeHidden = () => new Set(store.get(scoped('homeHidden'), []));
+// Continue watching, the same on all three apps: what he is part-way through (without what he removed from Home), then
+// the next episode of the shows he follows (one entry per show).
+export const startedNow = () => { const hide = homeHidden(); return continueRows().filter((p) => !hide.has(`${p.item.kind}:${p.item.id}`)); };
+export function watchingNow(shows) {
+  const cont = startedNow().slice(0, 12).map((p) => ({ cont: p }));
+  const have = new Set(cont.map((c) => imdbOfItem(c.cont.item)).filter(Boolean));
+  return [...cont, ...shows.filter((f) => f.next && f.count && !have.has(f.imdb)).map((f) => ({ show: f }))].slice(0, 16);
+}
+export function removeFromHome(it) { const s = homeHidden(); s.add(`${it.kind}:${it.id}`); store.set(scoped('homeHidden'), [...s].slice(-200)); }
 export const late = () => new Date().getHours() >= 23 || new Date().getHours() < 4;
 export const imdbOfItem = (it) => (it.kind === 'episode' ? it.imdbSeries || (/^tt/.test(it.id) ? String(it.id).split(':')[0] : '') : /^tt\d+$/.test(it.id) ? it.id : '');
 
@@ -38,8 +47,7 @@ export const gameDayGame = () => (settings().heroGame === false ? null : heroGam
 export function buildLines() {
   const out = [];
   const g = gameDayGame(), lead = !!heroGame();
-  const hide = homeHidden();
-  const cont = continueRows().filter((p) => !hide.has(`${p.item.kind}:${p.item.id}`))[0];
+  const cont = startedNow()[0];
   const films = anyStreamAddon();
   const cold = lineData.hist === false && !cont;
   if (cold) {
@@ -67,11 +75,7 @@ export function buildLines() {
 // What a row shows now: its items (kept in the page) or, for the live rows, what the app has
 export function rowItems(r) {
   if (r.live === 'yourshows') {
-    const hide = homeHidden();
-    const cont = continueRows().filter((p) => !hide.has(`${p.item.kind}:${p.item.id}`)).slice(0, 12).map((p) => ({ cont: p }));
-    const have = new Set(cont.map((c) => imdbOfItem(c.cont.item)).filter(Boolean));
-    const fresh = lineData.shows.filter((f) => f.next && f.count && !have.has(f.imdb)).map((f) => ({ show: f }));
-    return [...cont, ...fresh].slice(0, 16);
+    return watchingNow(lineData.shows);
   }
   if (r.live === 'nba') return nba.today.slice(0, 15);
   if (r.live === 'saved') {
@@ -114,7 +118,7 @@ export function liveReason(r, items) {
   if (r.live === 'noaddons') return 'Add a Stremio add-on for films and series';
   return r.reason || '';
 }
-export const NAMES = { yourshows: 'Your shows', nba: 'Tonight in the NBA', saved: 'Saved', library: 'Browse your library', channels: 'Channels', noaddons: 'Films and series' };
+export const NAMES = { yourshows: 'Continue watching', nba: 'Tonight in the NBA', saved: 'Saved', library: 'Browse your library', channels: 'Channels', noaddons: 'Films and series' };
 // The rows on the page now: the engine's, the live ones that have something; an empty row is absent
 export function shownRows(page) {
   const p = page?.rows || [];

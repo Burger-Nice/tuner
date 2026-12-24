@@ -27,7 +27,8 @@ import { resumeAddonItem } from '../titlecopies.js';
 import { checkCopies } from '../subs.js';
 import { anyStreamAddon } from '../imdb.js';
 import * as R from '../rows.js';
-import { lineData, resetLineData, loadLineData, buildLines, shownRows, rowItems, lastChannel, homeHidden, imdbOfItem } from '../homeplan.js';
+import { findBackdrop } from '../backdrop.js';
+import { removeFromHome, lineData, resetLineData, loadLineData, buildLines, shownRows, rowItems, lastChannel, imdbOfItem } from '../homeplan.js';
 import * as SH from '../shelves.js';
 import * as TM from '../tmdb.js';
 import * as AD from '../addons.js';
@@ -166,34 +167,7 @@ function metaOf(type, imdb) {
   metas.set(k, AD.meta(type, imdb).then((m) => { metas.set(k, m || false); clearTimeout(metaT); metaT = setTimeout(softSoon, 120); return m; }, () => metas.set(k, false)));
   return null;
 }
-// A backdrop for a title Cinemeta has none for (or that has no IMDb id: a provider copy): TMDB's (with the key), else
-// Cinemeta's meta found by name. '' when there is none; null while it is being looked for (the picture waits).
-const backs = new Map();
-function backdropFor(kind, imdb, name, year, tmdb) {
-  const k = `${kind}:${imdb || `${name}|${year || ''}`}`;
-  const v = backs.get(k);
-  if (typeof v === 'string') return v;
-  if (v) return null;
-  backs.set(k, (async () => {
-    let url = '';
-    if (TM.hasKey()) {
-      try {
-        let id = tmdb, type = kind;
-        if (!id && imdb) { const f = await TM.findByImdb(imdb); id = f?.tmdb; type = f?.kind || kind; }
-        if (id) url = (await TM.details(type, id))?.backdrop || '';
-      } catch { /* (the next source) */ }
-    }
-    if (!url && !imdb && name) {
-      const n = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-      const hits = await AD.cinemetaSearch(kind, name).catch(() => null);
-      const h = (hits || []).find((x) => n(x.name) === n(name) && (!year || !x.year || Math.abs(x.year - year) <= 1));
-      if (h) url = (await AD.meta(kind, h.id).catch(() => null))?.background || '';
-    }
-    backs.set(k, url);
-    clearTimeout(metaT); metaT = setTimeout(softSoon, 120);
-  })().catch(() => backs.set(k, '')));
-  return null;
-}
+const backdropFor = (...x) => findBackdrop(...x, () => { clearTimeout(metaT); metaT = setTimeout(softSoon, 120); });
 // The picture for something he is in the middle of (or a new episode): its backdrop (a scene), else the episode he is
 // on, else a glow of its poster's colour. Never the poster itself as a box: on the Marquee it read as a stray card.
 // null: still looking (the picture stays as it is).
@@ -829,7 +803,7 @@ function lineHold(l, node) {
 }
 function contMenu(node, p) {
   const it = p.item;
-  const remove = () => { const s = homeHidden(); s.add(`${it.kind}:${it.id}`); store.set(scoped('homeHidden'), [...s].slice(-200)); softRedraw(true); };
+  const remove = () => { removeFromHome(it); softRedraw(true); };
   if (it.kind === 'rp') {
     if (it.game) {
       const g = () => gameById(it.game.id) || it.game;
@@ -961,7 +935,7 @@ function softRedraw(full) {
   drawLineup();
   if (full || mode !== 'rows') { if (!pendingPage) { const keep = rows[fi]?.id; drawStack(); const i = rows.findIndex((r) => r.id === keep); fi = i >= 0 ? i : 0; } }
   if (mode === 'rows') {
-    // live rows (Your shows, the NBA, Channels) redraw their cards in place; focus follows the item (data-key)
+    // live rows (Continue watching, the NBA, Channels) redraw their cards in place; focus follows the item (data-key)
     const now = rows.some((r) => r.live && mounted[r.id] !== undefined) ? shownRows(page) : [];
     rows.forEach((r) => { if (r.live && mounted[r.id] !== undefined) { const fresh = now.find((x) => x.id === r.id); if (fresh) { r.list = fresh.list; r.reason = fresh.reason; mounted[r.id] = undefined; } } });
     mountRows(); placeRows();

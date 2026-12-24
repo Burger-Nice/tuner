@@ -3,7 +3,7 @@
 //  1. the morning after (10:40): LAST NIGHT, Watch from tip-off, → Game page, Score hidden, the replay's channel and
 //     until when
 //  2. Hold OK on it: the sources sheet; OK there plays (window.__replay); you stop in Q3: Resume, → From tip-off, "You
-//     stopped in Q3", and Your shows' card "Stopped in Q3" (no minutes left)
+//     stopped in Q3", and Continue watching' card "Stopped in Q3" (no minutes left)
 //  3. live, not started (02:00, Q2): Watch live, → From tip-off, Hold Reveal, more; ON NOW / Score hidden, no clock
 //  4. Right (From tip-off) → leave in Q1 → Home (02:35): Resume, → Back to live, "You stopped in Q1"; Back to live
 //     asks first (Stay in the replay focused)
@@ -47,11 +47,11 @@ module.exports = async (ctx) => {
   ok('the card: you stopped in Q3 (or Q4), no score', /stopped in Q[34]/i.test(await line()) && /Score hidden/.test(await line()), await line());
   await sweep('home, stopped partway');
   await shot('home-replay-resume');
-  // Your shows: the replay's card says where he stopped, never minutes left
+  // Continue watching: the replay's card says where he stopped, never minutes left
   await key('PageDown', 1, 1500);
   for (let i = 0; i < 16 && !/^p:rp:/.test(await ev(() => document.activeElement?.dataset?.key || '')); i++) await key('ArrowDown', 1, 350);
   const card = await ev(() => document.activeElement.innerText.replace(/\s+/g, ' '));
-  ok('Your shows: Stopped in Q…, no minutes left', /Stopped in Q/.test(card) && !/left/.test(card), card);
+  ok('Continue watching: Stopped in Q…, no minutes left', /Stopped in Q/.test(card) && !/left/.test(card), card);
   await hold();
   console.log('card menu:', await ev(() => [...document.querySelectorAll('.ctxmenu .lr')].map((r) => r.textContent).join(' | ')));
   ok('its menu: Resume, From tip-off, Game page, Remove', /Resume \| From tip-off \| Game page \| Remove/.test(await ev(() => [...document.querySelectorAll('.ctxmenu .lr')].map((r) => r.textContent).join(' | '))));
