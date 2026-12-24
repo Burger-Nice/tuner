@@ -66,6 +66,8 @@ app.whenReady().then(async () => {
     if (!check('leaving from full screen opens the mini player', !!m && !m.isDestroyed())) return;
     check('the mini player is on top of the window', !!(IN.exStyle(A.W32.hwndOf(m)) & 8 /* WS_EX_TOPMOST */) && m.isAlwaysOnTop(), IN.exStyle(A.W32.hwndOf(m)).toString(16));
     await still('the mini player after full screen', m); await still('the window behind it', win, 500);
+    // (a pixel or two is the rounding of one reading, and depends on where the window is; growing is what must not happen)
+    const same = (w) => { const [a, b] = want.split('x').map(Number), z = w.getBounds(); return Math.abs(z.width - a) <= 2 && Math.abs(z.height - b) <= 2; };
     const want = size(m), S = screen.getPrimaryDisplay().scaleFactor, b0 = m.getBounds();
     const mv = (x, y) => IN.move(x * S, y * S);
     const drag = async (path, wait) => { const b = m.getContentBounds(), o = A.overlays.mini;
@@ -78,20 +80,22 @@ app.whenReady().then(async () => {
     const b1 = m.getBounds();
     console.log('     the overlay saw', JSON.stringify(await A.overlays.mini.webContents.executeJavaScript('window.seen')), 'overlay', JSON.stringify(A.overlays.mini.getBounds()), 'hits', JSON.stringify(A.overlays.mini._hits), 'inside', A.overlays.mini._inside, 'style', IN.exStyle(A.W32.hwndOf(A.overlays.mini)).toString(16));
     check('the mini player was dragged', Math.abs(b1.x - b0.x) > 80, JSON.stringify([b0, b1]));
-    check('dragging the mini player: it keeps its size', size(m) === want, `${want} -> ${size(m)}`);
+    check('dragging the mini player: it keeps its size', same(m), `${want} -> ${size(m)}`);
     // (the fault itself, on a window of our own: moved sixty times with the bounds it reads back, as the mini player was)
     { const w = new BrowserWindow({ x: 60, y: 60, width: 480, height: 270, frame: false, thickFrame: true, show: false }); w.setAspectRatio(16 / 9); w.showInactive(); const a = size(w); for (let i = 0; i < 60; i++) { const b = w.getBounds(); w.setBounds({ ...b, x: 60 + i, y: 60 + i }); await sleep(16); } console.log(`     (moved the old way: ${a} -> ${size(w)})`); w.destroy(); }
     // the pointer runs out ahead of the window and is let go at once
     await drag([[60, 0], [-300, -120]], 5); IN.release(); await sleep(400);
     const b2 = m.getBounds(); mv(200, 200); await sleep(200); mv(300, 320); await sleep(1200);
     const b3 = m.getBounds();
-    check('let go after a quick drag: it stays where it was left', b2.x === b3.x && b2.y === b3.y && size(m) === want, JSON.stringify([b2, b3]));
+    check('let go after a quick drag: it stays where it was left', b2.x === b3.x && b2.y === b3.y && same(m), JSON.stringify([b2, b3]));
     // three times back and into the corner again
     for (let i = 0; i < 3; i++) { await ev("window.__tunerTest.player.fromMini()"); await sleep(1000); await ev("window.__tunerTest.player.toMini()"); await sleep(1300); }
-    check('opened again three times: the same size', size(A.wins.mini) === want, `${want} -> ${size(A.wins.mini)}`);
+    check('opened again three times: the same size', same(A.wins.mini), `${want} -> ${size(A.wins.mini)}`);
     // and the big player's buttons at this scaling (in full screen: the window is larger than CI's small screen here)
     await ev("window.__tunerTest.player.fromMini()"); await sleep(1200); IN.key(0x46); await sleep(1500);
-    const k = await mutes(3); check('the player after the mini player: the mouse works', k === 3, `${k} of 3`);
+    let k = 0;   // (Pause: at the left, on CI's small screen at every scaling)
+    for (let i = 0; i < 2; i++) { await nudge(); const was = mpv().pause; await press(await centre('[data-act="pause"]')); await sleep(500); if (mpv().pause !== was) k++; }
+    check('the player after the mini player: the mouse works', k === 2, `${k} of 2`);
   }
 
   try {

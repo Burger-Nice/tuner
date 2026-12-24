@@ -17,11 +17,15 @@ sidebar "lame" and asked for a rethought top bar with Netflix as inspiration, an
 - 0.4.169 released 23 Dec: the Windows redesign and the TV freeze fix (0.4.165, the same code, had only the Windows file: Maven answered
   429 to the Android build). On `tv-redesign`, not released: the Windows empty-controls fix below, the CI fixes (the Android build
   retries, a release needs both builds, AltStore's list, missing from the releases since 0.4.150).
-- 24 Dec, not released: the Windows player went dead to the mouse until a key resized it (the owner). An Electron fault
+- 24 Dec: the Windows player went dead to the mouse until a key resized it (the owner). An Electron fault
   (electron/electron#56379): a never-focused, never-throttled window shown again gets no presses until it is resized;
-  `main.js` `wakeOverlay()` resizes it by a pixel and back. Take it out once Electron has the fix and `tests/desktop/pointer.js`
+  `main.js` `wakeOverlay()` resizes it by a pixel and back (released, 0.4.185), and `W32.showInput()` shows the hidden input
+  window itself when the pointer comes onto the overlay (needed at 125 % and 150 % scaling, not released). Take both out once Electron has the fix and `tests/desktop/pointer.js`
   passes without it. Also: a click no longer needs the button to survive a redraw (`overlay.js`), and Mute stays put when the
   volume slider unfolds. Test alone: `-f tests=pointer`.
+- 24 Dec, not released: the mini player grew without end while it was moved at 125 % or 150 % scaling (bounds read back and set
+  again round up each time, electron/electron#27651): its size is kept in `m._size`, never read back to be set. A sized-up
+  `mini.json` from before is dropped once. It also stays on top when it opens from full screen (`pinMini`).
 - The Windows player's controls could come up empty (6 of about 45 CI runs, both picture modes, long before the redesign). Likely
   cause: a page that loads without `window.tuner`; not proven, it wouldn't happen on demand. `app/desktop/bridged.js` checks every load,
   loads again and refills the overlay (`tests/desktop/bridged.js` forces the fault). If the spike fails there again, its log
