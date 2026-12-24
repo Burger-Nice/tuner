@@ -19,6 +19,9 @@ QR opens on a phone (`07`), and the Windows Account page with the devices (`08`)
 ## As built (v1.2 with `REVIEW-independent-3.md` folded in)
 
 Where the build departs from the text below, and why:
+- **The open provider follows the account (24 Dec 2026):** `active` stays a device's own, but a provider added or changed on
+  another device is opened here (`flow.js` `follow()`), and an ended or refused one gives way to another that answers.
+  `keys/stremio` merges by the sign-in's own `at`, and leaves `syncedAt` out of the record.
 - **Refresh tokens (M1):** access tokens carry the refresh generation (`gen`); "used" = the first authenticated call
   with the current generation, or a refresh that presents the current token. Refresh tokens are `<deviceId>.<secret>`;
   a token older than the previous one also revokes. Clients store the new refresh token (the write finished) before

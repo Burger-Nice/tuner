@@ -21,6 +21,7 @@ import search from './search.js';
 import account from './account.js';
 import signin from './signin.js';
 import { openLink } from './acctui.js';
+import { toast } from '../tv/js/ui.js';
 import { startLater } from '../tv/js/account/flow.js';
 import { endSession, store } from '../tv/js/state.js';
 
@@ -67,6 +68,8 @@ on('signed-out', (msg) => go('signin', { error: msg }));
 // airglow accounts: signed out (here or from elsewhere), a provider that left with the account, airglow://tv links
 on('acct-out', (r) => { if (!S.acc) go('signin', { error: r?.line || '' }); });
 on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin'); });
+// (account/flow.js: a provider added or changed on another device is open here now)
+on('provider-switched', (a) => { go('home'); toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
 try {
   const App = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.App : null;
   Promise.resolve(App?.addListener?.('appUrlOpen', (e) => openLink(e.url))).catch(() => {});

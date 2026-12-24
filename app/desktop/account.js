@@ -4,7 +4,7 @@
 // the mini player, the player (hardware decoding, HDR, audio device, passthrough, mpv.conf), keyboard shortcuts.
 // Provider gains Streams (max_connections / active_cons), which multiview reads.
 import { S, on, settings, saveSettings } from '../tv/js/state.js';
-import { accountFacts, signOut } from '../tv/js/session.js';
+import { accountFacts, providerTrouble, signOut, switchTo } from '../tv/js/session.js';
 import { refreshNow, cacheAt } from '../tv/js/catalog.js';
 import { resetGuides } from '../tv/js/guide.js';
 import { shieldMode, favTeam } from '../tv/js/games.js';
@@ -35,10 +35,11 @@ function provider() {
   if (!S.acc) return box('', [row({ icon: 'key', t: 'Sign in', s: 'Xtream Codes or an M3U link', act: 'signin' })]);
   const f = accountFacts();
   const host = (() => { try { return new URL(S.acc?.server || S.acc?.url || '').host; } catch { return S.acc?.name || ''; } })();
-  const exp = f?.exp ? `Expires ${f.exp.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${f.days != null ? ` · ${f.days} day${f.days === 1 ? '' : 's'} left` : ''}` : S.acc?.type === 'm3u' ? 'M3U playlist' : '';
+  const exp = f?.exp ? `${f.ended ? 'Ended' : 'Expires'} ${f.exp.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${f.ended ? ' · Renew it with your provider' : ` · ${f.days} day${f.days === 1 ? '' : 's'} left`}` : S.acc?.type === 'm3u' ? 'M3U playlist' : '';
   const sv = strm?.max ? `${strm.max} allowed · ${strm.active} in use` : f?.cons || '';
   return box('', [
     row({ icon: 'server', t: esc(host || 'Provider'), s: esc(exp), v: f.active ? `${ic('tick')}${esc(f.status === 'Playlist' ? 'Playlist' : 'Active')}` : esc(f.status), vcls: f.active ? 'ok' : '', chev: false }),
+    S.accounts.length > 1 ? row({ icon: 'server', t: 'Switch provider', s: esc(S.accounts.filter((a) => a.id !== S.acc.id).map((a) => a.name).join(' · ')), act: 'switchprov' }) : '',
     sv ? row({ icon: 'grid', t: 'Streams', s: 'How many pictures play at once: the TV, this PC, multiview\'s tiles and the copy checks', v: esc(sv), chev: false }) : '',
     row({ icon: 'globe', t: 'Check the connection', s: 'This PC, the internet, the provider and the last channel, each as it answers', act: 'conncheck' }),
     row({ icon: 'refresh', t: 'Refresh channels and guide', s: cacheAt('live') ? `Channels from ${when(cacheAt('live'))}` : '', act: 'refresh' }),
@@ -181,14 +182,17 @@ async function connCheck() {
   try { await fetch('https://www.gstatic.com/generate_204', { cache: 'no-store', mode: 'no-cors' }); r.inet = { ok: true, text: `Answers in ${Math.round(performance.now() - t0)} ms` }; } catch { r.inet = { ok: false, text: 'No answer' }; }
   paint();
   t0 = performance.now();
-  try { const d = await Promise.race([S.src.login(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 8000))]); const f = accountFacts(); S.info = d || S.info; r.prov = { ok: f.active, text: `${f.active ? 'Account active' : f.status}${f.exp ? ` until ${f.exp.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''} · ${Math.round(performance.now() - t0)} ms` }; } catch { r.prov = { ok: false, text: 'No answer' }; }
+  if (S.acc?.type === 'xtream') {
+    const bad = await providerTrouble(), f = accountFacts();
+    r.prov = bad ? { ok: false, text: `${bad.title}. ${bad.text}` } : { ok: true, text: `Account active${f.exp ? ` until ${f.exp.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''} · ${Math.round(performance.now() - t0)} ms` };
+  } else r.prov = { ok: !!S.acc, text: S.acc ? 'A playlist, no account to check' : 'Not signed in' };
   paint();
   const { catalog } = await import('../tv/js/catalog.js');
   const { store, scoped } = await import('../tv/js/state.js');
   const ch = catalog.live?.byId.get(store.get(scoped('lastLive'), '')) || catalog.live?.items?.find((x) => !x._sep);
   const url = ch?.sources?.[0]?.url;
   if (!url || !T?.mpv) r.ch = { ok: false, text: url ? 'mpv is not here' : 'No channel yet' };
-  else { const p = await T.mpv.probe(url); r.ch = p.ok ? { ok: true, text: `${ch.name} · ${p.line}` } : { ok: false, text: `${ch.name} · ${p.error || 'no picture'}` }; }
+  else { const p = await T.mpv.probe(url); r.ch = p.ok ? { ok: true, text: `${ch.name} · ${p.line}` } : { ok: false, text: `${ch.name} · Didn't open` }; }
   paint();
 }
 async function setPref(k, v) { prefs = await T?.prefs?.set({ [k]: v }) || { ...prefs, [k]: v }; draw(); }
@@ -205,6 +209,7 @@ export default {
       if (a.startsWith('ag')) return groupAct(a, draw);
       if (a.startsWith('p:')) { const k = a.slice(2), on0 = (prefs || {})[k] ?? ['closeToTray', 'miniOnLeave', 'miniOnTop', 'notifications', 'hdr'].includes(k); return setPref(k, !on0); }
       if (a === 'signin') return import('./ui.js').then((u) => u.go('signin'));
+      if (a === 'switchprov') return menu('Switch provider', S.accounts.filter((x) => x.id !== S.acc?.id).map((x) => ({ label: x.name || 'Provider', sub: x.username || '', icon: 'server', run: () => switchTo(x).then(() => { toast(`Now using ${x.name || 'the other provider'}`); draw(); }).catch((er) => toast(er.message, 5000)) })));
       if (a === 'conncheck') return connCheck();
       if (a === 'refresh') { toast('Refreshing channels…'); refreshNow().then(() => { resetGuides(); toast('Channels are up to date'); draw(); }).catch((er) => toast(er?.message || 'Couldn\'t refresh the channels')); return; }
       if (a === 'signout') return confirm({ title: 'Sign out?', text: 'Rapt forgets this provider on this PC. Your TV stays signed in.', yes: 'Sign out', onYes: () => { signOut(true); import('./ui.js').then((u) => u.go('signin')); } });
@@ -240,6 +245,7 @@ export default {
       if (a === 'install') return UPD.install();
     });
     on('info', () => { if (isShown('account')) draw(); });
+    on('offline-state', () => { if (isShown('account') && grp === 'provider') draw(); });
     on('addons', () => { if (isShown('account')) draw(); });
     UPD.onStatus((s) => { upd = s; if (isShown('account')) draw(); });
   },

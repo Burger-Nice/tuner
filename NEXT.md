@@ -1,5 +1,18 @@
 # Rapt (was airglow): next round
 
+**24 Dec 2026: a provider changed on one device opens on the others, not released.** The owner changed his provider on the TV
+and the laptop stayed on the old, ended one: the login synced into the list, but which provider is open (`active`) is each
+device's own, nothing listened to the change, and Windows and the iPhone had no way to switch.
+- `account/flow.js` `follow()`: a provider added on another device opens here, a changed login is used at once, an ended or
+  refused provider gives way to another of the account's that answers. Not while something plays, not on a device's first sync,
+  and never away from a provider that only doesn't answer. Switching by hand between two providers stays per device.
+- A provider change is sent at once (it used to wait 5 s, and then until the stream opened after it was closed). The PC also
+  asks the account when its window gets the focus, every device when its provider stops answering.
+- Stremio: the newer sign-in wins (`rules.js` `stremio`); a device on the old link could put it back by touching the record.
+- Account > Provider on Windows and the iPhone: Switch provider. "Active" is no longer shown past the end date or while the
+  provider is silent (`accountFacts`), and the player and Check the connection say which it is (`troubleOf`).
+- Tests: `tests/desktop/provider-follow.js` (two PCs, one account), `tests/desktop/provider-down.js`.
+
 **23 Dec 2026: the Windows app's top bar and a round over its pages, on `tv-redesign`, not released.** The owner found the
 sidebar "lame" and asked for a rethought top bar with Netflix as inspiration, and the whole Windows UI improved. This overrules
 `desktop-v1/SPEC.md`'s sidebar.

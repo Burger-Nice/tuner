@@ -8,6 +8,9 @@ export const clamp = (t, serverNow) => (serverNow ? Math.min(+t || 0, serverNow 
 
 // Last write: the newer `at` wins (`at` is the envelope's, set when the device noticed the change)
 export const lww = (local, remote, localAt, remoteAt) => (remote === undefined ? local : local === undefined || (remoteAt || 0) >= (localAt || 0) ? remote : local);
+// The Stremio link: another sign-in wins by when it was made, not by when its record was last touched, so a device still
+// on the old link can't put it back over the new one
+export const stremio = (local, remote, localAt, remoteAt) => (local && remote && local.authKey !== remote.authKey ? ((remote.at || 0) >= (local.at || 0) ? remote : local) : lww(local, remote, localAt, remoteAt));
 // Newest `at` inside the value (progress)
 export const newest = (local, remote) => (!local ? remote : !remote ? local : (remote.at || 0) >= (local.at || 0) ? remote : local);
 // Orders: the newer list, then the other's keys it doesn't have, appended

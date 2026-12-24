@@ -199,7 +199,7 @@ class MpvInstance extends EventEmitter {
 function probe(url, { ua = '', timeout = 15000 } = {}) {
   return new Promise((resolve) => {
     if (!mpvBin()) return resolve({ ok: false, error: 'missing' });
-    const args = ['--no-config', '--vo=null', '--ao=null', '--frames=1', '--length=1', '--msg-level=all=error', '--term-playing-msg=PROBE ${video-codec} ${width}x${height} ${audio-codec-name} ${audio-params/channel-count}', '--network-timeout=10'];
+    const args = ['--no-config', '--ytdl=no', '--vo=null', '--ao=null', '--frames=1', '--length=1', '--msg-level=all=error', '--term-playing-msg=PROBE ${video-codec} ${width}x${height} ${audio-codec-name} ${audio-params/channel-count}', '--network-timeout=10'];
     if (ua) args.push(`--user-agent=${ua}`);
     args.push(url);
     let out = '';
@@ -207,7 +207,7 @@ function probe(url, { ua = '', timeout = 15000 } = {}) {
     p.stdout.on('data', (d) => { out += d; });
     p.stderr.on('data', (d) => { out += d; });
     const t = setTimeout(() => { try { p.kill(); } catch { /* gone */ } }, timeout);
-    p.on('exit', (code) => { clearTimeout(t); const m = /PROBE (.*)/.exec(out); resolve({ ok: !!m, line: m ? m[1].trim() : '', error: m ? '' : out.trim().split('\n').pop() || `code ${code}` }); });
+    p.on('exit', (code) => { clearTimeout(t); const m = /PROBE (.*)/.exec(out); resolve({ ok: !!m, line: m ? m[1].trim() : '', error: m ? '' : (out.trim().split('\n').pop() || `code ${code}`).replace(/\w+:\/\/\S+/g, 'the link') }); });
     p.on('error', (e) => { clearTimeout(t); resolve({ ok: false, error: e.message }); });
   });
 }

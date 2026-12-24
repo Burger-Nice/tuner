@@ -17,6 +17,7 @@ import { replay as replayState } from '../tv/js/games.js';
 import { playLive } from '../tv/js/player.js';
 import { hm, leftText, fmtTime, keyOf } from '../tv/js/util.js';
 import { ic, esc, sheet, radio, menu, confirm, tileOf, facts, haptic, cleanCh } from './ui.js';
+import { providerTrouble } from '../tv/js/session.js';
 import { hlsOf, tsOf, vlcUrl, infuseUrl, handOff, playsHere, limitReached } from './streams.js';
 import { subSettings } from '../tv/js/subs.js';
 import { langName } from '../tv/js/subs/lang.js';
@@ -182,7 +183,9 @@ function fail(why) {
     problem('play-failed', { stage: P.playing ? 'playing' : 'start', what: P.mode === 'live' ? 'live' : 'vod', source: e?.sourceKind === 'addon' ? 'addon' : S.acc?.type === 'm3u' ? 'm3u' : 'xtream', player: 'native', ...wf }, { key: wf.error }); }
   if (why !== 'mkv') copyFailed();
   draw();
-  if (why !== 'mkv') limitReached().then((lim) => { if (lim && P?.err === why) { P.err = lim; draw(); } });
+  // the provider's own trouble first (ended, not answering), then its stream limit; an add-on's copy isn't the provider's
+  const own = P.mode === 'live' || P.entries[P.index]?.sourceKind !== 'addon', me = P;
+  if (why !== 'mkv') (own ? providerTrouble() : Promise.resolve(null)).then((t) => t || limitReached()).then((x) => { if (x && P === me && P.err === why) { P.err = x; draw(); } });
 }
 function onEnded() {
   if (!P) return;
@@ -344,8 +347,8 @@ function drawMsg() {
     const src = P.src || {};
     const mkv = P.err === 'mkv';
     const lim = typeof P.err === 'object' && P.err.limit;
-    const title = mkv ? 'Only an MKV copy · this iPhone can\'t play MKV' : lim ? P.err.text : 'This stream won\'t play on this iPhone';
-    const text = mkv ? 'Infuse or VLC plays it. Subtitles don\'t go with it.' : lim ? 'Stop it on the other device, then try again.' : `${esc(P.err)} ${P.mode === 'live' ? 'The provider may not send this channel as HLS. VLC plays it as it is.' : 'VLC or Infuse may play it.'}`;
+    const title = mkv ? 'Only an MKV copy · this iPhone can\'t play MKV' : lim ? P.err.text : P.err.title || 'This stream won\'t play on this iPhone';
+    const text = mkv ? 'Infuse or VLC plays it. Subtitles don\'t go with it.' : lim ? 'Stop it on the other device, then try again.' : P.err.title ? esc(P.err.text) : `${esc(P.err)} ${P.mode === 'live' ? 'The provider may not send this channel as HLS. VLC plays it as it is.' : 'VLC or Infuse may play it.'}`;
     // a copy that fails (or is MKV): the next copy that plays here, as the TV offers it (SPEC 7.6)
     const nx = lim ? null : nextCopy();
     const next = nx ? `<button class="pill noicon" data-act="nextcopy">Try the next copy</button>` : '';

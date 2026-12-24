@@ -39,7 +39,10 @@ export function resume() {
     emit('info');
   }).catch((err) => {
     if (S.acc?.id !== a.id) return;
-    if (/password|account is/i.test(err.message)) { emit('signed-out', err.message); signOut(true); }
+    if (/password|account is/i.test(err.message)) {
+      // (refused: another provider of the Rapt account may have taken its place)
+      openAnother().then((b) => { if (S.acc?.id !== a.id) return; if (b) emit('provider-switched', b); else { emit('signed-out', err.message); signOut(true); } });
+    }
     else { S.offline = true; emit('offline', err.message); }
   });
   return true;
@@ -67,6 +70,16 @@ export async function signIn(a, gone) {
   return d;
 }
 export const switchTo = (a, gone) => signIn(withText(a), gone);
+// Opens another of the Rapt account's providers, the newest first, when the one here no longer works. Returns it, or null.
+export async function openAnother() {
+  if (!S.user) return null;
+  const from = S.acc?.id, epoch = S.epoch;
+  for (const a of S.accounts.filter((x) => x.pid && x.id !== from && !(x.type === 'm3u' && !x.url)).reverse()) {
+    try { if (await switchTo(a, () => S.epoch !== epoch)) return a; } catch { /* the next one */ }
+    if (S.epoch !== epoch) return null;   // (signed in or out meanwhile)
+  }
+  return null;
+}
 
 export function signOut(keepAccount = true) {
   store.del('active');
@@ -89,11 +102,38 @@ export function accountFacts() {
   const u = S.info?.user_info || {};
   const exp = +u.exp_date ? new Date(+u.exp_date * 1000) : null;
   const days = exp ? Math.ceil((exp - Date.now()) / 86400e3) : null;
+  // (the facts are the provider's last answer: once its end date has passed, or it stops answering, "Active" is old news)
+  const ended = !!exp && exp <= Date.now(), silent = S.acc?.type === 'xtream' && !!S.offline;
   return {
-    status: S.acc?.type === 'xtream' ? String(u.status || 'Unknown') : 'Playlist',
-    active: !u.status || /active/i.test(u.status),
-    exp, days,
+    status: S.acc?.type !== 'xtream' ? 'Playlist' : ended ? 'Ended' : silent ? 'Not answering' : String(u.status || 'Unknown'),
+    active: !ended && !silent && (!u.status || /active/i.test(u.status)),
+    exp, days, ended,
     cons: u.max_connections ? `${u.active_cons || 0} of ${u.max_connections} in use` : '',
     maxCons: +u.max_connections || 0,
   };
+}
+
+// Why nothing from the provider plays, in words for the player and the connection check: { title, text }. `err` is what
+// login() threw; null when the provider answered and the account is good.
+export function troubleOf(err) {
+  const { exp, ended } = accountFacts();
+  const day = exp ? exp.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const code = String(err?.code || '');
+  if (code === 'account-expired' || (!err && ended)) return { title: 'Your subscription has ended', text: `${ended ? `It ended on ${day}. ` : ''}Renew it with your provider.` };
+  if (!err) return null;
+  if (code === 'wrong-login') return { title: 'Your provider refused your login', text: 'The username or password has changed. Sign in to the provider again in Account.' };
+  if (code.startsWith('account-')) return { title: 'Your provider has closed your account', text: `${err.message} Ask your provider about it.` };
+  const http = /^server-http-(\d+)$/.exec(code)?.[1];
+  // (the end date is the one it gave when it last answered: it may have been renewed since)
+  return { title: 'Your provider isn\'t answering', text: ended ? `Your subscription was due to end on ${day}. Check with your provider if it needs renewing.` : http ? `Its server only says error ${http}. Try again later, or ask your provider.` : 'Its server can\'t be reached from here. Try again later, or ask your provider.' };
+}
+export async function providerTrouble() {
+  if (S.acc?.type !== 'xtream' || !S.src) return null;
+  const epoch = S.epoch;
+  try {
+    const d = await Promise.race([S.src.login(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 8000))]);
+    if (S.epoch !== epoch) return null;
+    S.info = d;
+    return troubleOf(null);
+  } catch (e) { return S.epoch === epoch ? troubleOf(e) : null; }
 }
