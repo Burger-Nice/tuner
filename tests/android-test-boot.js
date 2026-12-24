@@ -159,11 +159,10 @@ window.TUNER_TEST = true;
         const g = await lit('/_got');
         check('when your team scores: the player flashes Ambilight', window.__cheer?.state === 'ok' && g.got.slice(window.__lit0).filter((x) => x.path === 'ambilight/cached').length === 4 && g.mode === 'internal', { cheer: JSON.stringify(window.__cheer) });
         window.__cheer = null;
-        const keep = setInterval(() => nat.player.command(['cheer-test', 'edge 3']), 200);
+        nat.player.command(['cheer-test', 'edge 80']);   // (40 s of pulses, long enough for the pictures)
         await until(() => window.__cheer, 5000);
-        await shot('player-score-glow');
-        clearInterval(keep);
-        check('when your team scores: the glow at the edge', window.__cheer?.mode === 'edge' && window.__cheer?.state === 'ok');
+        for (const n of [1, 2, 3]) await shot(`player-score-glow-${n}`);
+        check('when your team scores: the glow at the edge is drawn', window.__cheer?.mode === 'edge' && window.__cheer?.state === 'ok', { cheer: JSON.stringify(window.__cheer) });
         nat.player.command(['cheer-test', 'off 0']);
       } catch (e) { check('when your team scores: the player flashes', false, { error: String(e) }); }
 

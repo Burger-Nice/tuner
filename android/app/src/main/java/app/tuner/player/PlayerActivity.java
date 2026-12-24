@@ -1966,7 +1966,7 @@ public class PlayerActivity extends AppCompatActivity {
     }
     private void celebrate(int points, JSONObject team) {
         int one = Cheer.lamp(Cheer.parse(team == null ? null : team.optString("p"), 0x5D76A9)), two = Cheer.lamp(Cheer.parse(team == null ? null : team.optString("a"), 0xF5B112));
-        if ("edge".equals(cheerMode)) { glow.flash(points, one, two); cheerState(points, "ok"); return; }
+        if ("edge".equals(cheerMode)) { glow.flash(points, one, two); handler.postDelayed(() -> cheerState(points, glow.drawn > 0 && glow.getWidth() > 0 ? "ok" : "undrawn"), 1000); return; }
         Lights.flash(getApplicationContext(), points, one, two, (code, text) -> {
             cheerState(points, code);
             if ("ok".equals(code) || "busy".equals(code) || lightsSaid || isFinishing() || stopped) return;

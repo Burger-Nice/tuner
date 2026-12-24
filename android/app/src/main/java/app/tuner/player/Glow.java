@@ -16,12 +16,14 @@ final class Glow extends View {
     private final Paint paint = new Paint();
     private long since;
     private int points, one, two;
+    int drawn;   // frames drawn bright since the flash began (the emulator test reads it)
 
     Glow(Context c) { super(c); setVisibility(GONE); }
 
     void flash(int points, int one, int two) {
         if (getVisibility() == VISIBLE) return;   // (one is still on)
         this.points = points; this.one = one; this.two = two;
+        drawn = 0;
         since = SystemClock.uptimeMillis();
         setVisibility(VISIBLE);
         invalidate();
@@ -31,7 +33,9 @@ final class Glow extends View {
         long ms = SystemClock.uptimeMillis() - since;
         if (ms >= Cheer.length(points)) { post(() -> setVisibility(GONE)); return; }
         int rgb = ms / Cheer.PULSE % 2 == 0 ? one : two, w = getWidth(), h = getHeight(), d = h / 7;
-        int full = Math.round(255 * Cheer.level(ms, points)) << 24 | rgb, none = rgb;
+        float level = Cheer.level(ms, points);
+        if (level > 0.5f) drawn++;
+        int full = Math.round(255 * level) << 24 | rgb, none = rgb;
         side(c, 0, 0, w, d, 0, 0, 0, d, full, none);
         side(c, 0, h - d, w, h, 0, h, 0, h - d, full, none);
         side(c, 0, 0, d, h, 0, 0, d, 0, full, none);
