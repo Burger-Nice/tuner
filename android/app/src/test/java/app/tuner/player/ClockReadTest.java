@@ -69,6 +69,14 @@ public class ClockReadTest {
         for (int s = 10; s <= 40; s += 2) l.add(s == 20 ? new ClockRead.Look(t + s * 1000L, null) : look(t + s * 1000L, 3, s == 30 ? 210 : 300 - s));
         assertEquals(43, ClockRead.behind(l, plays()).sec, 1.5);
     }
+    /** Android's regex engine refuses, or misreads, a class that starts with "[:" or ends with ":]" (Java's own takes it). */
+    @Test public void thePatternsWorkOnAndroid() throws Exception {
+        for (java.lang.reflect.Field f : ClockRead.class.getDeclaredFields()) if (f.getType() == java.util.regex.Pattern.class) {
+            f.setAccessible(true);
+            String p = f.get(null).toString();
+            assertFalse(f.getName(), p.contains("[:") || p.contains(":]"));
+        }
+    }
     @Test public void espnsClocks() {
         assertEquals(252, ClockRead.seconds("4:12"), 0);
         assertEquals(42.3, ClockRead.seconds("42.3"), 0.001);

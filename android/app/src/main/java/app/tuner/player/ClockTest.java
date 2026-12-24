@@ -141,7 +141,7 @@ final class ClockTest {
                 if (all.length() < 160) all.append(all.length() > 0 ? " · " : "").append(words[i]);
             }
             res.words = all.toString();
-            c = ClockRead.find(ps);
+            try { c = ClockRead.find(ps); } catch (Throwable e) { res.trouble = e.getClass().getSimpleName(); }   // (a test never takes the player down)
         } else { res.unread++; res.trouble = d.getString("trouble", ""); }
         next(askedAt, c, askedT0);
     }

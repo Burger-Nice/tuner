@@ -42,8 +42,9 @@ final class ClockRead {
     static final class Behind { double sec; int n; double spread; }
 
     // (a clock read with a letter for a digit, "4:I2" or "1O:05", or ; for the colon; not part of a longer number)
-    private static final Pattern CLOCK = Pattern.compile("(?<![0-9A-Za-z:.])([0-9OoIlS]{1,2})\\s?[:;]\\s?([0-9OoIlSB]{2})(?![0-9A-Za-z:]|\\.[0-9])");
-    private static final Pattern TENTHS = Pattern.compile("(?<![0-9A-Za-z:.+-])([0-5]?[0-9])\\.([0-9])(?![0-9A-Za-z%.])");
+    // (Android's regex engine reads "[:" and ":]" as the ends of a named class: the colon never stands first or last)
+    private static final Pattern CLOCK = Pattern.compile("(?<![0-9:.A-Za-z])([0-9OoIlS]{1,2})\\s?(?:;|:)\\s?([0-9OoIlSB]{2})(?![0-9:A-Za-z]|\\.[0-9])");
+    private static final Pattern TENTHS = Pattern.compile("(?<![0-9:.+A-Za-z\\-])([0-5]?[0-9])\\.([0-9])(?![0-9A-Za-z%.])");
     private static final Pattern PERIOD = Pattern.compile("(?i)(?<![0-9A-Z])(?:([1Il])ST|(2)ND|(3)RD|(4)TH|Q([1-4])|([1-4])Q|([2-9])?OT([1-9])?)(?![0-9A-Z])");
     // (a time of day in a ticker or a "next game" line)
     private static final Pattern DAYTIME = Pattern.compile("(?i)^\\s*(?:[AP]\\.?M\\b|ET\\b|PT\\b|CT\\b|[AP]\\b)");
