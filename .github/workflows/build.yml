@@ -248,7 +248,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: test-media, path: tests/media }
       - name: Test in the iPhone simulator
-        if: inputs.tests != 'tv' && inputs.tests != 'windows' && inputs.tests != 'accounts'
+        if: inputs.tests != 'tv' && inputs.tests != 'windows' && inputs.tests != 'pointer' && inputs.tests != 'accounts'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -271,7 +271,7 @@ jobs:
           gh release create ios-test ios-test-shots.tgz --prerelease --latest=false --title "iPhone simulator test" --notes "Screenshots from the iPhone simulator test of $GITHUB_SHA. Not an app release."
       # The simulator test's own verdict (the step above always looks green): it finished, and every check passed.
       - name: Check the simulator test's results
-        if: inputs.tests != 'tv' && inputs.tests != 'windows' && inputs.tests != 'accounts'
+        if: inputs.tests != 'tv' && inputs.tests != 'windows' && inputs.tests != 'pointer' && inputs.tests != 'accounts'
         run: |
           node -e "
             const fs = require('fs');
@@ -359,7 +359,7 @@ jobs:
 
   android-test:
     # Separate from the release so a stuck emulator can never hold up the TV app. Skipped when only the phone is tested.
-    if: inputs.tests != 'phone' && inputs.tests != 'windows' && inputs.tests != 'accounts'
+    if: inputs.tests != 'phone' && inputs.tests != 'windows' && inputs.tests != 'pointer' && inputs.tests != 'accounts'
     runs-on: ubuntu-latest
     needs: test-media
     timeout-minutes: 47
