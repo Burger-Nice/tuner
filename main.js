@@ -322,9 +322,15 @@ ipcMain.on('win:titlebar', (_, o) => { try { wins.main?.setTitleBarOverlay?.({ c
 
 // the mini player (SPEC 6.1, 9): a frameless, always-on-top window of its own; its page is black, the picture's host
 // is moved into it and its chrome is drawn by its overlay
+// Its size is kept here (m._size) and changes only when the owner resizes it. It is never read back from the window to
+// be set again: at 125 % or 150 % display scaling the bounds round up each time, so a window moved that way grows a
+// pixel at every step (electron/electron#27651).
 const MINI = { w: 480, h: 270 };
+const saveMini = (m) => { const b = m.getBounds(); writeJson('mini.json', { x: b.x, y: b.y, ...m._size, v: 2 }); };
+const placeMini = (m, x, y, animate = false) => m.setBounds({ x: Math.round(x), y: Math.round(y), ...m._size }, animate);
 function miniBounds() {
-  const s = readJson('mini.json', {});
+  let s = readJson('mini.json', {});
+  if (s.v !== 2) s = {};   // (saved while it could grow by itself: back to its first size and corner, once)
   const wa = screen.getDisplayMatching(wins.main?.getBounds() || { x: 0, y: 0, width: 1, height: 1 }).workArea;
   const w = Math.max(320, s.width || MINI.w), h = Math.round(w * 9 / 16);
   let x = s.x ?? wa.x + wa.width - w - 24, y = s.y ?? wa.y + wa.height - h - 24;
@@ -346,9 +352,10 @@ function openMini() {
   guard(m);
   m.once('ready-to-show', () => m.showInactive());
   wins.mini = m;
+  m._size = { width: b.width, height: b.height };
   followMoves('mini', m);
-  const save = () => { if (!m.isDestroyed()) writeJson('mini.json', m.getBounds()); };
-  m.on('moved', save); m.on('resized', () => { save(); send('mini', { size: m.getContentBounds() }); });
+  m.on('moved', () => { if (!m.isDestroyed()) saveMini(m); });
+  m.on('resized', () => { const z = m.getBounds(); m._size = { width: z.width, height: z.height }; saveMini(m); send('mini', { size: m.getContentBounds() }); });
   m.on('closed', () => { wins.mini = null; const ov = overlays.mini; if (ov && !ov.isDestroyed()) ov.destroy(); delete overlays.mini; send('mini', { closed: true }); });
   return m;
 }
@@ -363,39 +370,43 @@ ipcMain.on('mini:top', (_, on) => { const m = wins.mini; if (m) m.setAlwaysOnTop
 // the corners (Ctrl Shift ← →, and a drop within 24 px of one)
 ipcMain.on('mini:snap', (_, dir) => {
   const m = wins.mini;
-  if (dir === 'home') { writeJson('mini.json', {}); if (m) m.setBounds(miniBounds(), true); return; }   // (Account > Reset the mini player)
+  if (dir === 'home') { writeJson('mini.json', {}); if (m) { const z = miniBounds(); m._size = { width: z.width, height: z.height }; placeMini(m, z.x, z.y, true); } return; }   // (Account > Reset the mini player)
   if (!m) return;
-  const b = m.getBounds(), wa = screen.getDisplayMatching(b).workArea, g = 24;
+  const b = { ...m.getBounds(), ...m._size }, wa = screen.getDisplayMatching(b).workArea, g = 24;
   const corners = [[wa.x + g, wa.y + g], [wa.x + wa.width - b.width - g, wa.y + g], [wa.x + wa.width - b.width - g, wa.y + wa.height - b.height - g], [wa.x + g, wa.y + wa.height - b.height - g]];
   let i = corners.reduce((best, c, k) => (Math.hypot(c[0] - b.x, c[1] - b.y) < Math.hypot(corners[best][0] - b.x, corners[best][1] - b.y) ? k : best), 0);
   i = (i + (dir === 'left' ? 3 : 1)) % 4;
-  m.setBounds({ ...b, x: corners[i][0], y: corners[i][1] }, true);
-  writeJson('mini.json', m.getBounds());
+  placeMini(m, corners[i][0], corners[i][1], true);
+  saveMini(m);
 });
 // dragging the mini window by its strip: the overlay says down and up, main follows the pointer between them
 let drag = null;
+function endDrag() {
+  if (!drag) return;
+  const m = drag.m;
+  clearInterval(drag.t); drag = null;
+  if (m.isDestroyed()) return;
+  const b = { ...m.getBounds(), ...m._size }, wa = screen.getDisplayMatching(b).workArea, g = 24;
+  // snaps to a corner within 24 px
+  const nx = Math.abs(b.x - wa.x) < 48 ? wa.x + g : Math.abs(wa.x + wa.width - b.x - b.width) < 48 ? wa.x + wa.width - b.width - g : b.x;
+  const ny = Math.abs(b.y - wa.y) < 48 ? wa.y + g : Math.abs(wa.y + wa.height - b.y - b.height) < 48 ? wa.y + wa.height - b.height - g : b.y;
+  placeMini(m, nx, ny);
+  fitOverlay('mini');
+  saveMini(m);
+}
 ipcMain.on('mini:drag', (_, phase) => {
   const m = wins.mini;
   if (!m) return;
-  if (phase === 'start') {
-    const c = screen.getCursorScreenPoint(), b = m.getBounds();
-    clearInterval(drag?.t);
-    drag = { dx: c.x - b.x, dy: c.y - b.y, t: setInterval(() => {
-      if (m.isDestroyed()) { clearInterval(drag.t); drag = null; return; }
-      const p = screen.getCursorScreenPoint(), bb = m.getBounds();
-      m.setBounds({ ...bb, x: p.x - drag.dx, y: p.y - drag.dy });
-      fitOverlay('mini');
-    }, 16) };
-  } else if (drag) {
-    clearInterval(drag.t); drag = null;
-    const b = m.getBounds(), wa = screen.getDisplayMatching(b).workArea, g = 24;
-    // snaps to a corner within 24 px
-    const nx = Math.abs(b.x - wa.x) < 48 ? wa.x + g : Math.abs(wa.x + wa.width - b.x - b.width) < 48 ? wa.x + wa.width - b.width - g : b.x;
-    const ny = Math.abs(b.y - wa.y) < 48 ? wa.y + g : Math.abs(wa.y + wa.height - b.y - b.height) < 48 ? wa.y + wa.height - b.height - g : b.y;
-    m.setBounds({ ...b, x: nx, y: ny });
+  if (phase !== 'start') { endDrag(); return; }
+  endDrag();
+  const c = screen.getCursorScreenPoint(), b = m.getBounds();
+  drag = { m, dx: c.x - b.x, dy: c.y - b.y, t: setInterval(() => {
+    // (the button is asked for too: a release the overlay never saw would leave the window on the pointer for ever)
+    if (m.isDestroyed() || !W32.buttonDown()) { endDrag(); return; }
+    const p = screen.getCursorScreenPoint();
+    placeMini(m, p.x - drag.dx, p.y - drag.dy);
     fitOverlay('mini');
-    writeJson('mini.json', m.getBounds());
-  }
+  }, 16) };
 });
 
 // ---------- the tray, notifications and reminders, media keys ----------

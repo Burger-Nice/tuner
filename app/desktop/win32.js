@@ -32,6 +32,7 @@ function lib() {
     mouse_event: user32.func('void __stdcall mouse_event(uint32_t flags, uint32_t dx, uint32_t dy, uint32_t data, uintptr_t extra)'),
     keybd_event: user32.func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t flags, uintptr_t extra)'),
     GetWindowLongPtrW: user32.func('intptr_t __stdcall GetWindowLongPtrW(intptr_t hwnd, int index)'),
+    GetAsyncKeyState: user32.func('int16_t __stdcall GetAsyncKeyState(int vk)'),
     GetForegroundWindow: user32.func('intptr_t __stdcall GetForegroundWindow()'),
     POINT, RECT,
   };
@@ -97,6 +98,8 @@ function info(h) {
   const kid = Number(u.GetWindow(h, 5 /* GW_CHILD */)) || 0;
   return { visible: !!u.IsWindowVisible(h), parent: Number(u.GetParent(h)) || 0, screen: r, client: c, mpvChild: kid };
 }
+// is a mouse button held right now? (either one: this reads the real button, and the main one may be swapped)
+const buttonDown = () => { const u = lib(); return !u || !!((u.GetAsyncKeyState(0x01) | u.GetAsyncKeyState(0x02)) & 0x8000); };
 // tests: a real click / key at screen pixels (mouse_event / keybd_event go through Windows' own hit-testing)
 const MOUSE = { move: 0x1, ldown: 0x2, lup: 0x4, rdown: 0x8, rup: 0x10, wheel: 0x800 };
 const test = {
@@ -115,4 +118,4 @@ const test = {
   foreground() { return Number(lib()?.GetForegroundWindow()) || 0; },
 };
 
-module.exports = { IS_WIN, available: () => !!lib(), hwndOf, createHost, place, placeUnder, reparent, destroy, clientToScreen, info, test };
+module.exports = { IS_WIN, available: () => !!lib(), hwndOf, createHost, place, placeUnder, reparent, destroy, clientToScreen, info, buttonDown, test };
