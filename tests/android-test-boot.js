@@ -141,6 +141,7 @@ window.TUNER_TEST = true;
       await shot('player-clock-test');
       check('clock test: the player sees its own picture', window.__clock?.state === 'done' && window.__clock?.seen > 0, { clock: JSON.stringify(window.__clock) });
       check('clock test: the clock is read off the picture', window.__clock?.found >= 4 && /^Q3 4:[123]\d$/.test(window.__clock?.last || ''), { clock: JSON.stringify(window.__clock) });
+      check('clock test: the panel shows every result', window.__clock?.rows === 6, { clock: JSON.stringify(window.__clock) });
       await press(['BACK'], 'player-clock-test-closed');
       check('clock test: Back closes the panel, still in the player', state()?.watching);
 
