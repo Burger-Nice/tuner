@@ -32,6 +32,10 @@ function lib() {
     mouse_event: user32.func('void __stdcall mouse_event(uint32_t flags, uint32_t dx, uint32_t dy, uint32_t data, uintptr_t extra)'),
     keybd_event: user32.func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t flags, uintptr_t extra)'),
     GetWindowLongPtrW: user32.func('intptr_t __stdcall GetWindowLongPtrW(intptr_t hwnd, int index)'),
+    FindWindowExW: user32.func('intptr_t __stdcall FindWindowExW(intptr_t parent, intptr_t after, str16 cls, str16 name)'),
+    WindowFromPoint: user32.func('intptr_t __stdcall WindowFromPoint(AG_POINT p)'),
+    GetAncestor: user32.func('intptr_t __stdcall GetAncestor(intptr_t hwnd, uint32_t flags)'),
+    GetAsyncKeyState: user32.func('int16_t __stdcall GetAsyncKeyState(int vk)'),
     GetForegroundWindow: user32.func('intptr_t __stdcall GetForegroundWindow()'),
     POINT, RECT,
   };
@@ -97,6 +101,16 @@ function info(h) {
   const kid = Number(u.GetWindow(h, 5 /* GW_CHILD */)) || 0;
   return { visible: !!u.IsWindowVisible(h), parent: Number(u.GetParent(h)) || 0, screen: r, client: c, mpvChild: kid };
 }
+// Chromium's input child of an Electron window: shown again if it was left hidden (main.js wakeOverlay). True: it was hidden
+function showInput(h) {
+  const u = lib();
+  const kid = u && h ? Number(u.FindWindowExW(h, 0, 'Chrome_RenderWidgetHostHWND', null)) : 0;
+  if (!kid || u.IsWindowVisible(kid)) return false;
+  u.ShowWindow(kid, 8 /* SW_SHOWNA */);
+  return true;
+}
+// is a mouse button held right now? (either one: this reads the real button, and the main one may be swapped)
+const buttonDown = () => { const u = lib(); return !u || !!((u.GetAsyncKeyState(0x01) | u.GetAsyncKeyState(0x02)) & 0x8000); };
 // tests: a real click / key at screen pixels (mouse_event / keybd_event go through Windows' own hit-testing)
 const MOUSE = { move: 0x1, ldown: 0x2, lup: 0x4, rdown: 0x8, rup: 0x10, wheel: 0x800 };
 const test = {
@@ -109,10 +123,11 @@ const test = {
   },
   press(x, y) { const u = lib(); if (!u) return; u.SetCursorPos(Math.round(x), Math.round(y)); u.mouse_event(MOUSE.ldown, 0, 0, 0, 0); },
   release() { lib()?.mouse_event(MOUSE.lup, 0, 0, 0, 0); },
+  under(x, y) { const u = lib(); return u ? Number(u.GetAncestor(u.WindowFromPoint({ x: Math.round(x), y: Math.round(y) }), 2 /* GA_ROOT */)) : 0; },   // the top window there
   exStyle(h) { return Number(lib()?.GetWindowLongPtrW(h, -20 /* GWL_EXSTYLE */)) >>> 0; },
   wheel(x, y, delta) { const u = lib(); if (!u) return; u.SetCursorPos(Math.round(x), Math.round(y)); u.mouse_event(MOUSE.wheel, 0, 0, delta >>> 0, 0); },
   key(vk) { const u = lib(); if (!u) return; u.keybd_event(vk, 0, 0, 0); u.keybd_event(vk, 0, 2, 0); },
   foreground() { return Number(lib()?.GetForegroundWindow()) || 0; },
 };
 
-module.exports = { IS_WIN, available: () => !!lib(), hwndOf, createHost, place, placeUnder, reparent, destroy, clientToScreen, info, test };
+module.exports = { IS_WIN, available: () => !!lib(), hwndOf, createHost, place, placeUnder, reparent, destroy, clientToScreen, info, showInput, buttonDown, test };

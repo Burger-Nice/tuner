@@ -89,12 +89,16 @@ jobs:
       - name: The player keeps answering the mouse
         if: always()
         shell: bash
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: |
           node tests/mock-provider.js > mock-pointer.log 2>&1 &
           node node_modules/electron/install.js   # (Electron comes on its first use; the test above has done that when it ran)
-          node_modules/electron/dist/electron.exe tests/desktop/pointer.js 2>&1 | tee pointer.log
-          grep -q ' checks, 0 failed' pointer.log
+          node_modules/electron/dist/electron.exe tests/desktop/pointer.js 2>&1 | tee pointer.log || true
+          for scale in 1.25 1.5; do
+            echo "== display scaling $scale =="
+            node_modules/electron/dist/electron.exe tests/desktop/pointer.js --mini --scale=$scale 2>&1 | tee mini-$scale.log || true
+          done
+          grep -q ' checks, 0 failed' pointer.log && grep -q ' checks, 0 failed' mini-1.25.log && grep -q ' checks, 0 failed' mini-1.5.log
         env: { MEDIA_DIR: tests/media }
       - name: A window that comes up without its bridge is loaded again
         if: inputs.tests != 'pointer'
@@ -244,7 +248,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: test-media, path: tests/media }
       - name: Test in the iPhone simulator
-        if: inputs.tests != 'tv' && inputs.tests != 'windows' && inputs.tests != 'accounts'
+        if: inputs.tests != 'tv' && inputs.tests != 'windows' && inputs.tests != 'pointer' && inputs.tests != 'accounts'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -267,7 +271,7 @@ jobs:
           gh release create ios-test ios-test-shots.tgz --prerelease --latest=false --title "iPhone simulator test" --notes "Screenshots from the iPhone simulator test of $GITHUB_SHA. Not an app release."
       # The simulator test's own verdict (the step above always looks green): it finished, and every check passed.
       - name: Check the simulator test's results
-        if: inputs.tests != 'tv' && inputs.tests != 'windows' && inputs.tests != 'accounts'
+        if: inputs.tests != 'tv' && inputs.tests != 'windows' && inputs.tests != 'pointer' && inputs.tests != 'accounts'
         run: |
           node -e "
             const fs = require('fs');
@@ -355,7 +359,7 @@ jobs:
 
   android-test:
     # Separate from the release so a stuck emulator can never hold up the TV app. Skipped when only the phone is tested.
-    if: inputs.tests != 'phone' && inputs.tests != 'windows' && inputs.tests != 'accounts'
+    if: inputs.tests != 'phone' && inputs.tests != 'windows' && inputs.tests != 'pointer' && inputs.tests != 'accounts'
     runs-on: ubuntu-latest
     needs: test-media
     timeout-minutes: 47

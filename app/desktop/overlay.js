@@ -66,11 +66,11 @@
   }
   document.addEventListener('mousedown', (e) => {
     down = e.button === 0 ? place(e.target) : null;
-    if (e.target.closest?.('[data-drag]') && e.button === 0 && !e.target.closest('[data-act], button')) { miniDrag = true; window.tuner.mini.drag('start'); e.preventDefault(); return; }
+    if (e.target.closest?.('[data-drag]') && e.button === 0 && !e.target.closest('[data-act], button')) { miniDrag = true; hold(true); window.tuner.mini.drag('start'); e.preventDefault(); return; }
     if (route(e, 'mousedown')) { drag = e.button === 0; if (drag) hold(true); e.preventDefault(); }
   }, true);
   document.addEventListener('mouseup', (e) => {
-    if (miniDrag) { miniDrag = false; window.tuner.mini.drag('end'); click(e); return; }
+    if (miniDrag) { miniDrag = false; hold(false); window.tuner.mini.drag('end'); click(e); return; }
     if (drag) { drag = false; hold(false); O.input({ ...base(e), kind: 'win', type: 'mouseup' }); }
     click(e);
   }, true);
