@@ -22,6 +22,7 @@ import { nba, fetchSummary, gameOn, gameById, setWatching, setLag, show, watch, 
 import { guideFor, guideNow, onNow, nextUp, resetGuides } from './guide.js';
 import { go } from './router.js';
 import { teamPalette, hm } from './util.js';
+import { flashFor } from './scoreflash.js';
 import { toast } from './ui.js';
 import { sfx } from './sfx.js';
 
@@ -267,7 +268,7 @@ function subsSettings(dub = false) {
   const p = subSettings();
   return { mode: p.mode, langs: iso1(p.langs), shown: iso1(p.shown), sounds: !!p.sounds, dub: !!dub };
 }
-const playerSettings = (dub) => ({ sounds: sfx.level(), scoreBug: !!settings().scoreBug, sub: subCode(settings().subLang), api: apiUrl(), subs: subsSettings(dub) });
+const playerSettings = (dub) => ({ sounds: sfx.level(), scoreBug: !!settings().scoreBug, sub: subCode(settings().subLang), api: apiUrl(), subs: subsSettings(dub), ...flashFor() });
 
 // ---------- movies and episodes ----------
 function vodEntry(it, restart, extra) {
@@ -585,6 +586,8 @@ native?.player.onEvent((e) => {
   } else if (e.type === 'sync-state') {
     window.__sync = { state: e.state, count: +e.count || 0, from: e.from, text: e.text || '', at: Date.now() };   // (the emulator test reads it)
     if (e.state === 'list') window.__lastClocks = +e.count || 0;
+  } else if (e.type === 'cheer-state') {
+    window.__cheer = { points: +e.points, mode: e.mode, state: e.state, at: Date.now() };   // (the emulator test reads it)
   } else if (e.type === 'diag') {
     // the player's diagnosis (a card, chip, failure card or the Connection panel): no score or clock is in it
     window.__diag = { cause: e.cause, surface: e.surface, at: Date.now() };   // (the emulator test reads it)

@@ -11,7 +11,7 @@ import { native } from './native.js';
 import { pastFor, pastNow, guideNow, onNow } from './guide.js';
 import {
   nba, gameById, shielded, hidden, isSeen, markSeen, reveal, replay, openReplay, closeReplay, replayProgress, asAired, chaptersOf,
-  chapterAt, archiveShift, setArchiveShift, shiftKnown, replayDelay, setReplayDelay, setReplayPick, replayPick, wantSummary,
+  chapterAt, archiveShift, setArchiveShift, shiftKnown, replayDelay, replayDelayKnown, setReplayDelay, setReplayPick, replayPick, wantSummary,
   fetchSummary, recentClocks, ordinal, isSporty, shieldMode, behindReplay, liveByClock, watchedOn, boxTable, teamStatsOf,
 } from './games.js';
 import { findReplays, replaysOf, bestReplay, nightLabel, keptUntil, videosNaming, videoMask, matchVideo, WINDOW, etDate, datesIn, programmeView, keptFor, keptWords } from './catchup.js';
@@ -76,6 +76,8 @@ function airedGame(g, src, played) {
     box: { away: team('away'), home: team('home') }, boxReady: !!boxOk, teamStats: boxOk ? teamStatsOf(s, g) : [],
     // (Sync reads ESPN in the player: the wallclock on screen is airedOffset + the position played)
     espn: store.get('nbaBase', null) || '', airedOffset: src.windowStart - delayMs(src),
+    // (matched on this channel's replays: only then does the player flash when your team scores)
+    synced: replayDelayKnown(src.ch.id) ? Math.round(delayMs(src) / 1000) : null,
   };
 }
 

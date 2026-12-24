@@ -42,6 +42,22 @@ window.TUNER_TEST = true;
         await nat.secret.clear('ci-test');
         check('the Keystore store clears it', (await nat.secret.get('ci-test')) == null);
       } catch (e) { check('the Keystore store keeps a value', false, { error: String(e) }); }
+      // When your team scores (design/ui-v1/score-lights): the app finds a Philips TV's lights on its own address (the fake
+      // TV, tests/mock-philips.js, through adb reverse), signs in with its code, and flashes them
+      const TVL = API.replace(/:\d+$/, ':1924'), lit = async (u) => (await fetch(`${TVL}${u}`)).json();
+      try {
+        const nat = (await import('./tv/js/native.js')).native;
+        await lit('/_reset');
+        const f = await nat.lights({ what: 'find' });
+        const a = await nat.lights({ what: 'pair' });
+        const { pin } = await lit('/_pin');
+        const bad = await nat.lights({ what: 'code', pin: pin === '0000' ? '1111' : '0000' });
+        const good = await nat.lights({ what: 'code', pin });
+        check('Ambilight: found on the TV itself, a wrong code refused, the right one signs in', f.state === 'pair' && a.state === 'ok' && bad.state === 'pin' && good.state === 'ok', { got: JSON.stringify([f, a, bad, good]) });
+        const fl = await nat.lights({ what: 'flash', points: 3, one: '#5D76A9', two: '#F5B112' });
+        const g = await lit('/_got'), c = g.got.filter((x) => x.path === 'ambilight/cached').map((x) => x.body);
+        check('Ambilight: three pulses in Memphis blue and gold, then back to the picture', fl.state === 'ok' && c.length === 6 && c[0].b === 255 && c[2].r === 255 && g.mode === 'internal', { fl: JSON.stringify(fl), got: JSON.stringify(g) });
+      } catch (e) { check('Ambilight: found on the TV itself', false, { error: String(e) }); }
       await press(['DPAD_CENTER'], 'account-code', 2500);
       await until(() => /^[A-Z]{6}$/.test([...document.querySelectorAll('#agCode span')].map((x) => x.textContent).join('')), 15000);
       check('the code screen shows six letters and the QR', /^[A-Z]{6}$/.test([...document.querySelectorAll('#agCode span')].map((x) => x.textContent).join('')) && !!$('.ag-qr svg'));
@@ -133,6 +149,23 @@ window.TUNER_TEST = true;
       await press(['BACK'], 'player-sync-closed');
       await press(['BACK'], 'player-right-closed');
       check('still in the player', state()?.watching);
+      // When your team scores, from the player: the lights, then the glow along the picture's edge (kept on for its picture)
+      try {
+        const nat = (await import('./tv/js/native.js')).native;
+        await lit('/_got').then((g) => { window.__lit0 = g.got.length; });
+        window.__cheer = null;
+        nat.player.command(['cheer-test', 'lights 2']);
+        await until(() => window.__cheer, 10000);
+        const g = await lit('/_got');
+        check('when your team scores: the player flashes Ambilight', window.__cheer?.state === 'ok' && g.got.slice(window.__lit0).filter((x) => x.path === 'ambilight/cached').length === 4 && g.mode === 'internal', { cheer: JSON.stringify(window.__cheer) });
+        window.__cheer = null;
+        const keep = setInterval(() => nat.player.command(['cheer-test', 'edge 3']), 200);
+        await until(() => window.__cheer, 5000);
+        await shot('player-score-glow');
+        clearInterval(keep);
+        check('when your team scores: the glow at the edge', window.__cheer?.mode === 'edge' && window.__cheer?.state === 'ok');
+        nat.player.command(['cheer-test', 'off 0']);
+      } catch (e) { check('when your team scores: the player flashes', false, { error: String(e) }); }
 
       // Playback diagnosis (design/ui-v1/diagnosis): the debug intent shows each cause from made-up readings
       const diag = (cause, name, after = 600) => step({ keys: [], adb: ['am', 'broadcast', '-a', 'app.tuner.player.DIAG', '-p', 'app.tuner.player', '--es', 'diag', cause], name }, after);

@@ -361,6 +361,8 @@ public class PlayerActivity extends AppCompatActivity {
         ringName = x.getString("ring", live ? "All channels" : "");
         String lv = x.getString("sounds", "on");
         soundLevel = "off".equals(lv) ? 0f : "quiet".equals(lv) ? 0.5f : 1f;
+        cheerMode = x.getString("cheer", "off");
+        cheerTeam = x.getString("cheerTeam", "");
         if (x.containsKey("scoreBug")) prefs.edit().putBoolean("scorebug", x.getBoolean("scoreBug")).apply();   // the app's setting wins
         try { String sj = x.getString("subs"); subSettings = sj == null || sj.isEmpty() ? null : new JSONObject(sj); } catch (Exception e) { subSettings = null; }
         String sub = x.getString("sub");
@@ -394,6 +396,8 @@ public class PlayerActivity extends AppCompatActivity {
         styleSubtitles(view.getSubtitleView());
         view.setResizeMode(resizeMode(pictureFor(cur)));
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        glow = new Glow(this);   // (over the picture, under everything else)
+        root.addView(glow, new FrameLayout.LayoutParams(-1, -1));
         buildOverlays();
         setContentView(root);
 
@@ -1880,7 +1884,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (stopped || rp != null || !live || snapsFor.isEmpty() || gameApp == null) return;
         handler.postDelayed(feedTick, 5000);
         refreshGame();   // (the moment at the delay moves on between reads)
-        if (feedBusy || SystemClock.uptimeMillis() - feedFetchedAt < 15000) return;
+        if (feedBusy || SystemClock.uptimeMillis() - feedFetchedAt < (cheering() ? 8000 : 15000)) return;   // (a flash needs the basket before the picture shows it)
         Espn.Summary last = snaps.isEmpty() ? null : snaps.get(snaps.size() - 1);
         if (last != null && !"in".equals(last.state) && SystemClock.uptimeMillis() - feedFetchedAt < 60000) return;   // before tip-off and after the final: once a minute
         final String id = snapsFor;
@@ -1905,6 +1909,77 @@ public class PlayerActivity extends AppCompatActivity {
         if (pick == null || pick.fetchedAt <= app.optLong("asOf")) return app;
         return Espn.over(app, pick);
     }
+    // ---------- when your team scores (design/ui-v1/score-lights/SPEC.md) ----------
+    // The lights behind a Philips TV, or a glow along the picture's edge, flash in your team's colours as the picture shows
+    // the basket: the moment on screen is now − the synced delay − the lag (live), or the replay's own place. Never on a
+    // channel that hasn't been synced: the 60 s it starts with is a guess, and an early flash gives the shot away.
+    private String cheerMode = "off", cheerTeam = "";
+    private Glow glow;
+    private final Cheer cheer = new Cheer();
+    private boolean cheerSaid, lightsSaid, cheerBusy;
+    private Espn.Summary aired;          // a replay's plays, read once (again while the game is still on)
+    private String airedFor = "";
+    private long airedAt;
+    private boolean cheering() { return !"off".equals(cheerMode) && !cheerTeam.isEmpty() && sideOf(game) != null; }
+    private JSONObject sideOf(JSONObject g) {
+        if (g == null) return null;
+        for (String k : new String[] { "away", "home" }) { JSONObject t = g.optJSONObject(k); if (t != null && cheerTeam.equals(t.optString("abbr"))) return t; }
+        return null;
+    }
+    private final Runnable cheerTick = this::cheerTick;
+    private void cheerTick() {
+        handler.removeCallbacks(cheerTick);
+        if (stopped || "off".equals(cheerMode) || cheerTeam.isEmpty()) return;
+        handler.postDelayed(cheerTick, 250);
+        if (player == null || !cheering()) return;
+        boolean inReplay = rp != null;
+        if (inReplay ? !rp.gameOnChannel() || !game.has("airedOffset") : !live || !gameLinked || snaps.isEmpty()) return;
+        if (!game.has("synced") || game.isNull("synced")) {
+            if (!cheerSaid && open == null && player.isPlaying() && (inReplay || "in".equals(snaps.get(snaps.size() - 1).state))) { cheerSaid = true; showText("To flash when they score, match the clock first: " + (inReplay ? "Options" : "◀") + ", then Sync score", 7000); }
+            return;
+        }
+        if (!player.isPlaying() || (!inReplay && lp != null && lp.rewound())) return;
+        long wall;
+        List<Espn.Play> plays;
+        if (inReplay) {
+            airedPlays(game.optString("id"));
+            if (aired == null) return;
+            wall = game.optLong("airedOffset") + rp.played();
+            plays = aired.plays;
+        } else {
+            wall = System.currentTimeMillis() - delayMs();
+            plays = snaps.get(snaps.size() - 1).plays;
+        }
+        int points = cheer.due(cheerTeam, plays, wall);
+        if (points > 0) celebrate(points, sideOf(game));
+    }
+    private void airedPlays(String id) {
+        long now = SystemClock.uptimeMillis();
+        if (!id.equals(airedFor)) { airedFor = id; aired = null; airedAt = 0; }
+        if (id.isEmpty() || cheerBusy || (aired != null && "post".equals(aired.state)) || (airedAt > 0 && now - airedAt < 20000)) return;
+        cheerBusy = true;
+        airedAt = now;
+        Espn.fetch(game.optString("espn"), id, 10000, new Espn.Done() {
+            @Override public void ok(Espn.Summary s) { cheerBusy = false; if (id.equals(airedFor)) aired = s; }
+            @Override public void fail(String why) { cheerBusy = false; }
+        });
+    }
+    private void celebrate(int points, JSONObject team) {
+        int one = Cheer.lamp(Cheer.parse(team == null ? null : team.optString("p"), 0x5D76A9)), two = Cheer.lamp(Cheer.parse(team == null ? null : team.optString("a"), 0xF5B112));
+        if ("edge".equals(cheerMode)) { glow.flash(points, one, two); cheerState(points, "ok"); return; }
+        Lights.flash(getApplicationContext(), points, one, two, (code, text) -> {
+            cheerState(points, code);
+            if ("ok".equals(code) || "busy".equals(code) || lightsSaid || isFinishing() || stopped) return;
+            lightsSaid = true;   // (once: the game matters more)
+            showText(text + ". See Account > NBA", 6000);
+        });
+    }
+    private void cheerState(int points, String state) {   // (the emulator test reads it)
+        JSObject e = event("cheer-state");
+        e.put("points", points); e.put("mode", cheerMode); e.put("state", state);
+        TunerPlayerPlugin.emit(e);
+    }
+
     private void refreshGame() {
         if (gameApp == null || rp != null) return;
         JSONObject n = withFeed(gameApp);
@@ -2495,6 +2570,7 @@ public class PlayerActivity extends AppCompatActivity {
     void command(String what, String arg) {
         try {
             switch (what) {
+                case "cheer-test": { String[] t = arg.split(" "); cheerMode = t[0]; if (!"off".equals(cheerMode)) celebrate(Integer.parseInt(t[1]), sideOf(game)); break; }   // (the emulator test)
                 case "show-text": handler.removeCallbacks(syncSlow); showText(arg, 4000); break;
                 case "lag-reset": lagMs = 0; if (stallAt > 0) stallAt = SystemClock.uptimeMillis(); sentLag = -1; sendLag(); break;
                 case "linked": {
@@ -2781,6 +2857,7 @@ public class PlayerActivity extends AppCompatActivity {
         stopped = false;
         handler.removeCallbacks(freeStream);
         handler.post(feedTick);
+        handler.post(cheerTick);
         handler.removeCallbacks(pageAwake);
         handler.postDelayed(pageAwake, 1500);   // (the app's own window has gone by then; after a while away, the page wakes at once)
         if (player == null) return;

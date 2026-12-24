@@ -721,6 +721,7 @@ export function setArchiveShift(chId, hours) { const m = store.get(shiftKey(), {
 // replayDelay: seconds the archive runs behind ESPN's clock on a channel (starts at the live delay − 20 s: no client lag).
 const rdKey = () => scoped('replayDelay');
 export const replayDelay = (chId) => { const d = store.get(rdKey(), {})[chId]; return d == null ? Math.max(0, delayFor(chId) - 20) : d; };
+export const replayDelayKnown = (chId) => store.get(rdKey(), {})[chId] != null;
 export function setReplayDelay(chId, sec) { const d = store.get(rdKey(), {}); d[chId] = sec; store.set(rdKey(), d); }
 // nbaWatchedOn: the channel you watched a game on, kept across restarts { gameId: [chId, tip-off] }, pruned after 8 days.
 const woKey = () => scoped('nbaWatchedOn');

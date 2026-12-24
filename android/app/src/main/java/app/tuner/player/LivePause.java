@@ -20,16 +20,19 @@ import java.util.List;
 final class LivePause implements Timeline.Model {
     private final PlayerActivity a;
     private final ExoPlayer p;
-    private boolean active;
+    private boolean active, moved;
     private long pausedAt, behindTs;   // a .ts stream: when it paused, and how far behind it has fallen so far
     private final androidx.media3.common.Timeline.Window w = new androidx.media3.common.Timeline.Window();
 
     LivePause(PlayerActivity a, ExoPlayer p) { this.a = a; this.p = p; }
 
     boolean active() { return active; }
+    /** Rewound inside the live window: the picture is further behind than the lag the player counts. */
+    boolean rewound() { return active && moved; }
     /** ⏯ or Rewind and pause: the timeline map, paused. */
     void start(boolean pause) {
         active = true;
+        moved = false;
         behindTs = 0;
         if (pause && p.getPlayWhenReady()) toggle();
     }
@@ -122,7 +125,7 @@ final class LivePause implements Timeline.Model {
         if (hls()) {
             long start = byProgramme() ? live - w.getDefaultPositionMs() : 0;   // where the HLS window starts on this bar
             long inWin = pos - start;
-            if (inWin >= 0) { p.seekTo(inWin); return; }
+            if (inWin >= 0) { moved = true; p.seekTo(inWin); return; }
         } else if (pos >= live - behind() - 500) return;   // a .ts stream can't go back: only forward to live
         if (keptDays() > 0) { rewindTo(System.currentTimeMillis() - (live - pos)); return; }
         a.showText("This channel doesn't rewind further", 2500);
