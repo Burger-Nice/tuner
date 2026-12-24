@@ -92,7 +92,7 @@ jobs:
         timeout-minutes: 5
         run: |
           node tests/mock-provider.js > mock-pointer.log 2>&1 &
-          sleep 2
+          node node_modules/electron/install.js   # (Electron comes on its first use; the test above has done that when it ran)
           node_modules/electron/dist/electron.exe tests/desktop/pointer.js 2>&1 | tee pointer.log
           grep -q ' checks, 0 failed' pointer.log
         env: { MEDIA_DIR: tests/media }
