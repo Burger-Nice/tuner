@@ -10,7 +10,7 @@ export const host = { impl: null };   // set by player.js: { play(opts, session)
 export const emitEvent = (e) => { for (const f of listeners) { try { f(e); } catch (err) { console.error(err); } } };
 export const currentSession = () => session;
 const version = { version: '', code: 0 };
-export const desktopInfo = () => ({ ...version, tv: false, desktop: true, replay: true, subs: true, segments: true });
+export const desktopInfo = () => ({ ...version, tv: false, desktop: true, replay: true, replayCheck: false, subs: true, segments: true });
 const ready = (async () => {
   try { const v = await T?.version?.(); if (v) { version.version = v; version.code = +String(v).split('.').pop() || 0; } } catch { /* a browser */ }
   return desktopInfo();

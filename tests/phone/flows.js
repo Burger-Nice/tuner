@@ -468,12 +468,13 @@ const OVERFLOW = (sel) => {
   const after = await ev(() => window.__phonePlayer.state());
   check('switching copies: "Switching to …"', /^Switching to /.test(note), note);
   check('switching copies plays the other one from the same place', after.copy !== before.copy && after.playing && after.t > before.t - 9 && after.t < before.t + 3, `${before.copy} ${before.t.toFixed(1)} s -> ${after.copy} ${after.t.toFixed(1)} s · ${after.url}`);
-  // a copy that fails: the next one is offered, as on the TV
-  await ev(() => { document.querySelector('#ph-player video').src = 'http://127.0.0.1:8899/no-such-copy.mp4'; });
-  check('a failed copy offers the next one', await wait(() => !!document.querySelector('.pv-msg [data-act="nextcopy"]'), 10000), await text('.pv-msg'));
+  // a copy that fails: once more from there, then the next one by itself, as on the TV
+  const was = after.copy, breakIt = () => ev(() => { document.querySelector('#ph-player video').src = 'http://127.0.0.1:8899/no-such-copy.mp4'; });
+  await breakIt(); await p.waitForTimeout(800);
+  check('a copy that stops is tried again by itself', await wait((k) => { const s = window.__phonePlayer.state(); return s?.playing && !s.err && s.copy === k; }, 15000, was), await text('.pv-tag'));
+  await breakIt();
+  check('then the next copy plays by itself', await wait((k) => { const s = window.__phonePlayer.state(); return s?.playing && !s.err && s.copy !== k; }, 20000, was), JSON.stringify(await ev(() => window.__phonePlayer.state())));
   await shot('player-copy-failed');
-  await tap('.pv-msg [data-act="nextcopy"]');
-  check('Try the next copy plays', await wait(() => window.__phonePlayer.state()?.playing && !window.__phonePlayer.state()?.err, 15000), JSON.stringify(await ev(() => window.__phonePlayer.state())));
   await ev(() => window.__phonePlayer?.close());
   await p.waitForTimeout(500);
   await ev(() => window.__tunerTest.back());

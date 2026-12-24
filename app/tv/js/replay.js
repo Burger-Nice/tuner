@@ -150,7 +150,7 @@ async function start(what) {
     gameId: g?.id || '', programme: !g ? { title: programmeView(what.ch, what.prog).title, start: what.prog.start, end: what.prog.end, next: nextAfter(what.ch, what.prog) } : null,
     check: null,
   };
-  if (g && R.hidden && src.kind === 'channel' && !shiftKnown() && replayNative()) R.check = await firstCheck().catch(() => null);
+  if (g && R.hidden && src.kind === 'channel' && !shiftKnown() && replayNative() && native.info().replayCheck !== false) R.check = await firstCheck().catch(() => null);
   pendingGame = g || null;
   cur = { g, ch: what.ch || src.ch, prog: what.prog, item, sources: what.sources, src, windowMs, standIn: !replayNative(), seen: false };
   if (g) openReplay(g, { chId: src.kind === 'channel' ? String(src.ch.id) : null, kind: src.kind, windowStart: src.windowStart || 0 });

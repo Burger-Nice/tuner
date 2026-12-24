@@ -17,10 +17,12 @@ import { ic, esc, back, go, isShown, sheet, confirm, menu, radio } from './ui.js
 import { subSettings, saveSubSettings } from '../tv/js/subs.js';
 const SUB_LANGS = ['English', 'Icelandic', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Swedish', 'Norwegian', 'Danish', 'Polish', 'Turkish', 'Arabic', 'Hindi'];
 import { checkStreams } from './streams.js';
+import { prefRow, prefAct } from '../tv/js/hostprefs.js';
+import { pickSheet } from './home.js';
 import { teamSheet, shieldSheet } from './nba.js';
 import { groupRows, groupAct } from './acctui.js';
 
-let el, sub = null;   // sub: null | 'addons'
+let el, sub = null;   // sub: null | 'addons' | 'rows'
 const CHECK = 'tuner.phCheck';
 const lastCheck = () => { try { return JSON.parse(localStorage.getItem(CHECK) || 'null'); } catch { return null; } };
 let checking = null;
@@ -52,10 +54,17 @@ function mainHtml() {
       f?.cons ? row({ icon: 'wifi', t: 'Connections', s: `${esc(f.cons)} · one stream each for the TV and this iPhone`, chev: false }) : '',
       S.accounts.length > 1 && S.acc ? row({ icon: 'server', t: 'Switch provider', s: esc(S.accounts.filter((a) => a.id !== S.acc.id).map((a) => a.name).join(' · ')), act: 'switchprov' }) : '',
       row({ icon: 'phone', t: 'Check streams on this iPhone', s: 'Tries a live channel and a replay the way the player does, and says if each plays here', act: 'check' }),
+      prefRow.guidecheck(row),
       row({ icon: 'refresh', t: 'Refresh channels and guide', s: cacheAt('live') ? `Channels from ${new Date(cacheAt('live')).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : '', act: 'refresh' }),
     ], checkHtml())}
     ${group('Playback', [
-      row({ icon: 'cc', t: 'Subtitles', v: esc((subSettings().langs || []).slice(0, 2).join(', then ') || 'Off'), act: 'sublangs' }),
+      prefRow.submode(row),
+      row({ icon: 'cc', t: 'Subtitles first in', v: esc((subSettings().langs || []).slice(0, 2).join(', then ') || 'Off'), act: 'sublangs' }),
+      prefRow.subsounds(row),
+      prefRow.subonline(row),
+      prefRow.skipintro(row),
+      prefRow.replays(row),
+      prefRow.langs(row),
       row({ icon: 'pip', t: 'Picture in picture and AirPlay', s: 'The two buttons on the video, top right', chev: false }),
       row({ icon: 'ext', t: 'Streams this iPhone can\'t play', s: 'MKV copies, and channels the provider won\'t send as HLS: Open in VLC or Infuse', chev: false }),
     ])}
@@ -66,6 +75,7 @@ function mainHtml() {
     ${group('Films and series', [
       row({ icon: 'film', t: 'Add-ons', s: esc(ads.length ? ads.map((a) => AD.label(a)).slice(0, 3).join(', ') : 'None yet'), v: String(ads.length), act: 'addons' }),
       row({ icon: 'key', t: 'TMDB key', s: esc(tmdbLine), v: esc(tmdb), act: 'tmdb' }),
+      row({ icon: 'list', t: 'Home rows', s: 'Which rows Home shows, and what they go by', act: 'rows' }),
     ])}
     ${group('App', [
       row({ icon: 'phone', t: 'Version', s: 'AltStore refreshes it', v: esc(info.version || 'dev'), chev: false }),
@@ -84,9 +94,20 @@ function addonsHtml() {
     ${group('By link', [row({ icon: 'plus', t: 'Add an add-on by its link', s: 'Its manifest.json address', act: 'addlink' })])}
   </div>`;
 }
+function rowsHtml() {
+  const off = R.rowsOff(), hid = R.hiddenRows();
+  return `<div class="ph-top"><button class="ph-back" data-act="up" aria-label="Back">${ic('back')}</button><h1>Home rows</h1></div><div class="ac-list">
+    ${group('Rows on Home', R.ROW_KINDS.map(([k, n]) => row({ icon: 'list', t: esc(n), tog: !off[k], act: `row:${k}` })))}
+    ${group('What they go by', [
+      Object.keys(hid).length ? row({ icon: 'eye', t: 'Hidden rows', s: esc(Object.values(hid).map((x) => x.name).join(', ')), v: 'Show again', act: 'unhide' }) : '',
+      row({ icon: 'heart', t: 'Pick what you like', s: R.picked().length ? esc(R.picked().join(', ')) : 'Three genres start your rows', act: 'pick' }),
+      row({ icon: 'refresh', t: 'Forget my taste', s: 'Home starts over from what you pick', act: 'forget' }),
+    ])}
+  </div>`;
+}
 function draw() {
   if (!el) return;
-  el.innerHTML = sub === 'addons' ? addonsHtml() : mainHtml();
+  el.innerHTML = sub === 'addons' ? addonsHtml() : sub === 'rows' ? rowsHtml() : mainHtml();
 }
 function input(title, { label, placeholder = '', type = 'text', hint = '', pass = false, onOk, mode = 'url' }) {
   const ov = sheet(`<h3>${esc(title)}</h3>${hint ? `<p class="tx">${esc(hint)}</p>` : ''}<div style="padding:0 16px"><label class="si-lab" style="font:var(--ph-label);color:var(--a-text-2)">${esc(label)}</label><div class="si-in"><input id="acin" type="${pass ? 'password' : type}" placeholder="${esc(placeholder)}" inputmode="${mode}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div><div class="si-err" id="acerr" hidden></div></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Save</button></div>`, {
@@ -138,6 +159,12 @@ export default {
       if (a === 'back') return back();
       if (a.startsWith('ag')) return groupAct(a, draw);
       if (a === 'up') { sub = null; draw(); return; }
+      if (prefAct(a, { radio, sheet, toast, draw, here: 'iPhone time' })) return;
+      if (a === 'rows') { sub = 'rows'; draw(); return; }
+      if (a.startsWith('row:')) { const k = a.slice(4); R.setRowOn(k, !!R.rowsOff()[k]); draw(); return; }
+      if (a === 'unhide') { Object.keys(R.hiddenRows()).forEach((id) => R.unhideRow(id)); draw(); return; }
+      if (a === 'pick') return pickSheet();
+      if (a === 'forget') return confirm({ title: 'Forget your taste?', text: 'Home forgets what you watched and picked, and starts over.', yes: 'Forget', onYes: () => { R.forgetTaste(); draw(); } });
       if (a === 'switchprov') return menu('Switch provider', S.accounts.filter((x) => x.id !== S.acc?.id).map((x) => ({ label: x.name || 'Provider', sub: x.username || '', icon: 'server', run: () => switchTo(x).then(() => { toast(`Now using ${x.name || 'the other provider'}`); draw(); }).catch((er) => toast(er.message, 5000)) })));
       if (a === 'check') { if (!checking) runCheck(); return; }
       if (a === 'refresh') { toast('Refreshing channels…'); refreshNow().then(() => { resetGuides(); toast('Channels are up to date'); draw(); }).catch((er) => toast(er?.message || 'Couldn\'t refresh the channels')); return; }

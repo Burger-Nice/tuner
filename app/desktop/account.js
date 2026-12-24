@@ -17,6 +17,7 @@ import { lastConnCheck } from '../tv/js/conncheck.js';
 import { desktopInfo, updates as UPD } from './bridge.js';
 import { ic, esc, isShown, sheet, confirm, menu, radio } from './ui.js';
 import { subSettings, saveSubSettings } from '../tv/js/subs.js';
+import { prefRow, prefAct } from '../tv/js/hostprefs.js';
 import { teamSheet, shieldSheet } from './nba.js';
 import { streams } from './streams.js';
 import { groupRows, groupAct } from './acctui.js';
@@ -42,6 +43,7 @@ function provider() {
     S.accounts.length > 1 ? row({ icon: 'server', t: 'Switch provider', s: esc(S.accounts.filter((a) => a.id !== S.acc.id).map((a) => a.name).join(' · ')), act: 'switchprov' }) : '',
     sv ? row({ icon: 'grid', t: 'Streams', s: 'How many pictures play at once: the TV, this PC, multiview\'s tiles and the copy checks', v: esc(sv), chev: false }) : '',
     row({ icon: 'globe', t: 'Check the connection', s: 'This PC, the internet, the provider and the last channel, each as it answers', act: 'conncheck' }),
+    prefRow.guidecheck(row),
     row({ icon: 'refresh', t: 'Refresh channels and guide', s: cacheAt('live') ? `Channels from ${when(cacheAt('live'))}` : '', act: 'refresh' }),
     row({ icon: 'out', t: 'Sign out', s: 'Rapt forgets this provider on this PC', act: 'signout' }),
   ]);
@@ -49,7 +51,9 @@ function provider() {
 function playback() {
   const s = settings();
   return box('', [
-    row({ icon: 'tipoff', t: 'Skip intro', s: 'The button, by itself, or off', v: esc({ button: 'Button', auto: 'By itself', off: 'Off' }[s.skipIntro || 'button']), act: 'skipintro' }),
+    prefRow.skipintro(row),
+    prefRow.replays(row),
+    prefRow.format(row),
     row({ icon: 'pip', t: 'Mini player when you leave a game', s: 'Leaving a live game or channel keeps it in the corner', tog: prefs?.miniOnLeave !== false, act: 'p:miniOnLeave' }),
     row({ icon: 'pin', t: 'Mini player always on top', tog: prefs?.miniOnTop !== false, act: 'p:miniOnTop' }),
     row({ icon: 'eye', t: 'Pause when the window is hidden', tog: !!prefs?.pauseHidden, act: 'p:pauseHidden' }),
@@ -68,8 +72,11 @@ function nbaGroup() {
 function languages() {
   const s = subSettings();
   return box('', [
+    prefRow.submode(row),
     row({ icon: 'cc', t: 'Subtitles first in', v: esc((s.langs || []).slice(0, 2).join(', then ') || 'Off'), act: 'sublangs' }),
-    row({ icon: 'globe', t: 'Find subtitles online', s: 'OpenSubtitles, when a copy has none in your languages', tog: !!s.online, act: 'subonline' }),
+    prefRow.subsounds(row),
+    prefRow.subonline(row),
+    prefRow.langs(row),
   ]);
 }
 function films() {
@@ -216,10 +223,9 @@ export default {
       if (a === 'team') return teamSheet(draw);
       if (a === 'shield') return shieldSheet(draw);
       if (a === 'reminders') return menu('Reminders', reminders.length ? reminders.map((r) => ({ label: r.title, sub: `${new Date(r.at).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} · click to clear`, icon: 'bell', run: () => T.reminders.clear(r.id).then((l) => { reminders = l; draw(); }) })) : [{ label: 'No reminders', sub: 'Remind me on a game sets one', info: true }]);
-      if (a === 'skipintro') return radio('Skip intro', [{ v: 'button', l: 'Button', sub: 'Skip intro shows; Enter skips' }, { v: 'auto', l: 'By itself' }, { v: 'off', l: 'Off' }], settings().skipIntro || 'button', (v) => { saveSettings({ skipIntro: v }); draw(); });
+      if (prefAct(a, { radio, sheet, toast, draw, here: 'PC time' })) return;
       if (a === 'sounds') { saveSettings({ sounds: settings().sounds === 'off' ? 'on' : 'off' }); draw(); return; }
       if (a === 'sublangs') { const cur = subSettings().langs || []; return radio('Subtitles first in', SUB_LANGS.map((l) => ({ v: l, l, sub: l === cur[0] && cur[1] ? `then ${cur.slice(1).join(', ')}` : '' })), cur[0], (v) => { saveSubSettings({ subLangs: [v, ...cur.filter((x) => x !== v)].slice(0, 3) }); draw(); }, { sub: 'The first one found shows. The others wait in the player' }); }
-      if (a === 'subonline') { saveSubSettings({ subOnline: !subSettings().online }); draw(); return; }
       if (a === 'tmdb') return input('TMDB key', { label: 'API key (v3) or read access token', hint: 'From themoviedb.org › Settings › API. Paste it; it stays on this PC.', pass: true, onOk: async (v) => { const k = TM.cleanKey(v); if (!k) { TM.clearKey(); return; } if (!TM.looksLikeKey(k)) throw new Error('That doesn\'t look like a TMDB key'); const r = await TM.checkKey(k).catch(() => ({ ok: false, why: 'TMDB didn\'t answer' })); if (!r.ok) throw new Error(r.why); TM.setKey(k); } });
       if (a === 'stremio') return stremioSignIn();
       if (a === 'stremio-sync') { AD.stremioSync({ force: true, toast }).then(() => { toast('Add-ons are in step with Stremio'); draw(); }); return; }

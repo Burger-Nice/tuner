@@ -497,6 +497,17 @@ body.playing::before { display: none; }
 .pv-zap .lv-ch .tile { width: 36px; height: 36px; border-radius: 8px; font-size: 10px; }
 .pv-zap .lv-ch.cur { background: rgba(249,91,172,.08); box-shadow: inset 0 0 0 1px rgba(249,91,172,.35); border-radius: 10px; margin: 0 8px; width: calc(100% - 16px); }
 .pv-hint { font: var(--ph-cap); color: var(--a-text-3); white-space: nowrap; }
+/* Skip intro and Up next: on the picture, over the controls */
+.pv-float { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: flex; justify-content: flex-end; }
+.pv-float:empty { display: none; }
+.pv-float .pv-act { background: rgba(30,27,40,.94); }
+.pv-float .pv-act.pri { background: var(--a-text-1); }
+.pv-upnext { display: flex; align-items: center; gap: 8px; max-width: min(369px, calc(100vw - 24px)); padding: 8px 8px 8px 12px; border-radius: 14px; background: rgba(30,27,40,.94); border: 1px solid var(--a-border); box-sizing: border-box; }
+.pv-upnext .col { flex: 1; min-width: 0; }
+.pv-upnext small { display: block; font: var(--ph-cap); color: var(--a-pink-text); white-space: nowrap; }
+.pv-upnext b { display: block; font: 650 14px/18px var(--a-font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-upnext .pill, .pv-upnext .ghost { flex: none; height: 44px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+.pv.land .pv-float { right: max(24px, var(--sr)); bottom: calc(max(10px, var(--sb)) + 120px); }
 /* landscape: full screen, the v2 bar on the bottom scrim, everything hides after 4 s */
 .pv.land { padding: 0; height: 100%; position: relative; background: #000; }
 .pv.land .pv-video { position: absolute; inset: 0; margin: 0; aspect-ratio: auto; height: 100%; }

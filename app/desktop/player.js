@@ -20,6 +20,7 @@ import { providerTrouble } from '../tv/js/session.js';
 import { limitReached, handOff } from './streams.js';
 import { tip } from './keys.js';
 import { langName } from '../tv/js/subs/lang.js';
+import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle } from '../tv/js/hostkit.js';
 import { isPlaceholder } from '../tv/js/copies.js';
 
 const T = window.tuner || null;
@@ -45,6 +46,7 @@ export const playerOpen = open;
 host.impl = {
   async play(o, s) {
     if (P) end({ quiet: true });
+    lag.stop();
     if (o.mode === 'live') {
       const ring = o.entries ? unpack(o) : lastRing || [];
       if (!ring.length) return { ok: false, error: 'No channels to play.' };
@@ -55,12 +57,16 @@ host.impl = {
       const R = lastR && Date.now() - lastR.at < 15000 && o.entries?.[0]?.id === lastR.R.id ? lastR.R : null;
       lastR = null;
       P = { s, mode: 'vod', entries: o.entries || [], index: o.index || 0, R, kind: R ? R.kind : 'vod', game: null, seg: {}, done: {} };
+    } else if (o.mode === 'replay' && o.replay) {
+      const R = o.replay;
+      lastR = null;
+      P = { s, mode: 'vod', entries: [{ id: R.id, title: R.title, sub: R.sub || '', url: '' }], index: 0, R, kind: R.kind, game: null, seg: {}, done: {}, rp: { li: 0, off: 0, ext: 0, from: null, retried: false } };
     } else return { ok: false, error: 'The player plays live channels, films, episodes and replays.' };
     P.subPrefs = o.subs || null;
     if (!layout.mini) enterTheater();
     const r = await ensureMpv();
     if (!r.ok) { P.err = r.error === 'missing' ? 'missing' : r.error || 'The player could not start.'; draw(); return { ok: true }; }
-    load();
+    if (P.rp) openAt(P.R.startAt || 0); else load();
     if (pending && Date.now() - pending.at < 15000) say(pending.say);
     pending = null;
     return { ok: true };
@@ -81,13 +87,17 @@ host.impl = {
     else if (what === 'subs') { P.subs = j(); applySubPick(); }
     else if (what === 'segments') { const m = j(); if (m) { if (m.ahead) P.segAhead = m; else P.seg[m.id] = m; } }
     else if (what === 'linked') draw();
+    else if (what === 'lag-reset') lag.reset();
+    else if (what === 'clocks') clocksMenu(j());
+    else if (what === 'replay-links') replayLinks(j());
+    else if (what === 'replay-extend') replayExtend(j());
     // an add-on episode's next one (titlecopies.js answerNext): what it is, then its best copy
     else if (what === 'next-info') { P.nextInfo = j(); draw(); }
     else if (what === 'queue-next') {
       const q = j() || {};
       if (q.entry && P.mode === 'vod' && !P.entries[P.index + 1]) P.entries.push(q.entry);
       if (q.none) P.nextNone = q;
-      if (P.wantNext) { P.wantNext = false; if (q.entry) nextEpisode(); else say(q.say || (q.none === 'last' ? 'This is the last episode' : 'No copy of the next episode yet')); }
+      if (P.wantNext) { P.wantNext = false; if (q.entry) nextEpisode(); else if (P.ended || M?.eof) { P.ended = true; endCard(); say(q.say || 'No copy of the next episode yet'); } else say(q.say || (q.none === 'last' ? 'This is the last episode' : 'No copy of the next episode yet')); }
       draw();
     }
   },
@@ -119,18 +129,20 @@ MPV?.onTick((all) => {
   if (!P) return;
   tick();
 });
+const trackRows = (l) => (l || []).map((t) => ({ id: t.id, type: t.type, lang: t.lang || '', title: t.title || '', codec: t.codec || '', selected: !!t.selected, external: !!t.external, forced: !!t.forced, channels: t['demux-channel-count'] || 0 }));
 MPV?.onEvent((e) => {
   if (e.id !== mid || !M) return;
   if (e.type === 'prop') {
     const k = { 'track-list': 'tracks', width: 'w', height: 'h', 'hwdec-current': 'hwdec', 'eof-reached': 'eof', 'paused-for-cache': 'buffering' }[e.name] || e.name;
-    if (e.name === 'track-list') M.tracks = (e.value || []).map((t) => ({ id: t.id, type: t.type, lang: t.lang || '', title: t.title || '', codec: t.codec || '', selected: !!t.selected, external: !!t.external, channels: t['demux-channel-count'] || 0 }));
-    else M[k] = e.value;
+    if (e.name === 'track-list') M.tracks = trackRows(e.value); else M[k] = e.value;
     if (e.name === 'pause') { pausedAt = e.value ? Date.now() : 0; mediaKeys(); }
     if (e.name === 'eof-reached' && e.value) onEnded();
     if (['pause', 'mute', 'volume', 'width', 'hwdec-current', 'track-list', 'paused-for-cache'].includes(e.name)) draw();
-    if (e.name === 'track-list' && P) applySubPick();
+    if (e.name === 'track-list' && P) { ownSubs(); applySubPick(); }
   } else if (e.type === 'file-loaded') {
-    if (P) { P.playing = true; P.err = null; P.waiting = false; P.loadedAt = Date.now(); failedOnce = false; clearTimeout(P.startT); askNext(); draw(); }
+    if (P) { if (P.recon) clearTimeout(P.recon.t); P.playing = true; P.err = null; P.waiting = false; P.loadedAt = Date.now(); P.played = true; P.recon = null; P.stuckAt = 0; failedOnce = false; clearTimeout(P.startT); askNext(); ownSubs(); applySubPick(); draw(); }
+    // (the next file's list can be the same as the last one's: no change to hear of, so it is asked for)
+    const at = P?.loadedAt; MPV.get?.(mid, 'track-list')?.then((l) => { if (P?.loadedAt === at && P && M && Array.isArray(l)) { M.tracks = trackRows(l); ownSubs(); applySubPick(); draw(); } }).catch(() => {});
   } else if (e.type === 'end-file') {
     if (!P) return;
     if (e.reason === 'error') fail(e.error || 'The stream stopped.');
@@ -143,7 +155,9 @@ const mset = (k, v) => (mid && MPV ? MPV.set(mid, k, v) : Promise.resolve());
 const mcmd = (args) => (mid && MPV ? MPV.command(mid, args) : Promise.resolve());
 
 function load() {
-  P.playing = false; P.err = null; P.waiting = true; P.startedAt = Date.now();
+  P.playing = false; P.err = null; P.waiting = true; P.startedAt = Date.now(); P.stuckAt = 0; P.dropped = false; P.offline = null; P.ended = false;
+  if (M) { M.eof = false; M.buffering = false; }
+  P.subApplied = null; P.subOwn = false; P.lastT = 0;
   const src = sourceNow();
   P.src = src;
   P.subFile = null; P.cueFlag = false;
@@ -169,22 +183,170 @@ function sourceNow() {
   if (!e) return null;
   return { url: e.url, startAt: +e.startAt || 0, entry: e };
 }
+// error reports: what failed, never which stream (SPEC D10)
+function report(why) {
+  const e = P.mode === 'vod' ? P.entries[P.index] : null, wf = whyFacts(why);
+  problem('play-failed', { stage: P.playing ? 'playing' : 'start', what: P.mode === 'live' ? 'live' : 'vod', source: e?.sourceKind === 'addon' ? 'addon' : S.acc?.type === 'm3u' ? 'm3u' : 'xtream', player: 'mpv', ...wf }, { key: wf.error });
+}
 function fail(why) {
   if (!P) return;
   clearTimeout(P.startT);
+  if (P.offline) return;
+  if (P.mode === 'live' && M?.pause && P.played) { P.dropped = true; return; }   // (dropped while paused: asked for again at Play)
+  if (navigator.onLine === false) return waitNetwork();
+  if (P.mode === 'live' && P.played) return reconnect(why);
+  if (P.rp) { if (replayFailed()) return; }
+  else if (P.mode === 'vod' && handOver(why)) return;
   if (P.mode === 'live' && !failedOnce && !P.playing) { failedOnce = true; setTimeout(() => { if (P && !P.playing) load(); }, 1200); return; }
   P.err = why; P.waiting = false;
-  { const e = P.mode === 'vod' ? P.entries[P.index] : null, wf = whyFacts(why);   // error reports: what failed, never which stream (SPEC D10)
-    problem('play-failed', { stage: P.playing ? 'playing' : 'start', what: P.mode === 'live' ? 'live' : 'vod', source: e?.sourceKind === 'addon' ? 'addon' : S.acc?.type === 'm3u' ? 'm3u' : 'xtream', player: 'mpv', ...wf }, { key: wf.error }); }
+  report(why);
   copyFailed();
   draw();
   // the provider's own trouble first (ended, not answering), then its stream limit; an add-on's copy isn't the provider's
   const own = P.mode === 'live' || P.entries[P.index]?.sourceKind !== 'addon', me = P;
   (own ? providerTrouble() : Promise.resolve(null)).then((t) => t || limitReached()).then((x) => { if (x && P === me && P.err === why) { P.err = x; draw(); } });
 }
+// ---------- a drop, a dead copy, no internet: the TV's rules (PlayerActivity.reconnect, Handover) ----------
+const lag = lagClock((sec) => { if (P?.mode === 'live') emitEvent({ type: 'lag', session: P.s, sec }); });
+// a live channel that played and dropped: asked for again after 2, 4, 8, 16, 16, 16 s, then the message with Try again
+function reconnect(why) {
+  const r = P.recon ||= { n: 0, limit: 0 }, me = P;
+  if (r.pending) return;
+  const wait = retryWait(r.limited ? r.limit++ : r.n++, r.limited);
+  P.playing = false;
+  if (wait == null) { P.recon = null; P.played = false; failedOnce = true; return fail(why); }
+  P.waiting = true; P.err = null; r.pending = true;
+  r.t = setTimeout(() => { r.pending = false; if (P === me && P.recon === r) load(); }, wait);
+  draw();
+  // the provider's own trouble in words, while it goes on trying
+  if (r.n >= 2 || r.limited) providerTrouble().then((t) => t || limitReached()).then((x) => { if (P === me && P.recon === r) { r.why = x; r.limited = !!x?.limit; draw(); } }).catch(() => {});
+}
+// this PC is offline: the place is kept, and it goes on by itself once the network is back
+function waitNetwork() {
+  clearTimeout(P.startT); if (P.recon) clearTimeout(P.recon.t);
+  P.offline = { at: here() }; P.playing = false; P.waiting = false; P.err = null;
+  draw();
+}
+window.addEventListener('online', () => { const me = P; if (P?.offline) setTimeout(() => { if (P === me && P.offline) again(P.offline.at); }, 2000); });
+const here = () => (P.rp ? posNow() * 1000 : P.lastT || +P.entries?.[P.index]?.startAt || 0);
+function again(at) { if (P.mode === 'live') return load(); if (P.rp) return openAt(at); P.entries[P.index].startAt = at; load(); }
+// a film's or an episode's copy that fails: once more from here when it had played, then the next copy that plays, by
+// itself (at most 3 in a row). The provider's copies alone keep the button, as on the TV.
+function handOver(why) {
+  const e = P.entries[P.index];
+  if (!e || P.clip) return false;
+  const at = here(), played = P.played;
+  if (played && !P.retried) { P.retried = Date.now(); P.played = false; again(at); say('It stopped. Trying again from here…'); return true; }
+  const ch = chainOf(e);
+  if (!ch.some((c) => !(c.provider || c.source === 'provider'))) return false;
+  report(why);
+  copyFailed();
+  return nextByItself(played || P.retried ? Math.max(0, at - 10) : at);
+}
+function nextByItself(at) {
+  const nx = readyCopy(P.entries[P.index]);
+  if (!nx || (P.autoCopies || 0) >= 3) return false;
+  P.autoCopies = (P.autoCopies || 0) + 1;
+  P.err = null; P.waiting = true; P.playing = false;
+  if (mid) mcmd(['stop']);
+  switchCopy(nx, at, true);
+  say(`That copy didn't play · trying ${copyName(nx)}`, 4000);
+  return true;
+}
+// from the tick: how far behind live the picture is, and a picture that has stood still without data for too long
+function watchdog() {
+  if (P.playing && M.t > 0) { P.lastT = M.t; if (P.rp) P.rp.at = M.t * 1000 + P.rp.off; }
+  if (P.mode === 'live' && P.played) lag.set(P.playing && !M.pause && !M.buffering && !P.recon);
+  const stuck = P.playing && M.buffering && !M.pause && !P.err && !P.switching;
+  if (!stuck) P.stuckAt = 0;
+  else if (!P.stuckAt) P.stuckAt = Date.now();
+  else if (Date.now() - P.stuckAt > (P.mode === 'live' ? 12000 : 20000)) { P.stuckAt = 0; fail('The stream stopped sending.'); }
+  if (P.retried && P.playing && Date.now() - P.retried > 60e3 && !M.buffering) P.retried = 0;   // (it held: a later stop gets its own second try)
+}
+
+// ---------- a replay (catchup/PORT-NATIVE.md): the window's links, from any moment in it ----------
+// The first link is the archive's playlist (seeks anywhere); the others are .ts links that start on whole minutes, so a
+// seek asks the app for one from that minute. P.rp: { li: the link, off: where it starts in the window (ms) }.
+const posNow = () => (!P?.rp ? M?.t || 0 : P.playing && M?.t != null ? M.t + P.rp.off / 1000 : (P.rp.at || 0) / 1000);
+const rSrc = () => P.R.sources[P.R.source] || {};
+const whole = (l) => l.engine === 'native' || l.engine === 'hls' || /\.(m3u8|mp4|mkv)$/i.test(String(l.url).split('?')[0]);
+const minuteFrom = (t) => { const ws = rSrc().windowStart || 0; return Math.max(0, Math.floor((ws + t) / MIN) * MIN - ws); };
+function playLink(url, off, at) {
+  P.rp.off = off; P.rp.from = null; P.rp.at = at;
+  Object.assign(P.entries[0], { url, startAt: Math.max(0, at - off) / 1000 });
+  if (M) M.t = P.entries[0].startAt;
+  load();
+}
+function openAt(t) {
+  const l = (rSrc().links || [])[P.rp.li];
+  if (!l?.url) { fail('There is no link to play.'); return; }
+  if (whole(l)) return playLink(l.url, 0, t);
+  if (minuteFrom(t) <= 0) return playLink(l.url, 0, 0);
+  P.rp.at = t;
+  P.rp.from = minuteFrom(t);
+  P.rp.off = P.rp.from; if (M) M.t = 0;
+  P.waiting = true; P.playing = false; P.err = null;
+  if (mid) mcmd(['stop']);
+  clearTimeout(P.startT);
+  { const me = P; P.startT = setTimeout(() => { if (P === me && !P.playing && !P.err) fail('The replay didn\'t answer.'); }, 20000); }
+  emitEvent({ type: 'need', session: P.s, what: 'links', source: P.R.source, at: P.rp.from, link: P.rp.li });
+  draw();
+}
+function replayLinks(o) {
+  if (!P?.rp || !o || (o.source != null && o.source !== P.R.source)) return;
+  if (o.from != null) {
+    if (P.rp.from !== +o.from) return;
+    const l = (o.links || [])[Math.min(P.rp.li, (o.links || []).length - 1)];
+    if (!l) { fail('There is no link to play.'); return; }
+    return playLink(l.url, +o.from, +o.from);
+  }
+  const x = rSrc(), was = posNow() * 1000, same = JSON.stringify(o.links) === JSON.stringify(x.links);
+  if (o.links) x.links = o.links;
+  if (o.windowStart) x.windowStart = o.windowStart;
+  if (o.tipoffAt != null) P.R.tipoffAt = o.tipoffAt;
+  if (o.chapters) P.R.chapters = o.chapters;
+  if (o.keepPosition && same) { draw(); return; }   // (Sync: only the chapters moved)
+  P.rp.li = 0;
+  openAt(o.keepPosition ? was : P.R.tipoffAt || 0);
+}
+// the link failed: once more when it had played, then the next kind of link from the same moment
+function replayFailed() {
+  const at = here();
+  if (P.played && !P.rp.retried) { P.rp.retried = true; P.played = false; openAt(at); return true; }
+  if (P.rp.li + 1 < (rSrc().links || []).length) { P.rp.li++; P.rp.retried = false; P.played = false; openAt(at); return true; }
+  P.rp.li = 0; P.rp.retried = false;
+  emitEvent({ type: 'source-failed', session: P.s, source: P.R.source });
+  return false;
+}
+function replayEnded() {
+  const v = replayView(), pr = P.R.programme, len = pr ? pr.end - pr.start : v.win;
+  if (v.src.kind !== 'video' && v.pos < len - 60e3) {   // the link ended before the window did (or it caught up with live): on from here
+    if (Date.now() - (P.rp.reopened || 0) > 20e3) { P.rp.reopened = Date.now(); openAt(v.pos); return true; }
+    if (v.live) say('You\'ve caught up with live');
+  } else if (!pr && v.src.kind !== 'video' && P.rp.ext < (P.R.extensions || 0)) {
+    const me = P;
+    P.rp.wait = true;
+    emitEvent({ type: 'need', session: P.s, what: 'extend', source: P.R.source, count: P.rp.ext, played: v.pos });
+    setTimeout(() => { if (P === me && P.rp.wait) { P.rp.wait = false; P.ended = true; draw(); } }, 8000);
+    return true;
+  }
+  return false;
+}
+function replayExtend(o) {
+  if (!P?.rp || !o) return;
+  P.rp.wait = false;
+  if (o.ended) { P.ended = true; draw(); return; }
+  const at = posNow() * 1000;
+  P.rp.ext++;
+  P.R.windowMs = Math.max(P.R.windowMs, +o.windowMs || 0);
+  if (o.links) rSrc().links = o.links;
+  P.rp.li = 0;
+  openAt(at);
+}
 function onEnded() {
-  if (!P || P.ended || P.clip) return;
-  if (P.mode === 'live') { if (P.playing && !P.err) { P.playing = false; setTimeout(() => P && load(), 800); } return; }   // (a live stream that ends: tune it again)
+  if (!P || P.ended || P.clip || P.rp?.wait) return;
+  if (P.mode === 'live') { if (P.playing && !P.err) { P.playing = false; reconnect('The stream stopped.'); } return; }   // (a live stream that ends: tune it again)
+  if (P.rp && replayEnded()) return;
   if (P.mode === 'vod' && !P.R) {
     const i = P.index;
     sendProgress(true);
@@ -218,6 +380,7 @@ function nextEpisode() {
   P.index++; P.upnext = null; P.ended = false; P.autoCopies = 0; P.done = {}; P.nextInfo = null; P.nextNone = null;
   emitEvent({ type: 'track', session: P.s, index: P.index });
   if (P.segAhead) { P.seg[P.segAhead.id] = P.segAhead; P.segAhead = null; }
+  P.played = false; P.retried = 0; P.subPicked = false; P.subs = null;
   load();
 }
 let progN = 0;
@@ -226,6 +389,8 @@ function tick() {
   // (a moment after the file opened: until then the length can still be the one before's)
   if (!P.checked && P.loadedAt && Date.now() - P.loadedAt > 500) clipCheck(M.d);
   if (P.clip) return;
+  watchdog();
+  if (!P) return;
   if (P.mode === 'vod' && M.t > 0 && Date.now() - (P.lastProg || 0) > 5000) sendProgress(false);
   segments();
   if (++progN % 2 === 0) drawTrack();
@@ -235,6 +400,7 @@ function tick() {
 function sendProgress(final) {
   if (!P || P.mode !== 'vod' || !M || !maySave()) return;
   P.lastProg = Date.now();
+  if (P.rp) { if (P.playing || final) emitEvent({ type: 'position', session: P.s, played: posNow() * 1000, duration: rSrc().kind === 'video' && M.d ? M.d * 1000 : 0 }); return; }
   const d = P.R ? P.R.windowMs / 1000 : M.d;
   if (!d || !isFinite(d)) return;
   emitEvent({ type: 'progress', session: P.s, index: P.index, t: M.t || 0, d, final: !!final });
@@ -243,8 +409,9 @@ function sendProgress(final) {
 function end({ quiet = false } = {}) {
   if (!P) return;
   const was = P;
-  sendProgress(true);
-  const t = M?.t || 0, d = was.R ? was.R.windowMs / 1000 : maySave() ? M?.d || 0 : 0;   // (0: nothing is saved)
+  if (P.played) sendProgress(true);
+  if (P.recon) clearTimeout(P.recon.t);
+  const t = P.rp ? posNow() : M?.t || 0, d = was.R ? was.R.windowMs / 1000 : maySave() ? M?.d || 0 : 0;   // (0: nothing is saved)
   P = null;
   clearTimeout(was.startT); clearTimeout(hideT); clearTimeout(bannerT);
   emitEvent({ type: 'exit', session: was.s, index: was.index, t, d: isFinite(d) ? d : 0, played: was.R ? t * 1000 : undefined });
@@ -392,7 +559,7 @@ const isGame = () => !!(P?.R?.gameId || P?.game);
 function replayView() {
   const R = P.R, src = R.sources?.[R.source] || {};
   const ws = src.windowStart || 0, win = R.windowMs || 0;
-  const pos = (M?.t || 0) * 1000;
+  const pos = posNow() * 1000;
   const livePt = ws ? Math.max(0, Math.min(win, Date.now() - ws - (src.delay || 0) * 1000)) : win;
   const chapters = (R.chapters || []).filter((c) => c.at <= livePt);
   const cur = [...chapters].reverse().find((c) => c.at <= pos + 2000);
@@ -513,6 +680,8 @@ function trackHtml() {
     <div class="pv-ends"><span class="l">${esc(m.left)}</span>${marks}${m.live != null ? `<span class="a-live compact" style="left:${pct(m.live)}">Live</span>` : ''}<span class="r">${m.endHidden ? `${ic('eyeOff')}End hidden` : m.liveEnd ? '<span class="a-live compact">Live</span>' : esc(m.right)}</span></div>`;
 }
 function msgHtml() {
+  if (P.offline) return `<div class="pv-msg"><b>This PC is offline</b><p>${P.mode === 'live' ? 'The channel comes back' : 'It goes on from here'} by itself once the internet is back.</p><div class="act"><button class="pill noicon" data-act="retry">Try now</button><button class="ghost" data-act="close">Close</button></div></div>`;
+  if (P.recon && (P.recon.n > 1 || P.recon.limited)) return `<div class="pv-msg"><b>${esc(P.recon.why?.limit ? P.recon.why.text : P.recon.why?.title || 'The channel dropped out')}</b><p>${esc(P.recon.why?.limit ? 'Stop it on the other device.' : P.recon.why?.text || 'The provider stopped sending it.')} Trying again by itself…</p><div class="act"><button class="pill noicon" data-act="retry">Try now</button><button class="ghost" data-act="close">Close</button></div></div>`;
   if (P.err) {
     if (P.err === 'missing') return '<div class="pv-msg"><b>The player is not installed</b><p>Rapt\'s copy of mpv is missing. Reinstall Rapt from the GitHub release.</p><div class="act"><button class="pill noicon" data-act="reinstall">Get Rapt</button></div></div>';
     if (P.err.clip) {
@@ -642,7 +811,7 @@ function act(a, e, b) {
   if (a === 'options') return options();
   if (a === 'mini') return toMini();
   if (a === 'full') return fullscreen();
-  if (a === 'retry') { failedOnce = false; return load(); }
+  if (a === 'retry') { failedOnce = false; if (P.recon) { clearTimeout(P.recon.t); P.recon.pending = false; P.recon.n = 0; } if (P.offline) return again(P.offline.at); if (P.rp) { P.rp.li = 0; return openAt(posNow() * 1000); } if (P.mode === 'vod' && P.played && !P.clip) return again(here()); return load(); }
   if (a === 'nextcopy') { const nx = nextCopy(); if (nx) nx.go(); return; }
   if (a === 'external') return handOff(P.src?.url);
   if (a === 'reinstall') return T?.openExternal?.('https://github.com/Burger-Nice/tuner/releases/latest');
@@ -660,11 +829,21 @@ function act(a, e, b) {
   if (a === 'seekbar') return;
   void e; void b;
 }
-function togglePause() { if (!P || P.err) return; const to = !M?.pause; if (M) M.pause = to; mset('pause', to); draw(); }
+function togglePause() { if (!P || P.err || P.offline) return; const to = !M?.pause; if (M) M.pause = to; mset('pause', to); if (!to && P.dropped) load(); draw(); }
 function seekTo(sec) {
   if (!P || P.mode !== 'vod') return;
   let to = sec;
   if (P.R) { const rv = replayView(); if (rv.live) to = Math.min(to, rv.livePt / 1000 - 5); }
+  if (P.rp) {
+    to = Math.max(0, to);
+    const l = (rSrc().links || [])[P.rp.li], off = P.rp.off / 1000, end0 = whole(l || {}) ? M?.d || Infinity : (M?.t || 0) + (M?.cache || 0);
+    P.ended = false;
+    if (P.err || P.offline || to < off || to - off > end0 - 1) { openAt(to * 1000); return; }
+    if (M) M.t = to - off;
+    mcmd(['seek', to - off, 'absolute+exact']);
+    drawTrack();
+    return;
+  }
   if (M?.d) to = Math.min(to, M.d - 1);
   to = Math.max(0, to);
   if (M) M.t = to;
@@ -672,7 +851,7 @@ function seekTo(sec) {
   if (P.upnext && !P.upnext.cancelled) P.upnext = null;
   drawTrack();
 }
-function seekBy(sec) { if (!P || P.mode !== 'vod') return; seekTo((M?.t || 0) + sec); say(`${sec < 0 ? '−' : '+'}${Math.abs(sec) >= 60 ? `${Math.abs(sec) / 60} min` : `${Math.abs(sec)} s`}`, 900); }
+function seekBy(sec) { if (!P || P.mode !== 'vod') return; seekTo(posNow() + sec); say(`${sec < 0 ? '−' : '+'}${Math.abs(sec) >= 60 ? `${Math.abs(sec) / 60} min` : `${Math.abs(sec)} s`}`, 900); }
 function setVolume(v) { v = Math.max(0, Math.min(130, Math.round(v))); if (M) { M.volume = v; M.mute = false; } mset('volume', v); mset('mute', false); try { localStorage.setItem('tuner.dkVol', String(v)); } catch { /* none */ } draw(); }
 function volume(d) { setVolume((M?.volume ?? 100) + d); say(`Volume ${Math.round(M?.volume ?? 100)}`, 900); }
 function mute() { const to = !M?.mute; if (M) M.mute = to; mset('mute', to); draw(); }
@@ -693,6 +872,8 @@ function tune(i) {
   P.index = (i + P.ring.length) % P.ring.length;
   if (was && was.id !== P.ring[P.index].id) lastLive = was.id;
   P.game = null; failedOnce = false;
+  if (P.recon) clearTimeout(P.recon.t);
+  P.recon = null; P.played = false; lag.stop();
   if (layout.docked) dock(false);
   emitEvent({ type: 'track', session: P.s, id: P.ring[P.index].id });
   load();
@@ -739,14 +920,14 @@ export function key(id, e) {
     case 'l-last': if (live && lastLive) { const i = P.ring.findIndex((c) => c.id === lastLive); if (i >= 0) tune(i); } return;
     case 'l-list': if (live) return channelList(); return false;
     case 'l-groups': if (live) return emitEvent({ type: 'need', session: P.s, what: 'groups' }); return false;
-    case 'l-tolive': if (P.R) return toLive(); if (live) { load(); return; } return false;
+    case 'l-tolive': if (P.R) return toLive(); if (live) { lag.reset(); load(); return; } return false;
     case 'l-start': if (P.R || P.mode === 'vod') return seekTo(0); if (P.game?.kept) return emitEvent({ type: 'tipoff', session: P.s }); return false;
     case 'l-reveal': return reveal();
     default: return false;
   }
 }
 let digs = '', digT = 0;
-function digit(d) { digs = (digs + d).slice(-4); say(`Channel ${digs}`, 1500); clearTimeout(digT); digT = setTimeout(() => { const n = +digs; digs = ''; const i = P?.ring.findIndex((c) => +c.num === n); if (i >= 0) tune(i); else say(`No channel ${n} in ${P?.ringName || 'this list'}`); }, 1300); }
+function digit(d) { digs = (digs + d).slice(-4); say(`Channel ${digs}`, 1500); clearTimeout(digT); digT = setTimeout(() => { const n = +digs; digs = ''; const i = P?.ring.findIndex((c) => +c.num === n); if (i >= 0) tune(i); else if (P) emitEvent({ type: 'number', session: P.s, num: n }); }, 1300); }
 // Esc: full screen, then the controls, then the player (SPEC 8's one ladder)
 export function escape() {
   if (!P) return;
@@ -777,8 +958,9 @@ function options(at) {
     P.mode === 'live' && !P.R ? { label: 'Feeds', sub: 'This channel at another quality', icon: 'tv', key: 'Q', run: copiesMenu } : !P.R ? { label: 'Quality and copies', sub: copiesSub(), icon: 'film', key: 'Q', run: copiesMenu } : null,
     P.mode === 'vod' && !P.R ? { label: `Speed · ${M?.speed || 1}×`, icon: 'fwd', key: '[ ]', run: () => radio('Speed', SPEEDS.map((x) => ({ v: x, l: `${x}×` })), M?.speed || 1, (x) => { mset('speed', +x); if (M) M.speed = +x; }) } : null,
     { label: `Picture size · ${P.fill ? 'Fill' : 'Fit'}`, icon: 'full', run: () => { P.fill = !P.fill; mset('panscan', P.fill ? 1 : 0); } },
-    isGame() ? { label: 'Sync', sub: 'Keep the score behind the picture', icon: 'tipoff', run: syncMenu } : null,
+    isGame() ? { label: 'Sync', sub: 'Match the score to the clock on the picture', icon: 'tipoff', run: syncMenu } : null,
     isGame() ? { label: layout.docked ? 'Hide the game panel' : 'Game panel', icon: 'panel', key: 'G', run: () => dock() } : null,
+    P.rp && P.R.gameId && rSrc().kind === 'channel' ? { label: 'Not the game?', sub: 'Move this channel\'s replays by an hour', icon: 'hist', run: () => radio('The replay starts', [{ v: 1, l: 'Too early', sub: 'Start 1 hour later' }, { v: -1, l: 'Too late', sub: 'Start 1 hour earlier' }], null, (h) => { say(+h > 0 ? 'Moving the replay 1 hour later…' : 'Moving the replay 1 hour earlier…'); emitEvent({ type: 'not-the-game', session: P.s, source: P.R.source, hours: +h }); }) } : null,
     seg0()?.show ? { label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[seg0().mode] || 'Same as Account', icon: 'tipoff', run: introMenu } : null,
     { label: 'Connection', sub: connLine(), icon: 'globe', info: true },
     { label: 'Open in its own window', icon: 'ext', run: () => handOff(P.src?.url) },
@@ -790,10 +972,29 @@ function connLine() {
   let h = ''; try { h = new URL(u).host; } catch { /* none */ }
   return [/\.m3u8/i.test(u) ? 'HLS' : (u.split('?')[0].split('.').pop() || '').toUpperCase().slice(0, 4), resTag() || 'quality not known yet', M?.hwdec ? `hardware (${M.hwdec})` : 'software', M?.cache ? `${Math.round(M.cache)} s buffered` : '', h].filter(Boolean).join(' · ');
 }
+// Sync: the game clock that was on the picture when he asked, picked from ESPN's plays (the TV's Match the clock)
 function syncMenu() {
+  if (!P) return;
+  if (P.R && rSrc().kind !== 'channel') { say('A video has no clock to match'); return; }
+  if (P.R && !P.rp) return;
+  say('Getting the game clocks…', 6000);
+  emitEvent({ type: 'need', session: P.s, what: 'clocks', seenAt: Date.now(), played: posNow() * 1000 });
+}
+function clocksMenu(d, all = false) {
+  if (!P || !d?.list?.length) return;
+  P.say = '';
+  const rows = clockRows(d, all);
+  if (!d.replay) rows.push({ v: 'hand', l: 'Set it by hand', sub: 'How many seconds behind live the picture is' });
+  radio('Sync · which clock was on the picture just now?', rows, all ? null : String(d.list[Math.max(0, d.current || 0)]?.at), (v) => {
+    if (v === 'newer') return clocksMenu(d, true);
+    if (v === 'hand') return delayMenu();
+    emitEvent({ session: P.s, ...syncEvent(d, v) });
+  }, { sub: d.note || '' });
+}
+function delayMenu() {
   const g = P.game;
   const cur = g?.delay ?? 42;
-  radio('Sync · how far behind live is the picture?', [0, 15, 30, 42, 60, 90, 120, 180].map((s) => ({ v: s, l: s ? `${s} s behind` : 'Live (no delay)', sub: s === cur ? 'now' : '' })), cur, (s) => { const now = Date.now(); emitEvent({ type: 'sync', session: P.s, at: now - (+s + 1) * 1000, seenAt: now, said: false }); });
+  radio('Set it by hand · how far behind live is the picture?', [0, 15, 30, 42, 60, 90, 120, 180].map((s) => ({ v: s, l: s ? `${s} s behind` : 'Live (no delay)', sub: s === cur ? 'now' : '' })), cur, (s) => { const now = Date.now(); emitEvent({ type: 'sync', session: P.s, at: now - (+s + 1) * 1000, seenAt: now, said: false }); });
 }
 const subTracks = () => (M?.tracks || []).filter((t) => t.type === 'sub');
 const audioTracks = () => (M?.tracks || []).filter((t) => t.type === 'audio');
@@ -810,7 +1011,7 @@ function subsMenu() {
   if (P.subFile || subTracks().some((t) => t.selected)) rows.push({ sep: true }, { label: 'Early', sub: 'Subtitles 0.5 s sooner', icon: 'rew', run: () => nudge(-0.5) }, { label: 'Late', sub: 'Subtitles 0.5 s later', icon: 'fwd', run: () => nudge(0.5) });
   menu('Subtitles', rows, { sub: P.subs?.status === 'looking' ? 'Looking online for your languages…' : (P.subs?.others || []).length ? `Other languages · ${P.subs.others.length}` : '' });
 }
-function pickSet(v) { if (P.subs?.title) emitEvent({ type: 'setting', session: P.s, key: 'subpick', title: P.subs.title, value: v }); }
+function pickSet(v) { P.subPicked = true; if (P.subs) P.subs.pick = v; if (P.subs?.title) emitEvent({ type: 'setting', session: P.s, key: 'subpick', title: P.subs.title, value: v }); }
 async function addSubFile(f, picked) {
   if (!f?.text) return;
   P.subFile = f;
@@ -826,16 +1027,24 @@ function nudge(d) {
   else mcmd(['add', 'sub-delay', d]).then(() => say(`Subtitles ${d > 0 ? 'later' : 'sooner'} · 0.5 s`));
 }
 // what the app picked for this title (subs.js forPlayer): a file's own track, a file found online, or off
+// the file's own subtitles before the app has an answer: English first (hostkit.js ownSubtitle, the TV's Subs.java)
+function ownSubs() {
+  if (P.mode !== 'vod' || P.R || P.subOwn || P.subPicked || P.subApplied || !P.playing || !M?.tracks?.length) return;
+  P.subOwn = true;
+  const own = subTracks().filter((t) => !t.external), au = audioTracks().find((t) => t.selected);
+  const t = ownSubtitle(P.subPrefs, own, au?.lang);
+  if (t && !t.selected) mset('sid', t.id); else if (!t && own.some((x) => x.selected)) mset('sid', 'no');
+}
 function applySubPick() {
   const s = P?.subs;
-  if (!s || P.subApplied === s) return;
+  if (!s || P.subApplied === s || !P.playing) return;
   const p = s.pick;
   if (!p) return;
   // the copy's own English subtitles before an English file found online (the owner's rule)
   const ownEn = p.source === 'opensubtitles' && langName(p.lang) === 'English' ? subTracks().find((x) => !x.external && !x.forced && langName(x.lang) === 'English') : null;
   if (ownEn) { P.subApplied = s; mset('sid', ownEn.id); }
   else if (p.source === 'opensubtitles') { const f = (s.files || []).find((x) => x.id === p.id); if (f) { P.subApplied = s; addSubFile(f, false); } }
-  else if (p.source === 'file') { const lang = String(p.id || '').replace(/^track:/, ''); const t = subTracks().find((x) => x.lang === lang || langName(x.lang) === langName(lang)); if (t) { P.subApplied = s; mset('sid', t.id); } }
+  else if (p.source === 'file') { const lang = String(p.id || '').replace(/^track:/, ''); const own = subTracks().filter((x) => !x.external && (x.lang === lang || langName(x.lang) === langName(lang))), t = own.find((x) => !x.forced) || own[0]; if (t) { P.subApplied = s; mset('sid', t.id); } }
   else if (p.source === 'off' && M?.tracks?.length) { P.subApplied = s; mset('sid', 'no'); }
 }
 function audioMenu() {
@@ -860,7 +1069,7 @@ function copiesSub() {
   const n = P.versions?.list?.length || 0;
   return n > 1 ? `${n} copies` : 'Another copy of this';
 }
-const vodTime = () => Math.max(0, (M?.t || 0) - 5);
+const vodTime = () => Math.max(0, here() - 5);
 function copiesMenu() {
   if (!P) return;
   if (P.mode === 'live') return feedsMenu();
@@ -888,28 +1097,36 @@ function pickVersion(x, next) {
   say(`${pending.say}…`);
   emitEvent({ type: 'version', session: P.s, id: x.id, index: P.index, t, d: M?.d || 0, ...(next ? { next: true } : {}) });
 }
-function switchCopy(c, t = P.clip ? +P.entries[P.index].startAt || 0 : vodTime()) {
+function switchCopy(c, t = P.clip ? +P.entries[P.index].startAt || 0 : vodTime(), auto = false) {
   const e = P.entries[P.index];
   if (c.key === playingKey(e) && !P.clip) { say('This copy is playing'); return; }
-  const w = { key: c.key, t, label: copyName(c), index: P.index };
+  const w = { key: c.key, t, label: copyName(c), index: P.index, auto, prov: srcName(c) === 'Your provider' && srcName(chainOf(e).find((y) => y.key === playingKey(e)) || {}) === 'Your provider' };
   P.switching = w;
   say(`Switching to ${w.label}…`);
   emitEvent({ type: 'need', session: P.s, what: 'copy', key: c.key, index: P.index });
   const me = P;
-  setTimeout(() => { if (P === me && P.switching === w) { P.switching = null; c.failed = true; say('That copy didn\'t answer · try another'); draw(); } }, 10000);
+  setTimeout(() => { if (P === me && P.switching === w) { P.switching = null; c.failed = true; copyGone(w, 'That copy didn\'t answer · try another'); } }, 12000);
+}
+// a copy that has gone: the next one when the player chose it by itself, else he is told
+function copyGone(w, text) {
+  if (w.auto && nextByItself(w.t)) return;
+  if (w.auto) { P.waiting = false; P.err = { title: 'That copy didn\'t play', text: 'No other copy answered.' }; }
+  say(text); draw();
 }
 function gotCopy(x) {
   const w = P.switching;
   if (!w || !x || x.key !== w.key) return;
   P.switching = null;
   const e = P.entries[w.index], ch = chainOf(e), c = ch.find((y) => y.key === x.key);
-  if (x.error || !x.entry?.url) { if (c) c.failed = true; say('That copy has gone · try another'); draw(); return; }
+  if (x.error || !x.entry?.url) { if (c) c.failed = true; copyGone(w, 'That copy has gone · try another'); return; }
   if (c) c.clip = false;
   P.entries[w.index] = { ...x.entry, title: x.entry.title || e.title, sub: x.entry.sub || e.sub, copies: e.copies, startAt: w.t, _chain: ch, _playing: x.key };
   if (w.index !== P.index) return;
   failedOnce = false;
-  load();
-  say(`Switching to ${w.label}`);
+  P.played = false; P.retried = 0;
+  // (from one provider copy to another: the provider's count of this PC's stream clears first)
+  const me = P, go = () => { if (P === me && P.index === w.index) { load(); say(`Switching to ${w.label}`); } };
+  if (w.prov) { if (mid) mcmd(['stop']); P.waiting = true; draw(); setTimeout(go, 5000); } else go();
 }
 function copyFailed() {
   if (P.mode !== 'vod' || P.R) return;
@@ -927,13 +1144,13 @@ function nextCopy() {
 function episodesSheet() {
   if (!P || P.mode !== 'vod' || P.entries.length < 2) return;
   sheet(`<h3>Episodes</h3><div class="sub">${P.entries.length - P.index - 1} after this one</div><div class="body">${P.entries.map((e, i) => `<button class="lr${i === P.index ? ' cur' : ''}" data-act="${i}">${i === P.index ? ic('play') : '<span class="ic-sp"></span>'}<span class="col">${esc(e.title || '')}<small>${esc(e.sub || '')}</small></span></button>`).join('')}</div>`, {
-    onClick: (a, t, close) => { const i = +a; close(); if (i === P.index) return; sendProgress(true); P.index = i; P.upnext = null; emitEvent({ type: 'track', session: P.s, index: i }); load(); },
+    onClick: (a, t, close) => { const i = +a; close(); if (i === P.index) return; sendProgress(true); P.index = i; P.upnext = null; P.played = false; P.retried = 0; P.autoCopies = 0; P.subPicked = false; P.subs = null; emitEvent({ type: 'track', session: P.s, index: i }); load(); },
   });
 }
 
 // ---------- Skip intro / recap, Up next (design/ui-v1/skip/SPEC.md 3, 5) ----------
 const seg0 = () => (P?.mode === 'vod' && !P.R ? segNow() : null);
-function segNow() { const e = P?.entries?.[P.index]; if (!e) return null; return P.seg[`${e.kind || 'episode'}:${e.id}`] || Object.values(P.seg).find((s) => s.id.endsWith(`:${e.id}`)) || null; }
+function segNow() { const e = P?.entries?.[P.index]; if (!e) return null; return P.seg[e.id] || P.seg[`${e.kind || 'episode'}:${e.id}`] || Object.values(P.seg).find((s) => s.id.endsWith(`:${e.id}`)) || null; }
 function windowNow() {
   const s = seg0(), t = (M?.t || 0) * 1000, d = (M?.d || 0) * 1000;
   if (!s || s.mode === 'off' || !d) return null;
@@ -1086,7 +1303,7 @@ export function miniState() {
 function drawMini() {
   if (!P || !layout.mini) return;
   const tb = titleBlock(), g = P.game, live = P.mode === 'live';
-  const line = g?.hidden ? `${ic('eyeOff')}Score hidden` : live ? esc(corner()[0] || '') : esc(corner()[1] || '');
+  const line = P.recon || P.offline ? esc(P.offline ? 'This PC is offline' : 'Trying again…') : g?.hidden ? `${ic('eyeOff')}Score hidden` : live ? esc(corner()[0] || '') : esc(corner()[1] || '');
   const html = `<div class="pass mini-layer${miniUp || M?.pause ? ' up' : ''}"><div class="nohit mini-scrim"></div>
     <div class="mini-top" data-drag="1">${live ? '<span class="a-live compact">Live</span>' : ''}<span class="ch">${esc(cleanCh(chNow()?.name || tb.sub?.[0] || ''))}</span><span class="sp"></span><button class="ib" data-mact="top" aria-label="Pin">${ic('pin')}</button><button class="ib" data-mact="close" aria-label="Close">${ic('close')}</button></div>
     <div class="mini-bot"><div class="col"><b>${esc(tb.name)}</b><small>${line}</small></div><button class="ib" data-mact="pause" aria-label="Pause">${ic(M?.pause ? 'play' : 'pause')}</button><button class="ib" data-mact="mute" aria-label="Mute">${ic(M?.mute ? 'mute' : 'vol')}</button><button class="ib" data-mact="back" aria-label="Back to Rapt">${ic('full')}</button></div></div>`;

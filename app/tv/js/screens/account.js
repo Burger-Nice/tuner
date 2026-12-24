@@ -14,7 +14,8 @@ import { radioMenu, confirmMenu, toast, openOverlay, scrollList } from '../ui.js
 import { sfx } from '../sfx.js';
 import { connectionCheck, lastConnCheck } from '../conncheck.js';
 import { reportsAvailable, setReports, sendNow } from '../reports.js';
-import { forgetReplays, keptWords, NOT_KEPT } from '../catchup.js';
+import { forgetReplays, keptWords } from '../catchup.js';
+import { guideLines } from '../guidecheck.js';
 import { addonsPane, addonsAct, addonsHold, addonsEnter, addonsEntry, tmdbKeyScreen, tmdbTypeKey, phoneKeyReady } from './addons.js';
 import * as TMDB from '../tmdb.js';
 import * as R from '../rows.js';
@@ -224,22 +225,7 @@ async function guideCheck() {
   const ch = lastCh();
   if (!ch || !S.src?.epg) return toast('Watch a channel first, then check again.');
   const ov = openOverlay(`<div class="sheet"><h3>Guide check</h3><div class="sheet-body"><div class="inner" data-col><div class="lr fx" tabindex="-1"><span class="grow">Asking your provider about ${esc(ch.name)}…</span></div></div></div></div>`);
-  const why = {}, now = Date.now(), t = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
-  let list = [], err = '';
-  try { const k = S.acc?.epgShift || 0; list = (await S.src.epg(ch, why)).map((p) => ({ ...p, start: p.start + k, end: p.end + k })); } catch (e) { err = e.message; }
-  const on = list.find((p) => p.start <= now && p.end > now);
-  const lines = [
-    ['Channel', `${ch.name} · id ${ch.id}`],
-    ['Short guide', err ? `Error: ${err}` : `${why.short ?? 0} entries`],
-    ['Full table', why.table == null ? 'Not needed' : `${why.table} entries`],
-    ['Clock offset', why.shift ? `${why.shift > 0 ? '+' : '−'}${Math.abs(why.shift) / 3600e3} h (fixed here)` : 'None'],
-    ['On now', on ? `${on.title} · ${t(on.start)}–${t(on.end)}` : 'Nothing'],
-    ['First entry', list[0] ? `${list[0].title} · ${t(list[0].start)}` : '—'],
-    ['Last entry', list.length ? `${list[list.length - 1].title} · ${t(list[list.length - 1].end)}` : '—'],
-    ['TV time', `${t(now)} · provider time zone ${S.acc?.tz || 'not sent'}`],
-    // catch-up (SPEC 12.1): does the provider keep this channel, and how many channels it keeps
-    ['Replays', `${ch.archive ? keptWords(ch.archive) : NOT_KEPT} · ${(catalog.live?.items || []).filter((c) => c.archive > 0).length} channels have replays`],
-  ];
+  const lines = await guideLines(ch);
   if (!ov.el.isConnected) return;
   ov.el.querySelector('.inner').innerHTML = lines.map(([k, v], i) => `<div class="lr fx" tabindex="-1"${i ? '' : ' data-first'} style="height:auto;min-height:48px"><span style="width:120px;flex:none" class="t-3">${k}</span><span class="grow" style="white-space:normal;overflow-wrap:anywhere;line-height:20px;padding:6px 0">${esc(v)}</span></div>`).join('');   // (wrapped, never cut: it's there to be photographed)
   focus(ov.el.querySelector('.lr'));

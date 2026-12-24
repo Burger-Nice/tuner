@@ -10,7 +10,7 @@ export const emitEvent = (e) => { for (const f of listeners) { try { f(e); } cat
 export const currentSession = () => session;
 const CAP = window.Capacitor;
 const version = { version: '', code: 0 };
-export const phoneInfo = () => ({ ...version, tv: false, phone: true, replay: false, subs: false, segments: false });
+export const phoneInfo = () => ({ ...version, tv: false, phone: true, replay: false, subs: true, segments: true });
 // The app's own version (Capacitor's App plugin), for Account > Updates.
 const ready = (async () => {
   try {

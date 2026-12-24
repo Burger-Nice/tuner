@@ -352,7 +352,12 @@ async function prepareFor(it, extra = {}) {
   try {
     const ep = it.kind === 'episode';
     const t = ep ? seriesOf(it) : titleOf(it);
-    if (!t) { cmd('subs', { ...subsPayload(it), status: 'unsure' }); return; }
+    if (!t) {   // (an add-on's film or episode, played without its title page: it carries its own IMDb id)
+      const own = await imdbOf(it).catch(() => null);
+      if (!own?.imdb) { cmd('subs', { ...subsPayload(it), status: 'unsure' }); return; }
+      await prepare({ key, name: ep ? it.seriesName || it.name : it._title || it.name, imdb: own.imdb, level: own.level, runtime: (it.copy?.runtime || 0) / 60, version: null, ...(ep ? { season: +it.season, episode: +it.ep, series: `series:${own.imdb}` } : {}), ...extra });
+      return;
+    }
     const m = await matchTitle(t).catch(() => null);
     await prepare({
       key, name: t.name, imdb: m?.id || '', level: m?.level || 'unsure', runtime: m?.meta?.runtime,
