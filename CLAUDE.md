@@ -115,7 +115,8 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   player by moving the host; `multiview.js`; `reminders.js`; `bridge.js` as the phone's). Tests: `node tests/desktop/views.js
   <outdir>` (Chromium, `tests/desktop/stub.js` fakes `window.tuner`; serve.sh first; `PW=<a playwright with browsers>`), and on
   CI's `windows-test` job `tests/desktop/windows.js --app` (the spike with real OS input and screen grabs, then the app's flows
-  in `app-windows.js`; screenshots in the `windows-test` release). `npm start` runs it from the repo.
+  in `app-windows.js`; screenshots in the `windows-test` release), then `tests/desktop/pointer.js` (the mouse on the player over time, without
+  Playwright, whose switches can hide faults). `tests/desktop/overlay.js` tests the overlay's clicks in a browser. `npm start` runs it from the repo.
 - `scripts/build-web.js tv` builds `www/` for the TV APK (`phone` for the iPhone app).
 
 ## Build, test, release

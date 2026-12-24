@@ -53,7 +53,9 @@ function createHost(parentHwnd, plan, r = { x: 0, y: 0, w: 16, h: 9 }) {
   const u = lib();
   if (!u) return 0;
   const child = plan !== 'C';
-  const style = ((child ? WS_CHILD | WS_CLIPSIBLINGS : WS_POPUP | WS_DISABLED) | WS_CLIPCHILDREN | SS_BLACKRECT) >>> 0;   // (unsigned: WS_POPUP is the top bit)
+  // disabled: the pointer never goes to mpv's window. What the overlay lets through (the moment it takes to notice the
+  // pointer coming in from the title strip) reaches the page's own stage, which answers it the same way.
+  const style = ((child ? WS_CHILD | WS_CLIPSIBLINGS : WS_POPUP) | WS_DISABLED | WS_CLIPCHILDREN | SS_BLACKRECT) >>> 0;   // (unsigned: WS_POPUP is the top bit)
   const ex = (child ? 0 : WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) >>> 0;
   const h = u.CreateWindowExW(ex, 'STATIC', 'airglow-host', style, r.x, r.y, Math.max(1, r.w), Math.max(1, r.h), parentHwnd, 0, 0, 0);
   return Number(h) || 0;

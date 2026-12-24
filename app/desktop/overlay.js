@@ -48,15 +48,34 @@
   document.addEventListener('mousemove', (e) => {
     if (drag) { O.input({ ...base(e), kind: 'win', type: 'mousemove' }); return; }
   }, true);
+  // A click is made here from the press and the release. The browser's own click needs the pressed element to be there
+  // still at the release, and the controls are redrawn under the button (the time, the bar): those clicks were lost.
+  let down = null;
+  const place = (t) => { const pic = t.closest?.('#pics > i'); if (pic) return { pic: pic.dataset.pic }; return root.contains(t) && t !== root ? { path: pathOf(t) } : null; };
+  function click(e) {
+    const a = down, b = place(e.target); down = null;
+    if (!a || !b || e.button !== 0) return;
+    const send = (type) => {
+      if (a.pic != null) { if (a.pic === b.pic) O.input({ ...base(e), kind: 'pic', type, id: a.pic, dy: 0 }); return; }
+      if (!b.path) return;
+      let n = 0; while (n < a.path.length && n < b.path.length && a.path[n] === b.path[n]) n++;   // (what both are inside, as the browser does)
+      if (n) O.input({ ...base(e), kind: 'el', type, path: a.path.slice(0, n), dy: 0, dx: 0 });
+    };
+    send('click');
+    if (e.detail === 2) send('dblclick');
+  }
   document.addEventListener('mousedown', (e) => {
+    down = e.button === 0 ? place(e.target) : null;
     if (e.target.closest?.('[data-drag]') && e.button === 0 && !e.target.closest('[data-act], button')) { miniDrag = true; window.tuner.mini.drag('start'); e.preventDefault(); return; }
     if (route(e, 'mousedown')) { drag = e.button === 0; if (drag) hold(true); e.preventDefault(); }
   }, true);
   document.addEventListener('mouseup', (e) => {
-    if (miniDrag) { miniDrag = false; window.tuner.mini.drag('end'); return; }
+    if (miniDrag) { miniDrag = false; window.tuner.mini.drag('end'); click(e); return; }
     if (drag) { drag = false; hold(false); O.input({ ...base(e), kind: 'win', type: 'mouseup' }); }
+    click(e);
   }, true);
-  for (const type of ['click', 'dblclick', 'contextmenu']) document.addEventListener(type, (e) => { if (route(e, type)) e.preventDefault(); }, true);
+  for (const type of ['click', 'dblclick']) document.addEventListener(type, (e) => e.preventDefault(), true);   // (sent above)
+  document.addEventListener('contextmenu', (e) => { if (route(e, 'contextmenu')) e.preventDefault(); }, true);
   document.addEventListener('wheel', (e) => { if (route(e, 'wheel')) e.preventDefault(); }, { capture: true, passive: false });
   // hover in the page's handlers (a tooltip's rest, the volume slider): over and out of the things that ask for it
   let hov = null;

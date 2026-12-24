@@ -7,14 +7,14 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 process.env.AIRGLOW_TEST = '1';
 process.env.AIRGLOW_USERDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'rapt-pointer-'));
-const { app, screen } = require('electron');
+const { app, screen, BrowserWindow } = require('electron');
 require('../../main.js');
 const H = 'http://127.0.0.1:8899', ROUNDS = 4;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let n = 0, bad = 0;
 const check = (name, ok, d = '') => { n++; if (!ok) bad++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${name.padEnd(58)} ${d}`); return ok; };
 const finish = () => { console.log(`${n} checks, ${bad} failed`); app.exit(bad ? 1 : 0); };
-setTimeout(() => { check('the test finished in time', false); finish(); }, 240000);
+setTimeout(() => { check('the test finished in time', false); finish(); }, 280000);
 
 app.whenReady().then(async () => {
   while (!global.__airglow?.wins.main) await sleep(100);
@@ -74,14 +74,33 @@ app.whenReady().then(async () => {
       if (!ok) { IN.key(0x46); await sleep(1500); console.log('     after the F key:', win.isFullScreen() !== was, await state()); }   // (what the owner did)
     }
     // many clicks, each with a redraw under it
-    let hit = 0;
-    for (let i = 0; i < 10; i++) {
-      await nudge();
-      const m = () => [...A.hosts.values()][0]?.mpv.state.mute, was = m();
-      await press(await centre('[data-act="mute"]')); await sleep(400);
-      if (m() !== was) hit++;
-    }
+    const mpv = () => [...A.hosts.values()][0]?.mpv.state;
+    const mutes = async (n, how = press) => { let hit = 0; for (let i = 0; i < n; i++) { await nudge(); const was = mpv().mute; await how(await centre('[data-act="mute"]')); await sleep(400); if (mpv().mute !== was) hit++; } return hit; };
+    let hit = await mutes(10);
     check('ten clicks on Mute, the controls redrawn under each', hit === 10, `${hit} of 10`);
+    // the places the pointer comes back from, and the window's other shapes
+    const works = async (name) => { await nudge(); const up = await shown(); const k = await mutes(2); check(`${name}: the mouse still works`, up && k === 2, `controls ${up}, ${k} of 2 clicks ${up && k === 2 ? '' : await state()}`); };
+    if (win.isFullScreen()) { win.setFullScreen(false); await sleep(1500); }
+    IN.move(...at(400, 15)); await sleep(1500); await works('after the title strip');
+    const sc = screen.getPrimaryDisplay(); IN.move((sc.bounds.width - 5) * sc.scaleFactor, (sc.bounds.height - 5) * sc.scaleFactor); await sleep(4000); await works('after leaving the window');
+    win.maximize(); await sleep(1500); await works('maximised');
+    const other = new BrowserWindow({ x: 100, y: 100, width: 300, height: 200 }); await sleep(800); other.close(); await sleep(800); win.focus(); await works('after another window was in front');
+    win.minimize(); await sleep(1000); win.restore(); await sleep(1500); await works('after minimising');
+    win.unmaximize(); await sleep(1500);
+    // a click the overlay let through goes to the page, never to mpv's window
+    { const o = A.overlays.main, was = mpv().pause, [x, y] = middle(); IN.move(...at(x, y)); await sleep(200); o.setIgnoreMouseEvents(true, { forward: true }); IN.press(...at(x, y)); await sleep(80); IN.release(); await sleep(600);
+      check('a click the overlay let through still pauses', mpv().pause !== was); o._inside = null; if (mpv().pause) { IN.key(0x20); await sleep(500); } }
+    // a film: its time and bar change by themselves all the time (counted), and nothing here redraws on purpose
+    await ev("window.__tunerTest.player.closePlayer()"); await sleep(1500);
+    await ev(`await window.TUNER_NATIVE.player.play({ mode: "vod", index: 0, entries: [{ id: "movie:5000", kind: "movie", title: "A film", url: "${H}/movie/demo/demo/5000.mp4" }] })`); await sleep(1000);
+    if (check('a film plays', await wait('window.__tunerTest.state().player?.playing'))) {
+      await sleep(1500); await nudge();
+      await ov("window.redraws = 0; new MutationObserver(() => window.redraws++).observe(document.getElementById('root'), { childList: true }); 0");
+      await sleep(1000); await nudge(); await sleep(2000);
+      const per = (await ov('window.redraws')) / 3.9;
+      hit = await mutes(15, async (p) => { IN.move(...at(p[0] - 3, p[1])); await sleep(120); IN.press(...at(...p)); await sleep(130); IN.release(); });
+      check('fifteen plain clicks during a film', hit === 15, `${hit} of 15, the controls redrawn ${per.toFixed(1)} times a second`);
+    }
   } catch (e) { check('the test ran', false, e.stack || e.message); }
   finish();
 });
