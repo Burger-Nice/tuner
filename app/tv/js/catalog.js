@@ -95,6 +95,9 @@ async function refreshLive(my) {
   return c;
 }
 
+// How long ago, by the device's clock (a TV can start on a wrong clock: a time still to come counts as long ago)
+const since = (at) => { const d = Date.now() - at; return d < 0 ? Infinity : d; };
+
 // The channels a provider adds or renames when a game starts: only the NBA and event groups are asked for (a small
 // answer, where the whole list is a big download), and what changed goes into the list. Asked at most once per maxAge;
 // an M3U list has no groups to ask for, so it is fetched whole, at most every 15 minutes.
@@ -105,7 +108,7 @@ export function freshGames(maxAge = 5 * 60e3) {
   if (!c) return ensure('live');
   if (groups.epoch !== my) Object.assign(groups, { at: 0, epoch: my, job: null });
   if (groups.job) return groups.job;
-  if (Date.now() - Math.max(groups.at, c._at || 0) < (S.src?.liveIn ? maxAge : Math.max(maxAge, 15 * 60e3))) return Promise.resolve(c);
+  if (since(Math.max(groups.at, c._at || 0)) < (S.src?.liveIn ? maxAge : Math.max(maxAge, 15 * 60e3))) return Promise.resolve(c);
   const job = (S.src?.liveIn ? gameGroups(c, my) : refreshLive(my)).catch(() => catalog.live).finally(() => { if (groups.job === job) { groups.job = null; groups.at = Date.now(); } });
   return (groups.job = job);
 }
@@ -149,7 +152,7 @@ async function gameGroups(c, my) {
 export function ensure(kind) {
   if (catalog[kind]) {
     // (an app that stays open for days: the channel list is checked for changes then too, not only at the next start)
-    if (kind === 'live' && cacheable() && Date.now() - Math.max(catalog.live._at || 0, askedLive) > 2 * 3600e3) { askedLive = Date.now(); refreshLater('live', S.epoch); }
+    if (kind === 'live' && cacheable() && since(Math.max(catalog.live._at || 0, askedLive)) > 2 * 3600e3) { askedLive = Date.now(); refreshLater('live', S.epoch); }
     return Promise.resolve(catalog[kind]);
   }
   if (!pending[kind]) {
@@ -160,7 +163,7 @@ export function ensure(kind) {
         if (my !== S.epoch) throw new Error('stale');
         if (hit?.items?.length) {
           // Channels are checked for changes every couple of hours, films and series every six.
-          if (Date.now() - hit.at > (kind === 'live' ? 2 : 6) * 3600e3) refreshLater(kind, my);
+          if (since(hit.at) > (kind === 'live' ? 2 : 6) * 3600e3) refreshLater(kind, my);
           hit._cached = true;
           hit._rated = !!hit.rated && hit.pv === PREP[kind];
           return hit;

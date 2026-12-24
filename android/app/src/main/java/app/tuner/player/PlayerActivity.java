@@ -281,8 +281,8 @@ public class PlayerActivity extends AppCompatActivity {
         player.prepare();
         player.play();
         askedAt = SystemClock.uptimeMillis();
-        handler.removeCallbacks(noPicture);
-        if (live) handler.postDelayed(noPicture, 15000);
+        handler.removeCallbacks(this.noPicture);
+        if (live) handler.postDelayed(this.noPicture, 15000);
         TunerPlayerPlugin.emit(event("track"));
     };
     private final Runnable askMeta = this::requestMeta;
@@ -2256,7 +2256,9 @@ public class PlayerActivity extends AppCompatActivity {
     private boolean noFeedSaid;
     private long askedAt;      // when this channel's link was last asked for
     private int shortEnds;     // streams that ended within a minute, in a row: a clip in place of the channel
-    private final Runnable noPicture = () -> { if (live && !played && !stopped && player != null && player.getPlayWhenReady() && !limitEvidence()) noFeed(); };
+    private final Runnable noPicture = this::checkPicture;
+
+    private void checkPicture() { if (live && !played && !stopped && player != null && player.getPlayWhenReady() && !limitEvidence()) noFeed(); }
     private boolean limitEvidence() {
         if (cur != null && cur.addon()) return false;   // an add-on has no provider connection limit
         int h = rd.http;
@@ -2305,7 +2307,7 @@ public class PlayerActivity extends AppCompatActivity {
         resetLag();
         resetDiag();
         noFeedSaid = false; shortEnds = 0;
-        handler.removeCallbacks(noPicture);
+        handler.removeCallbacks(this.noPicture);
         if (open instanceof FailedCard) closeOverlay();   // (it was about the channel before)
         card.setVisibility(View.GONE);
         tunedAt = SystemClock.uptimeMillis();

@@ -50,6 +50,8 @@ module.exports = async (ctx) => {
   await go('search', 1500); await p.keyboard.type('jazz', { delay: 80 }); await p.waitForTimeout(1500); await sweep('A search'); await shot('A-search');
 
   // ---------- B. live, watched live, then From tip-off, left in Q1 ----------
+  // (the fake provider's NBA 01 is named for another game: here it has tonight's, as Play only opens a channel that fits)
+  await p.route('**/player_api.php*action=get_live_streams*', async (r) => { const res = await r.fetch(), l = await res.json(); l[0].name = 'NBA 01: Memphis Grizzlies @ Utah Jazz HD'; return r.fulfill({ response: res, json: l }); });
   await setup(ctx, { at: '2026-10-27T02:00:00Z', state: 'in' });
   await go('home', 4000); await sweep('B home, live');
   await key('Enter', 1, 1500);   // Watch live (in the browser: the channel is linked, the game revealed for the session)
