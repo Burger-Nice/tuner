@@ -1,5 +1,19 @@
 # Rapt (was airglow): next round
 
+**24 Dec 2026: the Windows and iPhone players catch up with the TV, in the combined release of 24 Dec** (with the provider,
+debrid-download and small-viewer changes below). What the two shared modules hold: `hostkit.js` (the score's lag clock, the
+reconnect waits, Sync's clocks, the file's own subtitles), `hostprefs.js` (the Account settings), `guidecheck.js`.
+- Windows plays replays (every one was refused). Both: a live channel that drops is asked for again (2, 4, 8, 16, 16, 16 s), a
+  stuck picture counts as a drop (12 s live, 20 s a film), offline waits for the network, a failed copy is tried once more from
+  there and then the next one plays by itself (3 at most, never one that only downloads), and scores wait through a pause.
+- Windows: add-on titles start with their own English subtitles, Sync by the game clock, a typed channel number outside the list.
+- iPhone: next episode for add-on series with Up next, Skip intro / recap, subtitles from OpenSubtitles (as text tracks, so
+  picture in picture shows them) with Early / Late, Sync, Not the game?, Home rows.
+- Account on both: Subtitles always / foreign / off, with sounds, Shown first, Replays play, Check the guide; Stream format on
+  Windows only (the iPhone plays HLS only).
+- Test: `PW=... node tests/players.js desktop|phone <outdir>` (serve.sh first), `node tests/hostkit-test.js`. Not tried on a real
+  PC, iPhone or provider. Not done: the TV's diagnosis card, its first-replay check on Windows (`replayCheck: false`).
+
 **24 Dec 2026: a provider changed on one device opens on the others, not released.** The owner changed his provider on the TV
 and the laptop stayed on the old, ended one: the login synced into the list, but which provider is open (`active`) is each
 device's own, nothing listened to the change, and Windows and the iPhone had no way to switch.

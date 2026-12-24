@@ -40,6 +40,9 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     handed over to by themselves, found by name or by the short clip (each app's player checks the length). `js/downloads.js`
     is the Downloading list (TV and Windows Saved, iPhone Library › Saved; on the device only, no links kept).
     Test: `tests/downloads.js <outdir> [desktop|phone|tv]`.
+  - Shared by the Windows and iPhone players, so they do what the TV's native player does: `js/hostkit.js` (score lag, reconnect
+    waits, Sync's clocks, own subtitles), `js/hostprefs.js` (Account settings), `js/guidecheck.js`. A change to the TV player's
+    behaviour belongs there too. Test: `tests/players.js desktop|phone <outdir>`, `tests/hostkit-test.js`.
   - `js/conncheck.js` the playback diagnosis's connection check (`design/ui-v1/diagnosis/`).
   - `js/player.js` talks to the native player (commands and events). `js/sfx.js` UI sounds (Android SoundPool via the
     plugin for no delay).
