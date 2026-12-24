@@ -33,8 +33,8 @@ Copies of a title, from every source, sort by these keys in turn. The first key 
 
 | # | Key | Rule |
 |---|---|---|
-| 1 | **His pin** | his pinned copy for this title (`pickVersion`), **only if it hasn't failed this session and plays on this TV now** (key 3). A pin that's passed over stays pinned (2.1) |
-| 2 | **Band** | a: fits · b: **too fast:** its bitrate is over 0.7 × Diag's last measured speed. A checked copy uses its measured rate; an unchecked one is estimated from size × 8 / IMDb runtime, so a 51.6 GB remux counts as about 41 Mb/s. The speed counts only if measured in the last 7 days; with none, there is no cap · c: an add-on copy whose match isn't Sure (4) · d: a cinema recording · e: failed or not ready this session (2.2) |
+| 1 | **His pin** | his pinned copy for this title (`pickVersion`), **only if it hasn't failed this session, isn't only a download (2.2) and plays on this TV now** (key 3). A pin that's passed over stays pinned (2.1) |
+| 2 | **Band** | a: fits · b: **too fast:** its bitrate is over 0.7 × Diag's last measured speed. A checked copy uses its measured rate; an unchecked one is estimated from size × 8 / IMDb runtime, so a 51.6 GB remux counts as about 41 Mb/s. The speed counts only if measured in the last 7 days; with none, there is no cap · c: an add-on copy whose match isn't Sure (4) · d: a cinema recording · e: failed this session · f: not ready, only a download (2.2) |
 | 3 | **Plays on this TV** | decided **now**, from the stored formats and the audio route at this moment (soundbar on or off, eARC), with the renderers' own `supportsFormat`. An unchecked copy counts as playing |
 | 4 | **Sound language** | its index in Shown first (English before Icelandic when he lists them so). `Multi` or unknown come after his languages and before others. Before a check, the claim's language |
 | 5 | **The cut** | the main cut first. **One tolerance for "the same cut", everywhere: 5%**, after a **25 fps copy's length is scaled by 25/23.976** (a PAL copy runs 4.1% short, and IMDb's runtimes are often 1 to 3 min off the file). A 102 min film as a 95.9 min PAL copy is the same cut. The main cut is within 5% of IMDb's runtime, else the most common checked length; a tie goes to the provider copy's length, then the longer. Because language is key 4, this only orders copies **within** a language: the only English copy wins even when it's a longer cut |
@@ -53,17 +53,23 @@ Copies of a title, from every source, sort by these keys in turn. The first key 
   (key 4 before key 5), and its Copies row says `Longer cut · 3 h 20 min` / `Shorter cut · …`.
 - **A pin that is passed over stays pinned.** The Copies menu says why on its row:
   - `Your pick didn't play this time`, when it failed this session;
-  - `Your pick has no sound on this TV right now`, when it doesn't play now (e.g. DTS-only with the soundbar off).
+  - `Your pick has no sound on this TV right now`, when it doesn't play now (e.g. DTS-only with the soundbar off);
+  - `Your pick isn't downloaded yet`, when it only starts a download (2.2).
 
   The next time it plays here, it's first again.
 - **Add-on links are never opened before Play.** They can be "resolve" links that add a torrent to his debrid account.
 
-### 2.2 Not ready (band e)
+### 2.2 Not ready: only a download (band f)
+A link that starts a download at the debrid service and plays a short "downloading" clip. It is never the first one
+opened while another copy might play; when it's all there is, the button says **Download**.
 - **A film:** a copy that plays but runs under 50% of IMDb's runtime is a placeholder.
 - **An episode:** never measured against the series runtime, since specials and short episodes are real.
   - With the provider episode's own length: under 50% of it.
   - Without one: under an absolute floor of 3 minutes.
-- **Either way,** the add-on's own ⏳ / `download` marker counts.
+- **Either way,** the add-on's own marks count: ⏳, ⬇ or `download` in the stream's name, ☁ without ⚡, or `uncached` /
+  `not cached` in its name or description (`downloadOnly()`; the marks AIOStreams' parser reads).
+- **No length known for the title:** a film under 90 s, an episode or a marked download under 3 minutes (`isPlaceholder()`).
+- **A link found out by its clip** counts as a download for 15 minutes, then is tried like any other.
 
 ## 3. The one wait before Play
 
@@ -197,6 +203,8 @@ Copies of a title, from every source, sort by these keys in turn. The first key 
 - **The add-ons' name-reading and placeholder cases,** unchanged.
 
 ## 8. Changes to this file
+- **v1.2 (24 Dec 2026, the owner's ask):** download links get their own band under the failed ones (they were together in
+  e), a pin on one is passed over, more marks are read, and a 4K download doesn't end the wait before Play (3.2).
 - **v1.1 (27 Oct 2026, the subtitles review 3):**
   - the dub test uses positive evidence only (5);
   - titles found only through Cinemeta search get a level (4.2);

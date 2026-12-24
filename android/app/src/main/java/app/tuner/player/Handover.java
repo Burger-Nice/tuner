@@ -122,6 +122,7 @@ final class Handover {
     /** A source-wide failure prefers another source; one copy's failure simply takes the next (PORT-NATIVE.md 2.2). */
     private JSONObject pickNext(boolean sourceWide) {
         List<JSONObject> l = left();
+        l.removeIf(o -> o.optBoolean("notReady"));   // (a link that only downloads is never handed over to by itself: it would start another download)
         if (l.isEmpty()) return null;
         if (sourceWide) {
             PlayerActivity.Entry e = a.entryNow();
@@ -158,7 +159,8 @@ final class Handover {
         decided = true;
         double sec = d / 1000.0;
         boolean episode = e.id.startsWith("episode:");
-        boolean placeholder = episode ? (e.runtime > 0 ? sec < 0.5 * e.runtime : sec < 180) : e.runtime > 0 && sec < 0.5 * e.runtime;
+        // (RANKING.md 2.2, copies.js isPlaceholder)
+        boolean placeholder = e.runtime > 0 ? sec < 0.5 * e.runtime : sec < (episode || e.download ? 180 : 90);
         if (!placeholder) return;
         notReady = true;
         a.pausePlayer();
@@ -168,7 +170,11 @@ final class Handover {
         tried.put(e.copyKey, "notready");
         JSONObject next = pickNext(false);
         long at = Math.max(0, startMs - 10000 > 0 ? startMs - 10000 : startMs);
-        if (next == null || auto >= 3) {
+        if (e.download || next == null) {   // (he chose the download, or it is all there is)
+            chooseCard("Downloading to your debrid service", e.source + " has started it. The " + (episode ? "episode" : "film") + " plays once it's there: it waits in Saved, under Downloading.", at);
+            return;
+        }
+        if (auto >= 3) {
             chooseCard("That copy isn't ready yet", e.source + " sent a short \"still downloading\" clip instead of the " + (episode ? "episode" : "film") + ".", at);
             return;
         }
@@ -401,7 +407,7 @@ final class Handover {
         a.releasePlayback();
         List<JSONObject> l = left();
         Card c = new Card(a, 560, 96, false);
-        c.text(title, l.isEmpty() ? "No other copy is left to try." : line);
+        c.text(title, l.isEmpty() && !notReady ? "No other copy is left to try." : line);
         for (JSONObject o : l.subList(0, Math.min(4, l.size()))) {
             ListPanel.Item it = new ListPanel.Item(label(o));
             it.sub = sourceName(o) + facts(o) + " · starts at " + clock(at);

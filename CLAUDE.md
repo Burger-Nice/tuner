@@ -36,6 +36,10 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `tests/copies-test.js`), `js/titlecopies.js` (a title's copies from the provider and add-ons), `js/imdb.js`.
   - Add-ons, Stremio protocol, direct links only (`design/ui-v1/addons/SPEC.md`): `js/addons.js`, `js/screens/addons.js`,
     `js/qr.js` (the Stremio account link code).
+  - Links that only start a download at the debrid service (`copies/RANKING.md` 2.2): last in the ranking, never opened or
+    handed over to by themselves, found by name or by the short clip (each app's player checks the length). `js/downloads.js`
+    is the Downloading list (TV and Windows Saved, iPhone Library › Saved; on the device only, no links kept).
+    Test: `tests/downloads.js <outdir> [desktop|phone|tv]`.
   - `js/conncheck.js` the playback diagnosis's connection check (`design/ui-v1/diagnosis/`).
   - `js/player.js` talks to the native player (commands and events). `js/sfx.js` UI sounds (Android SoundPool via the
     plugin for no delay).

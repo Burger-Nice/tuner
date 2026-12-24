@@ -136,14 +136,20 @@ function draw() {
   const rating = t._ir || parseFloat(info?.rating) || 0;
   const seasons = movie ? [] : seasonsList();
   const fs = [rating ? { html: `${ic('star', 'f')}${rating.toFixed(1)}` } : '', info?.year || t.year || '', movie ? info?.duration || '' : seasons.length ? `${seasons.filter((s) => +s.n).length || seasons.length} season${seasons.length === 1 ? '' : 's'}` : ''];
-  let verb, sub = '', noHere = false;
+  let verb, sub = '', noHere = false, dl = false;
   if (movie) {
     const p = (t.versions || []).map((v) => progressOf(v)).find(inProgress) || (tc?.match?.id ? progressOf({ kind: 'movie', id: tc.match.id }) : null);
     verb = inProgress(p) ? 'Resume' : 'Play';
     noHere = !!all.length && !all.some(here) && !tc?.asking().length;
-    if (tc?.waiting()) verb = `Playing in ${tc.waiting().left()} s`;
-  } else { const r = seriesResume(); verb = r ? `${r.verb} ${r.label}` : 'Play'; }
+    if (tc?.active && tc.onlyDownload()) { dl = true; verb = tc.downloading() ? 'Check the download' : 'Download'; }
+    if (tc?.waiting()) { dl = false; verb = `Playing in ${tc.waiting().left()} s`; }
+  } else {
+    const r = seriesResume(), row = r && tc?.active ? rowOf.get(r.e) : null;
+    verb = r ? `${r.verb} ${r.label}` : 'Play';
+    if (row && tc.onlyDownload(row)) { dl = true; verb = `${tc.downloading(row) ? 'Check' : 'Download'} ${r.label}`; }
+  }
   const copy = (() => {
+    if (dl) return `<div class="what">${movie && tc.downloading() ? 'Your debrid service is fetching it. It plays once it\'s there.' : 'Only a download link: it goes to your debrid service first, then plays from here.'}</div>`;
     if (!tc?.active) return t.versions?.length ? `<div class="what"><span class="tick">${ic('tick')}</span>Your provider${t.versions.length > 1 ? ` · ${t.versions.length} copies` : ''}</div>` : '';
     if (noHere) return `<div class="what warn">${ic('film')}Only MKV copies · Infuse or VLC plays them</div>`;
     if (!best) return tc.asking().length ? `<div class="what warn"><span class="spin" style="width:14px;height:14px;border-width:2px"></span>Asking ${esc(tc.asking().join(', '))}…</div>` : tc.nothing() ? `<div class="what warn">${esc(tc.nothing())}</div>` : '';
@@ -165,7 +171,7 @@ function draw() {
     <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button><button class="disc r" data-act="more" aria-label="More">${ic('more')}</button>
     <div class="dt-head"><div class="ey">${esc([movie ? 'Film' : 'Series', ...genres].join(' · '))}</div>${logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(t.name)}" onerror="this.outerHTML='<h1>${esc(t.name).replace(/'/g, '')}</h1>'">` : `<h1>${esc(t.name)}</h1>`}
     <div class="facts">${facts(fs)}</div>${info?.plot ? `<div class="plot${open ? ' open' : ''}" data-act="plot">${esc(info.plot)}</div>` : info?.error ? `<div class="note" style="margin:8px 0 0">${esc(info.error)}</div>` : ''}
-    <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in Infuse</button>` : `<button class="pill" data-act="play">${ic('play')}${esc(verb)}</button>`}<button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${noHere ? '<button class="ghost" data-act="vlc">VLC</button>' : ''}</div>${copy}</div>${seasonsHtml}${loadingSeries}${creditsHtml()}${moreHtml()}`;
+    <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in Infuse</button>` : `<button class="pill" data-act="play">${ic(dl ? 'download' : 'play')}${esc(verb)}</button>`}<button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${noHere ? '<button class="ghost" data-act="vlc">VLC</button>' : ''}</div>${copy}</div>${seasonsHtml}${loadingSeries}${creditsHtml()}${moreHtml()}`;
   el.scrollTop = y;
 }
 let soonT = 0;
@@ -215,7 +221,8 @@ export default {
       if (a === 'more') return moreMenu();
     });
     longPress(root, '[data-act="play"]', () => moreMenu());
-    on('progress', soon); on('favs', soon); on('copies', soon);
+    on('progress', soon); on('favs', soon); on('copies', soon); on('downloading', soon);
+    longPress(root, '[data-ep]', (b) => { const e = seasonsList().find((x) => x.n === season)?.eps[+b.dataset.ep]; if (e) episodeCopiesMenu(e); });
   },
   async enter(root, params, { fresh }) {
     if (!params.title || (!fresh && params.title === t)) { draw(); return; }
@@ -237,12 +244,35 @@ export default {
   },
   leave() { tc?.stopWait(); },
 };
+// The copies as menu rows: the ones that play, best first, then a section for the links that only start a download at the
+// debrid service (RANKING.md 2.2): choosing one starts it, and is never remembered as his pick
+function copyRows(list, play) {
+  const best = list[0], from = (c) => (c.source === 'provider' ? 'Your provider' : c.source);
+  const row = (c) => ({ label: copyLine(c) || from(c), sub: [from(c), ...copyFacts(c), here(c) ? 'plays here' : 'MKV · Infuse or VLC', c.notReady ? 'downloads first' : c === best ? 'Best' : '', c.failed ? 'didn\'t play' : ''].filter(Boolean).join(' · '), icon: c.notReady ? 'download' : c === best ? 'tick' : 'film', run: () => play(c) });
+  const dls = list.filter((c) => c.notReady);
+  return [...list.filter((c) => !c.notReady).slice(0, 12).map(row), dls.length ? { label: 'Downloads to your debrid service', sub: 'Starts there first, and plays here once it has arrived', icon: 'download', info: true } : null, ...dls.slice(0, 8).map(row)];
+}
+function copiesMenu() {
+  const list = tc?.active ? tc.copies() : [];
+  menu('Copies', copyRows(list, (c) => { if (!here(c)) return handOff(infuseUrl(linkOf(c)), 'Infuse'); if (c.notReady) return tc.playThis(c); tc.pick(c.key); tc.play({ now: true }); }));
+}
+// an episode's copies (a long press): asked for first when they aren't in yet
+async function episodeCopiesMenu(e) {
+  const row = rowOf.get(e), x = tc;
+  if (!x?.active || !row?.vid) return;
+  const q = x.askEpisode(row);
+  if (q && x.episodeAsking(row).length) { toast('Asking your add-ons…', 1500); await Promise.race([q.done, new Promise((r) => setTimeout(r, 6000))]); }
+  if (x !== tc || !isShown('detail')) return;
+  const list = x.episodeCopies(row);
+  if (!list.length) return toast('No copy of this episode yet');
+  menu(`Copies · S${row.season} · E${row.ep}`, copyRows(list, (c) => { if (!here(c)) return handOff(infuseUrl(linkOf(c)), 'Infuse'); x.playThis(c, { row }); }));
+}
 function moreMenu() {
   const best = tc?.active ? tc.best() : null;
   const list = tc?.active ? tc.copies() : [];
   menu(t.name, [
     { label: 'Start over', icon: 'rew', run: () => play(true) },
-    list.length > 1 ? { label: 'Choose a copy', sub: `${list.length} copies`, icon: 'film', run: () => menu('Copies', list.slice(0, 12).map((c) => ({ label: copyLine(c) || (c.source === 'provider' ? 'Your provider' : c.source), sub: [c.source === 'provider' ? 'Your provider' : c.source, ...copyFacts(c), here(c) ? 'plays here' : 'MKV · Infuse or VLC', c === best ? 'Best' : ''].filter(Boolean).join(' · '), run: () => { if (!here(c)) return handOff(infuseUrl(linkOf(c)), 'Infuse'); tc.pick(c.key); tc.play({ now: true }); } }))) } : null,
+    list.length > 1 ? { label: 'Choose a copy', sub: `${list.length} copies`, icon: 'film', run: copiesMenu } : null,
     best ? { label: 'Open in VLC', icon: 'ext', run: () => handOff(vlcUrl(linkOf(best)), 'VLC') } : null,
     { label: isFav(t) ? 'Remove from Saved' : 'Save', icon: 'heart', run: () => { toggleFav(t); draw(); } },
   ]);

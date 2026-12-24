@@ -34,6 +34,9 @@ const MOVIES = [
   { id: 'tt9000012', name: 'Dune', year: 1984, runtime: '137 min', genre: ['Sci-Fi', 'Adventure'], country: 'United States', director: ['David Lynch'] },
   { id: 'tt9000013', name: 'Dune Prophecy', year: 2024, runtime: '60 min', genre: ['Sci-Fi'], country: 'United States', type: 'series' },
   { id: 'tt9000014', name: 'Dune: Part Three', year: 2027, runtime: '150 min', genre: ['Sci-Fi'], country: 'United States', releaseInfo: '2027' },
+  // (year 2027, so no catalog lists them) links that only download: one with copies that play too, one with nothing else
+  { id: 'tt9000015', name: 'Harbour Lights', year: 2027, runtime: '20 min', genre: ['Drama'], country: 'United States' },
+  { id: 'tt9000016', name: 'Salt Road', year: 2027, runtime: '20 min', genre: ['Drama'], country: 'United States' },
 ];
 // filler for paging: Cinemeta sends 49 or 50 a page
 for (let i = 0; i < 72; i++) MOVIES.push({ id: `tt91${String(i).padStart(5, '0')}`, name: ['Backrooms', 'Hope', 'Verity', 'Obsession', 'Love of Your Life', 'The Cycle', 'Buddy', 'Spider Moon'][i % 8] + (i >= 8 ? ` ${Math.floor(i / 8) + 1}` : ''), year: 2026 - (i % 4), runtime: '100 min', genre: [['Horror', 'Drama', 'Thriller', 'Comedy'][i % 4]], country: 'United States' });
@@ -108,6 +111,10 @@ function streams(k, type, id, host) {
       { name: 'Northlight\n4K', title: 'Tenzing.2026.2160p.WEB-DL.HDR\n💾 11.2 GB', url: media(host, 'tenzing.mp4'), behaviorHints: { filename: 'Tenzing.2026.2160p.WEB-DL.HDR.mkv', videoSize: 11.2e9 } },
       { name: 'Northlight\n1080p', title: 'Tenzing.2026.1080p.WEB-DL\n💾 4.0 GB', url: media(host, 'tenzing2.mp4'), behaviorHints: { filename: 'Tenzing.2026.1080p.WEB-DL.mkv', videoSize: 4e9 } },
     ];
+    // downloads: named (short.mp4 is the clip, until /_addons/ready), and the best 1080p one is the clip without saying so
+    const dl = (q, gb, name, file) => ({ name: `Northlight\n${name}`, title: `${id === 'tt9000015' ? 'Harbour.Lights' : 'Salt.Road'}.2027.${q}.WEB-DL\n💾 ${gb} GB`, url: media(host, file), behaviorHints: { filename: `${id === 'tt9000015' ? 'Harbour.Lights' : 'Salt.Road'}.2027.${q}.WEB-DL.mp4`, videoSize: gb * 1e9 } });
+    if (id === 'tt9000015') return [dl('2160p', 14, '[RD download] 4K', 'short.mp4'), dl('1080p', 6, '[RD+] 1080p', 'short.mp4'), dl('1080p', 4, '[RD+] 1080p', 'episode.mp4')];
+    if (id === 'tt9000016') return [st.ready ? dl('1080p', 5, '[RD+] 1080p', 'episode.mp4') : dl('1080p', 5, '[RD download] 1080p', 'short.mp4')];
     if (st.held.includes(id)) return [];
     if (id.startsWith('tt9000020:')) { const [, s, e] = id.split(':'); return [{ name: 'Northlight\n1080p', title: `The.Bear.S0${s}E0${e}.1080p.WEB-DL\n💾 1.6 GB`, url: media(host, `bear-${s}-${e}.mp4`), behaviorHints: { filename: `The.Bear.S0${s}E0${e}.1080p.WEB-DL.mkv`, videoSize: 1.6e9, bingeGroup: 'northlight|1080p|web' } }]; }
     // Home's and the library's titles: one 1080p copy each (a film, or any episode)
@@ -204,10 +211,11 @@ module.exports = function addons(req, res, u) {
   // test helpers
   if (p === '/_stremio/approve') { st.approved = true; J(res, { ok: true }); return true; }
   if (p === '/_stremio/state') { J(res, st); return true; }
-  if (p === '/_stremio/reset') { Object.assign(st, { approved: false, reads: 0, logouts: 0, created: 0, fail: '', streamAsks: [], held: [], hang: [] }); J(res, { ok: true }); return true; }
+  if (p === '/_stremio/reset') { Object.assign(st, { approved: false, reads: 0, logouts: 0, created: 0, fail: '', streamAsks: [], held: [], hang: [], ready: false }); J(res, { ok: true }); return true; }
   if (p === '/_addons/fail') { st.fail = u.searchParams.get('what') || 'catalog'; J(res, { ok: true }); return true; }
   if (p === '/_addons/ok') { st.fail = ''; J(res, { ok: true }); return true; }
   if (p === '/_addons/hold') { const id = u.searchParams.get('id') || ''; st.held = st.held.filter((x) => x !== id); if (!u.searchParams.get('off')) st.held.push(id); J(res, { ok: true, held: st.held }); return true; }
+  if (p === '/_addons/ready') { st.ready = !u.searchParams.get('off'); J(res, { ok: true }); return true; }   // (Salt Road's download is done)
   if (p === '/_addons/hang') { const n = u.searchParams.get('name') || ''; st.hang = st.hang.filter((x) => x !== n); if (!u.searchParams.get('off')) st.hang.push(n); J(res, { ok: true, hang: st.hang }); return true; }
   // ---------- Stremio's link codes and API ----------
   if (p === '/stremio-link/api/v2/create') { st.created++; st.approved = false; st.code = st.created > 1 ? 'K7QX' : 'R2T3'; J(res, { result: { success: true, code: st.code, link: `https://link.stremio.com/${st.code}`, qrcode: '' } }); return true; }
@@ -232,7 +240,7 @@ module.exports = function addons(req, res, u) {
   // ---------- the add-ons ----------
   let m;
   if ((m = /^\/addon-media\/[^/]+\/([\w.-]+)$/.exec(p)) && st.hang.includes(m[1])) { req.socket.setTimeout(0); return true; }   // (never answered)
-  if ((m = /^\/addon-media\/[^/]+\/([\w.-]+)$/.exec(p))) { sendMedia(req, res, m[1] === 'short.mp4' ? 'short.mp4' : /^bear-/.test(m[1]) ? 'episode.mp4' : 'movie.mp4'); return true; }
+  if ((m = /^\/addon-media\/[^/]+\/([\w.-]+)$/.exec(p))) { sendMedia(req, res, m[1] === 'short.mp4' ? 'short.mp4' : m[1] === 'episode.mp4' ? 'episode.mp4' : /^bear-/.test(m[1]) ? 'episode.mp4' : 'movie.mp4'); return true; }
   if (p === '/addon/archivio/manifest.json') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('<!doctype html><title>Archivio docs</title><p>This add-on moved.</p>'); return true; }
   if ((m = /^\/addon\/(cinemeta|northlight|kestrel|shelfie|pdm|watchhub|aftercredits|opensubtitles|setmeup|legendas|jump)(?:\/(eyJ[\w-]+))?\/(.*)$/.exec(p))) {
     const [, k, , rest] = m;

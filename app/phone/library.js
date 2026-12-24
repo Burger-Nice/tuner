@@ -4,6 +4,7 @@
 import { on, favList } from '../tv/js/state.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
 import * as SH from '../tv/js/shelves.js';
+import * as DL from '../tv/js/downloads.js';
 import { avatar, ic, esc, push, isShown, menu, longPress } from './ui.js';
 import { posterCard } from './cards.js';
 import { openTitle } from './detail.js';
@@ -25,8 +26,11 @@ function draw() {
   const list = items();
   const ctx = sh ? `<div class="lb-ctx"><b>${esc(sh.label)}</b><span>${esc(pager ? `${pager.totalLabel()} ${seg === 'movie' ? 'films' : 'series'}` : '')}</span></div>` : `<div class="lb-ctx"><b>Saved</b><span>${list.length} title${list.length === 1 ? '' : 's'}</span></div>`;
   const grid = list.length ? `<div class="lb-grid">${list.map((it, i) => posterCard(it, i)).join('')}</div>` : seg === 'saved' ? '<div class="state"><b>Nothing saved</b><p>Save a film or a series from its page.</p></div>' : pager?.failed ? '<div class="state"><b>This shelf didn\'t load</b><button class="ghost" data-act="retry">Try again</button></div>' : `<div class="lb-grid">${Array.from({ length: 9 }, () => '<div class="poster"><div class="box sk"></div></div>').join('')}</div>`;
+  // what the debrid service is still fetching, above what is saved
+  const dl = seg === 'saved' ? DL.waitingFor() : [];
+  const dls = dl.length ? `<div class="lb-ctx"><b>Downloading</b><span>to your debrid service</span></div><div class="lb-dl">${dl.map((r, i) => `<button class="lr" data-dl="${i}">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : ic('download')}<span class="col">${esc(r.name)}<small>${esc(DL.lineOf(r))}</small></span></button>`).join('')}</div>` : '';
   const y = el.scrollTop;
-  el.innerHTML = `${top}${chips}${ctx}${grid}${pager && !pager.end && list.length ? '<div class="lb-more"><span class="spin"></span></div>' : ''}`;
+  el.innerHTML = `${top}${chips}${dls}${ctx}${grid}${pager && !pager.end && list.length ? '<div class="lb-more"><span class="spin"></span></div>' : ''}`;
   el.scrollTop = y;
 }
 async function more() {
@@ -37,7 +41,7 @@ async function more() {
   busy = false;
   if (p === pager && isShown('lib')) draw();
 }
-function setShelf() { if (seg === 'saved') { pager = null; draw(); return; } pager = new SH.Pager(shelfNow()); draw(); more(); }
+function setShelf() { if (seg === 'saved') { pager = null; draw(); DL.check().catch(() => {}); return; } pager = new SH.Pager(shelfNow()); draw(); more(); }
 export default {
   name: 'lib', tab: true,
   mount(root) {
@@ -54,15 +58,19 @@ export default {
         if (b.dataset.act === 'search') return import('./ui.js').then((u) => u.go('search'));
         if (b.dataset.act === 'retry') return setShelf();
       }
+      const d = e.target.closest('[data-dl]');
+      if (d) { const r = DL.waitingFor()[+d.dataset.dl]; if (r) openTitle(DL.itemOf(r)); return; }
       const p = e.target.closest('.poster[data-i]');
       if (p) { const it = items()[+p.dataset.i]; if (it) openTitle(it.versions ? it : { ...it, kind: it.kind || seg }); }
     });
     longPress(root, '.poster[data-i]', (p) => { const it = items()[+p.dataset.i]; if (it) menu(it.name, [{ label: 'Details', icon: 'chevR', run: () => openTitle(it) }]); });
+    longPress(root, '[data-dl]', (b) => { const r = DL.waitingFor()[+b.dataset.dl]; if (r) menu(r.name, [{ label: 'Remove from this list', icon: 'close', run: () => DL.remove(r.id) }]); });
+    on('downloading', () => { if (isShown('lib') && seg === 'saved') draw(); });
     root.addEventListener('scroll', () => { if (root.scrollTop + root.clientHeight > root.scrollHeight - 900) more(); }, { passive: true });
     on('favs', () => { if (isShown('lib') && seg === 'saved') draw(); });
   },
   enter(root, params) {
     if (params.seg && params.seg !== seg) { seg = params.seg; shelfKey = 'popular'; pager = null; }
-    if (!pager && seg !== 'saved') setShelf(); else draw();
+    if (!pager && seg !== 'saved') setShelf(); else { draw(); if (seg === 'saved') DL.check().catch(() => {}); }
   },
 };
