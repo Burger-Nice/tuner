@@ -1,5 +1,9 @@
 # Rapt (was airglow): next round
 
+**24 Dec 2026, the second release of the day:** Play on a game (below), the score flash (`design/ui-v1/score-lights/SPEC.md`,
+off until turned on in Account > NBA) and the clock test (Options > Clock test on a live game) go out together. None of the three
+is proven on the real TV and provider yet.
+
 **24 Dec 2026: Continue watching redesigned, released 24 Dec.** The owner: "tucked in the bottom and super small and looks lame".
 It is now Home's first row on all three apps, called Continue watching (was Your shows). Windows and iPhone have new big cards
 (a scene, the logo, the episode, what is left) that also hold the next episode of followed shows, with Mark watched and Remove
