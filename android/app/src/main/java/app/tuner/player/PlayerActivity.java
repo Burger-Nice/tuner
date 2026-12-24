@@ -1803,7 +1803,7 @@ public class PlayerActivity extends AppCompatActivity {
         ListPanel p = new ListPanel(this, "Clock test", true, 384);
         List<ListPanel.Item> items = new ArrayList<>();
         items.add(told("Rapt can see the picture", see));
-        items.add(told("The clock was read", found + " of " + r.looks + " looks" + (r.last.isEmpty() ? "" : " · last " + r.last)));
+        items.add(told("The clock was read", r.read == 0 && !r.trouble.isEmpty() ? "The text reader failed: " + r.trouble : found + " of " + r.looks + " looks" + (r.last.isEmpty() ? "" : " · last " + r.last)));
         items.add(told("Behind the real game", b != null && b.n > 0 ? Math.round(b.sec) + " s, from " + b.n + (b.n == 1 ? " look" : " looks, " + Math.round(b.spread) + " s apart at most") + (set >= 0 ? " · Sync has " + set + " s" : "") : why));
         items.add(told("Time for one look", good > 0 ? r.grabMs / Math.max(1, r.seen) + " ms to copy, " + (r.read > 0 ? r.readMs / r.read + " ms to read" : "not read" + (r.trouble.isEmpty() ? "" : " (" + r.trouble + ")")) : "None"));
         items.add(told("Picture", r.w + " × " + r.h));
@@ -1820,7 +1820,7 @@ public class PlayerActivity extends AppCompatActivity {
         int found = 0;
         for (ClockRead.Look k : r.list) if (k.clock != null) found++;
         JSObject e = event("clock-state");
-        e.put("state", state); e.put("looks", r.looks); e.put("seen", r.seen - r.black); e.put("found", found); e.put("last", r.last); e.put("behind", b == null || b.n == 0 ? -1 : Math.round(b.sec));
+        e.put("state", state); e.put("looks", r.looks); e.put("seen", r.seen - r.black); e.put("found", found); e.put("last", r.last); e.put("trouble", r.trouble); e.put("behind", b == null || b.n == 0 ? -1 : Math.round(b.sec));
         e.put("grabMs", r.seen > 0 ? r.grabMs / r.seen : -1); e.put("readMs", r.read > 0 ? r.readMs / r.read : -1);
         TunerPlayerPlugin.emit(e);
     }

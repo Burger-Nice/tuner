@@ -413,6 +413,7 @@ jobs:
             adb logcat -d -b crash 2>&1 | head -40 | sed 's/^/::notice title=TV crash::/'
             adb logcat -d 2>&1 | grep -E "FATAL|AndroidRuntime|Capacitor/Console|chromium.*CONSOLE|E Capacitor" | head -40 | sed 's/^/::notice title=TV log::/'
             node tests/android-shots.js 2>&1 | sed 's/^/::notice title=TV test::/'
+            adb logcat -d -b crash 2>&1 | head -60 | sed 's/^/::notice title=TV crashes in the test::/'
             # (the test ends with a forced Java crash: start the app again so Sentry sends it to the fake ingest)
             sleep 8
             adb shell am start -W -n app.tuner.player/.MainActivity 2>&1 | tail -1 | sed 's/^/::notice title=TV test::restart /'

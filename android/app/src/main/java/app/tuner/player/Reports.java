@@ -183,9 +183,10 @@ public final class Reports {
         if (!started || Build.VERSION.SDK_INT < 30) return;
         try {
             ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
-            List<ApplicationExitInfo> list = am.getHistoricalProcessExitReasons(ctx.getPackageName(), 0, 1);
-            if (list.isEmpty()) return;
-            ApplicationExitInfo x = list.get(0);
+            List<ApplicationExitInfo> list = am.getHistoricalProcessExitReasons(ctx.getPackageName(), 0, 8);
+            ApplicationExitInfo x = null;   // (the app's own process: the clock test's reader ending says nothing about the app)
+            for (ApplicationExitInfo e : list) if (!e.getProcessName().endsWith(":reader")) { x = e; break; }
+            if (x == null) return;
             SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             if (x.getTimestamp() <= p.getLong("lastExit", 0)) return;
             p.edit().putLong("lastExit", x.getTimestamp()).apply();
