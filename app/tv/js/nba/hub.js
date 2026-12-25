@@ -10,12 +10,11 @@ import { gameCard, gameHero } from '../cards.js';
 import { playGame, watching } from '../player.js';
 import { push } from '../router.js';
 import { focus } from '../focus.js';
-import { contextMenu } from '../ui.js';
 import { findReplays, replaysOf, dayHasReplay } from '../catchup.js';
 import { heroAct as replayAct, heroHold, watchFromTipoff } from '../replay.js';
-import { openHighlights } from '../highlights.js';
+import { highlightsLead } from '../highlights.js';
 import { tc, gameName, reveal as revealIt, downCard, stateCard } from './common.js';
-import { gameMenu } from '../gamemenu.js';   // (Hold OK on a game card; shared with Home)
+import { gameMenu, highlightsFrom } from '../gamemenu.js';   // (Hold OK on a game card; shared with Home)
 
 let el, ctx, offset = 0, games = [], loading = false, err = '', lookT = 0;
 
@@ -102,15 +101,15 @@ async function load(o, { force = false, quiet = false } = {}) {
 function heroAct(act, b) {
   const g = el._mine;
   if (!g) return;
+  if (act === 'highlights' || (act === 'primary' && highlightsLead(g))) return highlightsFrom(b, g);
   if (replayAct(g, b?.closest('[data-row-kind]')?.dataset.rowKind, act)) return;
   if (act === 'primary') {
     const ch = bestChannel(g);
     if (g.state === 'post' || (g.state === 'pre' && (g.date - Date.now() > 3 * 3600e3 || !ch))) return push('game', { id: g.id });   // (the hero's "Game page")
     return playGame(g);
   }
-  if (act === 'highlights') return openHighlights(g, (rows) => contextMenu(b, rows));
   if (act === 'reveal') return reveal(g.id);
-  if (act === 'box') return push('game', { id: g.id });
+  if (act === 'box') return push('game', { id: g.id, tab: g.home.abbr === favTeam() ? 'home' : 'away' });
   if (act === 'plays') return push('game', { id: g.id, tab: 'plays' });
 }
 export default {

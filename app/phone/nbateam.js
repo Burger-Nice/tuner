@@ -19,7 +19,8 @@ import { TEAM_CATS } from '../tv/js/nba/teamstats.js';
 import { heroRow, findReplays, replaysOf, sourceCaption } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { esc, ic, push, back, isShown, menu, radio, confirm, sheet, longPress, nav, cleanCh } from './ui.js';
-import { crest, revealIds, revealBtn, onReveal, paint } from './nbakit.js';
+import { crest, revealIds, revealBtn, onReveal, paint, highlights, hlRow } from './nbakit.js';
+import { hasHighlights, highlightsLead } from '../tv/js/highlights.js';
 import { openPlayer } from './nbaplayer.js';
 import { storyCard, openStory, storyById } from './nbanews.js';
 
@@ -92,13 +93,14 @@ function heroParts(abbr, g) {
   if (!sched(abbr) && failed(`schedule:${abbr}`)) return { btns: [['retry', `${ic('refresh')}Try again`]], cap: 'ESPN isn’t answering · Rapt tries again every minute' };
   if (!g) return { btns: [], cap: '' };
   const v = show(g), s = sideOf(v.g, abbr), row = heroRow(g);
+  if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], ['game', v.hidden ? 'Game page' : 'Box score']], cap: v.hidden ? 'Score hidden' : `Final · ${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
   if (row) {
     const k = row.kind;
     if (k === 'live-tipoff') return { btns: [['watch', `${ic('play')}Watch live`], ['rp:tipoff', 'From tip-off'], v.hidden ? ['reveal', `${ic('eyeOff')}Reveal`] : ['game', 'Box score']], cap: '' };
     if (k === 'behind') return { btns: [['rp:resume', `${ic('play')}Resume`], ['rp:golive', 'Back to live'], ['game', 'Game page']], cap: '' };
     if (k === 'resume') return { btns: [['rp:resume', `${ic('play')}Resume`], ['rp:tipoff', 'From tip-off'], ['game', 'Game page']], cap: '' };
     if (k === 'morning') return { btns: [['rp:tipoff', `${ic('play')}Watch from tip-off`], ['game', 'Game page']], cap: sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '') };
-    if (k === 'looking') return { btns: row.busy ? [['game', 'Game page']] : [['game', 'Game page'], ['rp:pickch', 'Pick the channel']], cap: row.busy ? 'Looking for a replay…' : 'No replay found · Rapt keeps looking' };
+    if (k === 'looking') return { btns: row.busy ? [['game', 'Game page']] : [['game', 'Game page'], ['highlights', 'Highlights'], ['rp:pickch', 'Pick the channel']], cap: row.busy ? 'Looking for a replay…' : 'No replay found · Rapt keeps looking' };
     if (k === 'seen') return { btns: [['game', 'Box score'], ['rp:again', `${ic('play')}Watch again`]], cap: `Final · ${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
   }
   if (g.state === 'pre') {
@@ -109,7 +111,7 @@ function heroParts(abbr, g) {
   if (g.state === 'in') {
     return { btns: [['watch', `${ic('play')}Watch live`], v.hidden ? ['reveal', `${ic('eyeOff')}Reveal`] : ['game', 'Box score']], cap: v.hidden ? 'Score hidden' : `${esc(clockText(v.g))} · ${esc(s.me.score)}–${esc(s.op.score)}` };
   }
-  return { btns: [['game', 'Box score']], cap: v.hidden ? 'Ended · result hidden' : `Final · ${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
+  return { btns: [['game', 'Box score'], ...(hasHighlights(g) ? [['highlights', 'Highlights']] : [])], cap: v.hidden ? 'Ended · result hidden' : `Final · ${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
 }
 function headHtml(abbr, games, hero) {
   const n = names(abbr), mine = abbr === favTeam(), data = !!sched(abbr);
@@ -270,6 +272,7 @@ function heroAct(abbr, act, b, redraw) {
   if (act === 'retry') { teamWant(abbr, { force: true }); return; }
   if (!g) return;
   if (act === 'game') return push('game', { id: g.id });
+  if (act === 'highlights') return highlights(g);
   if (act === 'reveal') return revealIds([g.id], redraw);
   if (act === 'rp:tipoff' || act === 'rp:again') return watchFromTipoff(g);
   if (act === 'rp:resume') return resumeGame(g);
@@ -300,6 +303,7 @@ function tileMenu(abbr, tile, redraw) {
   menu(gameName(g), [
     g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null,
     rp ? { label: g.state === 'in' ? 'From tip-off' : 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
+    hlRow(g),
     { label: `${s.op.name} page`, lead: crest(s.op, 28), run: () => push('team', { abbr: s.op.abbr }) },
     { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) },
     v.hidden ? { label: `Reveal ${gameName(g)}`, icon: 'eyeOff', run: () => revealIds([g.id], redraw) } : null,

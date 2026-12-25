@@ -12,12 +12,15 @@ const H = 3600e3, DAY = 24 * H, PAGES = 10;
 const TEAMS = { hawks: 'ATL', celtics: 'BOS', nets: 'BKN', hornets: 'CHA', bulls: 'CHI', cavaliers: 'CLE', cavs: 'CLE', mavericks: 'DAL', mavs: 'DAL', nuggets: 'DEN', pistons: 'DET', warriors: 'GS', rockets: 'HOU', pacers: 'IND', clippers: 'LAC', lakers: 'LAL', grizzlies: 'MEM', heat: 'MIA', bucks: 'MIL', timberwolves: 'MIN', wolves: 'MIN', pelicans: 'NO', knicks: 'NY', thunder: 'OKC', magic: 'ORL', '76ers': 'PHI', sixers: 'PHI', suns: 'PHX', 'trail blazers': 'POR', blazers: 'POR', kings: 'SAC', spurs: 'SA', raptors: 'TOR', jazz: 'UTAH', wizards: 'WSH' };
 const NAME = Object.keys(TEAMS).sort((a, b) => b.length - a.length).join('|');
 const GAME = new RegExp(`\\b(${NAME})\\s+(?:at|vs\\.?|@)\\s+(?:[a-z.]+\\s+){0,2}?(${NAME})\\b`, 'i');
+// Always in the title of the video of the whole game (checked on the real channel, 25 Dec 2026). Not in the short ones the
+// same teams get as well ("INSANE OT ENDING Trail Blazers at Celtics"), which would give the end away.
+const FULL = /\bfull.?game highlights\b/i;
 const OTHER = /preview|press conf|interview|post.?game|pre.?game|warm.?up|mic.?d up|\b(final|last|first) \d|mini.?movie|quarter|\bhalf\b|\blive\b|top \d|best (plays|moments|of)|reacts?\b|reaction|duel|summer league|g league|2k\d|classic|throwback|#shorts/i;
 
 // A title as a game: { away, home, longer }, or null for anything that isn't one game's highlights
 export function readTitle(title, at) {
   const t = String(title || ''), m = GAME.exec(t);
-  if (!m || OTHER.test(t)) return null;
+  if (!m || !FULL.test(t) || OTHER.test(t)) return null;
   const years = (t.match(/\b(?:19|20)\d\d\b/g) || []).map(Number);
   if (years.length && Math.max(...years) < new Date(at).getUTCFullYear() - 1) return null;   // (an old game, uploaded again)
   const away = TEAMS[m[1].toLowerCase()], home = TEAMS[m[2].toLowerCase()];

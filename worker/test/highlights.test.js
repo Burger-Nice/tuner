@@ -8,11 +8,11 @@ const now = Date.parse('2026-12-24T12:00:00Z'), H = 3600e3;
 test('titles: a game, its longer cut, and everything that is neither', () => {
   const r = (t) => readTitle(t, now);
   assert.deepEqual(r('RAPTORS at GRIZZLIES | FULL GAME HIGHLIGHTS | December 23, 2026'), { away: 'TOR', home: 'MEM', longer: false });
-  assert.deepEqual(r('HEAT at GRIZZLIES'), { away: 'MIA', home: 'MEM', longer: false });
-  assert.deepEqual(r('EXTENDED: WARRIORS at GRIZZLIES'), { away: 'GS', home: 'MEM', longer: true });
+  assert.deepEqual(r('HEAT at GRIZZLIES | FULL GAME HIGHLIGHTS'), { away: 'MIA', home: 'MEM', longer: false });
+  assert.deepEqual(r('EXTENDED: WARRIORS at GRIZZLIES | FULL GAME HIGHLIGHTS | December 23, 2026'), { away: 'GS', home: 'MEM', longer: true });
   assert.deepEqual(r('GRIZZLIES at 76ERS | FULL GAME HIGHLIGHTS'), { away: 'MEM', home: 'PHI', longer: false });
   assert.deepEqual(r('Memphis Grizzlies vs Portland Trail Blazers Full Game Highlights'), { away: 'MEM', home: 'POR', longer: false });
-  for (const t of ['Ja Morant drops 40 on the Raptors!', 'RAPTORS at GRIZZLIES | Final 3 Minutes', 'RAPTORS at GRIZZLIES Game Preview', 'LAKERS at CELTICS | 2010 NBA Finals Game 7', "NBA's Top 10 Plays: Heat at Suns", 'Grizzlies vs Grizzlies', '', null]) assert.equal(r(t), null, String(t));
+  for (const t of ['INSANE OT ENDING Trail Blazers at Celtics 👀 | December 23, 2026', 'Final 4:26 INSANE ENDING Pacers at Lakers | December 21, 2026', 'Ja Morant drops 40 on the Raptors!', 'RAPTORS at GRIZZLIES | Final 3 Minutes', 'RAPTORS at GRIZZLIES Game Preview', 'LAKERS at CELTICS | 2010 NBA Finals Game 7', "NBA's Top 10 Plays: Heat at Suns", 'Grizzlies vs Grizzlies', '', null]) assert.equal(r(t), null, String(t));
   assert.equal(seconds('PT16M40S'), 1000); assert.equal(seconds('PT1H2M3S'), 3723); assert.equal(seconds('PT45S'), 45); assert.equal(seconds('junk'), 0);
 });
 
@@ -25,7 +25,7 @@ test('no key: nothing is asked, the apps get an empty list', async () => {
 test('the uploads: pages back to what is known, shorts left out, no key in an address, old rows dropped', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now });
   const up = (id, title, h) => ({ snippet: { title }, contentDetails: { videoId: id.padEnd(11, '_'), videoPublishedAt: new Date(now - h * H).toISOString() } });
-  const pages = { '': { items: [up('mem', 'RAPTORS at GRIZZLIES | FULL GAME HIGHLIGHTS', 8), up('short', 'RAPTORS at GRIZZLIES', 8.5)], nextPageToken: 'B' }, B: { items: [up('ext', 'EXTENDED: SUNS at JAZZ', 9), up('talk', 'Coach talks', 10)], nextPageToken: 'C' }, C: { items: [up('old', 'HEAT at BULLS', 100)], nextPageToken: 'D' } };
+  const pages = { '': { items: [up('mem', 'RAPTORS at GRIZZLIES | FULL GAME HIGHLIGHTS', 8), up('short', 'RAPTORS at GRIZZLIES | FULL GAME HIGHLIGHTS', 8.5)], nextPageToken: 'B' }, B: { items: [up('ext', 'EXTENDED: SUNS at JAZZ | FULL GAME HIGHLIGHTS', 9), up('talk', 'Coach talks', 10)], nextPageToken: 'C' }, C: { items: [up('old', 'HEAT at BULLS', 100)], nextPageToken: 'D' } };
   const asked = [];
   const { env, call } = setup({ YT_KEY: 'k-secret', YT_FETCH: async (u, o) => {
     asked.push(u); assert.equal(o.headers['x-goog-api-key'], 'k-secret');

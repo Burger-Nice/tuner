@@ -19,6 +19,8 @@ import { openPlayer, seasonOf, ordinalOf, posName } from './player.js';
 import { pickerHtml, openPicker, confOf } from './picker.js';
 import * as newsMod from './news.js';
 import * as statsMod from './teamstats.js';
+import { hasHighlights, highlightsLead } from '../highlights.js';
+import { highlightsFrom } from '../gamemenu.js';
 import { heroRow, findReplays, replaysOf, sourceCaption } from '../catchup.js';
 import { watchFromTipoff, resumeGame, backToLive, sourcesSheet, pickChannel } from '../replay.js';
 
@@ -128,13 +130,14 @@ export function teamPage({ pushed = false } = {}) {
     const v = show(g), s = sideOf(v.g, abbr);
     // the hero state table's catch-up rows (catch-up 5.1)
     const row = heroRow(g);
+    if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], ['game', v.hidden ? 'Game page' : 'Box score']], cap: v.hidden ? 'Score hidden' : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
     if (row) {
       const k = row.kind;
       if (k === 'live-tipoff') return { btns: [['watch', `${ic('play')}Watch live`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], v.hidden ? ['reveal', `${ic('eyeOff', 'sm')}Reveal ${esc(gameName(g))}`] : ['game', 'Box score']], cap: '' };
       if (k === 'behind') return { btns: [['rp:resume', `${ic('play')}Resume`], ['rp:golive', 'Back to live'], ['game', 'Game page']], cap: '' };
       if (k === 'resume') return { btns: [['rp:resume', `${ic('play')}Resume`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], ['game', 'Game page']], cap: '' };
       if (k === 'morning') return { btns: [['rp:tipoff', `${ic('play')}Watch from tip-off`], ['game', 'Game page']], cap: sourceCaption(row.src) };
-      if (k === 'looking') return { btns: row.busy ? [['game', 'Game page']] : [['game', 'Game page'], ['rp:pickch', `${ic('live')}Pick the channel`]], cap: row.busy ? 'Looking for a replay…' : 'No replay found<br>Rapt keeps looking' };
+      if (k === 'looking') return { btns: row.busy ? [['game', 'Game page']] : [['game', 'Game page'], ['highlights', `${ic('play')}Highlights`], ['rp:pickch', `${ic('live')}Pick the channel`]], cap: row.busy ? 'Looking for a replay…' : 'No replay found<br>Rapt keeps looking' };
       if (k === 'seen') return { btns: [['game', `${ic('score')}Box score`], ['rp:again', `${ic('play')}Watch again`]], cap: `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
     }
     if (g.state === 'pre') {
@@ -148,7 +151,7 @@ export function teamPage({ pushed = false } = {}) {
         cap: v.hidden ? 'Score hidden' : `${esc(clockText(v.g))}${dot}${esc(s.me.score)}–${esc(s.op.score)}`,
       };
     }
-    return { btns: [['game', `${ic('score')}Box score`]], cap: v.hidden ? 'Ended · result hidden' : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
+    return { btns: [['game', `${ic('score')}Box score`], ...(hasHighlights(g) ? [['highlights', `${ic('play')}Highlights`]] : [])], cap: v.hidden ? 'Ended · result hidden' : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
   }
   function headHtml(games, hero) {
     const n = names(abbr), mine = abbr === favTeam(), data = !!sched();
@@ -437,6 +440,7 @@ export function teamPage({ pushed = false } = {}) {
     const games = list(), g = heroOf(games);
     if (!g) return;
     if (act === 'game' || act === 'box') return push('game', { id: g.id });
+    if (act === 'highlights') return highlightsFrom(b, g);
     if (act === 'reveal') return reveal(b, () => draw());
     if (act === 'rp:tipoff' || act === 'rp:again') return watchFromTipoff(g);
     if (act === 'rp:resume') return resumeGame(g);
@@ -460,10 +464,11 @@ export function teamPage({ pushed = false } = {}) {
       { icon: 'chevR', label: `${s.op.name} page`, run: () => push('team', { abbr: s.op.abbr }) },
       { icon: 'score', label: 'Open the game', run: () => push('game', { id: g.id }) },
     ];
+    if (hasHighlights(g)) rows.unshift({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(tile, g) });
     if (v.hidden) rows.push({ icon: 'eyeOff', label: `Reveal ${gameName(g)}`, run: () => reveal({ dataset: { g: g.id } }, () => draw()) });
     if (!rp) return contextMenu(tile, rows);
     // with a replay (catch-up 5.4): Watch from tip-off first (live: Watch live, From tip-off), the opponent's crest
-    rows[0].lead = tc(s.op, 's24');
+    rows.find((r) => r.icon === 'chevR').lead = tc(s.op, 's24');
     if (g.state === 'in') {
       rows.unshift({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
     } else rows.unshift({ icon: 'play', label: 'Watch from tip-off', run: () => watchFromTipoff(g) });

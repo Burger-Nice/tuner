@@ -1,14 +1,21 @@
 # Game highlights
 
 Asked for on 25 Dec 2026: the provider keeps no recordings, "but we could also have like a highlights instead".
-**Not tried on the owner's TV, PC or iPhone, nor against the real YouTube** (section 5).
+The finder was tried against the real YouTube on 25 Dec 2026 (22 videos, every one its game's). **Not tried on the owner's TV, PC
+or iPhone** (section 5). Reviewed independently: `REVIEW-independent-1.md`, `REVIEW-independent-2.md`.
 
 ## 1. What it does
 
-- A finished game has **Highlights**: on its page, on your team's big card in the NBA tab, and in a game card's menu (Home's too).
+- A finished game has **Highlights**: on its page, on your team's big card in the NBA tab, on Home's game line, and in a
+  game card's menu.
+- **It leads when there is nothing else to watch** (`highlightsLead`: no replay found and the provider keeps no recordings of any
+  channel): the main button reads "Highlights on YouTube" and has the focus, and what could only be a dead end is left out
+  (Pick the channel, Rewatch, From tip-off, the Replays tab). With a replay, the replay leads and Highlights comes after.
 - It opens the NBA's own video of that game in YouTube: the TV's YouTube app, the iPhone's (Safari without it), the
   browser on Windows. When the NBA has put up a normal and an extended cut, it asks which.
-- When the video isn't known, YouTube opens on a search for the game, so the button always leads somewhere.
+- When the video isn't known, YouTube opens on a search for the game. For a hidden game Rapt asks first ("Not now" has the focus):
+  a search's titles, pictures and lengths can give the result away.
+- The lookup gives up after 5 s, says so while it looks, and opens nothing once he has gone to another page.
 - **Spoilers:** a hidden game stays hidden. A video's title is never shown, and its length only when the score may show: a
   game that went to overtime has a video twice as long. What YouTube puts around the video is out of our hands.
 
@@ -44,5 +51,7 @@ that API) and saves it as the repository secret `YT_KEY`. The next `accounts` de
 
 ## 5. Only the real thing can tell
 
-- The titles are read as the search engines show them ("RAPTORS at GRIZZLIES", "EXTENDED: WARRIORS at GRIZZLIES").
+- The titles were read right on 25 Dec 2026 ("RAPTORS at GRIZZLIES | FULL GAME HIGHLIGHTS | December 23, 2026", "EXTENDED: …"); without
+  "full game highlights" a title is no game ("INSANE OT ENDING Trail Blazers at Celtics" would give the end away). CI's `accounts`
+  job checks it again at every run (`scripts/check-highlights.js`).
 - Whether the TV's YouTube app opens a **search** link on the results or on its first page; video links are documented.

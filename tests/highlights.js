@@ -18,6 +18,13 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   let list = null, down = false;
   await p.route(/\/v1\/highlights/, (r) => (down ? r.abort() : list ? r.fulfill({ json: { list }, headers: cors }) : r.continue()));
   await p.route(/youtube\.com/, (r) => { opened.push(r.request().url()); return r.fulfill({ status: 204 }); });   // (the iPhone's link; 204: the page stays, as in the app)
+  // (the fake scoreboard's dates are fixed: this game's is last night, each time it is asked, or the shield counts it as seen)
+  await p.route(/scoreboard/, async (r) => {
+    const x = await r.fetch().catch(() => null); if (!x) return r.abort();
+    const d = await x.json().catch(() => null); if (!d) return r.fulfill({ response: x });
+    for (const e of d.events || []) if (e.id === '401909848') { e.date = new Date(Date.now() - 12 * 3600e3).toISOString(); for (const c of e.competitions || []) c.date = e.date; }
+    return r.fulfill({ response: x, json: d });
+  });
   await p.exposeFunction('__opened', (u) => { opened.push(u); });
   // the TV's native side: YouTube's own app (has 'app'), only another one that takes the link ('other'), or neither ('')
   let has = 'app';
@@ -87,7 +94,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   let r = await rows();
   check('two cuts: he picks, with their lengths', r.length === 2 && /17 min/.test(r[0]) && /31 min/.test(r[1]), r);
   await shot('two-cuts');
-  await ev(() => [...document.querySelectorAll('.lr')].filter((x) => x.offsetParent && /Longer/.test(x.textContent)).pop().click());
+  await ev(() => [...document.querySelectorAll('.lr')].filter((x) => x.offsetParent && /Extended/.test(x.textContent)).pop().click());
   o = await last(); check('the longer one opens', o.join() === link('https://www.youtube.com/watch?v=long_______'), o);
   await p.waitForTimeout(600);
   // the shield: the button is there, the lengths (a long one means overtime) are not, and the score stays hidden
@@ -98,6 +105,11 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   await goGame(G);
   check('hidden: the score isn\'t shown, Highlights is', await ev((id) => GM.show(GM.gameById(id)).hidden, G) && await p.locator(btn).filter({ visible: true }).count() === 1);
   await shot('hidden');
+  const two = list; list = []; await openOn(); await p.waitForTimeout(900);
+  check('hidden and no video known: it asks before a search that may show the score', !opened.length && await ev(() => [...document.querySelectorAll('[data-act="yes"]')].some((x) => x.offsetParent && /Search YouTube/.test(x.textContent))), opened);
+  await shot('hidden-ask');
+  await ev(() => [...document.querySelectorAll('[data-act="no"]')].filter((x) => x.offsetParent).pop().click()); await p.waitForTimeout(500);
+  check('Not now: nothing opens', !opened.length); list = two;
   await openOn(); await p.waitForTimeout(700);
   r = await rows();
   check('hidden: no lengths', r.length === 2 && !r.some((x) => /min/.test(x)), r);
@@ -112,8 +124,18 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   await until(async () => await p.locator(hero).filter({ visible: true }).count(), 8000);
   check('the NBA tab\'s big card has it', await p.locator(hero).filter({ visible: true }).count() === 1);
   await shot('nba');
-  await press(hero);
+  list = [vid('cut', 3)]; await press(hero);
   check('and it opens', (await last()).length === 1);
+  // a provider that keeps no recordings: Highlights is the main button, and nothing offers a replay that can't be there
+  await p.route(/get_live_streams/, async (r) => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace(/"tv_archive":1/g, '"tv_archive":0') }); });
+  await ev(() => { indexedDB.databases?.().then((l) => l.forEach((d) => indexedDB.deleteDatabase(d.name))); });
+  await p.reload(); await until(() => ev(() => window.__tunerTest?.state().acc)); await p.waitForTimeout(1500);
+  await ev((w) => (w === 'tv' ? window.__tunerTest.go('nba') : import(`/${w}/ui.js`).then((r) => r.go('nba'))), which);
+  const lead = which === 'tv' ? '.hero-plate .btn' : '.nb-hero .pill';
+  await until(async () => /Highlights on YouTube/.test(await ev((s) => [...document.querySelectorAll(s)].find((x) => x.offsetParent)?.textContent, lead)), 8000);
+  const heroText = await ev((s) => { const b = [...document.querySelectorAll(s)].find((x) => x.offsetParent); return [b?.textContent, b?.parentElement.textContent]; }, lead);
+  check('no recordings: Highlights leads, no channel to pick', /Highlights on YouTube/.test(heroText[0]) && !/Pick the channel|Watch from tip-off/.test(heroText[1]), heroText);
+  await shot('no-recordings');
   check('no page errors', !errs.length, errs);
   await b.close();
   console.log(bad ? `${bad} failed` : 'all passed');

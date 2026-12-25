@@ -7,10 +7,11 @@ import { nba, gameById, show, clockText, ordinal, wantSummary, reveal, isMine, m
 import { playGame, watching } from '../player.js';
 import { current, push } from '../router.js';
 import { focus } from '../focus.js';
-import { contextMenu } from '../ui.js';
-import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, keptFor, nightLabel } from '../catchup.js';
+import { contextMenu, confirmMenu } from '../ui.js';
+import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, keepsReplays, nightLabel } from '../catchup.js';
 import { watchFromTipoff, resumeGame, backToLive, sourcesSheet, chooseVideo, lookAgain, pickChannel } from '../replay.js';
-import { hasHighlights, openHighlights } from '../highlights.js';
+import { hasHighlights, highlightsLead } from '../highlights.js';
+import { highlightsFrom } from '../gamemenu.js';
 import { behindReplay, shielded, replayPick, liveByClock, replayProgress, holdGame, boxTable, teamStatsOf } from '../games.js';
 
 let el, id = null, tab = 'away', scroll = 0, cur = null;   // cur: this page's params (its tab and scroll go back in them)
@@ -67,14 +68,14 @@ function draw() {
   else if (g.state === 'in' && best) watch += `<span class="btn2 fx" tabindex="-1" data-act="tipoff" data-hold>${ic('tipoff')}From tip-off</span>`;
   else if (g.state === 'post' && !v.hidden && best) watch = `${until ? `<span class="t-cap" style="margin-left:auto">Replays until ${esc(until)}</span>` : ''}<span class="btn fx" tabindex="-1" data-act="again" data-hold>${ic('play')}Watch again</span>`;
   // no replay found by itself: he can say which channel showed it (its replays), or pick a video
-  else if (g.state !== 'pre' && !v.hidden && reps && !reps.length) watch += `<span class="btn2 fx" tabindex="-1" data-act="rewatch">${ic('hist')}Rewatch…</span>`;
+  else if (g.state !== 'pre' && !v.hidden && reps && !reps.length && keepsReplays()) watch += `<span class="btn2 fx" tabindex="-1" data-act="rewatch">${ic('hist')}Rewatch…</span>`;
   // its highlights on YouTube: the main button when there is no replay to watch instead
-  if (hasHighlights(g0)) watch += `<span class="${/class="btn fx"/.test(watch) || (v.hidden && (best || inReplay)) ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="highlights">${ic('play')}Highlights</span>`;
+  if (hasHighlights(g0)) watch += `<span class="${/class="btn fx"/.test(watch) || (v.hidden && (best || inReplay)) ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="highlights">${ic('play')}Highlights${highlightsLead(g0) ? ' on YouTube' : ''}</span>`;
   const tabs = [['away', g.away.name], ['home', g.home.name], ...(v.hidden ? [] : [['plays', 'Plays']]), ['team', 'Team stats']];
   if (!tabs.some(([k]) => k === tab)) tab = 'away';
   let body;
   const name = `${esc(g.away.name)} at ${esc(g.home.name)}`;
-  const card = (title, text, btns, cap) => `<div class="state big cu-state" style="margin:28px auto 0"><div class="ico">${ic('eyeOff')}</div><b>${title}</b><p>${text}</p><div class="row-flex" data-row>${btns}</div>${cap ? `<div class="t-cap">${cap}</div>` : ''}</div>`;
+  const card = (title, text, btns, cap) => `<div class="state big cu-state" style="margin:28px auto 0"><div class="ico">${ic('eyeOff')}</div><b>${title}</b><p>${text}</p><div class="row-flex" data-row data-entry=".fx:not([data-act='reveal'])">${btns}</div>${cap ? `<div class="t-cap">${cap}</div>` : ''}</div>`;
   const revealB = `<span class="btn2 fx" tabindex="-1" data-act="reveal">Reveal ${name}</span>`;
   if (v.hidden && inReplay) body = card(`${name} is hidden`, 'You’re behind in its replay: it counts as seen at the replay’s final buzzer.', `<span class="btn fx" tabindex="-1" data-act="resume" data-hold>${ic('play')}Resume</span>${revealB}`, '');
   else if (v.hidden && g.state === 'post' && best) {
@@ -84,9 +85,11 @@ function draw() {
   } else if (v.hidden && g.state === 'post' && reps) {
     const lk = replaysLooked(g0), day = dateText(new Date(g0.date + 3 * 864e5 - 6 * 3600e3), { weekday: 'short' });
     const still = Date.now() < g0.date + 3 * 864e5;
-    body = card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${still ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
+    // nothing but its highlights: they have the big button, so this only says what's hidden
+    if (highlightsLead(g0)) body = `<div class="state big cu-state hl-lead"><b>The score is hidden</b><p>${still ? `A full game may still reach Movies: Rapt looks until ${day}.` : 'A full game may have reached Movies since.'}</p><div class="row-flex" data-row data-entry="[data-act='look']"><span class="btn2 fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : 'Look again'}</span><span class="btn2 fx" tabindex="-1" data-act="choose">${ic('search')}Choose a video</span>${revealB}</div></div>`;
+    else body = card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${still ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
       `<span class="btn fx" tabindex="-1" data-act="pickch">${ic('live')}Pick the channel</span><span class="btn2 fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : 'Look again'}</span><span class="btn2 fx" tabindex="-1" data-act="choose">${ic('search')}Choose a video</span>${revealB}`,
-      lk ? `Looked at ${hm(lk.at)} in ${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : '');
+      lk ? `Looked at ${hm(lk.at)} in ${lk.tables ? `${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ` : ''}${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : '');
   } else if (v.hidden && g.state === 'post') body = card(`${name} is hidden`, 'Looking for a replay of it…', revealB, '');
   else if (v.hidden) body = `<div class="state" style="margin:28px auto 0;width:520px"><div class="ico">${ic('eyeOff')}</div><b>Box score is hidden</b><p>The spoiler shield covers this game. Revealing it shows its score everywhere, from now on.</p><span class="btn fx" tabindex="-1" data-act="reveal">Reveal ${esc(g.away.name)} at ${esc(g.home.name)}</span></div>`;
   else if (tab === 'plays') body = plays(s, g);
@@ -96,7 +99,7 @@ function draw() {
       <div class="abs row-flex" style="left:20px;top:8px;gap:10px;height:24px">${status}</div>
       <div class="mt">${side(g.away)}<div class="sc">${mid}</div>${side(g.home, 1)}</div>
     </div>
-    <div class="gd-tabs" data-row>${tabs.map(([k, l]) => `<span class="chip lg fx${k === tab && !v.hidden ? ' sel' : ''}" tabindex="-1" data-tab-g="${k}"${k === 'away' || k === 'home' ? ' data-hold' : ''}>${esc(l)}</span>`).join('')}<span class="t-cap" style="margin-left:auto">${v.hidden ? '' : '▼ scroll'}</span>${watch.replace(/class="btn fx"/g, 'class="btn sm fx" style="transform-origin:100% 50%"').replace(/class="btn2 fx"/g, 'class="btn2 sm fx"')}</div>
+    <div class="gd-tabs" data-row>${tabs.map(([k, l]) => `<span class="chip lg fx${k === tab && !v.hidden ? ' sel' : ''}" tabindex="-1" data-tab-g="${k}"${k === 'away' || k === 'home' ? ' data-hold' : ''}>${esc(l)}</span>`).join('')}<span class="t-cap" style="margin-left:auto;margin-right:10px">${v.hidden ? '' : '▼ scroll'}</span>${watch.replace(/class="btn fx"/g, 'class="btn sm fx" style="transform-origin:100% 50%;margin-right:6px"').replace(/class="btn2 fx"/g, 'class="btn2 sm fx"')}</div>
     <div class="gd-body" style="bottom:27px;overflow:hidden"><div class="inner" style="transform:translateY(${-scroll}px);--sy:${scroll}px" ${v.hidden ? 'data-row' : ''}>${body}</div></div>`);
 }
 
@@ -110,16 +113,21 @@ export default {
       const b = e.target.closest('[data-act]');
       if (!b) return;
       if (b.dataset.act === 'teampage') { push('team', { abbr: b.dataset.abbr }); return; }
-      if (b.dataset.act === 'reveal') { reveal(id); draw(); focus(el.querySelector('[data-tab-g]')); }
+      if (b.dataset.act === 'reveal') {
+        // (it's for good, and one Down from Highlights: asked first)
+        const g = gameById(id), it = id;
+        if (g) confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'The score, the clock and the records show everywhere.', yes: 'Reveal', no: 'Keep hidden', onYes: () => { reveal(it); draw(); focus(el.querySelector('[data-tab-g]')); } });
+        return;
+      }
       const gg = gameById(id);
       if (b.dataset.act === 'tipoff' || b.dataset.act === 'again') return watchFromTipoff(gg);
-      if (b.dataset.act === 'highlights') return openHighlights(gg, (rows) => contextMenu(b, rows));
+      if (b.dataset.act === 'highlights') return highlightsFrom(b, gg);
       if (b.dataset.act === 'resume') return resumeGame(gg);
       if (b.dataset.act === 'golive') return backToLive(gg);
       if (b.dataset.act === 'choose') return chooseVideo(gg);
       if (b.dataset.act === 'pickch') return pickChannel(gg);
       if (b.dataset.act === 'rewatch') return sourcesSheet(gg);   // (none found: Pick the channel, Choose a video)
-      if (b.dataset.act === 'look') { lookAgain(gg).then(() => { if (current() === 'game') { draw(); focus(el.querySelector('.cu-state .btn') || el.querySelector('[data-tab-g]')); } }); draw(); return; }
+      if (b.dataset.act === 'look') { lookAgain(gg).then(() => { if (current() === 'game') { draw(); focus(el.querySelector('.cu-state .btn') || el.querySelector('.cu-state [data-act="look"]') || el.querySelector('[data-tab-g]')); } }); draw(); return; }
       if (b.dataset.act === 'watch') {
         playGame(gameById(id));
       }
@@ -157,8 +165,8 @@ export default {
   leave() { if (id) wantSummary(id, false); if (cur) cur._g = { tab, scroll }; },
   // (never the Reveal button: a second OK while the page opens would reveal the game for good)
   // the shield card's first button (Watch from tip-off, Resume, Look again; catch-up 5.5's fix), else the tabs
-  // (a hidden final, from a provider that keeps no recordings: its highlights, the one thing there is to watch)
-  entry: (root) => (root.querySelector('.gd-head .shield') && gameById(id) && !keptFor(gameById(id)).kept && root.querySelector('.gd-tabs .btn[data-act="highlights"]')) || root.querySelector('.cu-state .btn') || root.querySelector(`[data-tab-g="${tab}"]`) || root.querySelector('[data-tab-g]'),
+  // (a final whose provider keeps no recordings: its highlights, the one thing there is to watch; from Box score: its tab)
+  entry: (root) => (!cur?.tab && gameById(id) && highlightsLead(gameById(id)) && root.querySelector('.gd-tabs .btn[data-act="highlights"]')) || root.querySelector('.cu-state .btn') || root.querySelector(`[data-tab-g="${tab}"]`) || root.querySelector('[data-tab-g]'),
   key(k) {
     const a = document.activeElement;
     const inner = el.querySelector('.gd-body .inner');
@@ -166,6 +174,8 @@ export default {
       if (k === 'up') { focus(el.querySelector(`[data-tab-g="${tab}"]`)); return true; }
       return k === 'down';
     }
+    // Highlights had the focus: Down goes to the tabs, whose table it then scrolls (hidden: to the card's buttons)
+    if (k === 'down' && a?.dataset?.act === 'highlights' && !el.querySelector('.gd-head .shield')) { focus(el.querySelector(`[data-tab-g="${tab}"]`)); return true; }
     if (!a?.dataset?.tabG) return false;
     if (!inner) return false;
     if (inner.querySelector('.fx:not(.gd-tp)')) return false;   // something to focus below (Reveal score): ▼ goes there
