@@ -220,6 +220,31 @@ function cinemetaMeta(id, host) {
     ...(x.type === 'series' ? { videos: videos(x) } : {}),
   };
 }
+// ---------- people (made up): each named title has eight in its cast and one who directed (or created) it ----------
+const PF = ['Mara', 'Jonas', 'Ida', 'Theo', 'Nadia', 'Oskar', 'Freya', 'Callum', 'Lena', 'Victor'], PL = ['Holt', 'Vance', 'Okoro', 'Lindqvist'], CH = ['Agnes', 'The Captain', 'Ray', 'Dr. Moss', 'Billie', 'Sergeant Pike', 'Old Tom', 'June'];
+const BIO = 'grew up in a small harbour town and began on stage before moving to film. The first leading part came after ten years of supporting ones, and critics have praised the quiet way of playing people who are hiding something.\n\nAway from the screen there is a long interest in sailing, and a theatre for young people that opened in the old town hall.';
+const PEOPLE = Array.from({ length: 40 }, (_, i) => ({ id: 5000 + i, name: `${PF[i % 10]} ${PL[Math.floor(i / 10)]}`, dept: 'Acting' }));
+PEOPLE.push(...['Ava Lind', 'Rurik Dane', 'Sofia Marsh', 'Emil Strand', 'Noor Castell', 'Hugo Finch', 'Petra Wolfe', 'Samuel Ortega'].map((name, i) => ({ id: 5100 + i, name, dept: 'Directing' })));
+const NAMED = TITLES.filter((x) => !x.slug.startsWith('fill'));
+const castOf = (x) => (x.slug.startsWith('fill') ? [] : CH.map((character, k) => ({ p: PEOPLE[(x.i * 3 + k * 7) % 40], character, order: k })));
+const makerOf = (x) => (x.slug.startsWith('fill') ? null : PEOPLE[40 + (x.i % 8)]);
+const pic = (p) => (p.id % 9 === 4 ? null : `/p${p.id % 8}.jpg`);   // (some have no photo)
+const personOf = (p) => ({ id: p.id, name: p.name, original_name: p.name, profile_path: pic(p), known_for_department: p.dept });
+const credits = (x) => ({ id: x.tmdb, cast: castOf(x).map((c) => ({ ...personOf(c.p), character: c.character, order: c.order })), crew: makerOf(x) ? [{ ...personOf(makerOf(x)), job: 'Director', department: 'Directing' }, { ...personOf(PEOPLE[1]), job: 'Producer', department: 'Production' }] : [] });
+function personPage(p) {
+  const t = (x) => ({ ...result(x), media_type: x.type === 'series' ? 'tv' : 'movie' });
+  const cast = NAMED.flatMap((x) => castOf(x).filter((c) => c.p === p).map((c) => ({ ...t(x), character: c.character, ...(x.type === 'series' ? { episode_count: 12 } : { order: c.order }) })));
+  const crew = NAMED.filter((x) => makerOf(x) === p).map((x) => ({ ...t(x), job: 'Director', department: 'Directing' }));
+  if (p.id === 5000) {   // what a real person's credits also hold: talk shows, a film with no date, one still to come, one nobody has seen, a cameo, the same film twice
+    const base = { overview: '', genre_ids: [], original_language: 'en', vote_average: 7, poster_path: '/p1.jpg', backdrop_path: null, popularity: 1 };
+    cast.push({ ...base, id: 99001, media_type: 'tv', name: 'The Late Chat', first_air_date: '2010-01-01', genre_ids: [10767], vote_count: 9000, character: 'Self - Guest', episode_count: 9 },
+      { ...base, id: 99002, media_type: 'movie', title: 'The Next Harbour', release_date: '2031-05-01', vote_count: 0, character: 'Agnes' }, { ...base, id: 99003, media_type: 'movie', title: 'Untitled Project', release_date: '', vote_count: 0, character: 'Ray' },
+      { ...base, id: 99004, media_type: 'movie', title: 'Nobody Saw This', release_date: '2001-05-01', vote_count: 1, poster_path: null, character: 'Extra' }, { ...base, id: 99005, media_type: 'movie', title: 'Crowd Scene', release_date: '2002-05-01', vote_count: 29000, order: 60, character: 'Woman in Crowd (uncredited)' });
+    cast.push({ ...cast[0], character: 'The Twin' });
+    crew.push({ ...cast[0], character: undefined, job: 'Director' });
+  }
+  return { ...personOf(p), biography: `From Wikipedia, the free encyclopedia. ${p.name} ${BIO}`, birthday: '1974-11-11', deathday: p.id === 5101 ? '2020-03-02' : null, place_of_birth: 'Bergen, Norway', imdb_id: `nm99${p.id}`, combined_credits: { cast, crew } };
+}
 const J = (res, obj, code = 200) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }); res.end(JSON.stringify(obj)); };
 const MEDIA = process.env.MEDIA_DIR || path.join(__dirname, 'media');
 module.exports = function tmdb(req, res, u) {
@@ -258,7 +283,11 @@ function answer(req, res, u, p) {
     return true;
   }
   if ((m = /^\/(movie|tv)\/(\d+)\/recommendations$/.exec(rest))) { const x = byTmdb.get(`${m[1] === 'tv' ? 'series' : 'movie'}:${m[2]}`); J(res, { page: 1, results: x ? recommendations(x).map(result) : [], total_results: 0, total_pages: 1 }); return true; }
-  if ((m = /^\/(movie|tv)\/(\d+)$/.exec(rest))) { const x = byTmdb.get(`${m[1] === 'tv' ? 'series' : 'movie'}:${m[2]}`); if (!x) { J(res, { success: false, status_code: 34 }, 404); return true; } J(res, details(x)); return true; }
+  if ((m = /^\/(movie|tv)\/(\d+)$/.exec(rest))) { const x = byTmdb.get(`${m[1] === 'tv' ? 'series' : 'movie'}:${m[2]}`); if (!x) { J(res, { success: false, status_code: 34 }, 404); return true; } J(res, { ...details(x), ...(x.type === 'series' && /aggregate_credits/.test(q.get('append_to_response') || '') ? { created_by: makerOf(x) ? [personOf(makerOf(x))] : [], aggregate_credits: { cast: credits(x).cast.map((y) => ({ ...y, roles: [{ character: y.character, episode_count: 12 }] })), crew: [] } } : {}) }); return true; }
+  if ((m = /^\/movie\/(\d+)\/credits$/.exec(rest))) { const x = byTmdb.get(`movie:${m[1]}`); if (x) J(res, credits(x)); else J(res, { success: false, status_code: 34 }, 404); return true; }
+  if ((m = /^\/person\/(\d+)$/.exec(rest))) { const x = PEOPLE.find((y) => y.id === +m[1]); if (x) J(res, personPage(x)); else J(res, { success: false, status_code: 34 }, 404); return true; }
+  if (rest === '/search/person') { const n = String(q.get('query') || '').toLowerCase(), l = PEOPLE.filter((y) => y.name.toLowerCase().includes(n.split(' ')[0])); J(res, { page: 1, results: l.map(personOf), total_results: l.length, total_pages: 1 }); return true; }
+  if ((m = /^\/find\/nm99(\d+)$/.exec(rest))) { const x = PEOPLE.find((y) => y.id === +m[1]); J(res, { movie_results: [], tv_results: [], person_results: x ? [personOf(x)] : [] }); return true; }
   if ((m = /^\/find\/(tt\d+)$/.exec(rest))) { const x = byImdb.get(m[1]); J(res, { movie_results: x?.type === 'movie' ? [result(x)] : [], tv_results: x?.type === 'series' ? [result(x)] : [] }); return true; }
   J(res, { success: false, status_code: 34, status_message: 'The resource you requested could not be found.' }, 404);
   return true;

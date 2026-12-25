@@ -1,0 +1,20 @@
+/* A title's people and a person's page (js/people.js, design/ui-v1/people/SPEC.md): what the TV, Windows and iPhone share. */
+.pp{flex:none;display:block;width:128px;padding:0;border:0;background:none;text-align:left;color:var(--a-text-1);outline:none}
+.pp .ph{position:relative;display:grid;place-items:center;width:64px;height:64px;margin:0 0 6px;border-radius:50%;background:var(--a-surface-3);transition:transform 200ms var(--a-ease)}
+.pp .ph i,.pn-ph i{font:700 20px/1 var(--a-font-display);font-style:normal;color:var(--a-text-2)}
+.pp .ph img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 20%}
+.pp b,.pp small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp b{font:650 14px/18px var(--a-font-text)}
+.pp small{font:500 14px/18px var(--a-font-text);color:var(--a-text-3)}
+.pn-ph{position:relative;display:grid;place-items:center;overflow:hidden;flex:none;background:var(--a-surface-2)}
+.pn-ph i{font-size:40px}
+.pn-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+/* the TV */
+.d-page{position:absolute;inset:0;transition:transform 200ms var(--a-ease)}
+html.rep .d-page{transition:none}
+.pp-tr{gap:12px}
+.pp.fx:focus .ph{box-shadow:var(--a-focus-ring);transform:scale(var(--a-focus-scale))}
+.d-page>.pn-ph{position:absolute;left:48px;top:32px;width:124px;height:186px;border-radius:12px}
+.d-page>.pn-h{position:absolute;left:196px;top:32px;width:640px}
+[data-screen="person"] .pn-back{opacity:.4}
+.pn-st{left:48px;width:640px}

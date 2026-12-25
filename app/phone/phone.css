@@ -884,3 +884,22 @@ body.playing::before { display: none; }
 .bw-card { overflow: hidden; }
 .bw-in { height: 400px; } .bw-pic { height: 220px; } .bw-tx { padding: 8px 20px 0; }
 .sheet .bw-acts > * { flex: 1 1 auto; padding: 0 12px; }
+
+/* a title's people, and a person's page (tv/people.css has what the three apps share) */
+.dt-who { margin-top: 26px; }
+.dt-who .pp-row { gap: 10px; }
+.dt-who .pp { width: 92px; }
+.dt-who .pp .ph { width: 72px; height: 72px; margin-bottom: 8px; }
+.dt-who .pp b { font: 600 13px/16px var(--a-font-text); }
+.dt-who .pp small { font: 500 12px/15px var(--a-font-text); }
+[data-screen="person"] .pn-pic { height: 320px; opacity: .55; }
+[data-screen="person"] .pn-pic .sb { height: 240px; }
+.pn-top { position: relative; z-index: 2; padding: calc(var(--st) + 60px) 16px 0; }
+.pn-top .pn-ph { width: 112px; height: 168px; border-radius: 12px; }
+.pn-h h1 { margin: 14px 0 6px; font: 700 28px/32px var(--a-font-display); letter-spacing: -.01em; }
+.pn-bio { width: 100%; margin-top: 10px; padding: 0; border: 0; background: none; text-align: left; font: var(--ph-body); color: var(--a-text-2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.pn-bio.open { -webkit-line-clamp: unset; display: block; white-space: pre-line; }
+.pn-note { margin-top: 10px; font: var(--ph-sub); color: var(--a-text-3); }
+[data-screen="person"] .row { position: relative; z-index: 2; margin-top: 26px; }
+.pn-chips { margin-top: 26px; }
+.pn-sk { height: 162px; margin: 26px 16px 0; }

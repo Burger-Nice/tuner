@@ -1598,3 +1598,32 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .bw-in { height: 490px; } .bw-pic { height: 320px; } .bw-tx { padding: 10px 24px 0; }
 .bw-tx p { -webkit-line-clamp: 3; }
 .bw-acts { align-items: center; } .bw-acts [data-act="save"] { margin-right: auto; }
+
+/* a title's people, and a person's page (tv/people.css has what the three apps share) */
+.pg-detail .dt-who .pp { width: 132px; }
+.pp { cursor: pointer; }
+.dt-who .pp-row { gap: 12px; }
+.dt-who .pp .ph { width: 96px; height: 96px; margin-bottom: 10px; }
+.dt-who .pp .ph i { font-size: 28px; }
+.dt-who .pp b { font: 600 15px/19px var(--a-font-text); }
+.pp:hover .ph { box-shadow: 0 0 0 1.5px rgba(243,239,230,.7); transform: scale(1.04); }
+#dk-pages > section.pg-person { background: transparent; top: 0; padding-top: var(--tb); scroll-padding-top: calc(var(--tb) + 20px); }
+.pg-person .disc { display: none; }
+.pg-person .pn-pic { position: fixed; inset: 0; height: auto; opacity: calc(.5 * (1 - .84 * var(--sd, 0))); }
+.pg-person .pn-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--a-bg-0) 0, rgba(21,19,29,.86) 40%, rgba(21,19,29,.3) 100%); }
+.pg-person .pn-pic .sb { height: 70vh; }
+.pn-top { position: relative; z-index: 2; display: flex; gap: 32px; margin: 32px var(--gx) 0; }
+.pn-top .pn-ph { width: 180px; height: 270px; border-radius: 14px; }
+.pn-top .pn-h { min-width: 0; max-width: 760px; }
+.pn-h h1 { margin: 4px 0 8px; font: 700 48px/54px var(--a-font-display); letter-spacing: -.02em; }
+.pn-h .facts { display: flex; flex-wrap: wrap; font: 500 15px/22px var(--a-font-text); color: var(--a-text-2); }
+.pn-h .facts > span + span::before { content: "·"; margin: 0 7px; color: var(--a-text-3); }
+.pn-bio { margin: 14px 0 0; padding: 0; border: 0; background: none; text-align: left; font: 500 16px/24px var(--a-font-text); color: var(--a-text-2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.pn-bio:hover { color: var(--a-text-1); }
+.pn-bio.open { -webkit-line-clamp: unset; display: block; white-space: pre-line; }
+.pn-note { margin-top: 14px; font: 500 15px/22px var(--a-font-text); color: var(--a-text-3); }
+.pg-person .row, .pg-person .pn-chips, .pg-person .lb-grid, .pg-person .note, .pg-person .state { position: relative; z-index: 2; }
+.pg-person .pn-chips { margin: 30px var(--gx) 0; }
+.pg-person .lb-grid { padding-bottom: 40px; }
+.pg-person .pn-sk { height: 255px; margin: 40px var(--gx) 0; }
+.pg-person .hv [data-pd="more"] { display: none; }
