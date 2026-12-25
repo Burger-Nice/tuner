@@ -93,7 +93,7 @@ function heroParts(abbr, g) {
   if (!sched(abbr) && failed(`schedule:${abbr}`)) return { btns: [['retry', `${ic('refresh')}Try again`]], cap: 'ESPN isn’t answering · Rapt tries again every minute' };
   if (!g) return { btns: [], cap: '' };
   const v = show(g), s = sideOf(v.g, abbr), row = heroRow(g);
-  if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], ['game', v.hidden ? 'Game page' : 'Box score']], cap: v.hidden ? 'Score hidden' : `Final · ${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
+  if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], ['game', v.hidden ? 'Game page' : 'Box score']], cap: `Last game · ${s.word} ${esc(s.op.name)} · ${v.hidden ? 'score hidden' : `${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}`}` };
   if (row) {
     const k = row.kind;
     if (k === 'live-tipoff') return { btns: [['watch', `${ic('play')}Watch live`], ['rp:tipoff', 'From tip-off'], v.hidden ? ['reveal', `${ic('eyeOff')}Reveal`] : ['game', 'Box score']], cap: '' };

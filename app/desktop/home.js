@@ -129,7 +129,7 @@ function lineView(l) {
     const hid = sv.hidden || (shielded(g) && behindReplay(g));
     const live = g.state === 'in' || heldLive(g);
     v.name = `${short(g.away.name)} at ${short(g.home.name)}`; v.big = `${g.away.name} at ${g.home.name}`; v.sharp = true;
-    v.ey = row?.kind === 'morning' || row?.kind === 'looking' ? 'Last night' : 'Game night'; v.live = live && row?.kind !== 'behind';
+    v.ey = row?.kind === 'morning' || row?.kind === 'looking' || (g.state === 'post' && Date.now() - g.date > 6 * 3600e3) ? 'Last night' : 'Game night'; v.live = live && row?.kind !== 'behind';
     const cc = ch ? cleanCh(ch.name) : '', chName = cc && cc.length <= 18 ? cc : g.tv?.[0] || chShort(ch?.name || '');
     if (g.state === 'pre') {
       v.facts = ['Tonight', hm(g.date)]; v.meta = [tipsIn(g.date), chName ? `On ${chName}` : ''];

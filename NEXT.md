@@ -1,8 +1,9 @@
 # Rapt (was airglow): next round
 
-**25 Dec 2026: highlights of finished games, built, not released** (`design/ui-v1/highlights/SPEC.md`). A Highlights button on all three
-apps opens the NBA's own video in YouTube. It needs the owner's free YouTube key as the repository secret `YT_KEY` to open the
-exact video; until then it opens a YouTube search. Not tried on the real TV, PC, iPhone or YouTube.
+**25 Dec 2026: highlights of finished games, released 25 Dec** (`design/ui-v1/highlights/SPEC.md`; reviewed three times, 7.8). A Highlights
+button on all three apps opens the NBA's own video in YouTube; the owner's `YT_KEY` is in place and the finder reads the real titles.
+Not tried on the real TV, PC or iPhone. Left from the review: after the highlights a hidden game stays hidden until he reveals it (offer
+"Show the score" on the big card?); look the video up when the button is shown, so the press is instant.
 
 **25 Dec 2026: a bug hunt on all three apps, released 25 Dec with the subtitles change (the file's own first).** Each fault was made to happen in a browser first, then fixed.
 Tests: `tests/desktop/account-loss.js` (two PCs, one account) and `tests/hunt-fixes.js desktop|phone|tv <outdir>`.

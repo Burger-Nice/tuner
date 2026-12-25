@@ -14,6 +14,8 @@ const FROM = 90 * MIN, TO = 30 * H, KEPT = 30 * 24 * H;
 let failed = false;   // the last lookup had no answer
 const known = new Map();   // game id -> { cut, longer }
 
+export const forget = () => known.clear();   // (the tests)
+
 export const hasHighlights = (g) => { const v = g && show(g).g; return !!v && v.state === 'post' && v.final !== false; };
 
 // Nothing else to watch of it: no replay found, and the provider keeps no recordings. Then Highlights is the main button.
@@ -66,7 +68,13 @@ export async function openHighlights(g, { menu, ask, here = () => true }) {
   if (!g || busy) return;
   busy = true;
   let slow = 0, told = false, moved = false;
-  const act = (e) => { if (!e.repeat) moved = true; };   // (he has gone on to something else meanwhile)
+  // he has gone on to something else meanwhile: moved the focus, went back, or pressed another button. A second press on
+  // the same one (impatient, or a held OK) isn't that.
+  const act = (e) => {
+    if (e.type === 'keydown') { if (/^(Arrow|Escape|Backspace|GoBack)/.test(e.key)) moved = true; return; }
+    const b = e.target.closest?.('button, a, .fx, [data-act]');
+    if (b && !/Highlights/.test(b.textContent)) moved = true;
+  };
   for (const k of ['keydown', 'pointerdown']) window.addEventListener(k, act, true);
   try {
     slow = setTimeout(() => { told = true; toast('Finding the highlights…', 6000); }, 700);

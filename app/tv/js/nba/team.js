@@ -130,7 +130,7 @@ export function teamPage({ pushed = false } = {}) {
     const v = show(g), s = sideOf(v.g, abbr);
     // the hero state table's catch-up rows (catch-up 5.1)
     const row = heroRow(g);
-    if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], ['game', v.hidden ? 'Game page' : 'Box score']], cap: v.hidden ? 'Score hidden' : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
+    if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], ['game', v.hidden ? 'Game page' : 'Box score']], cap: `Last game${dot}${s.word} ${esc(s.op.name)}<br>` + (v.hidden ? 'Score hidden' : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}`) };
     if (row) {
       const k = row.kind;
       if (k === 'live-tipoff') return { btns: [['watch', `${ic('play')}Watch live`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], v.hidden ? ['reveal', `${ic('eyeOff', 'sm')}Reveal ${esc(gameName(g))}`] : ['game', 'Box score']], cap: '' };
@@ -465,7 +465,7 @@ export function teamPage({ pushed = false } = {}) {
       { icon: 'score', label: 'Open the game', run: () => push('game', { id: g.id }) },
     ];
     if (hasHighlights(g)) rows.unshift({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(tile, g) });
-    if (v.hidden) rows.push({ icon: 'eyeOff', label: `Reveal ${gameName(g)}`, run: () => reveal({ dataset: { g: g.id } }, () => draw()) });
+    if (v.hidden) rows.push({ icon: 'eyeOff', label: `Reveal ${gameName(g)}`, run: () => reveal({ dataset: { g: g.id }, hasAttribute: () => true }, () => draw()) });
     if (!rp) return contextMenu(tile, rows);
     // with a replay (catch-up 5.4): Watch from tip-off first (live: Watch live, From tip-off), the opponent's crest
     rows.find((r) => r.icon === 'chevR').lead = tc(s.op, 's24');

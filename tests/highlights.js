@@ -15,8 +15,8 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   p.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
   const cors = { 'access-control-allow-origin': '*' };
   // the Worker's answer: null = the real one's (no key there, so an empty list)
-  let list = null, down = false;
-  await p.route(/\/v1\/highlights/, (r) => (down ? r.abort() : list ? r.fulfill({ json: { list }, headers: cors }) : r.continue()));
+  let list = null, down = false, slowBy = 0;
+  await p.route(/\/v1\/highlights/, async (r) => { if (slowBy) await new Promise((ok) => { setTimeout(ok, slowBy); }); return (down ? r.abort() : list ? r.fulfill({ json: { list }, headers: cors }) : r.continue()); });
   await p.route(/youtube\.com/, (r) => { opened.push(r.request().url()); return r.fulfill({ status: 204 }); });   // (the iPhone's link; 204: the page stays, as in the app)
   // (the fake scoreboard's dates are fixed: this game's is last night, each time it is asked, or the shield counts it as seen)
   await p.route(/scoreboard/, async (r) => {
@@ -88,6 +88,12 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
     check('nothing takes it: it says so', !opened.length && await ev(() => /YouTube isn’t on this TV/.test(document.body.textContent)));
     has = 'app'; await p.waitForTimeout(3500);
   }
+  // a slow answer: a second press on the button doesn't cancel it, going on to something else does
+  slowBy = 1500; list = [vid('cut', 3)]; await ev(async () => { const m = await import('/tv/js/highlights.js'); m.forget(); });
+  const twice = async (k) => { await openOn(); await p.waitForTimeout(400); await p.keyboard.press(k); await p.waitForTimeout(2200); return opened.splice(0).length; };
+  if (which !== 'phone') { check('a slow answer: OK again, and it still opens', await twice('Enter') === 1); await ev(async () => { const m = await import('/tv/js/highlights.js'); m.forget(); }); check('a slow answer: he moved on, nothing opens', await twice('ArrowLeft') === 0); }
+  await ev(async () => { const m = await import('/tv/js/highlights.js'); m.forget(); });
+  slowBy = 0;
   list = [vid('cut', 3), vid('long', 4, { longer: true, seconds: 1860 })];
   await openOn(); await p.waitForTimeout(700);
   const rows = () => ev(() => [...document.querySelectorAll('.ctxmenu .lr, .lr')].filter((x) => x.offsetParent && /ighlights/.test(x.textContent)).map((x) => x.textContent.trim()));

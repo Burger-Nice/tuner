@@ -89,8 +89,8 @@ function shieldCard(g0, g) {
   }
   if (g.state === 'post' && reps) {
     const lk = replaysLooked(g0), day = new Date(g0.date + 3 * 864e5 - 6 * 3600e3).toLocaleDateString('en-GB', { weekday: 'short' });
-    return card(highlightsLead(g0) ? 'The score is hidden' : 'No replay of this game yet', highlightsLead(g0) ? (Date.now() < g0.date + 3 * 864e5 ? `A full game may still reach Movies: Rapt looks until ${day}.` : 'A full game may have reached Movies since.') : `Full games often reach Movies a few hours after the final. ${Date.now() < g0.date + 3 * 864e5 ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
-      `${canReplay(g0) ? `<button class="ghost sm" data-gact="pickch">${ic('live')}Pick the channel</button>` : ''}<button class="ghost sm" data-gact="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : 'Look again'}</button><button class="ghost sm" data-gact="choose">${ic('search')}Choose a video</button>${rv}`,
+    return card(highlightsLead(g0) ? 'The score is hidden' : 'No replay of this game yet', highlightsLead(g0) ? (Date.now() < g0.date + 3 * 864e5 ? `Your provider may still add the full game: Rapt looks until ${day}.` : 'Your provider may have added the full game since.') : `Full games often reach Movies a few hours after the final. ${Date.now() < g0.date + 3 * 864e5 ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
+      `${canReplay(g0) ? `<button class="ghost sm" data-gact="pickch">${ic('live')}Pick the channel</button>` : ''}<button class="ghost sm" data-gact="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : 'Look again'}</button><button class="ghost sm" data-gact="choose">${ic('search')}${highlightsLead(g0) ? 'Find the full game' : 'Choose a video'}</button>${rv}`,
       lk && !highlightsLead(g0) ? `Looked at ${hm(lk.at)} in ${lk.tables ? `${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ` : ''}${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : '');
   }
   if (g.state === 'post') return card(`${name} is hidden`, 'Looking for a replay of it…', rv);
