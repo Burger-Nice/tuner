@@ -45,7 +45,7 @@ const metaOf = (m, type, host) => ({
   id: m.id, imdb_id: m.id, type: m.type || type, name: m.name, releaseInfo: m.releaseInfo || String(m.year), year: String(m.year), runtime: m.runtime,
   description: `${m.name}: a made-up film for the tests.`, genres: m.genre, genre: m.genre, director: m.director, cast: m.cast, country: m.country,
   imdbRating: '7.1', moviedb_id: m.moviedb_id, tvdb_id: m.tvdb_id, poster: `${host}${P(m.id, m.id.charCodeAt(m.id.length - 1))}`, background: `${host}/img/bd.jpg`,
-  trailerStreams: m.id === 'tt9000001' ? [{ title: 'Trailer', ytId: 'abc123' }] : [],
+  trailerStreams: m.id === 'tt9000001' ? [{ title: 'Trailer', ytId: 'longnight__' }] : m.id === 'tt9000020' ? [{ title: 'The Bear', ytId: 'thebear____' }] : [],
   ...(m.type === 'series' || type === 'series' ? { videos: bearVideos() } : {}),
 });
 function bearVideos() {

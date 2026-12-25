@@ -108,7 +108,7 @@ export function titleCopies(t, onChange) {
     const word = [res, range, KIND_SHORT[best.claim.kind] && best.source !== 'provider' ? KIND_SHORT[best.claim.kind] : ''].filter(Boolean).join(' ');
     const mixed = best.source !== 'provider' || (list || tc.copies()).some((c) => c.source !== 'provider') || (tc.addons && !!tc.q);
     const tail = best.notReady ? ' · download' : best.pinned ? ' · your pick' : n > 1 ? ` · best of ${n}` : tc.unsure() && !suffix ? ' · which film is it?' : '';
-    const head = mixed ? `${word ? `${esc(word)} · ` : ''}${esc(srcName(best))}` : esc(word || 'Copies');
+    const head = mixed ? word ? `${esc(word)}<span class="ad-src"> · ${esc(srcName(best))}</span>` : esc(srcName(best)) : esc(word || 'Copies');
     return `${ic('film')}${k ? TICK : ''}<span>${head}</span><span class="ad-of">${esc(tail)}</span>${suffix ? `<span class="ad-of ad-ep">${esc(suffix)}</span>` : ''}${ic('chevD')}`;
   };
   tc.slot = () => { const a = tc.asking(); return a.length ? `${SPIN}Still asking ${esc(listNames(a))}` : ''; };
@@ -599,8 +599,6 @@ export function copiesMenu(tc, { title, onDone, row, which }) {
     if (dls.length) html += `<div class="ad-grp2">Downloads to your debrid service</div>${dls.map((c) => rowOf(c, list.indexOf(c))).join('')}`;
     const others = row ? [] : tc.others();
     if (others.length) html += `<div class="lr ad-two fx" tabindex="-1" data-act="apps"><span class="ico" style="width:20px">${ic('chevR')}</span><span class="grow"><span class="a">Watch in another app</span><span class="b">${esc(listNames(others.map((o) => o.name)))} · ${esc(others[0].from)}</span></span></div>`;
-    const tr = row ? [] : tc.trailers();
-    if (tr.length) html += `<div class="lr ad-two fx" tabindex="-1" data-act="trailer"><span class="ico" style="width:20px">${ic('play')}</span><span class="grow"><span class="a">Trailer</span><span class="b">Opens YouTube</span></span></div>`;
     if (!row && tc.match && tc.match.level !== 'sure') html += `<div class="lr ad-two fx" tabindex="-1" data-act="which"><span class="ico" style="width:20px">${ic('search')}</span><span class="grow"><span class="a">Which film is this?</span><span class="b">${tc.match.level === 'unsure' ? 'Pick it, and add-on copies join this list' : 'Pick it to be sure'}</span></span></div>`;
     const n = list.length;
     // (provider copies only: when they were checked, "Checked today 21:02"; with add-ons, how the film was matched)
@@ -615,7 +613,6 @@ export function copiesMenu(tc, { title, onDone, row, which }) {
       if (act === 'copy') { ov.close(); tc.pick(el.dataset.v); onDone?.(); }
       else if (act === 'dl') { const c = (row ? tc.episodeCopies(row) : tc.copies()).find((x) => x.key === el.dataset.v); ov.close(); if (c) tc.playThis(c, row ? { row } : {}); }
       else if (act === 'apps') otherApps(tc.others());
-      else if (act === 'trailer') openUri(`vnd.youtube:${tc.trailers()[0].ytId}`, 'YouTube');
       else if (act === 'which') { ov.close(); whichFilm(tc, onDone); }   // (focus back on the opener first: the picker returns there)
     },
     onClose: () => off(),

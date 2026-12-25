@@ -36,7 +36,7 @@ module.exports = async ({ p, shot, key }) => {
   check('the French copy (countryWhitelist fra) dropped in Iceland', !rows.some((r) => /3\.3 GB/.test(r)));
   check('line 2: its name says Dolby Vision, then the sound, size and language', /Northlight · its name says Dolby Vision · Atmos · 51.6 GB · English/.test(rows[1]), rows[1]);
   check('Kestrel is still looking', rows.some((r) => /Kestrel is still looking/.test(r)));
-  check('trailer and other apps rows', rows.some((r) => /Trailer/.test(r)) && rows.some((r) => /Watch in another app/.test(r)));
+  check('other apps row (the trailer is the page\'s own button)', !rows.some((r) => /Trailer/.test(r)) && rows.some((r) => /Watch in another app/.test(r)));
   check('no secret on screen', !(await ev(() => document.body.innerText)).includes('eyJ'));
   await p.waitForTimeout(5000); await shot('detail-sources-sheet-kestrel');
   const rows2 = await menuRows();

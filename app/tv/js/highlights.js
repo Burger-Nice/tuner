@@ -2,9 +2,9 @@
 // game, opened in YouTube. Which video it is comes from our Worker (worker/src/highlights.js); when it doesn't know (yet),
 // YouTube opens on a search for the game. Nothing here shows a video's title, and its length only when the score may show:
 // a long one means overtime.
-import { native } from './native.js';
 import { show, behindReplay } from './games.js';
 import { toast } from './ui.js';
+import { videoUrl, searchFor, openYoutube } from './youtube.js';
 import { canReplay } from './catchup.js';
 import { host } from './account/acct.js';
 
@@ -42,23 +42,12 @@ async function find(g) {
   } catch { failed = true; return none; } finally { clearTimeout(t); }
 }
 
-export const videoUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
+export { videoUrl };
 export function searchUrl(g) {
   const day = new Date(g.date).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' });
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`NBA ${g.away.name} at ${g.home.name} full game highlights ${day}`)}`;
+  return searchFor(`NBA ${g.away.name} at ${g.home.name} full game highlights ${day}`);
 }
-// The TV: YouTube's own TV app, else whatever on the TV takes the link. Windows: the browser. The iPhone: iOS opens the
-// YouTube app when it's there, else Safari.
-async function openLink(url) {
-  if (native?.openApp) {
-    if (!native.info?.()?.openApp) { toast('Highlights come with the next Rapt update', 3500); return; }
-    for (const uri of [`intent://${url.slice(8)}#Intent;scheme=https;package=com.google.android.youtube.tv;end`, url]) {
-      try { if ((await native.openApp({ uri }))?.ok) return; } catch { /* the next one */ }
-    }
-    toast('YouTube isn’t on this TV', 3500);
-  } else if (window.tuner?.openExternal) window.tuner.openExternal(url);
-  else window.location.href = url;
-}
+const openLink = (url) => openYoutube(url, 'Highlights');
 
 const mins = (x) => `${Math.round(x.seconds / 60)} min`;
 let busy = false;
