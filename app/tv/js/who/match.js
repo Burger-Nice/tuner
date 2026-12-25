@@ -1,6 +1,7 @@
 // Who is that? which of the cast a face is (design/ui-v1/who/SPEC.md, "When it says a name"). Numbers in, names out.
-// SURE and MAYBE were measured, not guessed: tests/who/measure.js.
-export const SURE = 0.42, MAYBE = 0.33, GAP = 0.06, SMALL = 42;
+// SURE and MAYBE were measured, not guessed: tests/who/measure.js (0.363 is also
+// where OpenCV draws the line for this model).
+export const SURE = 0.45, MAYBE = 0.363, GAP = 0.06, SMALL = 42;
 
 export function near(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
 

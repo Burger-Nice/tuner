@@ -2,16 +2,13 @@ name: Who is that, measured
 # How often "Who is that?" names the right actor (tests/who/measure.js), on real pictures from Wikimedia Commons and TVmaze.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-2b0okp]
-    paths: [tests/who/measure.js, .github/workflows/who-measure.yml]
 permissions:
   contents: read
 jobs:
   measure:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy: { fail-fast: false, matrix: { part: [cover] } }
+    strategy: { fail-fast: false, matrix: { part: [casts, trailers] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

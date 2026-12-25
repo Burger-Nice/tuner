@@ -51,7 +51,22 @@ not been tried on a real TV or PC.
 
 ## 5. Measured
 
-MEASURED
+25 Dec 2026, `tests/who/measure.js` on CI, with the real cast lists and photos (18 series and 20 films, chosen by name before
+anything was run). `SURE` 0.45, `MAYBE` 0.363, `GAP` 0.06:
+
+| Whose face it was | Faces | Named plainly | Said "Possibly" | Wrong |
+|---|---|---|---|---|
+| Actors in the part (TVmaze's stills), against their show's whole cast | 383 | 327 | 32 | 3 |
+| The same actors, against the casts of films they are in | 13 | 9 | 2 | 0 |
+| Someone who isn't in the cast at all (an extra) | 1,200 | 2 | 22 | 24 |
+| Old film trailers' own frames | 7 | 4 | 0 | 0 |
+
+- The 3 wrong in the first row: an actor taken for his twin brother, and two small children whose picture there is of the older
+  actress who took over their part.
+- **Stills are kinder than a paused film**: sharp, lit and facing the camera. The trailers are the honest test and there were only
+  7, because Wikimedia limits how fast it can be asked. Expect fewer names on real films. How often is not known.
+- The cast: all 38 were found. Of each cast's first ten, nearly everyone has a photo.
+  Few films have the billing order on Wikidata, so the best known come first.
 
 ## 6. Tests
 

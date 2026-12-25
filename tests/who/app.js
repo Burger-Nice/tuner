@@ -95,7 +95,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await ev(() => { const id = [...window.__stub.inst.keys()][0]; for (const [name, value] of [['width', 1920], ['height', 800]]) window.__stub.event(id, { type: 'prop', name, value }); });
     ok('nothing is asked while it plays', !asked.length, asked.join(' '));
     // Ada sure at the left, Bo doubtful at the right, a stranger between them
-    await ev(() => { window.__scene = [[0, 300, 300, 220, 0.8], [1, 1300, 320, 200, 0.36], [50, 800, 300, 200, 1]]; });
+    await ev(() => { window.__scene = [[0, 300, 300, 220, 0.8], [1, 1300, 320, 200, 0.4], [50, 800, 300, 200, 1]]; });
     await pause(true);
     ok('both get their names', await wait(() => document.querySelectorAll('.who-tag').length === 2), JSON.stringify(await tags()));
     let l = await tags();
@@ -192,7 +192,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await ev(() => window.__native({ type: 'track', kind: 'vod', index: 0, t: 0, d: 5400 }));
     ok('the player is told to look at pauses', await wait(() => window.__cmds.some((c) => c.do === 'auto' && c.on === true)));
     ok('nothing is asked while it plays', !asked.length, asked.join(' '));
-    await scene(31, [[1, 0.7, 0.36], [0, 0.1, 0.8], [50, 0.4, 1]]);
+    await scene(31, [[1, 0.7, 0.4], [0, 0.1, 0.8], [50, 0.4, 1]]);
     ok('the names go back to that pause', await wait(() => { const c = window.__cmds.filter((x) => x.do === 'names').pop(); return c?.look === 31 && c.list.length === 2; }), JSON.stringify(await said('names')));
     const l = (await said('names')).pop().list;
     ok('sure and possibly, with the parts, where the faces are', l[0].name === 'Ada Holm' && l[0].sure && l[0].role === 'Captain Reyes' && Math.abs(l[0].box[0] - 0.1) < 1e-6 && l[1].name === 'Bo Lind' && !l[1].sure, JSON.stringify(l));
