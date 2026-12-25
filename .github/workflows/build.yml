@@ -408,6 +408,7 @@ jobs:
             adb shell svc power stayon true
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk 2>&1 | tail -2 | sed 's/^/::notice title=TV test::install /'
             adb reverse tcp:1925 tcp:1925 && adb reverse tcp:1926 tcp:1926
+            adb logcat -G 16M
             adb logcat -c
             adb shell am start -W -n app.tuner.player/.MainActivity 2>&1 | sed 's/^/::notice title=TV test::start /'
             sleep 12
@@ -416,6 +417,7 @@ jobs:
             adb logcat -d 2>&1 | grep -E "FATAL|AndroidRuntime|Capacitor/Console|chromium.*CONSOLE|E Capacitor" | head -40 | sed 's/^/::notice title=TV log::/'
             node tests/android-shots.js 2>&1 | sed 's/^/::notice title=TV test::/'
             adb logcat -d -b crash 2>&1 | head -60 | sed 's/^/::notice title=TV crashes in the test::/'
+            adb logcat -d -v time -s ClockReader 2>&1 | cut -c1-700 | head -150 | sed 's/^/::notice title=TV clock reader::/'
             # (the test ends with a forced Java crash: start the app again so Sentry sends it to the fake ingest)
             sleep 8
             adb shell am start -W -n app.tuner.player/.MainActivity 2>&1 | tail -1 | sed 's/^/::notice title=TV test::restart /'
