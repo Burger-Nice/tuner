@@ -24,7 +24,7 @@ import { groupRows, groupAct } from './acctui.js';
 import * as acct from '../tv/js/account/acct.js';
 
 const SUB_LANGS = ['English', 'Icelandic', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Swedish', 'Norwegian', 'Danish', 'Polish', 'Turkish', 'Arabic', 'Hindi'];
-const GROUPS = [['acct', 'Rapt account', 'user'], ['provider', 'Provider', 'server'], ['playback', 'Playback', 'play'], ['nba', 'NBA', 'ball'], ['languages', 'Languages', 'cc'], ['films', 'Films and series', 'film'], ['rows', 'Home rows', 'home'], ['windows', 'Windows', 'win'], ['updates', 'Updates', 'refresh'], ['about', 'About', 'bang']];
+const GROUPS = [['acct', 'Rapt account', 'user'], ['provider', 'Provider', 'server'], ['playback', 'Playback', 'play'], ['nba', 'NBA', 'ball'], ['languages', 'Languages', 'cc'], ['films', 'Films and series', 'film'], ['rows', 'Home rows', 'home'], ['windows', 'Windows', 'win'], ['updates', 'Updates', 'refresh'], ['about', 'About and reports', 'bang']];
 let el, grp = acct.me() ? 'acct' : 'provider', prefs = null, strm = null, upd = { state: 'idle' }, devices = null;
 const T = window.tuner;
 
