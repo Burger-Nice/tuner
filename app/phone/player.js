@@ -415,6 +415,7 @@ function tick() {
   if (P.playing && !P.err) nextTick();
   if (P.mode === 'live' || P.R) drawTrack();
   if (P.mode === 'live') askMeta([chNow().id]);
+  subsCame();
   if (Math.floor(Date.now() / 1000) % 15 === 0) drawCorner();
 }
 function sendProgress(final) {
@@ -882,6 +883,18 @@ function chosenTrack(tt) {
 // where iOS draws (not the page): picture in picture, AirPlay, WebKit's own full screen
 const nativeView = () => !!video && (video.webkitPresentationMode === 'picture-in-picture' || video.webkitPresentationMode === 'fullscreen' || document.pictureInPictureElement === video || !!video.webkitDisplayingFullscreen || !!video.webkitCurrentPlaybackTargetIsWireless);
 let pickT = 0;   // (the pick waits, off, until the track that took its place has let go)
+const pickAgain = () => { clearTimeout(pickT); pickT = setTimeout(() => { pickT = 0; syncSubs(); }, 250); };
+// Now and then WebKit still sends the pick nothing (1 play in 100): with no cue 3 s in, it goes off and on again, then
+// after 6, 12, 24 and 48 s more. A film whose first line comes later loses nothing by it.
+function subsCame() {
+  if (P.mode !== 'vod' || P.R || !P.playing || video.paused || pickT) return;
+  const pick = chosenTrack(textTracks());
+  if (!pick || online.has(pick) || pick.cues?.length) { P.subAsk = null; return; }
+  const a = P.subAsk ||= { n: 0, at: Date.now() + 3000 };
+  if (Date.now() < a.at || a.n >= 5) return;
+  a.at = Date.now() + 6000 * 2 ** a.n++;
+  pickAgain(); syncSubs();
+}
 function syncSubs() {
   if (!video) return;
   const tt = textTracks();
@@ -893,10 +906,7 @@ function syncSubs() {
   // Only one of a stream's tracks can be read at a time, so the pick's cues never came: that one off, and the pick on
   // again a moment later (in the same go WebKit can miss it).
   const taken = pick && !online.has(pick) ? [...(video.textTracks || [])].filter((t) => t.kind === 'forced' && t.mode !== 'disabled') : [];
-  if (taken.length) {
-    for (const t of taken) t.mode = 'disabled';
-    clearTimeout(pickT); pickT = setTimeout(() => { pickT = 0; syncSubs(); }, 250);
-  }
+  if (taken.length) { for (const t of taken) t.mode = 'disabled'; pickAgain(); }
   for (const t of tt) {
     const want = t === pick && !pickT ? (nat ? 'showing' : 'hidden') : 'disabled';
     if (t.mode !== want) t.mode = want;
