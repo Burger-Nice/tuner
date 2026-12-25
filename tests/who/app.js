@@ -107,11 +107,12 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await shot('paused');
     await p.click('[data-act="who"]');
     ok('the sheet: who is in the picture first', await wait(() => /In this picture[\s\S]*Ada Holm[\s\S]*Possibly Bo Lind[\s\S]*Cast[\s\S]*Cleo Marsh[\s\S]*Dov Aster/.test(document.querySelector('.sheet .body')?.innerText || '')));
-    ok('the photographer is credited', await wait(() => /Photo: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.sheet .body')?.innerText || '')));
-    ok('the names step aside for the sheet', !(await tags()).length);
+    ok('the photographer is credited', await wait(() => { document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.sheet .body')?.innerText || ''); }));
+    ok('a face\'s photo is cropped to it', await wait(() => /px/.test(document.querySelector('.who-ph img[data-face]')?.style.width || '')));
+    ok('the names stay clear of the sheet', (await tags()).every((t) => t.x < p.viewportSize().width - 440));
     await shot('sheet');
     await p.keyboard.press('Escape');
-    ok('and come back', await wait(() => document.querySelectorAll('.who-tag').length === 2));
+    ok('and are all there without it', await wait(() => document.querySelectorAll('.who-tag').length === 2));
     await ev(() => { window.__scene = [[2, 900, 300, 200, 0.7]]; });
     await p.keyboard.press('ArrowRight');
     ok('a seek while paused looks again', await wait(() => /Cleo Marsh/.test(document.querySelector('.who-tag')?.innerText || '') && document.querySelectorAll('.who-tag').length === 1));
@@ -178,7 +179,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     const open = async () => { await ev(async () => { document.querySelector('#ph-player [data-act="options"]')?.click(); }); await p.waitForTimeout(400); await p.locator('.sheet').getByText('Who is in it').first().tap(); };
     await open();
     ok('the cast, from the player\'s options', await wait(() => /Ada Holm[\s\S]*Captain Reyes[\s\S]*Dov Aster/.test(document.querySelector('.who-row')?.closest('.body').innerText || '')), await text());
-    ok('the photographer is credited', await wait(() => /Photo: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.who-row')?.closest('.body').innerText || '')));
+    ok('the photographer is credited', await wait(() => { document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.who-row')?.closest('.body').innerText || ''); }));
     ok('photos show', await wait(() => [...document.querySelectorAll('.who-ph img')].filter((i) => i.complete && i.naturalWidth).length === 3));
     await shot('sheet');
     await p.locator('.who-row').first().tap();

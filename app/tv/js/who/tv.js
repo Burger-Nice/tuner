@@ -1,7 +1,7 @@
 // Who is that? on the TV (design/ui-v1/who/SPEC.md): the native player (Who.java) copies the paused picture and finds the
 // faces, in it and in the cast's photos; this page knows the cast and says whose they are. Called by player.js with the
 // player's events. Slowly on purpose while a film plays: one photo at a time, and the engine is let go of after.
-import { castFor, gallery, named, photoCredits } from './who.js';
+import { castFor, gallery, named, photoCredits, photoFace, photoFaces, smallPhoto } from './who.js';
 import { settings } from '../state.js';
 
 const WARM = 90;   // seconds of play before the cast's photos are read
@@ -32,7 +32,7 @@ export async function event(e) {
     if (!q) { send({ do: 'names', look: e.look, done: true, list: [] }); return; }   // (it isn't known which film this is)
     const faces = e.faces.map(faceOf);
     let g = null;
-    const tell = (people) => send({ do: 'names', look: e.look, done: !!g?.done, list: named(faces, people).map((m) => ({ key: m.person.key, name: m.person.name, role: m.person.role, photo: small(m.person), sure: m.sure, box: m.face.box })) });
+    const tell = (people) => send({ do: 'names', look: e.look, done: !!g?.done, list: named(faces, people).map((m) => ({ key: m.person.key, name: m.person.name, role: m.person.role, photo: smallPhoto(m.person), face: photoFace(m.person.photos?.[0]), sure: m.sure, box: m.face.box })) });
     g = gallery(q, lookPhoto, tell);
     off = g.off;
     tell(g.people);
@@ -46,13 +46,12 @@ export async function event(e) {
   if (e.type === 'need') {   // what: 'cast', the panel opened
     const q = await query(), c = q ? await castFor(q) : { people: [], from: '' };
     const l = c?.people.slice(0, 60);
-    const tell = (by) => send({ do: 'cast', people: l?.map((p) => ({ key: p.key, name: p.name, role: p.role, guest: !!p.guest, photo: small(p), by: by?.get(p.photos?.[0]) || '' })), credit: c ? TELL[c.from] || '' : '' });
+    if (l) await photoFaces(l);
+    const tell = (by) => send({ do: 'cast', people: l?.map((p) => ({ key: p.key, name: p.name, role: p.role, guest: !!p.guest, photo: smallPhoto(p), face: photoFace(p.photos?.[0]), by: by?.get(p.photos?.[0]) || '' })), credit: c ? TELL[c.from] || '' : '' });
     tell();
     if (c?.from === 'wikidata') tell(await photoCredits(l));   // (the photographers: Commons' licences ask for them)
   }
 }
-// (the list's round photos are 32 px: Commons has a small one ready)
-const small = (p) => (p.photos?.[0] || '').replace('?width=500', '?width=250');
 
 /** The play goes on (the player's progress): the photos are read ahead once, so a pause has its names soon. */
 export async function playing(id, sec) {

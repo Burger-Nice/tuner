@@ -118,9 +118,11 @@ final class VodControls {
         draw();
         a.hintsChanged();
     }
+    void focusWho() { if (whoBtn == null) return; row = 1; btn = btns.indexOf(whoBtn); draw(); a.hintsChanged(); }
     private void addWho() {
         if (spacer == null) return;
         TextView t = Ui.pill(a, whoLabel, "user", false);
+        t.setMinWidth(Ui.dp(166));   // (what it says changes; the row doesn't move)
         t.setTag("pill");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Ui.dp(40));
         lp.setMarginStart(Ui.dp(6));
@@ -231,7 +233,7 @@ final class VodControls {
             case "m10": return "Back 10 s";
             case "p10": return "On 10 s";
             case "next": return a.upNextShowing() ? "Play now" : "Next episode";
-            case "who": return "Who is that?";
+            case "who": return "See the cast";
             case "skip": return skipLabel == null ? "" : skipLabel;
             default: return a.buttonLabel(id);
         }
@@ -257,7 +259,7 @@ final class VodControls {
         if (playBtn != null) Ui.discIcon(playBtn, paused() ? "play" : "pause");
         hud.track.focused = row == 0;
         hud.track.invalidate();
-        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() ? labelOf(btn) : null);
+        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && "Who is that?".equals(whoLabel)) ? labelOf(btn) : null);   // (Who is that? says it already)
         hud.paused(paused());
     }
 

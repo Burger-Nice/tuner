@@ -5,7 +5,7 @@ import { castOf, morePhotos } from './cast.js';
 import { match } from './match.js';
 
 const cache = window.Core.cache, DAY = 864e5, MOST = 45;   // MOST: how many of the cast are looked at
-const casts = new Map(), nums = new Map(), making = new Map();
+const casts = new Map(), nums = new Map(), boxes = new Map(), making = new Map();
 const keyOf = (q) => `${q.imdb}${q.kind === 'series' ? `:${+q.season || 0}:${+q.episode || 0}` : ''}`;
 
 /** q: { kind: 'movie' | 'series', imdb, season, episode } -> { people, from } or null when nobody could be asked */
@@ -29,17 +29,26 @@ export function castFor(q) {
 async function numbersOf(url, look) {
   if (nums.has(url)) return nums.get(url);
   const kept = await cache.get(`who:face:${url}`);
+  if (kept?.at) boxes.set(url, kept.at);
   let v = kept?.v;
   if (v === undefined) {
     const f = await look(url).catch(() => null);
     if (!f) return null;   // (the photo or the engine didn't answer: tried again next time)
     const l = [...f].sort((a, b) => b.w * b.h - a.w * a.h);
     v = l.length && !(l[1] && l[1].h > l[0].h * 0.6) ? Float32Array.from(l[0].vec) : 0;
-    cache.set(`who:face:${url}`, { v });
+    if (v && l[0].box) boxes.set(url, [...l[0].box]);
+    cache.set(`who:face:${url}`, { v, at: boxes.get(url) });
   }
   nums.set(url, v);
   return v;
 }
+
+/** Where the face is in a photo that has been read, as parts of it [x, y, w, h], for a list's round photos; else undefined. */
+export const photoFace = (url) => boxes.get(url);
+/** The ones found on an earlier day too. */
+export const photoFaces = (people) => Promise.all(people.map(async (p) => { const u = p.photos?.[0]; if (u && !boxes.has(u)) { const k = await cache.get(`who:face:${u}`); if (k?.at) boxes.set(u, k.at); } }));
+/** The photo's address for a small round one: Commons has a small size ready; a face that is far away needs the larger. */
+export const smallPhoto = (p) => { const u = p.photos?.[0] || '', f = boxes.get(u); return f && f[2] < 0.3 ? u : u.replace('?width=500', '?width=250'); };
 
 /** Everyone's numbers, the leads first. look(url) -> the faces of that photo. step(people): each time more are known. */
 export function gallery(q, look, step) {

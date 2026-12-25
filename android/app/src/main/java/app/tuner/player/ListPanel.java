@@ -31,6 +31,7 @@ class ListPanel extends Overlay {
         int indent;
         float progress = -1;
         String by;             // whose photo it is
+        float[] faceAt;        // where the face is in it (Ui.Photo)
         boolean face, maybe;   // a person (Who is that?): a round photo, cropped to fill; maybe: "Possibly" before the name, quieter
         int height = 46;   // (player v2: eight rows and the header fit the 453 cap)
         Runnable ok;
@@ -157,7 +158,7 @@ class ListPanel extends Overlay {
         for (int i = 0; i < pool.size(); i++) {
             Row r = pool.get(i);
             int idx = top + i;
-            if (i < shown && idx < n) { r.setVisibility(View.VISIBLE); r.bind(src.get(idx), li == idx); }
+            if (i < shown && idx < n) { r.setVisibility(View.VISIBLE); r.bind(src.get(idx), li == idx && !(src.get(idx).info && src.get(idx).disabled)); }   // (a line to read is never lit)
             else r.setVisibility(View.GONE);
         }
     }
@@ -308,6 +309,7 @@ class ListPanel extends Overlay {
             show(logo, it.logoName != null);
             if (it.logoName != null) {
                 Ui.logoKind(logo, it.face ? 48 : 32, it.face);
+                Ui.faceAt(logo, it.faceAt);
                 Ui.bindLogo(logo, it.logoName, it.logoUrl);
             }
             if (it.maybe) {

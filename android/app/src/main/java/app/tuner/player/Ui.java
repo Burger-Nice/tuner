@@ -275,22 +275,35 @@ final class Ui {
         img.fill = face;
         int p = face ? 0 : dp(sizeDp >= 44 ? 5 : 3);
         img.setPadding(p, p, p, p);
-        tile.setBackground(round(S2, face ? 999 : sizeDp >= 56 ? 12 : 8));
+        GradientDrawable g = round(S2, face ? 999 : sizeDp >= 56 ? 12 : 8);
+        if (face) g.setStroke(Math.max(1, dp(1)), 0x4DF3EFE6);   // (the initials' disc stays a disc on the focused row)
+        tile.setBackground(g);
         tile.getLayoutParams().width = tile.getLayoutParams().height = dp(sizeDp);
         tile.requestLayout();
         img.invalidate();
     }
+    static void faceAt(FrameLayout tile, float[] at) { Photo p = (Photo) tile.getChildAt(1); if (p.face != at) { p.face = at; p.invalidate(); } }
     /** fill: the picture covers its place, cropped mostly from below (a portrait's face is near the top). */
     static final class Photo extends ImageView {
         boolean fill;
+        float[] face;   // where the face is, as parts of the photo x, y, w, h (null: not known, the upper part shows)
         Photo(Context c) { super(c); }
         @Override protected void onDraw(@NonNull android.graphics.Canvas c) {
             Drawable d = getDrawable();
             if (!fill || d == null || d.getIntrinsicWidth() <= 0) { super.onDraw(c); return; }
             int w = d.getIntrinsicWidth(), h = d.getIntrinsicHeight();
             float s = Math.max((float) getWidth() / w, (float) getHeight() / h);
+            if (face != null) s = Math.max(s, 0.6f * getHeight() / (face[3] * h));
+            float x = (getWidth() - w * s) / 2, y = (getHeight() - h * s) * 0.2f;
+            if (face != null) {
+                x = Math.min(0, Math.max(getWidth() - w * s, getWidth() / 2f - (face[0] + face[2] / 2) * w * s));
+                y = Math.min(0, Math.max(getHeight() - h * s, getHeight() / 2f - (face[1] + face[3] / 2) * h * s));
+            }
             c.save();
-            c.translate((getWidth() - w * s) / 2, (getHeight() - h * s) * 0.2f);
+            android.graphics.Path round = new android.graphics.Path();
+            round.addCircle(getWidth() / 2f, getHeight() / 2f, getWidth() / 2f, android.graphics.Path.Direction.CW);
+            c.clipPath(round);
+            c.translate(x, y);
             c.scale(s, s);
             d.setBounds(0, 0, w, h);
             d.draw(c);
@@ -299,7 +312,7 @@ final class Ui {
     }
     static void bindLogo(FrameLayout tile, String name, String url) {
         ((TextView) tile.getChildAt(0)).setText(initials(name));
-        Images.load(url, (ImageView) tile.getChildAt(1), tile.getLayoutParams() != null ? Math.max(tile.getLayoutParams().width, dp(32)) : dp(56));
+        Images.load(url, (ImageView) tile.getChildAt(1), tile.getLayoutParams() != null ? Math.max(tile.getLayoutParams().width, dp(32)) * (((Photo) tile.getChildAt(1)).fill ? 4 : 1) : dp(56));   // (a face is a part of its photo)
     }
 
     /** "US: ESPN HD" -> ES, "Sky Sports Main Event" -> SS; mirrors initials() in app/tv/js/util.js. */

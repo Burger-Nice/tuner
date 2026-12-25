@@ -708,7 +708,7 @@ function hintLine() {
     live: 'PgUp PgDn Zap · 0–9 Channel · L Channels · F Full screen · P Mini player · ? All shortcuts',
     replay: 'Space Pause · ← → 1 min · End Back to live · G Game panel · ? All shortcuts',
   };
-  return `<div class="pv-hint">${esc(H[k])}</div>`;
+  return `<div class="pv-hint">${esc(M?.pause ? H[k].replace('Space Pause', 'Space Play') : H[k])}</div>`;
 }
 const disc = (act, icon, label, key, cls = '') => `<button class="pv-k ${cls}" data-act="${act}" aria-label="${esc(label)}" data-tip="${esc(tip(label, key))}">${icon}</button>`;
 function buttonsHtml() {

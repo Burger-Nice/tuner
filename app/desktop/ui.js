@@ -181,8 +181,8 @@ export const floatOpen = () => floats.length > 0;
 export const sheetOpen = floatOpen;
 export const closeTopSheet = closeTopFloat;
 // a sheet: at the right, 440 px (full: 560), the scrim behind it
-export function sheet(html, { full = false, onClick, onClose, cls = '', center = false } = {}) {
-  return mountFloat(`<div class="sheet${full ? ' full' : ''}${center ? ' center' : ''} ${cls}">${html}</div>`, center ? 'dlg' : 'rs', { onClick, onClose });
+export function sheet(html, { full = false, onClick, onClose, cls = '', center = false, clear = false } = {}) {   // clear: what's behind isn't dimmed (it's what the sheet is about)
+  return mountFloat(`<div class="sheet${full ? ' full' : ''}${center ? ' center' : ''} ${cls}">${html}</div>`, center ? 'dlg' : clear ? 'rs clear' : 'rs', { onClick, onClose });
 }
 // rows: [{ label, sub, icon, lead (markup), run, dis, info, key }]: at the pointer when the pointer opened it (a
 // right-click, a ⋯ button), else as a small dialog

@@ -1320,8 +1320,8 @@ public class PlayerActivity extends AppCompatActivity {
     boolean panelOpen() { return open != null; }
     void whoAlpha(float f) { if (who != null) who.alpha(f); }
     /** Back from the cast: the paused picture with its controls and names. */
-    void closeWho() { closeOverlay(); if (vod != null) vod.show(); }
-    void openWho() { if (who != null) who.open(); }
+    void closeWho(boolean button) { closeOverlay(); if (vod != null) { vod.show(); if (button) vod.focusWho(); } }
+    void openWho() { if (who != null) who.open(true); }
     void whoButton(String label) { if (vod != null) vod.setWho(label); }
     /** Opened while it plays: it stands still first (the picture is the question). True when it was playing. */
     boolean pauseForWho() { if (player == null || !player.getPlayWhenReady()) return false; player.pause(); return true; }
@@ -1559,6 +1559,7 @@ public class PlayerActivity extends AppCompatActivity {
                 : disabled(row("Subtitles", live ? "No subtitles on this channel" : "No subtitles in this file", null, "cc", null)));
         items.add(audioTracks > 1 ? row("Audio", null, audioValue(), "audio", () -> openAudio(true))
                 : disabled(row("Audio", audioTracks == 1 ? audioValue() : "One audio track", null, "audio", null)));
+        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, and names" : "Names") + " who is in the picture", null, "user", () -> who.open(false)));
         items.add(row("Picture size", live ? "This channel" : "This title", PICTURE_NAMES[pictureIndex(pictureFor(cur))], "pic", this::openPicture2));
         items.add(row("Quality", qualityDetails(player.getVideoFormat()), qualityName(player.getVideoFormat()), "quality", () -> openQuality(true)));
         if (!items.contains(conn)) items.add(conn);
@@ -1591,7 +1592,6 @@ public class PlayerActivity extends AppCompatActivity {
                 matchFrameRate();
                 openOptions();
             }));
-            if (who != null) items.add(row("Who is that?", "Pauses, and names who is in the picture", null, "user", () -> who.open()));
             ListPanel.Item sk = skips != null && rp == null ? skips.optionsRow() : null;   // episodes: the last row (skip SPEC 4.1)
             if (sk != null) items.add(sk);
         }

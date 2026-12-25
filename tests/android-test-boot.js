@@ -342,14 +342,21 @@ window.TUNER_TEST = true;
           who({ do: 'open' });
           await wait(3000);   // (the app's own answer for a made-up film first: nobody is listed)
           await press(['DPAD_DOWN'], 'who-cast-none');
-          who({ do: 'cast', credit: 'Cast: Wikidata. Photos: Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250' }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] });
+          who({ do: 'cast', credit: 'Cast: Wikidata. Photos: Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250', face: ph?.faces?.[0]?.box }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] });
           await wait(4000);
           await press(['DPAD_DOWN'], 'who-cast');
           await press(['BACK'], 'who-cast-back');   // (the paused picture again, its names there)
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
           check('who is that: Back from the cast is the paused picture with its names', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
-          await press(['DPAD_DOWN', 'DPAD_DOWN'], 'who-options');
+          await press(['DPAD_DOWN'], 'who-back-focus', 800);   // (from the button's row to the seek bar)
+          await press(['DPAD_DOWN'], 'who-options');
           await press(['BACK'], 'who-options-closed');
+          // a face that fills the picture, and four near each other: where the names stand (the screenshots)
+          who({ do: 'names', look: f?.look, done: true, list: [{ ...some[0], box: [0.32, 0.05, 0.36, 0.85] }] });
+          await press(['DPAD_UP'], 'who-closeup');
+          who({ do: 'names', look: f?.look, done: true, list: [some[0], some[1], { ...some[0], key: 'c', name: 'Cleo Marsh', role: 'Ines' }, { ...some[0], key: 'd', name: 'Greta Solberg-Hansen', role: 'The woman in the lighthouse' }].map((x, i) => ({ ...x, box: [0.26 + i * 0.12, 0.36 + (i % 2) * 0.03, 0.08, 0.19] })) });
+          await press(['DPAD_RIGHT'], 'who-group');
+          await press(['DPAD_DOWN'], 'who-group-seek', 500);
           await press(['MEDIA_PLAY'], 'who-playing');
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
           check('who is that: Play takes the names away', find('who-state')?.shown === '', { shown: find('who-state')?.shown });
