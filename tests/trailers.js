@@ -145,7 +145,7 @@ const svg = (w) => ({ status: w === 120 ? 404 : 200, contentType: 'image/svg+xml
     const boxes = () => ev((d) => Object.fromEntries([...document.querySelectorAll(`${d} .dt-head .act [data-act]`)].filter((x) => x.offsetParent && x.dataset.act !== 'trailer').map((x) => { const r = x.getBoundingClientRect(); return [x.dataset.act, `${Math.round(r.left)},${Math.round(r.top)}`]; })), D);
     await open(bw.imdb, 'series'); const none = await label(), a = await boxes(); await shot('before-trailer');
     await until(() => ev((s) => !!document.querySelector(s), T)); const at = await boxes();
-    if (which === 'desktop') { await press(); await p.waitForTimeout(400); check('Windows: a click as it appears, meant for what was there, isn\'t taken', !opened.length, opened); delete a.more; delete at.more; }
+    { await press(); await p.waitForTimeout(400); check('a press as it appears, meant for what was there, isn\'t taken', !opened.length, opened); delete a.more; delete at.more; }
     check('a trailer found late moves neither Play nor Save', none === '' && JSON.stringify(a) === JSON.stringify(at), { a, at });
   }
   // ---------- TMDB down, then no key ----------

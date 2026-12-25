@@ -15,7 +15,8 @@ if shows have trailers". **Not tried on the owner's TV, PC or iPhone, nor agains
   With none left Rapt says so, and a second later opens YouTube's search with the title and the year (or the season).
 - A press says "Opening YouTube…". It also stops a film that was about to start ("Playing in 3 s").
 - **A trailer is found a moment after the page opens**, so nothing he may be about to press moves: on the iPhone Play always has its own line
-  and Trailer joins Save on the next; on the TV it comes after Save; Windows ignores a click on it for its first half second, meant for ⋯.
+  and Trailer joins Save on the next; on the TV it comes after Save. The iPhone and Windows
+  ignore a press on it for its first half second: that one was meant for Save, or ⋯.
 - On the TV a series' row that would pass the safe edge gives up words step by step (`fitRow`): "best of 2", then the episode and the
   source (Play and the line under the episodes say them), some room, what's after 4K and "Season" in "S5 trailer", last the word Subtitles.
 - The TV's Copies menu had a Trailer row (add-ons SPEC 5.5). It is gone: the button is the one place.
