@@ -112,6 +112,10 @@ const svg = (w) => ({ status: w === 120 ? 404 : 200, contentType: 'image/svg+xml
   check('and it says so, where he can see it', said);
   // his last press wins: Play while the trailer is still opening (the first one gone, so it waits a moment)
   await open(T1('ozark').imdb, 'series'); for (const x of ['t1', 't2', 'te', 'sp', 'cin']) gone.add(`ozark${x}`.padEnd(11, '_'));
+  if (which !== 'tv') {   // another app's button: Open in Infuse, or in its own window
+    const n = await ev(async ([w, s]) => { [...document.querySelectorAll(s)].find((x) => x.offsetParent)?.click(); await new Promise((r) => setTimeout(r, 400)); const up = !document.querySelector('#toast').hidden; (await import(`/${w}/streams.js`)).handOff('data:,', 'Infuse'); return up; }, [which, T]);
+    o = (await last()).filter((x) => /youtu/.test(x)); check('another app picked while it opens: no YouTube after it', n && !o.length, { n, o });
+  }
   await ev(async (s) => { window.__t = await import('/tv/js/trailers.js'); [...document.querySelectorAll(s)].find((x) => x.offsetParent).click(); }, T); await p.waitForTimeout(500);
   const wait = await p.locator('#toast .toast').isVisible(); await ev((s) => [...document.querySelectorAll(s)].find((x) => x.offsetParent).click(), `${D} [data-act="play"]`);
   o = await last(); check('Play while it opens: no YouTube after it', wait && !o.length, { wait, o });

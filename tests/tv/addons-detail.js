@@ -84,7 +84,7 @@ module.exports = async ({ p, shot, key }) => {
   await key('Escape', 1, 600); await open('series', 'The Bear'); await p.waitForTimeout(3000); await shot('detail-series');
   const chips = await ev(() => [...document.querySelectorAll('[data-screen="detail"] [data-season]')].map((c) => c.textContent));
   check('seasons: 1 to 5 and Specials last', chips.join(',') === 'Season 1,Season 2,Season 3,Season 4,Season 5,Specials', chips.join(','));
-  check('series pill: S1 · E1', /S1 · E1/.test(await pill()), await pill());
+  { const said = await ev(() => document.querySelector('[data-screen="detail"] [data-act="version"]').textContent); check('series pill: S1 · E1 (or the row was full, and Play says it)', /S1 · E1/.test(said) && /S1 · E1/.test(await ev(() => document.querySelector('[data-screen="detail"] .d-col').innerText)), said); }
   for (let i = 0; i < 4; i++) { if (/data-season|chip/.test(await C.where(p))) break; await key('ArrowDown', 1, 300); }
   await ok(p, 'a season chip', 'chip');
   // the episode row holds still when the page redraws (copies, progress): no slide back to the start and over again
