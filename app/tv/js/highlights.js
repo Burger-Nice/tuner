@@ -3,6 +3,7 @@
 // YouTube opens on a search for the game. Nothing here shows a video's title, and its length only when the score may show:
 // a long one means overtime.
 import { native } from './native.js';
+import { store, scoped, emit } from './state.js';
 import { show, behindReplay } from './games.js';
 import { toast } from './ui.js';
 import { canReplay } from './catchup.js';
@@ -11,15 +12,30 @@ import { host } from './account/acct.js';
 const MIN = 60e3, H = 60 * MIN;
 // A game's own video comes within hours of the final. Not later than 30 h after tip-off: the same teams can meet again two days later.
 const FROM = 90 * MIN, TO = 30 * H, KEPT = 30 * 24 * H;
-let failed = false;   // the last lookup had no answer
-const known = new Map();   // game id -> { cut, longer }
+const known = new Map();   // game id -> { cut, longer, until }
 
-export const forget = () => known.clear();   // (the tests)
+export const forget = () => { known.clear(); warmed.clear(); };   // (the tests)
 
 export const hasHighlights = (g) => { const v = g && show(g).g; return !!v && v.state === 'post' && v.final !== false; };
 
 // Nothing else to watch of it: no replay found, and the provider keeps no recordings. Then Highlights is the main button.
-export const highlightsLead = (g) => hasHighlights(g) && !canReplay(g) && !behindReplay(g);
+// Asked wherever that button is drawn, so the video is looked up by then and the press opens it at once.
+export const highlightsLead = (g) => { const yes = hasHighlights(g) && !canReplay(g) && !behindReplay(g); if (yes) warm(g); return yes; };
+const knows = (g) => (known.get(g.id)?.until > Date.now() ? known.get(g.id) : null);
+const warmed = new Map();   // game id -> when it was last looked up ahead of a press
+function warm(g) {
+  if (knows(g) || Date.now() - g.date > KEPT || Date.now() - (warmed.get(g.id) || 0) < 10 * MIN) return;
+  warmed.set(g.id, Date.now());
+  find(g).catch(() => {});
+}
+// He has opened this hidden game's own highlights: from then on Reveal is offered beside them (it still asks, and nothing
+// shows by itself: opening a video isn't having watched it).
+export const highlightsOpened = (g) => !!g && show(g).hidden && (store.get(scoped('hlOpened')) || []).includes(String(g.id));
+function opened(g) {
+  if (!show(g).hidden || highlightsOpened(g)) return;
+  store.set(scoped('hlOpened'), [String(g.id), ...(store.get(scoped('hlOpened')) || [])].slice(0, 20));
+  emit('replays', g.id);   // (the pages draw their buttons again)
+}
 
 export function pickVideos(list, g) {
   const ok = (list || []).filter((x) => x && /^[\w-]{11}$/.test(x.id) && x.at >= g.date + FROM && x.at < g.date + TO).sort((a, b) => a.at - b.at);
@@ -27,19 +43,23 @@ export function pickVideos(list, g) {
   const of = same.length ? same : ok.filter((x) => x.away === g.home.abbr && x.home === g.away.abbr);   // (a neutral floor: named the other way round)
   return { cut: of.find((x) => !x.longer) || null, longer: of.find((x) => x.longer) || null };
 }
-async function find(g) {
-  if (known.has(g.id)) return known.get(g.id);
+const asking = new Map();   // game id -> the lookup under way (a press joins the one made ahead)
+function find(g) {
+  if (knows(g)) return Promise.resolve(knows(g));
+  if (!asking.has(g.id)) asking.set(g.id, lookUp(g).finally(() => asking.delete(g.id)));
+  return asking.get(g.id);
+}
+async function lookUp(g) {
   const none = { cut: null, longer: null };
-  failed = false;
   if (Date.now() - g.date > KEPT || !host()) return none;
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
   try {
     const r = await fetch(`${host()}/v1/highlights?from=${g.date + FROM}&to=${g.date + TO}`, { signal: ctl.signal, cache: 'no-store' });
-    if (!r.ok) { failed = true; return none; }
+    if (!r.ok) return { ...none, failed: true };
     const v = pickVideos((await r.json()).list, g);
-    if (v.cut && (v.longer || Date.now() - g.date > TO)) known.set(g.id, v);   // (the longer cut can come later)
+    if (v.cut || v.longer) known.set(g.id, { ...v, until: (v.cut && v.longer) || Date.now() - g.date > TO ? Infinity : Date.now() + 10 * MIN });   // (the other cut can come later)
     return v;
-  } catch { failed = true; return none; } finally { clearTimeout(t); }
+  } catch { return { ...none, failed: true }; } finally { clearTimeout(t); }
 }
 
 export const videoUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
@@ -51,20 +71,24 @@ export function searchUrl(g) {
 // YouTube app when it's there, else Safari.
 async function openLink(url) {
   if (native?.openApp) {
-    if (!native.info?.()?.openApp) { toast('Highlights come with the next Rapt update', 3500); return; }
+    if (!native.info?.()?.openApp) { toast('Highlights come with the next Rapt update', 3500); return false; }
     for (const uri of [`intent://${url.slice(8)}#Intent;scheme=https;package=com.google.android.youtube.tv;end`, url]) {
-      try { if ((await native.openApp({ uri }))?.ok) return; } catch { /* the next one */ }
+      try { if ((await native.openApp({ uri }))?.ok) return true; } catch { /* the next one */ }
     }
     toast('YouTube isn’t on this TV', 3500);
-  } else if (window.tuner?.openExternal) window.tuner.openExternal(url);
+    return false;
+  }
+  if (window.tuner?.openExternal) window.tuner.openExternal(url);
   else window.location.href = url;
+  return true;
 }
 
 const mins = (x) => `${Math.round(x.seconds / 60)} min`;
 let busy = false;
-// ui, each app's own: menu(rows) asks which of the two cuts; ask({ title, text, yes, no, onYes }) a question; here() is he
+// ui, each app's own: menu(rows) asks which of the two cuts; ask({ title, text, yes, no, onYes, alt, onAlt }) a question; here() is he
 // still where he pressed it (nothing opens over another page)
-export async function openHighlights(g, { menu, ask, here = () => true }) {
+export async function openHighlights(g, ui) {
+  const { menu, ask, here = () => true } = ui;
   if (!g || busy) return;
   busy = true;
   let slow = 0, told = false, moved = false;
@@ -78,7 +102,7 @@ export async function openHighlights(g, { menu, ask, here = () => true }) {
   for (const k of ['keydown', 'pointerdown']) window.addEventListener(k, act, true);
   try {
     slow = setTimeout(() => { told = true; toast('Finding the highlights…', 6000); }, 700);
-    const { cut, longer } = await find(g);
+    const { cut, longer, failed } = await find(g);
     clearTimeout(slow);
     if (told) toast('', 0);
     if (moved || !here()) return;
@@ -86,12 +110,17 @@ export async function openHighlights(g, { menu, ask, here = () => true }) {
     if (!cut && !longer) {
       const go = () => openLink(searchUrl(g));
       // (a search's titles, pictures and lengths can give the result away)
-      return hid ? ask({ title: failed ? 'Couldn’t look for the highlights' : 'No highlights found yet', text: 'You can search YouTube for them, but its results may show the score.', no: 'Not now', yes: 'Search YouTube', onYes: go }) : await go();
+      if (!hid) return await go();
+      const s = { no: 'Not now', yes: 'Search YouTube', onYes: go };
+      if (failed) return ask({ ...s, title: 'Couldn’t look for the highlights', text: 'Try again in a moment. You can also search YouTube, but its results may show the score.', yes: 'Try again', onYes: () => openHighlights(g, ui), alt: 'Search YouTube', onAlt: go });
+      if (Date.now() - g.date > KEPT) return ask({ ...s, title: 'This game is over 30 days old', text: 'Rapt only knows the videos of the last 30 days. You can search YouTube, but its results may show the score.' });
+      return ask({ ...s, title: 'No highlights found yet', text: `${Date.now() - g.date < 12 * H ? 'They’re usually up a few hours after the game.' : 'The NBA’s video of this game isn’t there yet.'} You can search YouTube now, but its results may show the score.` });
     }
-    if (!cut || !longer) return await openLink(videoUrl((cut || longer).id));
+    const play = async (x) => { if (await openLink(videoUrl(x.id))) opened(g); };
+    if (!cut || !longer) return await play(cut || longer);
     menu([
-      { icon: 'play', label: `Highlights${hid ? '' : ` · ${mins(cut)}`}`, run: () => openLink(videoUrl(cut.id)) },
-      { icon: 'play', label: `Extended highlights${hid ? '' : ` · ${mins(longer)}`}`, run: () => openLink(videoUrl(longer.id)) },
+      { icon: 'play', label: `Highlights · ${hid ? 'the main plays' : mins(cut)}`, run: () => play(cut) },
+      { icon: 'play', label: `Extended · ${hid ? 'more plays' : mins(longer)}`, run: () => play(longer) },
     ]);
   } finally {
     clearTimeout(slow); busy = false;

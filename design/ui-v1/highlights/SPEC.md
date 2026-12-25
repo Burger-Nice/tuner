@@ -2,7 +2,8 @@
 
 Asked for on 25 Dec 2026: the provider keeps no recordings, "but we could also have like a highlights instead".
 The finder was tried against the real YouTube on 25 Dec 2026 (22 videos, every one its game's). **Not tried on the owner's TV, PC
-or iPhone** (section 5). Reviewed independently: `REVIEW-independent-1.md`, `REVIEW-independent-2.md`.
+or iPhone** (section 5). Reviewed independently: `REVIEW-independent-1.md`, `REVIEW-independent-2.md`,
+`REVIEW-independent-3.md`, `REVIEW-independent-4.md`.
 
 ## 1. What it does
 
@@ -12,10 +13,16 @@ or iPhone** (section 5). Reviewed independently: `REVIEW-independent-1.md`, `REV
   channel): the main button reads "Highlights on YouTube" and has the focus, and what could only be a dead end is left out
   (Pick the channel, Rewatch, From tip-off, the Replays tab). With a replay, the replay leads and Highlights comes after.
 - It opens the NBA's own video of that game in YouTube: the TV's YouTube app, the iPhone's (Safari without it), the
-  browser on Windows. When the NBA has put up a normal and an extended cut, it asks which.
+  browser on Windows. When the NBA has put up a normal and an extended cut, it asks which:
+  with their lengths, or for a hidden game "the main plays" and "more plays".
 - When the video isn't known, YouTube opens on a search for the game. For a hidden game Rapt asks first ("Not now" has the focus):
   a search's titles, pictures and lengths can give the result away.
-- The lookup gives up after 5 s, says so while it looks, and opens nothing once he has gone to another page.
+- The video is looked up as soon as its button leads on a page, so the press opens it at once. A press that comes first joins
+  that lookup: it gives up after 5 s, says so while it looks, and opens nothing once he has gone to another page. When it fails
+  for a hidden game he can try again or search.
+- **After a hidden game's own video was opened** Rapt still shows nothing by itself (opening isn't having watched), but *Reveal
+  score* takes the second place beside Highlights on Home, in the NBA tab, on the team's page and on the game's page. It asks first.
+- A hidden finished game's page has no tabs that all show the same card: the TV has the two teams' pages there instead.
 - **Spoilers:** a hidden game stays hidden. A video's title is never shown, and its length only when the score may show: a
   game that went to overtime has a video twice as long. What YouTube puts around the video is out of our hands.
 

@@ -230,12 +230,12 @@ const OVERFLOW = (sel) => {
     const gp = await qe(() => document.querySelector('[data-screen="game"]').innerText.replace(/\s+/g, ' '));
     check('Shield: the game page hides the score, no Plays tab', /Score hidden/.test(gp) && !(await qe(() => !!document.querySelector('[data-gtab="plays"]'))) && !/\b1\d\d\s*–\s*1\d\d\b/.test(gp), gp.slice(0, 140));
     await qshot('game-shield');
-    await qtap('.gm-cov [data-gact="reveal"]');
+    await qtap('.gm-act [data-gact="reveal"]');
     check('Shield: Reveal asks first', await qwait(() => /Reveal Grizzlies at Kings\?|Reveal Kings|Reveal .*Kings.*\?/.test(document.querySelector('#ph-sheets')?.innerText || '')), await qe(() => document.querySelector('#ph-sheets h3')?.textContent || ''));
     await qshot('reveal-confirm');
     await qe(() => document.querySelector('#ph-sheets [data-act="no"]').click()); await q.waitForTimeout(600);
     check('Shield: Keep it hidden keeps it hidden', await qe(() => !!document.querySelector('.gm-cov') && /Score hidden/.test(document.querySelector('[data-screen="game"]').innerText)));
-    await qtap('.gm-cov [data-gact="reveal"]');
+    await qtap('.gm-act [data-gact="reveal"]');
     await qe(() => document.querySelector('#ph-sheets [data-act="yes"]').click()); await q.waitForTimeout(1200);
     check('Shield: Reveal shows the score and the box score', await qwait(() => !document.querySelector('.gm-cov') && !!document.querySelector('.gm-sc') && !!document.querySelector('[data-gtab="plays"]'), 8000), await qe(() => document.querySelector('.gm-head')?.innerText.replace(/\s+/g, ' ') || ''));
     await qshot('game-revealed');

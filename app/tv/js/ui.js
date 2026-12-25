@@ -99,10 +99,10 @@ export function contextMenu(anchor, rows, { cls = '', title = '' } = {}) {
   return ov;
 }
 
-export function confirmMenu({ title, text, yes, no = 'Cancel', onYes }) {
-  const ov = openOverlay(`<div class="menu" style="left:50%;top:50%;transform:translate(-50%,-50%);width:420px"><h3>${esc(title)}</h3>${text ? `<p class="t-body" style="padding:0 8px 12px">${esc(text)}</p>` : ''}<div data-row class="row-flex" style="gap:12px;padding:4px 8px"><span class="btn2 fx" tabindex="-1" data-act="no">${esc(no)}</span><span class="btn fx" tabindex="-1" data-act="yes">${esc(yes)}</span></div></div>`, {
+export function confirmMenu({ title, text, yes, no = 'Cancel', onYes, alt = '', onAlt }) {   // (alt: a third way, between the two)
+  const ov = openOverlay(`<div class="menu" style="left:50%;top:50%;transform:translate(-50%,-50%);width:${alt ? 516 : 420}px"><h3>${esc(title)}</h3>${text ? `<p class="t-body" style="padding:0 8px 12px">${esc(text)}</p>` : ''}<div data-row class="row-flex" style="gap:20px;padding:4px 8px"><span class="btn2 fx" tabindex="-1" data-act="no">${esc(no)}</span>${alt ? `<span class="btn2 fx" tabindex="-1" data-act="alt">${esc(alt)}</span>` : ''}<span class="btn fx" tabindex="-1" data-act="yes">${esc(yes)}</span></div></div>`, {
     focusSel: '[data-act="no"]',
-    onClick: (act) => { ov.close(); if (act === 'yes') onYes(); },
+    onClick: (act) => { ov.close(); if (act === 'yes') onYes(); else if (act === 'alt') onAlt(); },
   });
   return ov;
 }

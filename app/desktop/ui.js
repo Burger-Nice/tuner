@@ -208,9 +208,9 @@ export function menu(title, rows, { sub = '', at = null, cls = '' } = {}) {
 export function radio(title, rows, value, onPick, { sub = '' } = {}) {
   return menu(title, rows.map((r) => ({ label: r.l, sub: r.sub, icon: String(r.v) === String(value) ? 'tick' : '', run: () => onPick(r.v) })), { sub });
 }
-export function confirm({ title, text, yes, no = 'Cancel', onYes }) {
-  return sheet(`<h3>${esc(title)}</h3>${text ? `<p class="tx">${esc(text)}</p>` : ''}<div class="act2"><button class="ghost" data-act="no">${esc(no)}</button><button class="pill noicon" data-act="yes">${esc(yes)}</button></div>`, {
-    center: true, onClick: (act, t, close) => { close(); if (act === 'yes') onYes(); },
+export function confirm({ title, text, yes, no = 'Cancel', onYes, alt = '', onAlt }) {
+  return sheet(`<h3>${esc(title)}</h3>${text ? `<p class="tx">${esc(text)}</p>` : ''}<div class="act2${alt ? ' three' : ''}"><button class="ghost" data-act="no">${esc(no)}</button>${alt ? `<button class="ghost" data-act="alt">${esc(alt)}</button>` : ''}<button class="pill noicon" data-act="yes">${esc(yes)}</button></div>`, {
+    center: true, onClick: (act, t, close) => { close(); if (act === 'yes') onYes(); else if (act === 'alt') onAlt(); },
   });
 }
 // the TV's hold-OK menu: right-click (and Shift F10 / the menu key from the keyboard, main.js) on anything matching sel

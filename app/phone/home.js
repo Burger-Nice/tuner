@@ -8,8 +8,8 @@ import { S, on, store, scoped, settings, markWatched, favList, isFav, toggleFav 
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
 import { nba, myGame, clockVars, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
-import { hasHighlights, highlightsLead } from '../tv/js/highlights.js';
-import { highlights, hlRow } from './nbakit.js';
+import { hasHighlights, highlightsLead, highlightsOpened } from '../tv/js/highlights.js';
+import { highlights, hlRow, revealIds } from './nbakit.js';
 import { WINDOW, morningGame, heroRow, canReplay, findReplays, replaysOf, programmeView, videoMask } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playLive, playGame } from '../tv/js/player.js';
@@ -146,7 +146,7 @@ function lineView(l) {
       v.verb = 'Game page'; v.noplay = true; v.right = replaysOf(g)?.length ? ['tipoff', 'Watch again'] : hasHighlights(g) ? ['highlights', 'Highlights'] : null;
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
-    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', hidHtml()]; } v.verb = 'Highlights on YouTube'; v.noplay = false; v.right = null; }   // (the game page is in the … menu: no room for both)
+    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', hidHtml()]; } v.verb = 'Highlights on YouTube'; v.noplay = false; v.right = null; if (highlightsOpened(g)) { v.verb = 'Highlights'; v.right = ['reveal', 'Reveal score']; } }   // (the game page is in the … menu: no room for both)
     const ra = recordFor(g.away).text, rh = recordFor(g.home).text;
     v.line = ra || rh ? `${g.home.name === g.home.name ? '' : ''}${g.away.name} ${ra || '–'} · ${g.home.name} ${rh || '–'}${g.state !== 'pre' && (hid || live) ? ' · as of tip-off' : ''}` : '';
     v.pic = { kind: 'game', g };
@@ -176,7 +176,7 @@ const pct = (p) => (p?.d ? Math.min(100, (p.t / p.d) * 100) : 0);
 
 // ---------- drawing ----------
 function cardHtml(v) {
-  const title = v.logo ? `<img class="logo" src="${esc(v.logo)}" alt="${esc(v.big)}" onerror="this.outerHTML='<div class=&quot;big&quot;>${esc(v.big).replace(/'/g, '')}</div>'">` : `<div class="big">${esc(v.big)}</div>`;
+  const title = v.logo ? `<img class="logo" src="${esc(v.logo)}" alt="${esc(v.big)}" onerror="this.outerHTML='<div class=&quot;big&quot;>${esc(v.big).replace(/'/g, '')}</div>'">` : v.kind === 'game' ? `<button class="big gp" data-act="game">${esc(v.big)}${ic('chevR')}</button>` : `<div class="big">${esc(v.big)}</div>`;   // (a game's name opens its page)
   const meta = (v.meta || []).filter(Boolean).map((x) => (typeof x === 'string' ? x : x));
   const off = S.offline ? '<div class="off">Needs a connection to play</div>' : '';
   return `<div class="hm-card${v.sharp ? ' sharp' : ''}" data-line="${lit}"><div class="ey">${esc(v.ey)}${v.live ? '<span class="live sm">Live</span>' : ''}</div>${title}
@@ -364,6 +364,7 @@ function lineAct(act) {
     }
     if (act === 'tipoff') return watchFromTipoff(g);
     if (act === 'highlights') return highlights(g);
+    if (act === 'reveal') return revealIds([g.id], draw);
     if (act === 'golive') return playGame(g);
     if (act === 'game') return push('game', { id: g.id });
     if (act === 'guide') return go('live');

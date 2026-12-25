@@ -19,7 +19,7 @@ import { openPlayer, seasonOf, ordinalOf, posName } from './player.js';
 import { pickerHtml, openPicker, confOf } from './picker.js';
 import * as newsMod from './news.js';
 import * as statsMod from './teamstats.js';
-import { hasHighlights, highlightsLead } from '../highlights.js';
+import { hasHighlights, highlightsLead, highlightsOpened } from '../highlights.js';
 import { highlightsFrom } from '../gamemenu.js';
 import { heroRow, findReplays, replaysOf, sourceCaption } from '../catchup.js';
 import { watchFromTipoff, resumeGame, backToLive, sourcesSheet, pickChannel } from '../replay.js';
@@ -130,7 +130,7 @@ export function teamPage({ pushed = false } = {}) {
     const v = show(g), s = sideOf(v.g, abbr);
     // the hero state table's catch-up rows (catch-up 5.1)
     const row = heroRow(g);
-    if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], ['game', v.hidden ? 'Game page' : 'Box score']], cap: `Last game${dot}${s.word} ${esc(s.op.name)}<br>` + (v.hidden ? 'Score hidden' : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}`) };
+    if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', v.hidden ? 'Game page' : 'Box score']], cap: `Last game${dot}${s.word} ${esc(s.op.name)}<br>` + (v.hidden ? 'Score hidden' : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}`) };
     if (row) {
       const k = row.kind;
       if (k === 'live-tipoff') return { btns: [['watch', `${ic('play')}Watch live`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], v.hidden ? ['reveal', `${ic('eyeOff', 'sm')}Reveal ${esc(gameName(g))}`] : ['game', 'Box score']], cap: '' };
@@ -180,7 +180,7 @@ export function teamPage({ pushed = false } = {}) {
     if (nx) { const ns = sideOf(nx, abbr); next = `<div class="nb-next"><span class="t-label">Next${dot}${esc(whenWord(nx.date))} ${hm(nx.date)}</span><div class="mu">${tc(ns.op, 's28')}<span>${ns.word} ${esc(ns.op.name)}</span></div><div class="tv">${esc(nx.tv[0] || '')}</div></div>`; }
     else if (data) next = '<div class="nb-next"><span class="t-label">Next</span><div class="tv">Schedule out in August</div></div>';   // (the status row says Off-season)
     const parts = heroParts(hero);
-    const btns = parts.btns.map(([act, label], i) => `<span class="${i ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="${act}"${act === 'reveal' ? ` data-g="${esc(hero.id)}"` : ''}${/^rp:(tipoff|resume|again)$/.test(act) ? ' data-hold' : ''}>${label}</span>`).join('');
+    const btns = parts.btns.map(([act, label], i) => `<span class="${i ? 'btn2' : 'btn'} fx${act === 'highlights' && !i ? ' hl-main' : ''}" tabindex="-1" data-act="${act}"${act === 'reveal' ? ` data-confirm data-g="${esc(hero.id)}"` : ''}${/^rp:(tipoff|resume|again)$/.test(act) ? ' data-hold' : ''}>${label}</span>`).join('');
     return `<div class="nb-head tp-b" data-area="top">
   <div class="st">${status}</div>
   <div class="nb-plate" style="${teamVars(abbr)}">${tc(abbr, 'xl')}<div><div class="loc">${esc(n.city)}</div><div class="nk">${esc(n.name)}</div></div></div>

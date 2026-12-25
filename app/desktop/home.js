@@ -9,8 +9,8 @@ import { S, on, store, scoped, settings, markWatched, favList, isFav, toggleFav 
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
 import { nba, myGame, clockVars, clockText, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
-import { hasHighlights, highlightsLead } from '../tv/js/highlights.js';
-import { highlights, hlRow } from './nbakit.js';
+import { hasHighlights, highlightsLead, highlightsOpened } from '../tv/js/highlights.js';
+import { highlights, hlRow, revealIds } from './nbakit.js';
 import { WINDOW, morningGame, heroRow, canReplay, findReplays, replaysOf, programmeView, videoMask } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playLive, playGame } from '../tv/js/player.js';
@@ -147,11 +147,11 @@ function lineView(l) {
       v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.noplay = row.kind !== 'morning'; v.right = row.kind === 'looking' && hasHighlights(g) ? ['highlights', 'Highlights'] : ['game', 'Game page'];
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
-      v.meta = hid ? ['Ended', hidHtml()] : [dayWord(g.date)];
+      v.meta = hid ? ['Ended', hidHtml()] : ['Final'];
       v.verb = 'Game page'; v.noplay = true; v.right = replaysOf(g)?.length ? ['tipoff', 'Watch again'] : hasHighlights(g) ? ['highlights', 'Highlights'] : null;
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
-    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', hidHtml()]; } v.verb = 'Highlights on YouTube'; v.noplay = false; v.right = ['game', 'Game page']; }
+    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', hidHtml()]; } v.verb = 'Highlights on YouTube'; v.noplay = false; v.right = highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', 'Game page']; }
     v.pic = { kind: 'game', g };
     return v;
   }
@@ -193,7 +193,7 @@ function lineRow(v, i) {
 function fieldHtml(g) {
   const sv = show(g), hid = sv.hidden || (shielded(g) && behindReplay(g));
   const a = teamPalette(g.away), h = teamPalette(g.home);
-  const rec = (t) => { const r = recordFor(t).text; return r ? esc(r) : ''; };
+  const rec = (t) => { const r = recordFor(t).text; return r ? `${esc(r)}${g.state !== 'pre' && (hid || live) ? ' · as of tip-off' : ''}` : ''; };
   const live = g.state === 'in' || heldLive(g);
   const chip = g.state === 'pre' ? hm(g.date) : live ? (hid ? 'Live' : clockText(sv.g) || 'Live') : hid ? 'Ended' : 'Final';
   const plate = g.state === 'pre' ? `${esc(dayWord(g.date))}` : `${ic('eyeOff')}Score hidden`;
@@ -407,6 +407,7 @@ function lineAct(act) {
     }
     if (act === 'tipoff') return watchFromTipoff(g);
     if (act === 'highlights') return highlights(g);
+    if (act === 'reveal') return revealIds([g.id], draw);
     if (act === 'golive') return playGame(g);
     if (act === 'game') return push('game', { id: g.id });
     if (act === 'guide') return go('live');

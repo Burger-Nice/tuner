@@ -20,7 +20,7 @@ import { resumeItem, openTitle } from '../actions.js';
 import { launchOpen, launchDone } from '../launch.js';
 import { ringFor, ringName } from '../ring.js';
 import { gameMenu, highlightsFrom } from '../gamemenu.js';
-import { hasHighlights, highlightsLead } from '../highlights.js';
+import { hasHighlights, highlightsLead, highlightsOpened } from '../highlights.js';
 import { tipsIn } from '../nba/common.js';
 import { morningGame, WINDOW, findReplays, replaysOf, programmeView, heroRow, videoMask, sourceCaption } from '../catchup.js';
 import { heroAct, heroHold, resumeGame, watchFromTipoff, playProgramme } from '../replay.js';
@@ -269,7 +269,7 @@ function lineView(l) {
       v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : hasHighlights(g) ? 'Highlights' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
-    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', v.meta[2]]; } v.verb = 'Highlights on YouTube'; v.play = true; v.right = 'Game page'; v.hold = 'More'; }   // (no room for a longer hint)
+    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', v.meta[2]]; } v.verb = 'Highlights on YouTube'; v.play = true; v.right = highlightsOpened(g) ? 'Reveal score' : 'Game page'; v.hold = 'More'; }   // (no room for a longer hint)
     const ra = recLine(g.away, g), rh = recLine(g.home, g);
     // the morning after: where the replay is and until when ("US: ESPN HD · replays until Thu 29 · late")
     if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
@@ -747,6 +747,7 @@ function lineAct(l, act) {
   if (l.kind === 'ch') { if (act === 'ok') return tune(l.ch); return go('live', { ch: l.ch.id }); }
   if (l.kind === 'pick' && act === 'ok') return pickSheet();
 }
+const askReveal = (g) => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'The score, the clock and the records show everywhere.', yes: 'Reveal', no: 'Keep hidden', onYes: () => reveal(g.id) });
 function gameAct(g, v, act) {
   const kind = v.row;
   if (act === 'ok') {
@@ -758,6 +759,7 @@ function gameAct(g, v, act) {
   // Right: the line's "more"
   const r = v.right;
   if (r === 'From tip-off' || r === 'Watch again') return watchFromTipoff(g);
+  if (r === 'Reveal score') return askReveal(g);
   if (r === 'Highlights') return highlightsFrom(document.activeElement, g);
   if (r === 'Back to live') return heroAct(g, kind, 'golive');
   if (r === 'Guide') return go('live', bestChannel(g) ? { ch: bestChannel(g).id } : undefined);
@@ -799,7 +801,7 @@ function lineHold(l, node) {
     if (g.state === 'in') rowsM.push({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'live', label: 'Other channels', run: () => otherFeeds(g) });
     if (g.state === 'pre' && ch) rowsM.push({ icon: 'play', label: 'Watch pre-game', run: () => playGame(g) });
     if (hasHighlights(g)) rowsM.push({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(node, g) });
-    if (hid) rowsM.push({ icon: 'eyeOff', label: 'Reveal score', run: () => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'The score, the clock and the records show everywhere.', yes: 'Reveal', no: 'Keep hidden', onYes: () => reveal(g.id) }) });
+    if (hid) rowsM.push({ icon: 'eyeOff', label: 'Reveal score', run: () => askReveal(g) });
     rowsM.push({ icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) }, { icon: 'chevR', label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) }, { icon: 'chevR', label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) });
     return contextMenu(node, rowsM);
   }

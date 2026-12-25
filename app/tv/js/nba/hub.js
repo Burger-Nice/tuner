@@ -108,7 +108,7 @@ function heroAct(act, b) {
     if (g.state === 'post' || (g.state === 'pre' && (g.date - Date.now() > 3 * 3600e3 || !ch))) return push('game', { id: g.id });   // (the hero's "Game page")
     return playGame(g);
   }
-  if (act === 'reveal') return reveal(g.id);
+  if (act === 'reveal') return revealIt({ dataset: { g: g.id }, hasAttribute: () => true });   // (asks first: it's for good)
   if (act === 'box') return push('game', { id: g.id, tab: g.home.abbr === favTeam() ? 'home' : 'away' });
   if (act === 'plays') return push('game', { id: g.id, tab: 'plays' });
 }

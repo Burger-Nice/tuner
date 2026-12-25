@@ -172,7 +172,8 @@ input.field[readonly]{caret-color:transparent}
 .state.big.cu-state.hl-lead{margin:28px auto 0;padding:28px 24px}
 
 .ctxmenu.cu-w{width:292px}
-.ctxhead{padding:8px 12px 6px}
+.ctxhead{padding:8px 12px 6px;line-height:1.35;white-space:normal}
+.hl-main{margin-right:8px}   /* the widest button grows the most: its ring keeps clear of the next one */
 .ctxmenu .lr .team.s24{flex:none}
 /* the app's focus (SPEC 2.4): the watched bar inside the inset ring; an outlined past cell reads chalk when focused */
 .g-cell.fx:focus .cu-wp{left:3px;right:3px;bottom:3px}

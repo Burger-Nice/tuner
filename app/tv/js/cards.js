@@ -6,7 +6,7 @@ import { nba, show, clockText, isMine, mySide, clockVars, ordinal, recordFor, be
 import { tipsIn } from './nba/common.js';
 import { heroRow, replaysOf, sourceCaption, nightLabel, videoMask, programmeView } from './catchup.js';
 import { catalog } from './catalog.js';
-import { hasHighlights, highlightsLead } from './highlights.js';
+import { hasHighlights, highlightsLead, highlightsOpened } from './highlights.js';
 import { posterTag } from './quality.js';
 import { chName } from './names.js';
 
@@ -141,7 +141,7 @@ export function gameHero(g0, { channel, feeds = 0, top, hub = false, focusPrimar
     : shield ? `<span class="shield" style="height:44px;padding:0 12px;font-size:16px;gap:8px">${ic('eyeOff')}<span>Score hidden</span></span>`
     : `<span class="score">${esc(g.away.score)}</span><span class="t-3" style="font:700 22px var(--a-font-display)">–</span><span class="score">${esc(g.home.score)}</span>`;
   const primary = far ? 'Game page' : choose ? `${ic('search')}Choose channel` : pre ? `${ic('play')}Watch pre-game` : post ? (lead ? HLMAIN : `${ic('score')}Box score`) : `${ic('play')}Watch live`;
-  const secondary = far ? null : shield ? ['reveal', 'Reveal score'] : choose ? ['guide', 'Open guide'] : post ? (lead ? ['box', 'Box score'] : null) : pre ? ['box', 'Game page'] : ['box', 'Box score'];
+  const secondary = far ? null : lead && highlightsOpened(g0) ? ['reveal', 'Reveal score'] : shield ? ['reveal', 'Reveal score'] : choose ? ['guide', 'Open guide'] : post ? (lead ? ['box', 'Box score'] : null) : pre ? ['box', 'Game page'] : ['box', 'Box score'];
   const leaders = () => { const l = (t) => t.leaders?.find((x) => x.stat === 'PTS'); const a = l(g.away), h = l(g.home); return [a, h].filter(Boolean).map((x) => `<b style="color:var(--a-text-1);font-weight:650">${esc(x.who)}</b> ${esc(x.value)} pts`).join('<br>'); };
   const cap = choose ? (searching ? 'Looking for the channel…' : 'No channel found yet<br>Your pick is remembered')
     : pre ? `${esc(tipsIn(g.date))}${channel || g.tv[0] ? `<br>${esc(channel ? chName(channel) : g.tv[0])}` : ''}`
@@ -150,12 +150,12 @@ export function gameHero(g0, { channel, feeds = 0, top, hub = false, focusPrimar
   let slab;
   const d = Math.round((g.date - Date.now()) / 60000);
   if (pre) slab = `<div class="slabfill"></div><div class="slabcontent ink"><span class="big">${d > 0 && d < 600 ? `${d} MIN` : hm(g.date)}</span><span class="cap">${nba.stale ? 'Scores unavailable' : `Tip-off ${hm(g.date)}`}</span></div>`;
-  else if (post) slab = `<div class="slabfill"></div><div class="slabcontent ink"><span class="big">${shield ? 'END' : 'FINAL'}</span><span class="cap">${shield ? 'Score hidden' : nba.stale ? 'Scores unavailable' : g.period > 4 ? 'After overtime' : 'Full time'}</span></div>`;
+  else if (post) slab = `<div class="slabfill"></div><div class="slabcontent ink"><span class="big">${shield ? 'ENDED' : 'FINAL'}</span><span class="cap">${shield ? 'Score hidden' : nba.stale ? 'Scores unavailable' : g.period > 4 ? 'After overtime' : 'Full time'}</span></div>`;
   else { const c = /half/i.test(g.detail) ? ['HALF', ''] : shield && g.period > 4 ? ['LIVE', ''] : [ordinal(g.period), g.clock]; slab = `<div class="slabfill"></div><div class="slabcontent ink"><span class="big">${esc(c[0])}</span>${c[1] ? `<span class="big">${esc(c[1])}</span>` : ''}<span class="cap">${shield ? 'Score hidden' : nba.stale ? 'Scores unavailable' : choose ? 'Game clock' : v.synced != null ? 'Live · synced' : 'Live'}</span></div>`; }
   return `<div class="hero-plate"${top ? ` style="top:${top}px"` : ''}>
   <div class="abs row-flex" style="left:24px;top:12px;gap:12px;height:24px">${hub ? '<span class="t-label" style="color:var(--a-pink-text)">Your team</span>' : ''}${status}</div>
   <div class="mt">${side(g.away)}<div class="sc">${score}</div>${side(g.home, 1)}</div>
-  <div class="abs row-flex hero-btns" data-row style="left:24px;top:132px;gap:20px;width:572px"><span class="btn fx" tabindex="-1" data-act="primary"${channel && !pre ? ' data-hold' : ''}>${primary}</span>${secondary ? `<span class="btn2 fx" tabindex="-1" data-act="${secondary[0]}">${secondary[1]}</span>` : ''}${hasHighlights(g0) ? (lead ? '' : HL) : hub && !shield && !pre ? '<span class="btn2 fx" tabindex="-1" data-act="plays">Plays</span>' : ''}<span class="t-cap clamp2" style="margin-left:4px;line-height:18px;flex:1;min-width:0">${cap}</span></div>
+  <div class="abs row-flex hero-btns" data-row style="left:24px;top:132px;gap:20px;width:572px"><span class="btn fx${lead ? ' hl-main' : ''}" tabindex="-1" data-act="primary"${channel && !pre ? ' data-hold' : ''}>${primary}</span>${secondary ? `<span class="btn2 fx" tabindex="-1" data-act="${secondary[0]}">${secondary[1]}</span>` : ''}${hasHighlights(g0) ? (lead ? '' : HL) : hub && !shield && !pre ? '<span class="btn2 fx" tabindex="-1" data-act="plays">Plays</span>' : ''}<span class="t-cap clamp2" style="margin-left:4px;line-height:18px;flex:1;min-width:0">${cap}</span></div>
   <div class="slabbox" style="left:619px;width:243px;${clockVars(g)}">${slab}<div class="slabedge"></div></div>
 </div>`;
 }
@@ -195,9 +195,9 @@ export function replayHero(g0, row, { channel, top, hub = false } = {}) {
     big = ['REPLAY', '']; small = 'Score hidden';
   } else if (k === 'looking') {
     status = `${mine}${day}`;
-    btns = highlightsLead(g0) ? [['primary', HLMAIN], ['game', 'Game page']] : row.busy ? [['primary', 'Game page']] : [['primary', 'Game page'], ['pickch', `${ic('live')}Pick the channel`]];   // (none found: he can say which channel showed it)
+    btns = highlightsLead(g0) ? [['primary', HLMAIN], highlightsOpened(g0) ? ['reveal', 'Reveal score'] : ['game', 'Game page']] : row.busy ? [['primary', 'Game page']] : [['primary', 'Game page'], ['pickch', `${ic('live')}Pick the channel`]];   // (none found: he can say which channel showed it)
     cap = row.busy ? 'Looking for a replay…' : 'No replay found<br>Rapt keeps looking';
-    big = ['END', '']; small = 'Score hidden';
+    big = ['ENDED', '']; small = 'Score hidden';
   } else {   // seen
     const me = isMine(g0) ? mySide(g) : null, op = me ? (me === g.home ? g.away : g.home) : null;
     status = `${mine}<span class="t-label t-2">NBA${dot}Final${dot}${esc(nightLabel(g0.date))}</span>`;
@@ -210,7 +210,7 @@ export function replayHero(g0, row, { channel, top, hub = false } = {}) {
   const score = shield || k === 'behind' ? `<span class="shield" style="height:44px;padding:0 12px;font-size:16px;gap:8px">${ic('eyeOff')}<span>Score hidden</span></span>`
     : `<span class="score">${esc(g.away.score)}</span><span class="t-3" style="font:700 22px var(--a-font-display)">–</span><span class="score">${esc(g.home.score)}</span>`;
   const slab = `<div class="slabfill"></div><div class="slabcontent ink"><span class="big">${esc(big[0])}</span>${big[1] ? `<span class="big">${esc(big[1])}</span>` : ''}<span class="cap">${esc(small)}</span></div>`;
-  const b = btns.map(([act, label, hold], i) => `<span class="${i ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="${act}"${hold ? ' data-hold' : ''}>${label}</span>`).join('');
+  const b = btns.map(([act, label, hold], i) => `<span class="${i ? 'btn2' : 'btn'} fx${label === HLMAIN ? ' hl-main' : ''}" tabindex="-1" data-act="${act}"${hold ? ' data-hold' : ''}>${label}</span>`).join('');
   return `<div class="hero-plate" data-row-kind="${k}"${top ? ` style="top:${top}px"` : ''}>
   <div class="abs row-flex" style="left:24px;top:12px;gap:12px;height:24px">${hub && k !== 'live-tipoff' ? '' : ''}${status}</div>
   <div class="mt">${side(g.away)}<div class="sc">${score}</div>${side(g.home, 1)}</div>

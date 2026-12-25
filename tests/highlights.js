@@ -71,7 +71,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   check('a final\'s page has it', await p.locator(btn).filter({ visible: true }).count() === 1);
   await shot('game');
   const last = async () => { await until(async () => opened.length, 9000); await p.waitForTimeout(300); return opened.splice(0); };
-  const openOn = () => press(btn);
+  const openOn = async () => { await ev(async () => (await import('/tv/js/highlights.js')).forget()); return press(btn); };   // (each press looks it up afresh)
   // (on the TV the link is an intent for YouTube's own app)
   const link = (u) => (which === 'tv' ? `intent://${u.slice(8)}#Intent;scheme=https;package=com.google.android.youtube.tv;end` : u);
   await openOn();
@@ -96,7 +96,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   slowBy = 0;
   list = [vid('cut', 3), vid('long', 4, { longer: true, seconds: 1860 })];
   await openOn(); await p.waitForTimeout(700);
-  const rows = () => ev(() => [...document.querySelectorAll('.ctxmenu .lr, .lr')].filter((x) => x.offsetParent && /ighlights/.test(x.textContent)).map((x) => x.textContent.trim()));
+  const rows = () => ev(() => [...document.querySelectorAll('.ctxmenu .lr, .lr')].filter((x) => x.offsetParent && /ighlights ·|Extended ·/.test(x.textContent)).map((x) => x.textContent.trim()));
   let r = await rows();
   check('two cuts: he picks, with their lengths', r.length === 2 && /17 min/.test(r[0]) && /31 min/.test(r[1]), r);
   await shot('two-cuts');
@@ -120,7 +120,18 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   r = await rows();
   check('hidden: no lengths', r.length === 2 && !r.some((x) => /min/.test(x)), r);
   await shot('hidden-two-cuts');
-  await p.keyboard.press('Escape');
+  // he opens it: the score stays hidden, and Reveal is offered beside it (it asks); a lookup that fails can be tried again
+  const seen = () => ev(() => [...document.querySelectorAll('[data-act="reveal"], [data-gact="reveal"]')].some((x) => x.offsetParent));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+  check('hidden: not opened yet', await ev((id) => !HL.highlightsOpened(GM.gameById(id)), G));
+  list = [vid('cut', 3)]; await openOn(); o = await last();
+  check('hidden, its own video: it opens, and Rapt knows he has', o.join() === link('https://www.youtube.com/watch?v=cut________') && await ev((id) => HL.highlightsOpened(GM.gameById(id)), G) && await seen(), o);
+  down = true; await openOn(); await p.waitForTimeout(900);
+  const asks = (re) => ev((s) => [...document.querySelectorAll('[data-act="yes"], [data-act="alt"]')].filter((x) => x.offsetParent).map((x) => x.textContent).join() === s, re);
+  check('hidden and the lookup failed: Search YouTube or Try again', !opened.length && await asks('Search YouTube,Try again'));
+  await shot('hidden-failed');
+  down = false; await ev(() => [...document.querySelectorAll('[data-act="yes"]')].filter((x) => x.offsetParent).pop().click()); o = await last();
+  check('Try again: it opens', o.join() === link('https://www.youtube.com/watch?v=cut________'), o);
   check('hidden: still hidden after', await ev((id) => GM.show(GM.gameById(id)).hidden, G));
   // the NBA tab: your team's last game leads with it too, and the card's menu has it
   await ev(() => { const s = JSON.parse(localStorage.getItem('tuner.settings') || '{}'); s.nbaTeam = 'MIL'; s.shield = 'off'; localStorage.setItem('tuner.settings', JSON.stringify(s)); });

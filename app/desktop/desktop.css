@@ -1598,3 +1598,11 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .bw-in { height: 490px; } .bw-pic { height: 320px; } .bw-tx { padding: 10px 24px 0; }
 .bw-tx p { -webkit-line-clamp: 3; }
 .bw-acts { align-items: center; } .bw-acts [data-act="save"] { margin-right: auto; }
+
+.pg-nba .nb-hero { min-height: 0; padding-bottom: 26px; }
+/* Highlights: the hidden eye sits on its words' line; a third way in a question */
+.nb-meta, .gcard .tr .rc, .nb-hero .tr .rc { display: inline-flex; align-items: center; gap: 4px; }
+.nb-meta svg, .gcard .tr .rc svg, .nb-hero .tr .rc svg { width: 14px; height: 14px; flex: none; }
+.nb-hero .slab span { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.nb-hero .slab span svg { width: 14px; height: 14px; margin: 0; flex: none; }
+.gm-head + .nb-act + .gm-body, .gm-hero + .gm-body { margin-top: 18px; }
