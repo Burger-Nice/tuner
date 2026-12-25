@@ -62,23 +62,27 @@ function phoneRanking(x) {
 }
 
 // Open a title from a row, the library, search: an add-on item (its IMDb id first) or a provider title.
+let autoplay = null;   // Play now, from a poster's menu: the page opens, and plays by itself
+export const playNow = (it, ep = null) => openTitle(it, { ep });
 let opening = 0;
-export async function openTitle(it) {
+export async function openTitle(it, auto = null) {
   if (!it) return;
   const mine = ++opening, from = current();
-  if (it.versions) return showTitle(it);
+  if (it.versions) return showTitle(it, auto);
   const slow = setTimeout(() => toast(`Opening ${it.name}…`, 1500), 600);
   const tt = await SH.titleOf(it).catch(() => null);
   clearTimeout(slow);
   if (mine !== opening) return;
   if (current() !== from) return;   // (another title was pressed, or he went elsewhere: this one doesn't pop up late)
   if (!tt) { toast(`Rapt couldn't find ${it.name}'s details right now`, 3500); return; }
-  showTitle(tt);
+  showTitle(tt, auto);
 }
-function showTitle(tt) {
+function showTitle(tt, auto) {
   const mk = videoMask(tt);
   if (mk?.kind === 'game') return openVideoGame(mk.g, tt.versions?.[0] || tt);   // a hidden game's full game: its game page
+  autoplay = auto;
   push('detail', { title: tt });
+  autoplay = null;   // (it is for this opening alone)
 }
 async function addonInfo(x) {
   const m = await AD.meta(x.addon.type || x.kind, x.id);
@@ -212,6 +216,15 @@ function play(restart) {
   const v = t.versions?.length ? defaultVersion(t) : null;
   if (v) playVod(v, { restart });
 }
+// (the episodes, and a film's copies, come a moment after the page: playing before them did nothing)
+async function autoPlay(want, started, mine) {
+  const here = () => mine === my && isShown('detail'), x = tc;
+  await Promise.race([started, new Promise((r) => setTimeout(r, 10000))]);
+  if (t.kind === 'movie') for (let i = 0; i < 60 && here() && !x.best() && x.asking().length; i++) await new Promise((r) => setTimeout(r, 200));
+  if (!here()) return;
+  const e = want && seasonsList().flatMap((s) => s.eps).find((y) => +y.season === +want.season && +y.ep === +want.episode);
+  if (e) playEpisode(e); else play(false);
+}
 export default {
   name: 'detail',
   mount(root) {
@@ -248,6 +261,8 @@ export default {
     tc = phoneRanking(titleCopies(t, (x, why) => { if (x !== tc) return; if (why === 'tick') { const b = el.querySelector('[data-act="play"]'); const w = tc.waiting(); if (b && w) b.innerHTML = `${ic('play')}Playing in ${w.left()} s`; return; } soon(); }));
     const mine = ++my;
     draw();
+    const auto = autoplay;
+    autoplay = null;
     try {
       const ver = t.versions?.length ? defaultVersion(t) : null;
       const d = t.addon ? await addonInfo(t) : t.kind === 'movie' ? await S.src.movieInfo(ver) : await S.src.seriesInfo({ id: t.id, name: t.name, poster: t.poster });
@@ -255,8 +270,9 @@ export default {
       info = AD.englishInfo(d);   // (the owner's rule: descriptions in English, or none)
       if (!info.plot && !info.error) { const mi = info; AD.englishPlot(t.kind === 'movie' ? 'movie' : 'series', { name: t.name, year: +(d.year || t.year) || 0, imdb: String(t.id).startsWith('tt') ? String(t.id).split(':')[0] : '' }).then((p) => { if (p && mine === my && info === mi) { mi.plot = p; draw(); } }); }   // (none in English: Cinemeta's or TMDB's)
     } catch (e) { if (mine !== my) return; info = { error: e.message, seasons: [] }; }
-    tc.start(info);
+    const started = tc.start(info);
     draw();
+    if (auto) autoPlay(auto.ep, started, mine);
     loadMore(t, mine);
   },
   leave() { tc?.stopWait(); },

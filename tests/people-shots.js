@@ -48,7 +48,7 @@ async function run(b, app) {
   await open('severance'); await wait((s) => document.querySelectorAll(`${s} .pp img`).length > 3, D); await shot('series-top', 2500); await cast(); await shot('series-cast');
   await person({ name: 'Ava Lind' }); await shot('director-top', 1200);
   await person({ tmdb: 5101, name: 'Rurik Dane' }); await shot('died', 1200);
-  await person({ tmdb: 5009, name: 'Victor Holt' }); await scroll(N, 2600); await shot('long-career', 1200); await ev((s) => [...document.querySelectorAll(`${s} [data-sort="top"]`)].pop().click(), N); await scroll(N, 700); await shot('long-career-top-rated', 900); await scroll(N, 0); await shot('long-career-top');
+  await person({ tmdb: 5009, name: 'Victor Holt' }); await scroll(N, 2600); await shot('long-career', 1200); await ev((s) => { const b = [...document.querySelectorAll(`${s} [data-sort="top"]`)].pop() || document.querySelector(`${s} .pn-sort .chip`); b.click(); }, N); await p.waitForTimeout(500); await ev(() => [...document.querySelectorAll('.lr')].find((x) => x.offsetParent && /Top rated/.test(x.textContent))?.click()); await p.waitForTimeout(400); await scroll(N, 700); await shot('long-career-top-rated', 900); await scroll(N, 0); await shot('long-career-top');
   await person({ name: 'Ava Nobody' }); await shot('nothing-found');
   await p.route('**/tmdb/3/**', (r) => r.abort()); await person({ name: 'Tenzin Norgay' }); await p.waitForTimeout(800); await shot('person-half'); await person({ tmdb: 5012, name: 'Ida Vance' }); await shot('person-error'); await p.unroute('**/tmdb/3/**');
   await p.context().close();

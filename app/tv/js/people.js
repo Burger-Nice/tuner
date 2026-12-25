@@ -4,6 +4,7 @@
 import * as TM from './tmdb.js';
 import * as AD from './addons.js';
 import * as SH from './shelves.js';
+import { loadRatings, imdbScore } from './catalog.js';
 import { on } from './state.js';
 import { esc } from './util.js';
 
@@ -73,7 +74,8 @@ function weight(r) {
   return seen * (o <= 2 ? 1 : o <= 5 ? 0.85 : o <= 10 ? 0.6 : 0.35);
 }
 // For Top rated: by the rating as the card shows it, the more rated first of two alike; those only a few have rated come last
-const rated = (r) => { const n = +r.vote_count || 0; return n ? (n >= 200 ? 100 : 0) + Math.round((+r.vote_average || 0) * 10) / 10 + Math.min(n, 1e6) / 1e8 : 0; };
+const byRating = (r, n, known) => (n ? (known ? 100 : 0) + Math.round(r * 10) / 10 + Math.min(n, 1e6) / 1e8 : 0);
+const rated = (r) => byRating(+r.vote_average || 0, +r.vote_count || 0, +r.vote_count >= 200);
 // Credits -> items, one per title (two parts in it: both named), those with neither a poster nor a rating left out
 function items(list, role) {
   const by = new Map();
@@ -84,6 +86,14 @@ function items(list, role) {
     by.set(k, { it: TM.item(r, r.media_type), as: as ? [as] : [], w: weight(r), top: rated(r), date: dateOf(r) });
   }
   return [...by.values()].map((x) => ({ ...x.it, as: x.as.slice(0, 2).join(' / '), w: x.w, top: x.top, date: x.date }));
+}
+// The rating a title's own page shows is IMDb's, so a person's page shows the same one: from the ratings file the app
+// keeps. A title that isn't in it (few have rated it) keeps TMDB's, and comes after the others in Top rated.
+export function imdbRatings(rows, score) {
+  const seen = new Set(rows.flatMap((r) => r.items)), got = new Map([...seen].map((x) => [x, score(x.kind, x.name, +x.year || 0)]));
+  if (![...got.values()].some(Boolean)) return false;
+  for (const [x, e] of got) { if (e) { x.rating = e.r; x.top = byRating(e.r, e.n, true); } else x.top %= 100; }
+  return true;
 }
 export function filmography(d) {
   const cr = d.combined_credits || {}, now = today();
@@ -149,10 +159,13 @@ export async function person(p) {
   if (TM.hasKey()) try { id = await tmdbOf(p); } catch (e) { fault = e; }
   if (id) try {
     const d = await TM.get(`/person/${id}`, { append_to_response: 'combined_credits', language: 'en-US' }, { ttl: WEEK });
-    const rows = filmography(d), bio = String(d.biography || '').replace(/^\s*From Wikipedia, the free encyclopedia\.?\s*/i, '').trim();
+    const rows = filmography(d);
+    const inTime = await Promise.race([loadRatings().catch(() => false), new Promise((r) => setTimeout(() => r(false), 1500))]);   // (kept on the device: a moment, but for the very first time)
+    if (inTime) imdbRatings(rows, imdbScore);
+    const bio = String(d.biography || '').replace(/^\s*From Wikipedia, the free encyclopedia\.?\s*/i, '').trim();
     const out = { name: window.Titles.latinName(d.name || p.name || ''), photo: d.profile_path ? face(d.profile_path).replace('/w185/', '/h632/') : p.photo || '', job: DEPT[d.known_for_department] || '', facts: facts(d),
       bio: AD.looksEnglish(bio) ? bio : '', rows, back: rows[0]?.items.find((x) => x.background)?.background || '', full: true };
-    return keep(people, personKey(p), out, 30);
+    return inTime ? keep(people, personKey(p), out, 30) : out;
   } catch (e) { fault = e; }
   const rows = p.name ? await byName(p.name).catch((e) => { fault ||= e; return []; }) : [];
   if (fault && !rows.length) throw fault;

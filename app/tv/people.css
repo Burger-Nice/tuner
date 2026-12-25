@@ -45,6 +45,7 @@ html.rep .d-page{transition:none}
 .pn-b{display:flex;align-items:flex-end;gap:16px;margin-top:8px;width:max-content}
 .pn-b .t-body{width:640px;flex:none}
 [data-screen="person"] .pc .cm{white-space:pre}
+.pn-b.plotfx{padding:2px 8px;margin:10px -8px -2px}
 .pn-more{font:600 14px/24px var(--a-font-text);color:var(--a-text-1)}
 .d-col>*{transition:opacity 200ms var(--a-ease)}
 .seas{transition:opacity 200ms var(--a-ease)}
@@ -61,4 +62,3 @@ html.rep .d-page{transition:none}
 .pn-lines i{height:12px;border-radius:6px;background:var(--a-surface-1);width:640px;max-width:100%}
 .pn-lines i:first-child{width:46%}.pn-lines i:last-child{width:72%}
 [data-screen="person"] .pn-back{opacity:.2}
-.pn-st{left:48px;width:640px}

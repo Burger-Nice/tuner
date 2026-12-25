@@ -19,8 +19,11 @@ then like be able to see movies they starr in". The same on the TV, Windows and 
      to cut, and in Known for its rating. Every row but Movies and Series says which are series (all three apps). A row over 12 says where in it he is, and P- / P+
      jump a decade, which the row names. Over 24, a Sort button stands in the heading (Up from the row; P- and P+ move six in Top rated).
    - Windows and iPhone: Known for as a row, the rest as a grid behind chips (a plain heading when there is only one kind). Over 24
-     titles there is an order: Newest, or Top rated (by the rating the card shows; those under 200 ratings come last). Not "best known": that is
+     titles there is an order: Newest, or Top rated (by the rating the card shows; those few have rated come last). Not "best known": that is
      what Known for shows. Scrolled down, the name, the chips and the order stand in a bar on top.
+    On the iPhone the order is one button that opens a sheet, and in the bar its name stands small under the person's.
+    Ratings are IMDb's, from the ratings file, as on a title's own page; one that isn't in it keeps TMDB's and comes last in Top rated.
+    Behind the page: on Windows a film's picture on the right only, never behind the name; on the iPhone none.
    - A film he has watched has a check. A hold (right-click on Windows) on a poster has Home's menu.
 3. **A film from there opens as anywhere else**; Back goes the whole way, with the place kept.
 

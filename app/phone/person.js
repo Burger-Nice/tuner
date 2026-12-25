@@ -37,7 +37,8 @@ function draw() {
   const chips = all.length > 1 ? all.map((r) => `<button class="chip${r === cur ? ' sel' : ''}" data-sec="${r.key}">${esc(r.title)} <small>${r.items.length}</small></button>`).join('') : '';
   const best = cur && sorted(cur), long = cur?.items.length > LONG && cur.key !== 'soon' && cur.items.some((x) => x.top);
   if (best && best !== cur) best.at = new Map(cur.items.map((x, i) => [x, i]));
-  const pick = `<div class="pn-sort" role="group" aria-label="Order"><button${sort === 'new' ? ' class="sel"' : ''} data-sort="new">Newest</button><button${sort === 'top' ? ' class="sel"' : ''} data-sort="top">Top rated</button></div>`;
+  const pick = STACK ? `<div class="pn-sort"><button class="chip" data-act="order">${ic('sort')}${sort === 'top' ? 'Top rated' : 'Newest'}</button></div>`
+    : `<div class="pn-sort" role="group" aria-label="Sort"><button${sort === 'new' ? ' class="sel"' : ''} data-sort="new">Newest</button><button${sort === 'top' ? ' class="sel"' : ''} data-sort="top">Top rated</button></div>`;
   const body = fail ? `<div class="state"><b>Couldn't get ${esc(name)}'s movies and series</b><p>${P.noAnswer()}</p><button class="ghost" data-act="again">Try again</button></div>`
     : !d ? `<div class="pn-lines b">${'<i class="sk"></i>'.repeat(4)}</div><div class="pn-sk" aria-label="Looking up their films and series">${'<i class="sk"></i>'.repeat(12)}</div>`
     : !all.length ? `<div class="state"><b>No movies or series found for ${esc(name).replace(/ /g, '&nbsp;')}</b><p>${P.notFound()}</p><button class="ghost" data-act="back">Go back</button></div>`
@@ -47,7 +48,7 @@ function draw() {
   el.innerHTML = `${d?.back ? `<div class="dt-pic pn-pic"><img src="${esc(d.back)}" alt=""><div class="cap"></div><div class="st"></div><div class="sb"></div></div>` : ''}
     <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button>
     <div class="pn-top"><div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" onerror="this.remove()">` : ''}</div>
-    <div class="pn-h"><div class="pn-n"><h1>${esc(name)}</h1>${!d && !fail ? `<div class="pn-lines">${'<i class="sk"></i>'.repeat(6)}</div>` : `<div class="facts">${facts([d?.job, ...(d?.facts || [])])}</div>`}</div>${d?.bio ? `<button class="pn-bio${open ? ' open' : ''}" data-act="bio" aria-expanded="${open}"><span class="tx">${esc(d.bio)}</span><span class="mo">${open ? 'Less' : 'More'}</span></button>` : P.half(d) ? `<div class="pn-note">${P.HALF}<button class="ghost sm" data-act="again">Try again</button></div>` : note ? `<div class="pn-note">${esc(note)}</div>` : ''}</div></div>${body}<div class="pn-bar"><b>${esc(name)}</b><span class="pn-bc chips">${chips}</span>${!long ? '' : STACK ? `<button class="pn-so${sort === 'top' ? ' on' : ''}" data-act="order" aria-label="Order: ${sort === 'top' ? 'Top rated' : 'Newest'}">${ic('sort')}</button>` : pick}</div>`;
+    <div class="pn-h"><div class="pn-n"><h1>${esc(name)}</h1>${!d && !fail ? `<div class="pn-lines">${'<i class="sk"></i>'.repeat(6)}</div>` : `<div class="facts">${facts([d?.job, ...(d?.facts || [])])}</div>`}</div>${d?.bio ? `<button class="pn-bio${open ? ' open' : ''}" data-act="bio" aria-expanded="${open}"><span class="tx">${esc(d.bio)}</span><span class="mo">${open ? 'Less' : 'More'}</span></button>` : P.half(d) ? `<div class="pn-note">${P.HALF}<button class="ghost sm" data-act="again">Try again</button></div>` : note ? `<div class="pn-note">${esc(note)}</div>` : ''}</div></div>${body}<div class="pn-bar"><b>${esc(name)}${long && STACK ? `<small>${sort === 'top' ? 'Top rated' : 'Newest'}</small>` : ''}</b><span class="pn-bc chips">${chips}</span>${!long ? '' : STACK ? `<button class="pn-so" data-act="order" aria-label="Sort">${ic('sort')}</button>` : pick}</div>`;
   el.scrollTop = y;
   let top = null;   // (a fact that starts a new line drops the dot before it)
   for (const s of el.querySelectorAll('.pn-n .facts > span')) { s.classList.toggle('wrap', top != null && s.offsetTop > top + 2); top = s.offsetTop; }
@@ -131,7 +132,7 @@ export default {
       if (o) { const top = !!e.target.closest('.pn-bar'); order(o, top); el.querySelector(`${top ? '.pn-bar ' : ''}[data-sort="${o}"]`)?.focus({ preventScroll: true }); return; }
       const a = e.target.closest('[data-act]')?.dataset.act;
       if (a === 'back') back();
-      if (a === 'order') menu('Order', [['new', 'Newest'], ['top', 'Top rated']].map(([k, label]) => ({ label, icon: sort === k ? 'tick' : '', run: () => order(k, true) })));
+      if (a === 'order') menu('Sort', [['new', 'Newest'], ['top', 'Top rated']].map(([k, label]) => ({ label, icon: sort === k ? 'tick' : '', run: () => order(k, el.classList.contains('pastc')) })));
       if (a === 'again') load();
       if (a === 'bio') { open = !open; draw(); el.querySelector('.pn-bio')?.focus({ preventScroll: true }); }
     });

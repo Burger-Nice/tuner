@@ -35,7 +35,7 @@ function draw() {
   }).join('');
   const state = fail ? stateCard({ title: `Couldn't get ${name}'s movies and series`, text: P.noAnswer(), btn: ['again', 'Try again'], top: TOP + 20 })
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`
-    : !rows ? `<div class="abs pn-st t-body" style="top:${TOP + 20}px"><b>No movies or series found for ${esc(name)}.</b> ${P.notFound()}<div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="back">Go back</span></div></div>` : '';
+    : !rows ? stateCard({ icon: 'search', title: `No movies or series found for ${name}`, text: P.notFound(), btn: ['back', 'Go back'], top: TOP + 20 }) : '';
   const note = d && !d.full ? P.whyPlain() : '', half = P.half(d);
   setHtml(el, `${d?.back ? `<div class="d-back pn-back"><div class="art"><img src="${esc(d.back)}" alt="" decoding="async"></div><div class="d-scrim"></div></div>` : ''}<div class="pn-stick ellipsis">${esc(name)}</div><div class="d-page"${y ? ` style="transform:${y}"` : ''}>
   <div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div>
@@ -72,6 +72,7 @@ function place() {
   const tr = a?.closest?.('.track[data-r]');
   el.querySelectorAll('.pn-now').forEach((x) => { x.textContent = ''; });
   el.querySelectorAll('.rowtitle[data-n] small').forEach((x) => { x.textContent = x.dataset.of; });
+  el.querySelectorAll('.rowtitle').forEach((x) => x.classList.toggle('on', !!tr && x.dataset.n === rail.dataset.n));   // (the keys jump only from a poster)
   if (!tr || !el.contains(tr)) return;
   const c = a.closest('.pc'), it = c && rowsOf()[+c.dataset.i.split(':')[0]]?.items[+c.dataset.i.split(':')[1]];
   const now = el.querySelector(`.rowtitle[data-n="${rail.dataset.n}"] .pn-now`);
@@ -84,7 +85,6 @@ function place() {
   });
   const cut = (s) => { const x = a.querySelector(s); return x && tooLong(x); };
   if (it && now) now.textContent = [...[(cut('.cap') || (tr.dataset.r === 'known' && +it.rating)) && it.name, cut('.cm') && it.as], ...(tr.dataset.r === 'known' ? [+it.rating ? `★ ${(+it.rating).toFixed(1)}` : ''] : [])].filter(Boolean).join(' · ');
-  el.querySelectorAll('.rowtitle').forEach((x) => x.classList.toggle('on', x.dataset.n === rail.dataset.n));
   const i = Math.min([...tr.children].indexOf(a.closest('.pc')), Math.max(2, tr.children.length - 4));
   tr.style.transform = i > 2 ? `translateX(${-(i - 2) * 148}px)` : '';
 }
