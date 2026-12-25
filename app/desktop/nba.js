@@ -122,7 +122,7 @@ const SECS = () => [['games', 'Games'], ['team', favTeam() ? NBA.team(favTeam())
 const META = { team: () => `schedule:${favTeam()}`, standings: () => 'standings', leaders: () => `leaders:${L.lcat}`, teamstats: () => 'teamStats', news: () => 'news' };
 function top() {
   const key = META[sec]?.(), at = key ? fetchedAt(key) : nba.at;
-  const meta = shieldMode() !== 'off' ? `${ic('eyeOff')}${shieldMode() === 'all' ? 'All games' : 'My team'}` : at ? `ESPN · ${hm(at)}` : (key ? failed(key) : nba.err) ? 'ESPN' : '';
+  const meta = shieldMode() !== 'off' ? `${ic('eyeOff')}Shield: ${shieldMode() === 'all' ? 'All games' : 'My team'}` : at ? `ESPN · ${hm(at)}` : (key ? failed(key) : nba.err) ? 'ESPN' : '';
   return `<div class="ph-top"><h1>NBA</h1><div class="chips nb-secs" data-x="secs">${SECS().map(([k, l]) => `<button class="chip${k === sec ? ' sel' : ''}${k === 'team' && favTeam() ? ' ico' : ''}" data-sec="${k}">${k === 'team' && favTeam() ? `<span class="cr"><img src="${esc(NBA.logoFor(favTeam()))}" alt=""></span>` : ''}${esc(l)}</button>`).join('')}</div><span class="sp"></span><span class="clk nb-meta">${meta}</span></div>`;
 }
 function gamesHtml() {
@@ -248,9 +248,9 @@ function cardMenu(g) {
         g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
         g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null,
         g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g).then(draw) } : null,
+        { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) },
         { label: `${g.away.name} page`, lead: crestImg(team(g.away), 28), run: () => push('team', { abbr: g.away.abbr }) },
         { label: `${g.home.name} page`, lead: crestImg(team(g.home), 28), run: () => push('team', { abbr: g.home.abbr }) },
-        { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) },
         hidden(g) ? { label: 'Reveal score', icon: 'eye', run: () => revealIds([g.id], draw) } : null,
       ]);
 }

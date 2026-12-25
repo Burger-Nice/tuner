@@ -921,3 +921,6 @@ body.playing::before { display: none; }
 .gm-hero .ph-back { color: var(--a-text-1); }
 button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16px; height: 16px; flex: none; color: var(--a-text-3); }
 .sheet .lr > .crest { margin: 0 -4px; }   /* (as wide as the icons: the labels line up) */
+.gm-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 16px 0; }
+.gm-teams .ghost.sm { height: 52px; border-radius: 14px; padding: 0 12px; justify-content: flex-start; min-width: 0; }
+.gm-teams .ghost svg { width: 16px; height: 16px; margin-left: auto; flex: none; }

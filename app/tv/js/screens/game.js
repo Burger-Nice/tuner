@@ -89,7 +89,7 @@ function draw() {
     // nothing but its highlights: they lead here, Reveal beside them (it asks); the provider's side is a quiet row below
     const lookB = `<span class="btn2 sm fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Checking…' : notYet === g0.id ? 'Not there yet' : 'Check now'}</span>`, seen = highlightsOpened(g0);
     const maybe = lk ? `Checked at ${hm(lk.at)}: your provider doesn’t have the full game${still ? ' yet' : ''}.` : still ? `Your provider may still add the full game: Rapt checks until ${day}.` : 'Your provider may have added the full game since.';
-    if (hidLead) body = `<div class="state big cu-state hl-lead"><b>The score is hidden</b><p>${seen ? 'Seen the highlights? Reveal the score when you’re ready.' : 'Watch the highlights first. Rapt shows the score when you say so.'}</p>
+    if (hidLead) body = `<div class="state big cu-state hl-lead"><b>${seen ? 'Seen the highlights?' : 'Watch the highlights first'}</b><p>${seen ? 'Reveal the score when you’re ready.' : 'Rapt shows the score when you say so.'}</p>
       <div class="row-flex" data-row><span class="btn fx hl-main" tabindex="-1" data-act="highlights">${ic('play')}Highlights on YouTube</span>${revealB}</div>
       <div class="hl-more"><span class="t-cap">${maybe}</span><div class="row-flex" data-row>${lookB}<span class="btn2 sm fx" tabindex="-1" data-act="choose">${ic('search')}Provider’s videos</span></div></div></div>`;
     else body = card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${still ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,

@@ -107,7 +107,7 @@ const SECS = () => [['games', 'Games'], ['team', favTeam() ? NBA.team(favTeam())
 const META = { team: () => `schedule:${favTeam()}`, standings: () => 'standings', leaders: () => `leaders:${L.lcat}`, teamstats: () => 'teamStats', news: () => 'news' };
 function top() {
   const key = META[sec]?.(), at = key ? fetchedAt(key) : nba.at;
-  const meta = shieldMode() !== 'off' ? `${ic('eyeOff')}${shieldMode() === 'all' ? 'All games' : 'My team'}` : at ? `ESPN · ${hm(at)}` : (key ? failed(key) : nba.err) ? 'ESPN' : '';
+  const meta = shieldMode() !== 'off' ? `${ic('eyeOff')}Shield: ${shieldMode() === 'all' ? 'All games' : 'My team'}` : at ? `ESPN · ${hm(at)}` : (key ? failed(key) : nba.err) ? 'ESPN' : '';
   return `<div class="ph-top"><h1>NBA</h1><span class="sp"></span><span class="clk nb-meta">${meta}</span>${avatar()}</div>
     <div class="chips nb-secs" data-x="secs" style="margin-top:12px">${SECS().map(([k, l]) => `<button class="chip${k === sec ? ' sel' : ''}${k === 'team' && favTeam() ? ' ico' : ''}" data-sec="${k}">${k === 'team' && favTeam() ? `<span class="cr"><img src="${esc(NBA.logoFor(favTeam()))}" alt=""></span>` : ''}${esc(l)}</button>`).join('')}</div>`;
 }
@@ -220,9 +220,9 @@ export default {
         g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null,
         hlRow(g),
         g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
+        { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) },
         { label: `${g.away.name} page`, lead: crestImg(team(g.away), 28), run: () => push('team', { abbr: g.away.abbr }) },
         { label: `${g.home.name} page`, lead: crestImg(team(g.home), 28), run: () => push('team', { abbr: g.home.abbr }) },
-        { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) },
         hidden(g) ? { label: 'Reveal score', icon: 'eye', run: () => revealIds([g.id], draw) } : null,
       ]);
     });

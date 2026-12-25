@@ -178,7 +178,7 @@ function schedHtml(abbr, games, hero) {
 function ranksHtml(abbr) {
   const v = pinView([abbr]);
   const failedNow = failed('teamStats') && !peek('teamStats')?.data;
-  let small = 'out of 30 teams · tap for Team stats', body = '';
+  let small = 'out of 30 teams · click for Team stats', body = '';
   let stats = peek('teamStats')?.data;
   if (v) {
     if (v.copy?.teamStats) { stats = v.copy.teamStats; small = `${ic('eyeOff')} ${esc(v.label.replace(/^As/, 'as'))}`; }

@@ -21,6 +21,7 @@ export function highlightsFrom(node, g) {
 
 export function gameMenu(card, g) {
   if (!g) return;
+  const big = !!card.closest('.hero-plate, .nb-btns');   // (from the big card's button: it would lie over the card itself)
   const rp = g.state !== 'pre' && replaysOf(g)?.length;
   const rows = [
     { icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) },
@@ -30,11 +31,11 @@ export function gameMenu(card, g) {
   if (hasHighlights(g)) rows.unshift({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(card, g) });
   if (!rp) {
     if (show(g).hidden) rows.push({ icon: 'eye', label: 'Reveal score', run: () => revealIt({ dataset: { g: g.id }, hasAttribute: () => true }) });
-    return contextMenu(card, rows.map((r) => ({ ...r, lead: undefined, icon: r.icon || 'chevR' })), { title: gameName(g) });
+    return contextMenu(card, rows.map((r) => ({ ...r, lead: undefined, icon: r.icon || 'chevR' })), { title: gameName(g), scrim: big });
   }
   if (g.state === 'in') {
     rows.unshift({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
   } else rows.unshift({ icon: 'play', label: 'Watch from tip-off', run: () => watchFromTipoff(g) });
   if (show(g).hidden) rows.push({ lead: `${ic('eye', 'xs')}`, label: 'Reveal score', run: () => revealIt({ dataset: { g: g.id }, hasAttribute: () => true }) });
-  return contextMenu(card, rows, { cls: 'cu-w' });
+  return contextMenu(card, rows, { cls: 'cu-w', scrim: big });
 }

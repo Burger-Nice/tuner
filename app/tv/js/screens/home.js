@@ -310,11 +310,11 @@ function cardHtml(v) {
   const hints = [pill(v.verb, v.play)];
   if (v.right && (v.right === 'Reveal score' || R.hintShown(v.kind, 'right')))   // (Reveal took Game page's place: always said)
     hints.push(`<span>${K.right}${esc(v.right)}</span>`);
-  if (v.hold && v.right !== 'Reveal score' && R.hintShown(v.kind, 'hold')) hints.push(`<span>${K.hold}${esc(v.hold)}</span>`);
+  if (v.hold && (v.right === 'Reveal score' || R.hintShown(v.kind, 'hold'))) hints.push(`<span>${K.hold}${esc(v.hold)}</span>`);
   const off = S.offline ? '<div class="off">Needs a connection to play</div>' : '';
   return `<div class="ey">${esc(v.ey)}${v.live ? '<span class="a-live compact">Live</span>' : ''}</div>${title}
     <div class="meta" data-fit>${v.metaHtml || facts(v.meta || [])}</div>${v.line ? `<div class="line">${esc(fitWords(v.line, 434))}</div>` : ''}${v.bar != null ? `<div class="bar"><i style="width:${v.bar}%"></i></div>` : ''}${off}
-    <div class="hint">${hints.join('')}</div>`;
+    <div class="hint${v.right === 'Reveal score' ? ' tight' : ''}">${hints.join('')}</div>`;
 }
 function drawLineup(keepKey) {
   const was = keepKey || (document.activeElement?.closest?.('.hf-lineup') ? document.activeElement.dataset.key : lines[lit] ? lineKey(lines[lit]) : '');

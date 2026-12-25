@@ -93,11 +93,13 @@ const mins = (x) => `${Math.round(x.seconds / 60)} min`;
 let busy = false;
 // The button he pressed says that Rapt is looking; from a menu or a card there is none, and a short message does. Back: puts its words back.
 let pressed = null;
-window.addEventListener('click', (e) => { pressed = e.target.closest?.('button, .btn, .btn2') || null; }, true);
+window.addEventListener('click', (e) => { pressed = e.target.closest?.('button, .btn, .btn2, .hf-e, .d') || null; }, true);
 function sayFinding() {
-  const b = pressed?.isConnected && !pressed.matches('.lr') ? pressed : null;
-  const t = b && [...b.childNodes].reverse().find((n) => n.nodeType === 3 && /^Highlights/.test(n.data));
+  let b = pressed?.isConnected && !pressed.matches('.lr') ? pressed : null;
+  const box = b?.querySelector('.hf-pill') || b;   // (the TV's Home: the lit line's bright label)
+  const t = b && [...box.childNodes].reverse().find((n) => n.nodeType === 3 && /^Highlights/.test(n.data));
   if (!t) { toast('Finding the highlights…', 6000); return () => toast('', 0); }
+  b = box;
   const was = t.data, w = b.style.width, j = b.style.justifyContent;
   b.style.width = `${b.offsetWidth}px`; b.style.justifyContent = 'center'; t.data = 'Finding…';
   return () => { t.data = was; b.style.width = w; b.style.justifyContent = j; if (!b.getAttribute('style')) b.removeAttribute('style'); };
@@ -113,9 +115,11 @@ export async function openHighlights(g, ui) {
   // the same one (impatient, or a held OK) isn't that.
   const act = (e) => {
     if (e.type === 'keydown') { if (/^(Arrow|Escape|Backspace|GoBack)/.test(e.key)) moved = true; return; }
+    if (mine?.contains(e.target)) return;
     const b = e.target.closest?.('button, a, .fx, [data-act]');
     if (b && !/Highlights|Finding…/.test(b.textContent)) moved = true;
   };
+  const mine = pressed;
   for (const k of ['keydown', 'click']) window.addEventListener(k, act, true);
   try {
     slow = setTimeout(() => { told = sayFinding(); }, 700);

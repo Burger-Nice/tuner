@@ -1619,3 +1619,6 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .menu .lr > .crest { margin: 0 -5px; }   /* (as wide as the icons: the labels line up) */
 .gm-hero + .gm-body > .gm-cov { max-width: 720px; margin-left: auto; margin-right: auto; text-align: center; }
 .gm-hero + .gm-body > .gm-cov .h, .gm-hero + .gm-body > .gm-cov .act { justify-content: center; }
+.gm-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 720px; margin: 12px auto 0; }
+.gm-teams .ghost.sm { height: 56px; border-radius: 14px; padding: 0 16px; justify-content: flex-start; }
+.gm-teams .ghost svg { width: 16px; height: 16px; margin-left: auto; flex: none; }

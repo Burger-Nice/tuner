@@ -92,8 +92,8 @@ function shieldCard(g0, g) {
     const still = Date.now() < g0.date + 3 * 864e5, look = (busy, idle) => `<button class="ghost sm" data-gact="look">${ic('refresh')}${replaysBusy(g0) ? busy : idle}</button>`;
     if (highlightsLead(g0)) {
       const more = `${lk ? `Checked at ${hm(lk.at)}: your provider doesn’t have the full game${still ? ` yet. Rapt checks until ${day}` : ''}.` : still ? `Your provider may still add the full game: Rapt checks until ${day}.` : 'Your provider may have added the full game since.'}`;
-      return card('The score is hidden', `${highlightsOpened(g0) ? 'Seen the highlights? Reveal the score when you’re ready.' : 'Watch the highlights first. Rapt shows the score when you say so.'}<small>${more}</small>`,
-        `${look('Checking…', 'Check now')}<button class="ghost sm" data-gact="choose">${ic('search')}Provider’s videos</button>${rv}`);
+      return card(highlightsOpened(g0) ? 'Seen the highlights?' : 'Watch the highlights first', `${highlightsOpened(g0) ? 'Reveal the score when you’re ready.' : 'Rapt shows the score when you say so.'}<small>${more}</small>`,
+        `${look('Checking…', 'Check now')}<button class="ghost sm" data-gact="choose">${ic('search')}Provider’s videos</button>${rv}`) + `<div class="gm-teams nbz">${teamBtn(g.away)}${teamBtn(g.home)}</div>`;
     }
     return card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${still ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
       `${canReplay(g0) ? `<button class="ghost sm" data-gact="pickch">${ic('live')}Pick the channel</button>` : ''}${look('Looking…', 'Look again')}<button class="ghost sm" data-gact="choose">${ic('search')}Choose a video</button>${rv}`,

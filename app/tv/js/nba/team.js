@@ -130,7 +130,7 @@ export function teamPage({ pushed = false } = {}) {
     const v = show(g), s = sideOf(v.g, abbr);
     // the hero state table's catch-up rows (catch-up 5.1)
     const row = heroRow(g);
-    if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', v.hidden ? 'Game page' : 'Box score']], cap: `Last game${dot}${s.word} ${esc(s.op.name)}<br>` + (v.hidden ? (highlightsOpened(g) ? '<span class="k">Hold</span> More' : 'Score hidden') : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}`) };
+    if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', v.hidden ? 'Game page' : 'Box score']], cap: `Last game${dot}${s.word} ${esc(s.op.name)}<br>` + (v.hidden ? (highlightsOpened(g) ? '<span class="k" style="margin-top:3px">Hold</span> More' : 'Score hidden') : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}`) };
     if (row) {
       const k = row.kind;
       if (k === 'live-tipoff') return { btns: [['watch', `${ic('play')}Watch live`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], v.hidden ? ['reveal', `Reveal ${esc(gameName(g))}`] : ['game', 'Box score']], cap: '' };
