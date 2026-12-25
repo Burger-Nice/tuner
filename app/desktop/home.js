@@ -9,7 +9,9 @@ import { S, on, store, scoped, settings, markWatched, favList, isFav, toggleFav 
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
 import { nba, myGame, clockVars, clockText, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
-import { WINDOW, morningGame, heroRow, findReplays, replaysOf, programmeView, videoMask } from '../tv/js/catchup.js';
+import { hasHighlights, highlightsLead } from '../tv/js/highlights.js';
+import { highlights, hlRow } from './nbakit.js';
+import { WINDOW, morningGame, heroRow, canReplay, findReplays, replaysOf, programmeView, videoMask } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playLive, playGame } from '../tv/js/player.js';
 import { resumeItem } from '../tv/js/actions.js';
@@ -127,7 +129,7 @@ function lineView(l) {
     const hid = sv.hidden || (shielded(g) && behindReplay(g));
     const live = g.state === 'in' || heldLive(g);
     v.name = `${short(g.away.name)} at ${short(g.home.name)}`; v.big = `${g.away.name} at ${g.home.name}`; v.sharp = true;
-    v.ey = row?.kind === 'morning' || row?.kind === 'looking' ? 'Last night' : 'Game night'; v.live = live && row?.kind !== 'behind';
+    v.ey = row?.kind === 'morning' || row?.kind === 'looking' || (g.state === 'post' && Date.now() - g.date > 6 * 3600e3) ? 'Last night' : 'Game night'; v.live = live && row?.kind !== 'behind';
     const cc = ch ? cleanCh(ch.name) : '', chName = cc && cc.length <= 18 ? cc : g.tv?.[0] || chShort(ch?.name || '');
     if (g.state === 'pre') {
       v.facts = ['Tonight', hm(g.date)]; v.meta = [tipsIn(g.date), chName ? `On ${chName}` : ''];
@@ -142,12 +144,14 @@ function lineView(l) {
       v.verb = 'Watch live'; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? ['tipoff', 'From tip-off'] : ['game', 'Game page'];
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden']; v.meta = ['Replay', row.kind === 'looking' ? 'Looking for a replay' : 'From tip-off, no spoilers', hidHtml()];
-      v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.noplay = row.kind !== 'morning'; v.right = ['game', 'Game page'];
+      v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.noplay = row.kind !== 'morning'; v.right = row.kind === 'looking' && hasHighlights(g) ? ['highlights', 'Highlights'] : ['game', 'Game page'];
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
       v.meta = hid ? ['Ended', hidHtml()] : [dayWord(g.date)];
-      v.verb = 'Game page'; v.noplay = true; v.right = replaysOf(g)?.length ? ['tipoff', 'Watch again'] : null;
+      v.verb = 'Game page'; v.noplay = true; v.right = replaysOf(g)?.length ? ['tipoff', 'Watch again'] : hasHighlights(g) ? ['highlights', 'Highlights'] : null;
     }
+    // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
+    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', hidHtml()]; } v.verb = 'Highlights on YouTube'; v.noplay = false; v.right = ['game', 'Game page']; }
     v.pic = { kind: 'game', g };
     return v;
   }
@@ -367,7 +371,7 @@ function rowMenu(r, x) {
   if (x.cont) return contMenu(x.cont.item);
   if (r.live === 'nba' || r.type === 'game') {
     const g = x;
-    return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, g.state !== 'pre' ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null, g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g) } : null, { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) }]);
+    return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, hlRow(g), g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null, g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g) } : null, { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) }]);
   }
   if (r.live === 'channels' || r.type === 'channel') return menu(cleanCh(x.name), [{ label: 'Watch', icon: 'play', run: () => tune(x) }, { label: isFav(x) ? 'Remove from favourites' : 'Favourite', icon: 'star', run: () => toggleFav(x) }, { label: 'Open in the guide', icon: 'liveTab', run: () => go('live', { ch: x.id }) }, { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addChannel(x)) }]);
   const t = SH.asTitle(x, x.imdb || x.id);
@@ -395,12 +399,14 @@ function lineAct(act) {
     if (act === 'multiview') return import('./multiview.js').then((m) => m.addGame(g));
     if (act === 'remind') return rem.toggle(g).then(() => draw());
     if (act === 'primary') {
+      if (highlightsLead(g)) return highlights(g);
       if (v.verb === 'Resume') return resumeGame(g);
       if (v.verb === 'Watch from tip-off') return watchFromTipoff(g);
       if (v.noplay) return push('game', { id: g.id });
       return playGame(g, { none: () => { toastNoChannel(); push('game', { id: g.id }); } });
     }
     if (act === 'tipoff') return watchFromTipoff(g);
+    if (act === 'highlights') return highlights(g);
     if (act === 'golive') return playGame(g);
     if (act === 'game') return push('game', { id: g.id });
     if (act === 'guide') return go('live');
@@ -424,7 +430,7 @@ function openTitleOf(it) {
   return openTitle({ kind: 'movie', id: it.id, imdb: /^tt/.test(it.id) ? it.id : '', name: it._title || it.name, poster: it.poster, _prov: !it.copy || it.copy.source === 'provider' ? it.id : null });
 }
 function lineMenu(l) {
-  if (l.kind === 'game') { const g = l.g; return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, g.state !== 'pre' ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null, g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g) } : null, { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }]); }
+  if (l.kind === 'game') { const g = l.g; return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, hlRow(g), g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null, g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g) } : null, { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }]); }
   if (l.kind === 'cont') return contMenu(l.p.item);
   if (l.kind === 'ch') return menu(cleanCh(l.ch.name), [{ label: isFav(l.ch) ? 'Remove from Saved' : 'Save', icon: 'star', run: () => toggleFav(l.ch) }, { label: 'Open the guide', icon: 'chevR', run: () => go('live') }]);
   if (l.kind === 'film') return menu(l.it.name, [{ label: 'Details', icon: 'chevR', run: () => openTitle(l.it) }, { label: 'Save', icon: 'heart', run: () => toggleFav(SH.asTitle(l.it, l.it.imdb || l.it.id)) }]);

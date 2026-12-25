@@ -1,13 +1,20 @@
 // The phone NBA pages' shared bits (design/ui-v1/phone-v1/SPEC.md 3.3, nba-pages/SPEC.md 8): crests, Reveal (always
 // behind a confirm on the phone: a stray tap must never give a result away), the shield's "As of tip-off" note and its
 // cover card, a paint that keeps the page's and its sideways rails' scroll, loading blocks and the ESPN-down card.
-import { esc, ic, crestImg, confirm } from './ui.js';
+import { esc, ic, crestImg, confirm, menu, current } from './ui.js';
 import { unseenFor, markSeen, markSeenMany, revealAll, gameById, knownGames } from '../tv/js/games.js';
 import { gameName } from '../tv/js/nba/common.js';
+import { hasHighlights, openHighlights } from '../tv/js/highlights.js';
 
 const { NBA } = window;
 // A crest in its disc: a team ({ abbr, logo }) or an abbreviation.
 export const crest = (t, size = 26) => crestImg(typeof t === 'string' ? { abbr: t, logo: NBA.logoFor(t) } : { ...t, logo: t.logo || NBA.logoFor(t.abbr) }, size);
+// A finished game's highlights, and their row in a menu (null when it has none)
+export function highlights(g) {
+  const at = current();
+  return openHighlights(g, { menu: (rows) => menu(`${gameName(g)} · on YouTube`, rows), ask: confirm, here: () => current() === at });
+}
+export const hlRow = (g) => (hasHighlights(g) ? { label: 'Highlights', icon: 'play', sub: 'On YouTube', run: () => highlights(g) } : null);
 // 'Sun 25 Oct' for the evening a game belongs to (the night rule: before 06:00 is the evening before).
 export const dayDate = (t) => new Date(t - 6 * 3600e3).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
 const gameOf = (id) => gameById(id) || unseenFor().find((g) => g.id === id) || knownGames().find((g) => g.id === id);

@@ -33,7 +33,7 @@ namespace_id = "1003"
 simple = { limit = 20, period = 60 }
 
 [triggers]
-crons = ["17 4 * * *"]
+crons = ["17 4 * * *", "*/10 * * * *"]   # housekeeping; the NBA's highlights (src/highlights.js)
 
 [vars]
 OPEN_SIGNUP = "false"

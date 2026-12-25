@@ -7,12 +7,14 @@ import { S, settings } from '../tv/js/state.js';
 import { searchAll, catalog } from '../tv/js/catalog.js';
 import { guideNow, onNow } from '../tv/js/guide.js';
 import { nba, show, bestChannel, isMine, favTeam } from '../tv/js/games.js';
-import { programmeView, videoMask } from '../tv/js/catchup.js';
+import { programmeView, videoMask, canReplay } from '../tv/js/catchup.js';
 import { playLive, playGame } from '../tv/js/player.js';
 import { watchFromTipoff } from '../tv/js/replay.js';
 import * as AD from '../tv/js/addons.js';
 import { ic, go, push, tileOf, cleanCh, crestImg } from './ui.js';
 import { floatRoot } from './float.js';
+import { hasHighlights } from '../tv/js/highlights.js';
+import { highlights } from './nbakit.js';
 import { openTitle } from './detail.js';
 import * as rem from './reminders.js';
 
@@ -68,7 +70,8 @@ function gameRows(g, add) {
   if (g.state === 'in') add('Actions', { icon: ic('play'), title: `Watch ${gname(g)}`, sub: `${ch ? `${cleanCh(ch.name)} · ` : ''}${v.hidden ? 'Score hidden' : 'Live'}`, verb: 'Watch', key: 'Enter', run: watch, play: watch });
   if (g.state === 'pre') add('Actions', { icon: ic('bell'), title: rem.isSet(g) ? `No reminder for ${gname(g)}` : `Remind me 10 min before tip-off`, sub: `${gname(g)} · ${hm(g.date)} · a Windows notification`, verb: 'Set', key: 'Ctrl R', run: () => rem.toggle(g) });
   if (g.state !== 'post') add('Actions', { icon: ic('grid'), title: `Add ${gname(g)} to multiview`, sub: g.state === 'pre' ? `Tunes by itself at ${hm(g.date)}` : 'The next free slot', verb: 'Add', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) });
-  if (g.state !== 'pre') add('Actions', { icon: ic('tipoff'), title: `Watch ${gname(g)} from tip-off`, sub: 'The replay from the start', verb: 'Watch', run: () => watchFromTipoff(g) });
+  if (hasHighlights(g)) add('Actions', { icon: ic('play'), title: `Highlights of ${gname(g)}`, sub: 'On YouTube', verb: 'Open', run: () => highlights(g) });
+  if (g.state === 'in' || (g.state === 'post' && canReplay(g))) add('Actions', { icon: ic('tipoff'), title: `Watch ${gname(g)} from tip-off`, sub: 'The replay from the start', verb: 'Watch', run: () => watchFromTipoff(g) });
   add('Games', gameRow(g));
 }
 function gameRow(g) {

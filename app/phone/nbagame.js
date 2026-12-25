@@ -8,14 +8,15 @@ import { hm } from '../tv/js/util.js';
 import { on, S, store, scoped } from '../tv/js/state.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { nba, gameById, show, clockText, ordinal, wantSummary, summaryOf, holdGame, bestChannel, findFeeds, favTeam, recordFor, shielded, behindReplay, liveByClock, replayProgress, replayPick, setReplayPick, isSeen, watchedOn, shieldMode, boxTable, teamStatsOf } from '../tv/js/games.js';
-import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, nightLabel, keptFor, keptWords, videosNaming, videoMask, matchVideo } from '../tv/js/catchup.js';
+import { findReplays, canReplay, replaysOf, replaysLooked, replaysBusy, keptUntil, nightLabel, keptFor, keptWords, videosNaming, videoMask, matchVideo } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame, lookAgain, playVideoFor } from '../tv/js/replay.js';
 import { playLive, playGame } from '../tv/js/player.js';
+import { hasHighlights, highlightsLead } from '../tv/js/highlights.js';
 import { toast } from '../tv/js/ui.js';
 import { tipsIn, gameName } from '../tv/js/nba/common.js';
 import { esc, ic, push, back, isShown, menu, confirm, longPress } from './ui.js';
 import { recText, dayWord } from './cards.js';
-import { crest, revealIds, onReveal, paint } from './nbakit.js';
+import { crest, revealIds, onReveal, paint, highlights } from './nbakit.js';
 import { ringFor } from './home.js';
 
 const { NBA } = window;
@@ -73,7 +74,7 @@ function replaysHtml(g0, g, v) {
   return `${head}<div class="gm-srcs">${rows}
     <button class="lv-row gm-src nbz" data-gact="pickch"><span class="ico">${ic('live')}</span><span class="col"><b>Pick the channel…</b><small>The channel that showed it, from its replays</small></span></button>
     <button class="lv-row gm-src nbz" data-gact="choose"><span class="ico">${ic('search')}</span><span class="col"><b>Choose a video…</b><small>Every video naming either team</small></span></button>
-    <button class="lv-row gm-src nbz" data-gact="look"><span class="ico">${ic('refresh')}</span><span class="col"><b>${busy ? 'Looking…' : 'Look again'}</b><small>${lk ? `Looked at ${hm(lk.at)} in ${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : 'The archives and Movies, now'}</small></span></button></div>`;
+    <button class="lv-row gm-src nbz" data-gact="look"><span class="ico">${ic('refresh')}</span><span class="col"><b>${busy ? 'Looking…' : 'Look again'}</b><small>${lk ? `Looked at ${hm(lk.at)} in ${lk.tables ? `${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ` : ''}${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : 'The archives and Movies, now'}</small></span></button></div>`;
 }
 // The shield's cards (the TV's catch-up 5.5): what's hidden, and the way to watch it first.
 function shieldCard(g0, g) {
@@ -88,9 +89,9 @@ function shieldCard(g0, g) {
   }
   if (g.state === 'post' && reps) {
     const lk = replaysLooked(g0), day = new Date(g0.date + 3 * 864e5 - 6 * 3600e3).toLocaleDateString('en-GB', { weekday: 'short' });
-    return card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${Date.now() < g0.date + 3 * 864e5 ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
-      `<button class="ghost sm" data-gact="pickch">${ic('live')}Pick the channel</button><button class="ghost sm" data-gact="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : 'Look again'}</button><button class="ghost sm" data-gact="choose">${ic('search')}Choose a video</button>${rv}`,
-      lk ? `Looked at ${hm(lk.at)} in ${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : '');
+    return card(highlightsLead(g0) ? 'The score is hidden' : 'No replay of this game yet', highlightsLead(g0) ? (Date.now() < g0.date + 3 * 864e5 ? `Your provider may still add the full game: Rapt looks until ${day}.` : 'Your provider may have added the full game since.') : `Full games often reach Movies a few hours after the final. ${Date.now() < g0.date + 3 * 864e5 ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
+      `${canReplay(g0) ? `<button class="ghost sm" data-gact="pickch">${ic('live')}Pick the channel</button>` : ''}<button class="ghost sm" data-gact="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : 'Look again'}</button><button class="ghost sm" data-gact="choose">${ic('search')}${highlightsLead(g0) ? 'Find the full game' : 'Choose a video'}</button>${rv}`,
+      lk && !highlightsLead(g0) ? `Looked at ${hm(lk.at)} in ${lk.tables ? `${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ` : ''}${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : '');
   }
   if (g.state === 'post') return card(`${name} is hidden`, 'Looking for a replay of it…', rv);
   return card('The box score and plays are hidden', `The spoiler shield covers ${name}. Revealing it shows its score everywhere on this iPhone, from now on.`, `<button class="ghost sm" data-act="back">Keep it hidden</button>${rv}`);
@@ -117,11 +118,12 @@ function gameHtml() {
     if (g.state === 'in' || (g.state === 'pre' && g.date - Date.now() < 3 * 3600e3)) acts.push(['live', `${ic('play')}${g.state === 'pre' ? 'Watch pre-game' : 'Watch live'}`, 1]);
     if (g.state === 'in') acts.push(['tipoff', 'From tip-off']);
     if (g.state === 'post' && !hid && best) acts.push(['again', `${ic('play')}Watch again`, 1]);
-    else if (g.state === 'post' && !hid) acts.push(['tipoff', `${ic('play')}From tip-off`, 1]);
+    else if (g.state === 'post' && !hid && canReplay(g0)) acts.push(['tipoff', `${ic('play')}From tip-off`, 1]);
   }
+  if (hasHighlights(g0)) { const hl = ['highlights', `${ic('play')}Highlights${highlightsLead(g0) ? ' on YouTube' : ''}`, best ? 0 : 1]; if (best) acts.push(hl); else { acts.forEach((x) => { x[2] = 0; }); acts.unshift(hl); } }
   if (hid && g.state !== 'pre') acts.push(['reveal', `${ic('eyeOff')}Reveal`]);
   const actHtml = acts.length ? `<div class="nb-act nbz gm-act">${acts.map(([a, l, p]) => `<button class="${p ? 'pill' : 'ghost'}" data-gact="${a}">${l}</button>`).join('')}</div>` : '';
-  const tabs = TABS.filter(([k]) => !(hid && k === 'plays'));
+  const tabs = TABS.filter(([k]) => !(hid && k === 'plays') && !(k === 'replays' && g.state === 'post' && !canReplay(g0)));
   if (!tabs.some(([k]) => k === gTab)) gTab = 'sum';
   const seg = `<div class="lb-seg gm-tabs">${tabs.map(([k, l]) => `<button class="${k === gTab ? 'sel' : ''}" data-gtab="${k}">${l}</button>`).join('')}</div>`;
   let body;
@@ -191,6 +193,7 @@ export const gamePage = {
       if (act === 'team') return push('team', { abbr: a.dataset.abbr });
       if (act === 'live') playGame(g);
       if (act === 'tipoff' || act === 'again') watchFromTipoff(g);
+      if (act === 'highlights') highlights(g);
       if (act === 'resume') resumeGame(g);
       if (act === 'golive') goLive(g);
       if (act === 'reveal') revealIds([g.id], drawGame);
