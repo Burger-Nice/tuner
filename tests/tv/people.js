@@ -36,6 +36,13 @@ module.exports = async (ctx) => {
   const head = await ev(() => document.querySelector('[data-screen="person"] .pn-h').innerText.replace(/\s+/g, ' '));
   check('who they are: the job, born, where from, the biography', /Actor/.test(head) && /Born 11 November 1974 \(age 5\d\)/.test(head) && /Bergen, Norway/.test(head) && /harbour town/.test(head) && !/Wikipedia/.test(head), head.slice(0, 160));
   await shot('person');
+  const bare = [];   // (every card of the row: one whose title or part is cut has it written out over the row, and only then)
+  for (let i = 0; i < 12; i++) {
+    const x = await ev(() => { const c = document.activeElement, n = document.querySelector('.rowtitle[data-n="0"] .pn-now').textContent, cut = [...c.querySelectorAll('.cap, .cm')].some((e) => { const k = e.cloneNode(true); k.style.cssText = 'position:absolute;width:auto;overflow:visible;visibility:hidden'; c.append(k); const w = k.getBoundingClientRect().width; k.remove(); return w > e.getBoundingClientRect().width + 0.1; }); return { cut, n, all: `${c.querySelector('.cap').textContent} · ${c.querySelector('.cm').textContent}` }; });
+    bare.push(x); await key('ArrowRight', 1, 150);
+  }
+  check('a title or part that is cut is written out over its row', bare.some((x) => x.cut) && bare.every((x) => x.n === (x.cut ? x.all : '')), JSON.stringify(bare.filter((x) => x.n !== (x.cut ? x.all : '')).slice(0, 3)) + bare.filter((x) => x.cut).length);
+  await key('ArrowLeft', 11, 120);
   await key('ArrowUp', 1, 300); await key('Enter', 1, 500);
   check('OK on the biography opens all of it', await ev(() => /old town hall/.test(document.querySelector('.sheet.about')?.innerText || ''))); await shot('bio');
   await key('Escape', 1, 400);

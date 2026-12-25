@@ -122,7 +122,7 @@ svg.ic.f { fill: currentColor; stroke: none; }
 .poster .pb i { display: block; height: 100%; width: var(--p); background: var(--a-grad); }
 .poster .q { position: absolute; left: 6px; bottom: 8px; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 5px; background: rgba(21,19,29,.82); font: 700 10px/1 var(--a-font-text); letter-spacing: .06em; color: var(--a-text-1); }
 .poster .cap { font: 600 13px/16px var(--a-font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 6px; }
-.poster .cap small { display: block; font: 500 12px/15px var(--a-font-text); color: var(--a-text-3); }
+.poster .cap small { display: block; overflow: hidden; text-overflow: ellipsis; font: 500 12px/15px var(--a-font-text); color: var(--a-text-3); }
 .wide { position: relative; width: 198px; flex: none; text-align: left; }
 .wide .box { position: relative; width: 198px; height: 111px; border-radius: 12px; overflow: hidden; background: var(--a-surface-1); box-shadow: 0 0 0 1px var(--a-border); }
 .wide .box img { width: 100%; height: 100%; object-fit: cover; }
@@ -1618,12 +1618,30 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .pn-h h1 { margin: 4px 0 8px; font: 700 48px/54px var(--a-font-display); letter-spacing: -.02em; }
 .pn-h .facts { display: flex; flex-wrap: wrap; font: 500 15px/22px var(--a-font-text); color: var(--a-text-2); }
 .pn-h .facts > span + span::before { content: "·"; margin: 0 7px; color: var(--a-text-3); }
-.pn-bio { margin: 14px 0 0; padding: 0; border: 0; background: none; text-align: left; font: 500 16px/24px var(--a-font-text); color: var(--a-text-2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
-.pn-bio:hover { color: var(--a-text-1); }
-.pn-bio.open { -webkit-line-clamp: unset; display: block; white-space: pre-line; }
+.pn-bio { margin: 14px 0 0; padding: 0; border: 0; background: none; text-align: left; font: 500 16px/24px var(--a-font-text); color: var(--a-text-2); }
+.pn-bio:not(.fits):hover { color: var(--a-text-1); }
+.pn-bio .tx { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.pn-bio.open .tx { -webkit-line-clamp: unset; display: block; white-space: pre-line; }
+.pn-bio .mo { display: block; margin-top: 4px; font-weight: 600; color: var(--a-text-1); }
+.pn-bio.fits { cursor: default; }
+.pn-bio.fits .mo { display: none; }
 .pn-note { margin-top: 14px; font: 500 15px/22px var(--a-font-text); color: var(--a-text-3); }
 .pg-person .row, .pg-person .pn-chips, .pg-person .lb-grid, .pg-person .note, .pg-person .state { position: relative; z-index: 2; }
 .pg-person .pn-chips { margin: 30px var(--gx) 0; }
 .pg-person .lb-grid { padding-bottom: 40px; }
-.pg-person .pn-sk { height: 255px; margin: 40px var(--gx) 0; }
 .pg-person .hv [data-pd="more"] { display: none; }
+.pg-person .pn-bar { display: none; }
+.pg-person .cards .poster, .pg-person .cards .poster .box { width: 170px; }
+.pg-person .cards .poster .box { height: 255px; }
+.pg-person .lb-grid { grid-template-columns: repeat(auto-fill, 170px); }   /* (as wide as Known for's) */
+.pg-person .lb-grid .poster { overflow: visible; }
+.pg-person .pn-sk { display: flex; gap: 20px; margin: 72px var(--gx) 0; overflow: hidden; }
+.pg-person .pn-sk i { flex: none; width: 170px; height: 255px; border-radius: 12px; }
+.pn-lines { display: grid; gap: 12px; align-content: start; width: 760px; max-width: 50vw; height: 160px; margin-top: 14px; }
+.pn-lines i { height: 12px; border-radius: 6px; }
+.pn-lines i:first-child { width: 46%; } .pn-lines i:last-child { width: 70%; }
+.dt-who .pp b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pn-one { position: relative; z-index: 2; margin: 30px var(--gx) 0; padding: 0; font: 700 20px/26px var(--a-font-display); }
+.pn-one small { font: 500 14px/18px var(--a-font-text); color: var(--a-text-3); }
+html.kb .pp:focus-visible { box-shadow: none !important; }   /* (the ring goes round the photo) */
+html.kb .pp:focus-visible .ph { box-shadow: 0 0 0 1px var(--a-bg-0), 0 0 0 4px var(--a-focus); }

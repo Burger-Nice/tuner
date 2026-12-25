@@ -104,7 +104,7 @@ export function filmography(d) {
   const rows = [...rest, ['soon', 'Coming up', soon]];
   if (!rows.some((r) => r[2].length)) rows.push(['self', 'As themselves', out(as)]);
   const n = new Set(rest.flatMap((r) => r[2].map((x) => `${x.kind}:${x.tmdb}`))).size;
-  if (n > 8) rows.unshift(['known', 'Known for', best]);   // (a short list needs no best-of over it)
+  if (n > 10) rows.unshift(['known', 'Known for', best.slice(0, Math.min(12, Math.ceil(n / 2)))]);   // (over a shorter list it would only say the same titles twice)
   return rows.filter((r) => r[2].length).map(([key, title, list]) => ({ key, title, items: list }));
 }
 const DEPT = { Acting: 'Actor', Directing: 'Director', Writing: 'Writer', Production: 'Producer', Creator: 'Creator', Sound: 'Composer', Camera: 'Cinematographer' };
@@ -162,10 +162,16 @@ on('tmdb', () => { casts.clear(); people.clear(); });
 // The line under a poster on a person's page: the year, and who they played
 export const underPoster = (it, row) => [it.year || (row === 'soon' ? 'No date yet' : ''), it.as].filter(Boolean).join(' · ');
 // Why a page has only names, in words
-export const whyPlain = () => (TM.hasKey() ? '' : 'Add your free TMDB key in Account to see photos and a biography here.');
+export const whyPlain = () => (TM.hasKey() ? '' : 'Add your free TMDB key in Account > Provider to see photos and a biography here.');
+// The row's heading says who is in it: "Director and cast", "Creators and cast", "Cast"
+export function castTitle(list) {
+  const lead = list.filter((p) => LEAD.test(p.role)), word = lead.length ? lead[0].role.match(LEAD)[0] + (lead.length > 1 ? 's' : '') : '';
+  return word ? (lead.length < list.length ? `${word} and cast` : word) : 'Cast';
+}
+const LEAD = /^(?:Director|Creator)\b/;
 // Someone in a title's row: a round photo (their initials under it, seen when there is none), the name, the part
 export const cardHtml = (p, i, tv = false) => {
   const role = p.role && p.name !== p.role ? p.role : '';
-  const inner = `<span class="ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b><small>${esc(role)}</small>`;
+  const inner = `<span class="ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b><small${LEAD.test(role) ? ' class="ld"' : ''}>${esc(role)}</small>`;
   return tv ? `<div class="pp fx" tabindex="-1" data-pi="${i}" data-key="who:${esc(norm(p.name))}">${inner}</div>` : `<button class="pp" data-pi="${i}">${inner}</button>`;
 };

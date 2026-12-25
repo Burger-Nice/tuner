@@ -171,6 +171,7 @@ export function readSheet(title, facts, body) {
     const inner = ov.el.querySelector('.inner'), box = inner.parentElement, y = inner._y || 0;
     const more = inner.scrollHeight - box.clientHeight + 16 - y > 4;
     ov.el.querySelector('[data-more]').textContent = more ? '▼ More' : y > 0 ? '▲ Back to the top' : '';
+    box.classList.toggle('more', more); box.classList.toggle('less', y > 0);   // (the text fades where it goes on)
   };
   hint();
   return ov;
