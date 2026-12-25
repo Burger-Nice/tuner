@@ -881,6 +881,7 @@ function chosenTrack(tt) {
 }
 // where iOS draws (not the page): picture in picture, AirPlay, WebKit's own full screen
 const nativeView = () => !!video && (video.webkitPresentationMode === 'picture-in-picture' || video.webkitPresentationMode === 'fullscreen' || document.pictureInPictureElement === video || !!video.webkitDisplayingFullscreen || !!video.webkitCurrentPlaybackTargetIsWireless);
+let pickT = 0;   // (the pick waits, off, until the track that took its place has let go)
 function syncSubs() {
   if (!video) return;
   const tt = textTracks();
@@ -889,11 +890,15 @@ function syncSubs() {
   if (!subWant) { const sh = tt.find((t) => t.mode === 'showing'); if (sh) subWant = subSettings().mode === 'off' ? { off: true } : { lang: sh.language, label: sh.label, auto: true }; }
   const pick = chosenTrack(tt), nat = nativeView();
   // A film's subtitle track also comes as a second one of kind 'forced', which WebKit now and then turns on by itself.
-  // Only one of a stream's tracks can be read at a time, so the pick's cues never came: that one off, the pick on again.
+  // Only one of a stream's tracks can be read at a time, so the pick's cues never came: that one off, and the pick on
+  // again a moment later (in the same go WebKit can miss it).
   const taken = pick && !online.has(pick) ? [...(video.textTracks || [])].filter((t) => t.kind === 'forced' && t.mode !== 'disabled') : [];
-  if (taken.length) { for (const t of taken) t.mode = 'disabled'; pick.mode = 'disabled'; }
+  if (taken.length) {
+    for (const t of taken) t.mode = 'disabled';
+    clearTimeout(pickT); pickT = setTimeout(() => { pickT = 0; syncSubs(); }, 250);
+  }
   for (const t of tt) {
-    const want = t === pick ? (nat ? 'showing' : 'hidden') : 'disabled';
+    const want = t === pick && !pickT ? (nat ? 'showing' : 'hidden') : 'disabled';
     if (t.mode !== want) t.mode = want;
     t.oncuechange = drawSubs;
   }

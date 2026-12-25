@@ -246,7 +246,7 @@ window.TUNER_TEST = true;
         // TEMPORARY: how often do the stream's own subtitles come, and what brings them back
         for (let n = 0; n < 25; n++) {
           document.querySelectorAll('#ph-sheets .sh-ov').forEach((x) => x.remove());
-          window.__phonePlayer.close(); await wait(1500);
+          window.__phonePlayer.close(); await wait(3200);
           T().push('detail', { title: C.catalog.movie.titles.find((x) => x.name === 'The Long Night') });
           await until(() => $('.dt-head [data-act="play"]') && /Kestrel|plays here/.test($('.dt-head')?.innerText || ''), 10000); await wait(700);
           $('.dt-head [data-act="play"]')?.click();
