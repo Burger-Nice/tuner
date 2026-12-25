@@ -23,6 +23,7 @@ import nbaTab, { gamePage, teamScreen, sectionStep as nbaSection } from './nba.j
 import lib from './library.js';
 import saved from './saved.js';
 import detail from './detail.js';
+import person from './person.js';
 import search from './search.js';
 import account from './account.js';
 import signin from './signin.js';
@@ -38,10 +39,10 @@ const T = window.tuner || null;
 const root = document.documentElement;
 window.__dkAcc = () => S.acc?.name || '';
 window.__phAcc = window.__dkAcc;
-[home, live, dayPage, nbaTab, gamePage, teamScreen, lib, saved, detail, search, account, signin].forEach(register);
+[home, live, dayPage, nbaTab, gamePage, teamScreen, lib, saved, detail, person, search, account, signin].forEach(register);
 // The TV's own code pushes its pages by name (replay.js: the game page; actions.js: a title's page): its router's
 // screens are stand-ins that open the desktop's page instead.
-const FORWARD = { detail: (p) => push('detail', { title: p.title }), game: (p) => push('game', { id: p.id }), team: (p) => (p.abbr ? push('team', { abbr: p.abbr }) : go('nba')), account: () => go('account'), first: () => go('signin'),
+const FORWARD = { detail: (p) => push('detail', { title: p.title }), person: (p) => push('person', p), game: (p) => push('game', { id: p.id }), team: (p) => (p.abbr ? push('team', { abbr: p.abbr }) : go('nba')), account: () => go('account'), first: () => go('signin'),
   home: () => go('home'), live: () => go('live'), nba: () => go('nba'), movie: () => go('lib', { seg: 'movie' }), series: () => go('lib', { seg: 'series' }), saved: () => go('saved'), search: () => go('search') };
 for (const [name, f] of Object.entries(FORWARD)) tvRegister({ name, enter: (el, params) => f(params || {}) });
 
@@ -53,7 +54,7 @@ for (const [name, f] of Object.entries(FORWARD)) tvRegister({ name, enter: (el, 
 const tbar = document.getElementById('dk-tbar');
 const SECTIONS = [['home', 'Home'], ['live', 'Live'], ['nba', 'NBA'], ['movie', 'Movies'], ['series', 'Series'], ['saved', 'Saved']];
 const secOf = () => { const t = nav.tab; if (t === 'lib') return nav.tabParams?.seg === 'series' ? 'series' : 'movie'; return t; };
-const OVER = new Set(['home', 'detail', 'lib', 'game']);   // the pages whose picture runs up under the bar
+const OVER = new Set(['home', 'detail', 'person', 'lib', 'game']);   // the pages whose picture runs up under the bar
 // his team's live game, beside NBA: the score (or just Live while a score is hidden). Not on Home while its game is lit
 function liveMark() {
   const g = myGame();
@@ -140,7 +141,7 @@ onNav(() => { if (!stayPlaying && player.theater()) player.leave(); });
 document.addEventListener('mousemove', () => root.classList.remove('kb'), { passive: true });
 document.addEventListener('mousedown', () => root.classList.remove('kb'), { passive: true });
 const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable) && !a.readOnly; };
-const BROWSE = new Set(['home', 'lib', 'saved', 'search', 'detail', 'nba', 'game', 'team', 'account', 'day']);
+const BROWSE = new Set(['home', 'lib', 'saved', 'search', 'detail', 'person', 'nba', 'game', 'team', 'account', 'day']);
 function scopes() {
   if (mv.isOpen()) return ['Multiview', 'Windows and screens', 'Everywhere'];
   if (player.open()) return [...(player.isLive() ? ['Live TV'] : []), 'The player', 'Windows and screens', 'Everywhere'];

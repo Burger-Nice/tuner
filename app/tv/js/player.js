@@ -456,7 +456,7 @@ export async function whoQuery() {
   if (!id || playingVod() !== it) return null;
   return { kind: it.kind === 'episode' ? 'series' : 'movie', imdb: id.imdb, ...(it.kind === 'episode' ? { season: +it.season, episode: +it.ep } : {}) };
 }
-who.wire({ cmd, query: whoQuery });
+who.wire({ cmd, query: whoQuery, leave: (then) => { if (ctx.cur) { ctx.cur.after = then; native?.player.stop(); } } });
 const whoTv = () => native?.platform !== 'windows' && !!native?.info?.()?.who;   // (Windows has its own: desktop/who.js)
 const segQuery = (it, imdb) => ({ imdb, ...(it.kind === 'episode' ? { season: +it.season, episode: +it.ep } : {}) });
 // per show (skipshow.js): the choice, the presses counted for the offer, the offers let go, the doubtful mark
@@ -605,7 +605,7 @@ native?.player.onEvent((e) => {
   } else if (e.type === 'nofeed') {   // a live channel with no picture, or one that keeps ending
     c.seenAt = 0;
     if (c.game?.now === String(e.id)) nextFeed(c);
-  } else if (e.type === 'who-photo' || e.type === 'who-faces' || (e.type === 'need' && e.what === 'cast')) {
+  } else if (e.type.startsWith('who-') || (e.type === 'need' && e.what === 'cast')) {
     who.event(e).catch((x) => console.error(x));
   } else if (e.type === 'need-meta') {
     sendMeta(e.ids || []);
@@ -748,6 +748,7 @@ native?.player.onEvent((e) => {
     // so leaving the player never shows a score your stream hadn't reached.
     if (starting && !starting.busy && Date.now() - starting.at > 1500) starting = null;   // (a play he chose again after watching)
     emit('player-closed', c);
+    if (c.after) setTimeout(c.after, 300);   // (Who is that?: a person's page)
     if (c.gotoAfter) setTimeout(() => go(c.gotoAfter), 300);
   }
 });

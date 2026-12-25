@@ -6,8 +6,9 @@ import { settings } from '../state.js';
 
 const WARM = 90;   // seconds of play before the cast's photos are read
 const TELL = { tvmaze: 'Cast and photos: TVmaze (CC BY-SA)', wikidata: 'Cast: Wikidata. Photos: Wikimedia Commons' };
-let send = () => {}, query = async () => null;
-export function wire(o) { send = (m) => o.cmd('who', m); query = o.query; }
+let send = () => {}, query = async () => null, leave = () => {};
+/** o: { cmd, query: whoQuery, leave(then): closes the player, then calls then() } */
+export function wire(o) { send = (m) => o.cmd('who', m); query = o.query; leave = o.leave; }
 
 const auto = () => settings().whoOnPause !== false;
 const floats = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Float32Array(u.buffer); };
@@ -34,6 +35,11 @@ export async function event(e) {
     const g = gallery(q, lookPhoto, tell);
     off = g.off;
     tell(g.people);
+    return;
+  }
+  if (e.type === 'who-person') {   // someone in the panel was pressed: their page (screens/person.js), once the player is closed
+    const q = await query(), p = q && (await castFor(q))?.people.find((x) => x.key === e.key);
+    if (p) leave(async () => (await import('../screens/person.js')).openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] }));
     return;
   }
   if (e.type === 'need') {   // what: 'cast', the panel opened

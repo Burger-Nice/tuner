@@ -150,3 +150,28 @@ export function fieldKeys(root, order, after) {
   }, true);
   root.addEventListener('focusout', (e) => { const f = e.target.closest?.('input.field'); if (f && !f.readOnly && !opening) f.readOnly = true; });
 }
+// Something to read (a film's description, a person's biography): a sheet that ▲▼ scroll when it's long. Markup in.
+export function readSheet(title, facts, body) {
+  const ov = openOverlay(`<div class="sheet about" style="width:520px"><h3 class="clamp2">${title}</h3>${facts ? `<div class="t-cap" style="margin-top:-4px">${facts}</div>` : ''}
+    <div class="sheet-body"><div class="inner fx" tabindex="-1" data-col style="outline:none">
+      ${body}
+    </div></div><div class="t-cap" data-more style="text-align:right"></div></div>`, {
+    focusSel: '.inner',
+    onKey: (k) => {
+      if (k !== 'up' && k !== 'down') return false;
+      const inner = ov.el.querySelector('.inner'), box = inner.parentElement;
+      const max = Math.max(0, inner.scrollHeight - box.clientHeight + 16);
+      const y = Math.max(0, Math.min(max, (inner._y || 0) + (k === 'down' ? 120 : -120)));
+      inner._y = y; inner.style.transform = `translateY(${-y}px)`;
+      hint();
+      return true;
+    },
+  });
+  const hint = () => {
+    const inner = ov.el.querySelector('.inner'), box = inner.parentElement, y = inner._y || 0;
+    const more = inner.scrollHeight - box.clientHeight + 16 - y > 4;
+    ov.el.querySelector('[data-more]').textContent = more ? '▼ More' : y > 0 ? '▲ Back to the top' : '';
+  };
+  hint();
+  return ov;
+}

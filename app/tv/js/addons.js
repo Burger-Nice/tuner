@@ -423,7 +423,7 @@ export async function cinemetaSearch(type, q) {
   const a = cinemetaAddon();
   try {
     const d = await getJSON(resUrl(a, 'catalog', type, 'top', { search: q }), { ms: 10000 });
-    return (d?.metas || []).map((m) => ({ id: m.imdb_id || m.id, name: titleName(m.name), year: +String(m.releaseInfo || m.year || '').match(/\d{4}/)?.[0] || 0, type: m.type || type, poster: m.poster || '', releaseInfo: m.releaseInfo || '' }));
+    return (d?.metas || []).map((m) => ({ id: m.imdb_id || m.id, name: titleName(m.name), year: +String(m.releaseInfo || m.year || '').match(/\d{4}/)?.[0] || 0, type: m.type || type, poster: m.poster || '', releaseInfo: m.releaseInfo || '', cast: [].concat(m.cast || []).map(decode), director: [].concat(m.director || []).map(decode) }));
   } catch { return null; }
 }
 

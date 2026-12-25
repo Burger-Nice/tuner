@@ -1,5 +1,9 @@
 # Rapt (was airglow): next round
 
+**25 Dec 2026: actors and directors, not released yet.** The owner: "when I press on a movie I can see the actors and director and then
+press them for a short description maybe and then like be able to see movies they starr in". On all three apps, films and series
+(`design/ui-v1/people/SPEC.md`). Tried only with made-up people on the test servers: not on the real TMDB, a TV, a PC or an iPhone.
+
 **25 Dec 2026: a bug hunt on all three apps, released 25 Dec with the subtitles change (the file's own first).** Each fault was made to happen in a browser first, then fixed.
 Tests: `tests/desktop/account-loss.js` (two PCs, one account) and `tests/hunt-fixes.js desktop|phone|tv <outdir>`.
 - **Accounts, the worst one:** a device signing in could empty Saved and Continue watching on every device. When the provider's

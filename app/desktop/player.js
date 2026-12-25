@@ -23,6 +23,7 @@ import { langName, trackLang } from '../tv/js/subs/lang.js';
 import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, fileSub, insteadOf, pickedOwn, nextAsker, metaAsker } from '../tv/js/hostkit.js';
 import { isPlaceholder } from '../tv/js/copies.js';
 import * as who from './who.js';
+import { openPerson } from './person.js';
 
 const T = window.tuner || null;
 const MPV = T?.mpv || null;
@@ -461,7 +462,8 @@ function whoHtml() {
   const st = stageRect();
   return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, w: st.w }) : '';
 }
-function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(); }
+const personPage = (p) => openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
+function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage); }
 function sendProgress(final) {
   if (!P || P.mode !== 'vod' || !M || !maySave()) return;
   P.lastProg = Date.now();
@@ -891,7 +893,7 @@ function act(a, e, b) {
   if (a === 'upnow') return goNext();
   if (a === 'upstay') { P.upnext = { ...P.upnext, cancelled: true }; draw(); return; }
   if (a === 'who') return whoSheet();
-  if (/^who-\d+$/.test(a)) return whoSheet();
+  if (/^who-\d+$/.test(a)) { const p = who.person(+a.slice(4)); if (p) personPage(p); return; }
   if (a === 'close') return end({});
   if (a === 'skipback') { const b0 = P.skipped; P.skipped = null; if (b0) seekTo(b0.from); return; }
   if (a === 'seekbar') return;

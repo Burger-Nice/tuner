@@ -49,7 +49,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
       platform: 'android', ready: Promise.resolve({}), info: () => ({ version: '0', code: 1, tv: true, who: true }), version: async () => '0',
       updates: { status: () => ({ state: 'idle' }), check() {}, install() {}, onStatus() {} },
       player: {
-        play: async () => ({ ok: true, session: 5 }), stop() {},
+        play: async () => ({ ok: true, session: 5 }), stop() { window.__stops = (window.__stops || 0) + 1; window.__native({ type: 'exit', index: 0, t: 5, d: 5400 }); },
         command: ([what, arg]) => { if (what === 'who') { const m = JSON.parse(arg); cmds.push(m); if (m.do === 'photo') later(+/P(\d)/.exec(m.url)[1], m.id); } return Promise.resolve(); },
         onEvent: (f) => { subs.push((e) => { import(new URL('tv/js/player.js', location.href).href).then(({ ctx }) => f({ ...e, session: ctx.cur?.session ?? e.session })); }); return { remove() {} }; },
       },
@@ -144,6 +144,14 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     ok('they come when asked for', await wait(() => /Bo Lind/.test(document.querySelector('.sheet .body')?.innerText || '')));
     await p.keyboard.press('Escape');
     await ev(() => window.TUNER_NATIVE.player.stop()); await p.waitForTimeout(500);
+    // a name opens the person's page
+    await start(film);
+    await ev(() => { const id = [...window.__stub.inst.keys()][0]; for (const [name, value] of [['width', 1920], ['height', 1080]]) window.__stub.event(id, { type: 'prop', name, value }); window.__scene = [[0, 900, 300, 200, 0.8]]; });
+    await pause(true); await wait(() => document.querySelectorAll('.who-tag').length === 1);
+    await p.click('.who-tag');
+    ok('a name opens the person\'s page', await wait(() => /Ada Holm/.test([...document.querySelectorAll('.pn-h h1')].find((e) => e.offsetParent)?.innerText || '')));
+    await shot('person');
+    await ev(() => window.TUNER_NATIVE.player.stop()); await p.waitForTimeout(500);
     // nobody can be asked
     down = true;
     await start({ ...film, id: 'tt9000002' });
@@ -171,6 +179,9 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     ok('the photographer is credited', await wait(() => /Photo: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.who-row')?.closest('.body').innerText || '')));
     ok('photos show', await wait(() => [...document.querySelectorAll('.who-ph img')].filter((i) => i.complete && i.naturalWidth).length === 3));
     await shot('sheet');
+    await p.locator('.who-row').first().tap();
+    ok('a name opens the person\'s page', await wait(() => /Ada Holm/.test([...document.querySelectorAll('.pn-h h1')].find((e) => e.offsetParent)?.innerText || '')) && !(await ev(() => !document.getElementById('ph-player').hidden)));
+    await shot('person');
     ok('nothing looks at the picture', !(await ev(() => window.__look.length)));
     ok('TMDB is never asked', !asked.some((u) => /themoviedb|tmdb\.org/.test(new URL(u).host)));
   }
@@ -193,8 +204,11 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     ok('the cast for the panel', await wait(() => window.__cmds.filter((x) => x.do === 'cast').pop()?.people?.length === 4), JSON.stringify(await said('cast')));
     ok('and the photographers', await wait(() => /Mia Fotograf, CC BY-SA 4\.0/.test(window.__cmds.filter((x) => x.do === 'cast').pop()?.people?.[0]?.by || '')));
     ok('with where it is from', /Wikidata.*Wikimedia Commons/.test((await said('cast')).pop().credit));
+    await ev(() => window.__native({ type: 'who-person', key: 'Q1' }));
+    ok('someone in the panel: the player closes, then their page', await wait(() => window.__stops === 1 && /Ada Holm/.test(document.querySelector('.s-person, [data-screen="person"], #person')?.innerText || document.body.innerText)));
+    await shot('person');
     // the photos are read ahead, once, after a minute and a half
-    await ev(async (it) => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); window.__native({ type: 'exit', index: 0, t: 5, d: 5400 }); await new Promise((r) => setTimeout(r, 200)); ctx.cur = { kind: 'vod', items: [it], index: 0, session: 6 }; window.__cmds.length = 0; }, episode);
+    await ev(async (it) => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); ctx.cur = { kind: 'vod', items: [it], index: 0, session: 6 }; window.__cmds.length = 0; }, episode);
     await ev(() => { window.__native({ type: 'progress', index: 0, t: 0, d: 1500 }); window.__native({ type: 'progress', index: 0, t: 60, d: 1500 }); });
     await p.waitForTimeout(300);
     ok('a minute in: nothing yet', !(await said('photo')).length);

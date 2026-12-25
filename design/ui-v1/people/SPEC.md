@@ -1,0 +1,50 @@
+# Actors and directors (25 Dec 2026)
+
+Asked: "when I press on a movie I can see the actors and director and then press them for a short description maybe and
+then like be able to see movies they starr in". The same on the TV, Windows and iPhone, for films and series.
+
+## What it does
+
+1. **A title's page has a row of people**: a round photo (initials when there is none), the name, the part. Who directed it
+   first (a series: who created it), then up to 20 of the cast in billing order. It replaces the line of names.
+   - TV: a film's row stands under the buttons, More like this under it; a series' under the episodes. The title of the next row
+     shows at the bottom of the screen, and the page slides up when the remote goes there.
+   - Windows and iPhone: over More like this.
+2. **A person's page**: the photo, the job, born (and died), where from, a biography of three or four lines (a press reads all of
+   it), then what they made. Known for (12) first when there are more than 8 titles, then Movies, Series, Directed, Wrote, newest
+   first, and Coming up. A director's page has Directed first. Each poster says the year and who they played.
+   - TV: a row each. Windows and iPhone: Known for as a row, the rest as a grid behind chips.
+3. **A film from there opens as anywhere else**; Back goes the whole way, with the place kept.
+
+## Which credits count (`people.js` `filmography`)
+
+- One card per title; two parts in it are both named. Left out: talk shows, news and "Self" (unless that is all there is), and
+  titles with neither a poster nor five ratings.
+- Known for: how many people rated the title, times how big the part was (billing for films, episodes for series); never uncredited.
+  IMDb weighs the same things (job, popularity, billing).
+- A person is found by TMDB id, then IMDb id, then the exact name. Never somebody whose name only looks like it.
+
+## Where it comes from
+
+TMDB, with the owner's key: `/movie/{id}/credits`, `/tv/{id}?append_to_response=aggregate_credits`,
+`/person/{id}?append_to_response=combined_credits`, kept 7 days. Biographies in English or none. Without a key: the names from the
+title's own details, and the films Cinemeta's search gives for the name (no photo, no biography; the page says what a key adds).
+TMDB is only shown here: nothing from it goes into matching faces.
+
+## For other features
+
+`openPerson({ tmdb, imdb, name, photo })`, any of them may be missing: `app/tv/js/screens/person.js`, `app/desktop/person.js`,
+`app/phone/person.js` (the last two are one file, copied). Over the player: Windows' steps aside by itself, the iPhone's closes first; the
+TV's native player has to be closed by the caller.
+
+## Research
+
+- [Plex: a person's page](https://support.plex.tv/articles/discover-credits/): image and biography, Known for, then the whole filmography newest first.
+  Here the filmography is split by films, series and directing, because one long row is slow with a remote.
+- [IMDb: how Known for is chosen](https://help.imdb.com/article/imdb/discover-watch/known-for-title-selection/GNL2E4LJVKM9QLMD).
+- [TMDB forum: combined credits](https://themoviedb.org/talk/630794fdc39266007f1943e2): sorting them by `popularity` gives odd results, so votes are used.
+
+## Not known yet
+
+Tried only against made-up people on the test servers. Not on the real TMDB or Cinemeta, a TV, a PC or an iPhone. No independent design review yet.
+Tests: `tests/people.js <outdir> [desktop|phone]`, `tests/tv/people.js`.

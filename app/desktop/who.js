@@ -87,6 +87,7 @@ export function button() {
   const s = at?.state, busy = s === 'look' && !at.list.length;
   return `<button class="pv-act" data-act="who" data-tip="Who is that? · W">${ic('user')}${busy ? 'Looking…' : 'Who is that?'}</button>`;
 }
+export const person = (i) => at?.list[i]?.person || null;
 export const state = () => at && { state: at.state, faces: at.faces.length, names: at.list.map((m) => ({ name: m.person.name, sure: m.sure })), done: !!at.g?.done };
 
 // ---------- the cast sheet ----------

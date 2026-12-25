@@ -55,7 +55,7 @@ final class Who {
     private JSONObject cast;
     private ListPanel panel;
     private boolean guests, noPicture, auto = true, byHand;   // byHand: the setting is off, but the cast was opened on a paused picture
-    String state = "";                   // for the emulator test
+    private String state = "";           // for the emulator test
 
     private final Messenger answers = new Messenger(new Handler(Looper.getMainLooper(), (m) -> { answer(m); return true; }));
     private final Runnable rest = this::unbind;
@@ -174,6 +174,7 @@ final class Who {
             case "names": if (o.optInt("look") == look && look != 0) { named = o.optJSONArray("list") == null ? new JSONArray() : o.optJSONArray("list"); draw(); fill(); } break;
             case "cast": cast = o; fill(); break;
             case "rest": unbind(); break;
+            case "say": { JSObject e = a.event("who-state"); e.put("state", state); e.put("shown", shown()); TunerPlayerPlugin.emit(e); break; }   // (the emulator test)
             case "auto": auto = o.optBoolean("on", true); break;   // (Account: Who is that? on pause)
         }
     }
@@ -225,7 +226,7 @@ final class Who {
         return l;
     }
     /** For the emulator test. */
-    String shown() { StringBuilder s = new StringBuilder(); if (tags.getVisibility() == View.VISIBLE) for (int i = 0; i < named.length(); i++) s.append(i > 0 ? ", " : "").append(named.optJSONObject(i).optString("name")); return s.toString(); }
+    private String shown() { StringBuilder s = new StringBuilder(); if (tags.getVisibility() == View.VISIBLE) for (int i = 0; i < named.length(); i++) s.append(i > 0 ? ", " : "").append(named.optJSONObject(i).optString("name")); return s.toString(); }
 
     // ---------- the cast ----------
     void open() {
@@ -263,9 +264,9 @@ final class Who {
         p.source(ListPanel.of(items), keep);
         while (p.sel < items.size() - 1 && items.get(p.sel).disabled) p.sel++;
         String from = cast == null ? "" : cast.optString("credit");
-        p.setFoot(noPicture ? "This TV doesn't share its picture, so only the cast is listed. " + from : from);
+        p.setFoot(noPicture ? "This TV doesn't share its picture, so only the cast is listed. " + from : from.isEmpty() ? "" : "OK opens someone's page and closes this, its place kept. " + from);
     }
-    private static ListPanel.Item person(JSONObject o, String note) {
+    private ListPanel.Item person(JSONObject o, String note) {
         ListPanel.Item it = new ListPanel.Item(o.optString("name"));
         String role = o.optString("role");
         String by = o.optString("by"), sub = "";
@@ -273,6 +274,7 @@ final class Who {
         it.sub = sub;
         it.logoName = o.optString("name");
         it.logoUrl = o.optString("photo");
+        it.ok = () -> { JSObject e = a.event("who-person"); e.put("key", o.optString("key")); TunerPlayerPlugin.emit(e); };   // (the page closes the film, its place kept, and opens the person)
         return it;
     }
     private static ListPanel.Item said(String s) { ListPanel.Item it = new ListPanel.Item(s); it.info = true; it.disabled = true; return it; }

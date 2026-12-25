@@ -16,6 +16,7 @@ import { catalog } from '../tv/js/catalog.js';
 import { gameById, shielded, isSeen, hidden as gameHidden, chaptersOf } from '../tv/js/games.js';
 import { replay as replayState } from '../tv/js/games.js';
 import { playLive } from '../tv/js/player.js';
+import { openPerson } from './person.js';
 import { castSheet } from '../tv/js/who/castsheet.js';
 import { hm, leftText, fmtTime, keyOf } from '../tv/js/util.js';
 import { ic, esc, sheet, radio, menu, confirm, tileOf, facts, haptic, cleanCh } from './ui.js';
@@ -37,6 +38,7 @@ const CAP = window.Capacitor;
 const plug = (n) => CAP?.Plugins?.[n] || null;
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const playerOpen = () => !!P;
+export const leavePlayer = () => { if (P) end({}); };   // (a page is opened from inside it: person.js)
 
 // ---------- the host (bridge.js) ----------
 host.impl = {
@@ -788,7 +790,7 @@ function options() {
   ];
   if (!P.R) rows.push(P.mode === 'live' ? { label: 'Feeds', sub: 'This channel at another quality', icon: 'tv', run: copiesSheet } : { label: 'Copies', sub: copiesSub(), icon: 'film', run: copiesSheet });
   if (P.mode === 'vod' && !P.R) rows.push({ label: `Speed: ${video.playbackRate}×`, icon: 'fwd', run: () => radio('Speed', [0.75, 1, 1.25, 1.5, 2].map((x) => ({ v: x, l: `${x}×` })), video.playbackRate, (x) => { video.playbackRate = +x; }) });
-  if (P.mode === 'vod' && !P.R) rows.push({ label: 'Who is that?', sub: 'The cast, with their photos', icon: 'user', run: () => castSheet({ ui: { ic, esc, sheet }, full: true }) });
+  if (P.mode === 'vod' && !P.R) rows.push({ label: 'Who is that?', sub: 'The cast, with their photos', icon: 'user', run: () => castSheet({ ui: { ic, esc, sheet }, full: true, onPerson: (p) => openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] }) }) });
   if (isGame() && (!P.R || P.R.sources?.[P.R.source]?.kind === 'channel')) rows.push({ label: 'Sync', sub: 'Match the score to the clock on the picture', icon: 'tipoff', run: () => { say('Getting the game clocks…'); emitEvent({ type: 'need', session: P.s, what: 'clocks', seenAt: Date.now(), played: (video?.currentTime || 0) * 1000 }); } });
   if (P.R?.gameId && P.R.sources?.[P.R.source]?.kind === 'channel') rows.push({ label: 'Not the game?', sub: 'Move this channel\'s replays by an hour', icon: 'hist', run: () => radio('The replay starts', [{ v: 1, l: 'Too early', sub: 'Start 1 hour later' }, { v: -1, l: 'Too late', sub: 'Start 1 hour earlier' }], null, (h) => { say('Moving the replay 1 hour…'); emitEvent({ type: 'not-the-game', session: P.s, source: P.R.source, hours: +h }); }) });
   if (segNow()?.show) rows.push({ label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[segNow().mode] || 'Same as Account', icon: 'fwd', run: () => { const s = segNow(); radio('Intros in this show', [{ v: 'auto', l: 'Skip by themselves' }, { v: 'button', l: 'Show the Skip intro button' }, { v: '', l: 'Same as Account' }], s.show.choice || '', (v) => emitEvent({ type: 'setting', session: P.s, key: 'skipShow', show: s.show.key, value: v || null, index: P.index })); } });
