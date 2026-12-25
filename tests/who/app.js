@@ -182,6 +182,11 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     ok('the photographer is credited', await wait(() => { document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.who-row')?.closest('.body').innerText || ''); }));
     ok('photos show', await wait(() => [...document.querySelectorAll('.who-ph img')].filter((i) => i.complete && i.naturalWidth).length === 3));
     await shot('sheet');
+    await p.locator('.scrim').first().click({ position: { x: 5, y: 5 } }).catch(() => {}); await p.waitForTimeout(500);
+    await ev(() => document.querySelector('#ph-player video').pause());
+    ok('paused: a Cast button', await wait(() => !!document.querySelector('#ph-player [data-act="cast"]')));
+    await shot('paused');
+    await ev(() => document.querySelector('#ph-player [data-act="cast"]').click()); await wait(() => !!document.querySelector('.who-row'));
     await p.locator('.who-row').first().tap();
     ok('a name opens the person\'s page', await wait(() => /Ada Holm/.test([...document.querySelectorAll('.pn-h h1')].find((e) => e.offsetParent)?.innerText || '')) && !(await ev(() => !document.getElementById('ph-player').hidden)));
     await shot('person');

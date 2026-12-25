@@ -122,7 +122,6 @@ final class VodControls {
     private void addWho() {
         if (spacer == null) return;
         TextView t = Ui.pill(a, whoLabel, "user", false);
-        t.setMinWidth(Ui.dp(166));   // (what it says changes; the row doesn't move)
         t.setTag("pill");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Ui.dp(40));
         lp.setMarginStart(Ui.dp(6));
@@ -259,7 +258,7 @@ final class VodControls {
         if (playBtn != null) Ui.discIcon(playBtn, paused() ? "play" : "pause");
         hud.track.focused = row == 0;
         hud.track.invalidate();
-        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && "Who is that?".equals(whoLabel)) ? labelOf(btn) : null);   // (Who is that? says it already)
+        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && whoLabel.contains("See the cast")) ? labelOf(btn) : null);   // (then it says so itself)
         hud.paused(paused());
     }
 

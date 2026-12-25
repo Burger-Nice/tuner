@@ -32,7 +32,7 @@ export async function event(e) {
     if (!q) { send({ do: 'names', look: e.look, done: true, list: [] }); return; }   // (it isn't known which film this is)
     const faces = e.faces.map(faceOf);
     let g = null;
-    const tell = (people) => send({ do: 'names', look: e.look, done: !!g?.done, list: named(faces, people).map((m) => ({ key: m.person.key, name: m.person.name, role: m.person.role, photo: smallPhoto(m.person), face: photoFace(m.person.photos?.[0]), sure: m.sure, box: m.face.box })) });
+    const tell = (people) => send({ do: 'names', look: e.look, done: !!g?.done, faces: e.faces.map((f) => f.box), list: named(faces, people).map((m) => ({ key: m.person.key, name: m.person.name, role: m.person.role, photo: smallPhoto(m.person), face: photoFace(m.person.photos?.[0]), sure: m.sure, box: m.face.box })) });
     g = gallery(q, lookPhoto, tell);
     off = g.off;
     tell(g.people);

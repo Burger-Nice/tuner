@@ -1321,6 +1321,7 @@ public class PlayerActivity extends AppCompatActivity {
     void whoAlpha(float f) { if (who != null) who.alpha(f); }
     /** Back from the cast: the paused picture with its controls and names. */
     void closeWho(boolean button) { closeOverlay(); if (vod != null) { vod.show(); if (button) vod.focusWho(); } }
+    void subtitles(boolean on) { if (view.getSubtitleView() != null) view.getSubtitleView().setVisibility(on ? View.VISIBLE : View.INVISIBLE); }
     void openWho() { if (who != null) who.open(true); }
     void whoButton(String label) { if (vod != null) vod.setWho(label); }
     /** Opened while it plays: it stands still first (the picture is the question). True when it was playing. */
@@ -1559,7 +1560,7 @@ public class PlayerActivity extends AppCompatActivity {
                 : disabled(row("Subtitles", live ? "No subtitles on this channel" : "No subtitles in this file", null, "cc", null)));
         items.add(audioTracks > 1 ? row("Audio", null, audioValue(), "audio", () -> openAudio(true))
                 : disabled(row("Audio", audioTracks == 1 ? audioValue() : "One audio track", null, "audio", null)));
-        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, and names" : "Names") + " who is in the picture", null, "user", () -> who.open(false)));
+        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, and names" : "Names") + " the actors in the picture", null, "user", () -> who.open(false)));
         items.add(row("Picture size", live ? "This channel" : "This title", PICTURE_NAMES[pictureIndex(pictureFor(cur))], "pic", this::openPicture2));
         items.add(row("Quality", qualityDetails(player.getVideoFormat()), qualityName(player.getVideoFormat()), "quality", () -> openQuality(true)));
         if (!items.contains(conn)) items.add(conn);
@@ -1595,7 +1596,7 @@ public class PlayerActivity extends AppCompatActivity {
             ListPanel.Item sk = skips != null && rp == null ? skips.optionsRow() : null;   // episodes: the last row (skip SPEC 4.1)
             if (sk != null) items.add(sk);
         }
-        for (ListPanel.Item it : items) it.chevron = it.ok != null && it.value != null && !"On".equals(it.value) && !"Off".equals(it.value);
+        for (ListPanel.Item it : items) it.chevron = it.ok != null && it.value != null && !"On".equals(it.value) && !"Off".equals(it.value) || "user".equals(it.icon);
         p.source(ListPanel.of(items), focusRow != null && items.contains(focusRow) ? items.indexOf(focusRow) : 0);
         focusRow = null;
         optFromLeft = false;

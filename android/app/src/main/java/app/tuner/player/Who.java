@@ -51,7 +51,7 @@ final class Who {
     private int crashes, serial, look;   // look: the pause being looked at (0: none)
     private final android.util.SparseArray<JSObject> asked = new android.util.SparseArray<>();
     private final List<Message> later = new ArrayList<>();
-    private JSONArray named = new JSONArray();
+    private JSONArray named = new JSONArray(), seen;   // seen: every face in the picture, named or not
     private JSONObject cast;
     private ListPanel panel;
     private String step = "";
@@ -135,7 +135,7 @@ final class Who {
     /** The picture stands still, or stands somewhere else now. */
     void paused() { clear(); look = ++serial; step = auto ? "look" : ""; button(); main.postDelayed(grab, REST); }
     void gone() { clear(); a.whoButton(null); fill(); }
-    private void button() { a.whoButton(named.length() > 0 ? "Who is that?" : "look".equals(step) ? "Finding names…" : "none".equals(step) ? "No faces found" : "some".equals(step) ? "No names found" : "Who is that?"); }
+    private void button() { a.whoButton(named.length() > 0 ? "Who is that?" : "look".equals(step) ? "Finding names…" : "none".equals(step) ? "No faces · See the cast" : "some".equals(step) ? "No names · See the cast" : "Who is that?"); }
     /** What became of the picture: "look" being looked at, "none" no faces, "some" faces and all of the cast compared, "" not looked at. */
     private void step(String s) { step = s; button(); fill(); }
     private void clear() {
@@ -179,7 +179,7 @@ final class Who {
     void command(JSONObject o) {
         switch (o.optString("do")) {
             case "photo": { JSObject e = a.event("who-photo"); e.put("id", o.optInt("id")); Bundle d = new Bundle(); d.putString("url", o.optString("url")); ask(d, e); break; }
-            case "names": if (o.optInt("look") == look && look != 0) { named = o.optJSONArray("list") == null ? new JSONArray() : o.optJSONArray("list"); if (o.optBoolean("done")) step = "some"; draw(); button(); fill(); } break;
+            case "names": if (o.optInt("look") == look && look != 0) { named = o.optJSONArray("list") == null ? new JSONArray() : o.optJSONArray("list"); if (o.optBoolean("done")) step = "some"; seen = o.optJSONArray("faces"); draw(); button(); fill(); } break;
             case "cast": cast = o; fill(); break;
             case "rest": unbind(); break;
             case "open": open(false); break;   // (the emulator test; people come from Options)
@@ -201,17 +201,23 @@ final class Who {
         if (on && !place(true, left)) { tags.removeAllViews(); place(false, left); }
     }
     private static boolean hits(int x, int y, int w, int h, int[] o, int g) { return x < o[0] + o[2] + g && o[0] < x + w + g && y < o[1] + o[3] + g && o[1] < y + h + g; }
+    /** A face's place on the screen: x, y, w, h. */
+    private static int[] at(JSONArray b, View v, int[] at, int[] base) {
+        return new int[] { (int) (at[0] - base[0] + b.optDouble(0) * v.getWidth()), (int) (at[1] - base[1] + b.optDouble(1) * v.getHeight()), (int) (b.optDouble(2) * v.getWidth()), (int) (b.optDouble(3) * v.getHeight()) };
+    }
     private boolean place(boolean parts, int left) {
         View v = a.pictureView();
         int[] at = new int[2], base = new int[2];
         v.getLocationInWindow(at);
         tags.getLocationInWindow(base);
-        int th = Ui.dp(parts ? 46 : 30), gap = Ui.dp(16), top = Ui.dp(120), bottom = Ui.dp(366), right = Ui.dp(912), n = named.length();
+        int th = Ui.dp(parts ? 46 : 30), gap = Ui.dp(16), top = Ui.dp(120), bottom = Ui.dp(342), right = Ui.dp(912), n = named.length();
         int[][] faces = new int[n][];
         for (int i = 0; i < n; i++) {
             JSONArray b = named.optJSONObject(i) == null ? null : named.optJSONObject(i).optJSONArray("box");
-            if (b != null) faces[i] = new int[] { (int) (at[0] - base[0] + b.optDouble(0) * v.getWidth()), (int) (at[1] - base[1] + b.optDouble(1) * v.getHeight()), (int) (b.optDouble(2) * v.getWidth()), (int) (b.optDouble(3) * v.getHeight()) };
+            if (b != null) faces[i] = at(b, v, at, base);
         }
+        List<int[]> all = new ArrayList<>();
+        for (int i = 0; seen != null && i < seen.length(); i++) if (seen.optJSONArray(i) != null) all.add(at(seen.optJSONArray(i), v, at, base));
         boolean clear = true;
         List<int[]> put = new ArrayList<>();
         for (int i = 0; i < n; i++) {
@@ -221,17 +227,20 @@ final class Who {
             t.measure(View.MeasureSpec.makeMeasureSpec(Ui.dp(230), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(th, View.MeasureSpec.EXACTLY));
             int tw = t.getMeasuredWidth(), cx = f[0] + f[2] / 2, y1 = f[1] + f[3];
             int mid = Math.max(left, Math.min(right - tw, cx - tw / 2)), side = Math.max(top, Math.min(bottom - th, f[1] + f[3] / 2 - th / 2));
-            int[][] spots = { { mid, y1 + gap }, { mid, f[1] - gap - th }, { f[0] + f[2] + Ui.dp(8), side }, { f[0] - Ui.dp(8) - tw, side }, { mid, bottom - th } };
+            int[] low = { mid, bottom - th }, beside = { f[0] + f[2] + gap, side };
+            boolean big = f[3] > v.getHeight() * 0.6;
+            int[][] spots = { { mid, y1 + gap }, { f[0], y1 + gap }, { f[0] + f[2] - tw, y1 + gap }, { mid, f[1] - gap - th }, big ? low : beside, beside, { f[0] - gap - tw, side }, low };
             int[] best = null, some = null;
             for (int[] s : spots) {
                 boolean ok = s[0] >= left && s[0] + tw <= right && s[1] >= top && s[1] + th <= bottom;
                 for (int[] p : put) ok &= !hits(s[0], s[1], tw, th, p, Ui.dp(6));
                 if (!ok) continue;
                 if (some == null) some = s;
+                for (int[] o : all) if (!java.util.Arrays.equals(o, f)) ok &= !hits(s[0], s[1], tw, th, o, 0);
                 for (int k = 0; k < n; k++) if (k != i && faces[k] != null) ok &= !hits(s[0], s[1], tw, th, faces[k], 0);
                 if (ok) { best = s; break; }
             }
-            if (best == null) best = some != null ? some : spots[4];
+            if (best == null) best = some != null ? some : low;
             int x = best[0], y = best[1];
             for (int k = 0; k < 8; k++) {
                 int[] hit = null;
@@ -246,6 +255,11 @@ final class Who {
             if (to > from && cx > x && cx < x + tw) {
                 mark(cx - Ui.dp(2), from, Ui.dp(4), to - from, 0);
                 mark(cx - Ui.dp(4), (under ? from : to) - Ui.dp(4), Ui.dp(8), Ui.dp(8), 4);
+            }
+            boolean after = x >= f[0] + f[2], before = x + tw <= f[0];
+            if ((after || before) && !under && y + th > f[1]) {
+                int l = after ? f[0] + f[2] : x + tw, w = (after ? x : f[0]) - l;
+                if (w > 0) { mark(l, y + th / 2 - Ui.dp(2), w, Ui.dp(4), 0); mark((after ? l : l + w) - Ui.dp(4), y + th / 2 - Ui.dp(4), Ui.dp(8), Ui.dp(8), 4); }
             }
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(tw, th, Gravity.TOP | Gravity.START);
             lp.setMargins(x, y, 0, 0);
@@ -263,14 +277,16 @@ final class Who {
         lp.setMargins(x, y, 0, 0);
         tags.addView(m, lp);
     }
+    private Object lit() { return panel != null && a.isOpen(panel) && panel.src != null && panel.sel < panel.total() ? panel.itemAt(panel.sel).data : null; }
     private View tag(JSONObject o, boolean parts) {
         LinearLayout l = new LinearLayout(a);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER);
         l.setPadding(Ui.dp(12), 0, Ui.dp(12), 0);
-        boolean sure = o.optBoolean("sure");
+        boolean sure = o.optBoolean("sure"), lit = lit() != null && lit().equals(o.optString("key"));   // lit: its row has the focus
         GradientDrawable g = Ui.round(0xE015131D, 10);
         if (sure) g.setStroke(Math.max(1, Ui.dp(1)), Ui.GLASS_EDGE); else g.setStroke(Ui.dp(1.5f), Ui.BORDER_STRONG, Ui.dp(4), Ui.dp(3));
+        if (lit) g.setStroke(Ui.dp(2), Ui.T1);
         l.setBackground(g);
         android.text.SpannableString s = new android.text.SpannableString((sure ? "" : "Possibly ") + o.optString("name"));
         if (!sure) s.setSpan(new android.text.style.ForegroundColorSpan(Ui.T3), 0, 8, 0);
@@ -294,10 +310,11 @@ final class Who {
         a.emitNeed("cast");
         panel = new ListPanel(a, "Who is that?", true, WIDE);
         panel.backTo = () -> a.closeWho(button);
-        panel.onClosed = () -> { panel = null; draw(); };
-        panel.onMove = (i) -> { foot(); again(); };
+        panel.onClosed = () -> { panel = null; a.subtitles(true); draw(); };
+        panel.onMove = (i) -> { foot(); again(); draw(); };
         fillRows();
         a.show(panel);
+        a.subtitles(false);   // (the hint bar stands where they do)
         draw();
         again();
         if (!auto && look != 0 && named.length() == 0) { byHand = true; if (!played) grab(); }
@@ -370,7 +387,7 @@ final class Who {
         p.hintKeys = someone ? new String[][] { { "OK", "Open their page" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
         a.hintsChanged();
         p.foot.setMinLines(someone ? 2 : 1);
-        p.setFoot((someone ? "This closes the film. It keeps its place.\n" : "") + (by.isEmpty() ? from : "Photo: " + by + ", Wikimedia Commons"));
+        p.setFoot((someone ? "Opening a page closes the film. Your place is saved.\n" : "") + (by.isEmpty() ? from : "Photo: " + by + ", Wikimedia Commons"));
     }
     private ListPanel.Item person(JSONObject o, boolean maybe) {
         ListPanel.Item it = new ListPanel.Item(o.optString("name"));

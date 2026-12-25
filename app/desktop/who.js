@@ -93,20 +93,22 @@ function places(r, box, parts) {
     if (cx > R) return '';
     const W = Math.round(Math.min(260, 28 + Math.max(wide(`${m.sure ? '' : 'Possibly '}${name}`, '650 15px'), part ? wide(role, '500 13px') : 0)));
     const mid = Math.max(L, Math.min(R - W, cx - W / 2)), side = Math.max(box.top, Math.min(box.bottom - H, me.t + me.h / 2 - H / 2));
-    const spots = [[mid, y1 + GAP], [mid, me.t - GAP - H], [me.l + me.w + 8, side], [me.l - 8 - W, side], [mid, box.bottom - H]]
+    const low = [mid, box.bottom - H];
+    const spots = [[mid, y1 + GAP], [me.l, y1 + GAP], [me.l + me.w - W, y1 + GAP], [mid, me.t - GAP - H], ...(me.h > r.h * 0.6 ? [low] : []), [me.l + me.w + GAP, side], [me.l - GAP - W, side], low]
       .filter(([x, y]) => x >= L && x + W <= R && y >= box.top && y + H <= box.bottom && !put.some((o) => hits(x, y, W, o, 6)));
-    let [left, top] = spots.find(([x, y]) => !faces.some((o) => o !== me && hits(x, y, W, o, 0))) || spots[0] || [mid, box.bottom - H];
+    let [left, top] = spots.find(([x, y]) => !faces.some((o) => o !== me && hits(x, y, W, o, 0))) || spots[0] || low;
     for (let n = 0; n < 8; n++) { const hit = put.find((o) => hits(left, top, W, o, 4)); if (!hit) break; clear = false; top = hit.t - H - 6; }
     put.push({ l: left, t: top, w: W, h: H });
     const under = top >= y1, from = under ? y1 : top + H, to = under ? top : me.t;
-    return `${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px"><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</button>`;
+    const next = left >= me.l + me.w || left + W <= me.l, sx = left >= me.l + me.w ? me.l + me.w : left + W, sw = left >= me.l + me.w ? left - sx : me.l - sx;
+    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px"><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</button>`;
   }).join('');
   return { html, clear };
 }
-/** The button while paused: what became of the picture, and it opens the cast whatever it says. One width, so nothing moves. */
+/** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
-  const s = at?.state, says = at?.list.length ? '' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? (at.faces.length ? 'No names found' : 'No faces found') : '';
-  return `<button class="pv-act who-b" data-act="who" data-tip="${says ? 'See the cast' : 'Who is that?'} · W">${ic('user')}${says || 'Who is that?'}</button>`;
+  const s = at?.state, says = at?.list.length ? '' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `No ${at.faces.length ? 'names' : 'faces'} · See the cast` : '';
+  return `<button class="pv-act" data-act="who" data-tip="See the cast · W">${ic('user')}${says || 'Who is that?'}</button>`;
 }
 export const person = (i) => at?.list[i]?.person || null;
 export const state = () => at && { state: at.state, faces: at.faces.length, names: at.list.map((m) => ({ name: m.person.name, sure: m.sure })), done: !!at.g?.done };
