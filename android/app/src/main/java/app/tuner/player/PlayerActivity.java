@@ -1316,6 +1316,8 @@ public class PlayerActivity extends AppCompatActivity {
     // ---------- Who is that? (Who.java) ----------
     private Who who;
     View pictureView() { return view.getVideoSurfaceView(); }
+    boolean controlsUp() { return vod != null && vod.visible(); }
+    boolean panelOpen() { return open != null; }
     void whoAlpha(float f) { if (who != null) who.alpha(f); }
     void whoDraw() { if (who != null) who.draw(); }
     boolean isOpen(Overlay o) { return o != null && open == o; }
