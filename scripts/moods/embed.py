@@ -1,10 +1,18 @@
 """Each title's fingerprint: python embed.py <dir of collect.py>. Three vectors (the lead, the story, what was said about
 it) from an open sentence model that runs on the job's own machine. Kept by text, so only new or changed ones are worked out."""
-import glob, gzip, hashlib, json, os, sys, time
+import glob, gzip, hashlib, json, os, re, sys, time
 import numpy as np
 
-MODEL = "BAAI/bge-small-en-v1.5"
+MODEL = "BAAI/bge-base-en-v1.5"
 PARTS = (("lead", 1), ("story", 2), ("said", 3))  # (how many 1,600-letter pieces of each are read)
+
+
+def unnamed(t, name):
+    """The text without the title and the actors' names, or Knives Out is like whatever else has a knife in it"""
+    name = re.sub(r" \(.*?\)$", "", name or "")
+    if len(name) > 2:
+        t = re.sub(r"(?<!\w)" + re.escape(name) + r"(?!\w)", "this one", t)
+    return re.sub(r" \((?:[A-Z][\w.'’-]+ ){1,3}[A-Z][\w.'’-]+\)", "", t)
 
 
 def pieces(d):
@@ -12,8 +20,9 @@ def pieces(d):
     keys, text = {}, {}
     for i, t in json.load(gzip.open(os.path.join(d, "texts.json.gz"), "rt")).items():
         for part, n in PARTS:
+            whole = unnamed(t.get(part, ""), t.get("name"))
             for c in range(n):
-                s = t.get(part, "")[c * 1600:(c + 1) * 1600]
+                s = whole[c * 1600:(c + 1) * 1600]
                 if len(s) >= 60:
                     k = hashlib.sha1((MODEL + s).encode()).hexdigest()[:16]
                     keys.setdefault(i, {}).setdefault(part, []).append(k)

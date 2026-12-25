@@ -70,6 +70,11 @@ def plain(w):
     return {k: re.sub(r"\s+", " ", v).strip()[:n] for (k, v), n in zip(out.items(), (1500, 5000, 5000))}
 
 
+def filed(w):
+    """The article's categories ('2010s heist films', 'Films about time travel'): people's own words for what a title is"""
+    return sorted({x.strip().replace("_", " ") for x in re.findall(r"\[\[\s*Category\s*:\s*([^|\]]+)", re.sub(r"<!--.*?-->", "", w, flags=re.S), flags=re.I)})
+
+
 def main():
     ratings, picks, outdir = sys.argv[1:4]
     os.makedirs(outdir, exist_ok=True)
@@ -84,7 +89,7 @@ def main():
                 want["tt%07d" % n] = dict(kind=kind, key=key, year=year, r=r10, votes=votes, g=[d["genres"][x] for x in g], alt=alt)
     now, month = time.time(), 30 * 86400
     # (a new title's article still grows: read again after a month, for its first two years)
-    ids = [i for i in want if i not in have or (want[i]["year"] >= time.gmtime().tm_year - 1 and now - have[i]["at"] > month)]
+    ids = [i for i in want if i not in have or ("name" in have[i] and "cats" not in have[i]) or (want[i]["year"] >= time.gmtime().tm_year - 1 and now - have[i]["at"] > month)]
     print(len(want), "titles,", len(ids), "to read", flush=True)
     t = articles(ids)
     print(len(t), "have an article", flush=True)
@@ -107,8 +112,9 @@ def main():
         for p in r["query"]["pages"]:
             name = p["title"] if p["title"] in by else back.get(p["title"], "")
             if p.get("revisions") and name in by:
+                w = p["revisions"][0]["slots"]["main"]["content"]
                 for x in by[name]:
-                    have[x] = dict(at=now, name=name, **plain(p["revisions"][0]["slots"]["main"]["content"]))
+                    have[x] = dict(at=now, name=name, cats=filed(w), **plain(w))
         if i % 2000 == 0:
             print(i, "of", len(names), flush=True)
             json.dump(have, gzip.open(path, "wt", 1))
