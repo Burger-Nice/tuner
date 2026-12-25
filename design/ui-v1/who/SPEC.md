@@ -14,7 +14,7 @@ not been tried on a real TV or PC.
 - **The cast sheet**: the button or ▼ Options > Who is that? on the TV (opened while it plays, it pauses first), W or the button
   on Windows, the cast under the buttons of the paused player (upright), a Cast button (sideways) or Options > Cast on the iPhone. Who is in the picture first, then the cast. When nobody is named it says why:
   still looking, no faces in this picture, nobody could be named for sure, the TV doesn't share its picture, or faces can't be
-  read on this TV. While it is up the whole picture moves beside it, smaller (TV, and Windows from 1100 px), so nobody in it is
+  read on this TV. While it is up the whole picture moves beside it, smaller (TV, and Windows from 1020 px), so nobody in it is
   behind the list; it isn't dimmed, and the names go with the faces.
 - **Where a name stands**: under its face with a line to it, else over it, else beside it, and for a face that fills the
   picture low on it. On the TV the focused person's name is outlined. Never on somebody else's face or another name: it stands

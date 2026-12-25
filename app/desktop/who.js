@@ -76,12 +76,17 @@ export function gone() { clearTimeout(t); at?.g?.off?.(); if (at) { at = null; r
  * another name: without room the parts go first, and then the name is left to the list. The TV's rule is the same (Who.java place).
  * r: where the picture itself is in the layer { x, y, w, h }; box: the free part { top, bottom, w }.
  */
-const SHEET = 440, GAP = 16;   // the sheet's width: the names stay clear of it
-let pen = null;
-const wide = (t, font) => { pen ||= new OffscreenCanvas(1, 1).getContext('2d'); pen.font = `${font} Inter, sans-serif`; return pen.measureText(t).width; };
+const GAP = 16, sheetWide = () => (innerWidth < 1100 ? 340 : 440);   // (desktop.css .fl.clear .sheet: the names stay clear of it)
+// a name's width as the page itself sets it, in the same font (a canvas measured some too narrow, and they were cut)
+let ruler = null;
+function wide(html) {
+  if (!ruler?.isConnected) { ruler = document.createElement('div'); ruler.className = 'who-ruler'; document.body.append(ruler); }
+  if (ruler._h !== html) { ruler._h = html; ruler.innerHTML = html; }
+  return Math.ceil(ruler.getBoundingClientRect().width) + 3;
+}
 export function tags(r, box) {
   if (!at?.list.length || !r) return '';
-  const b = sheetUp && !room ? { ...box, w: box.w - SHEET } : box, a = places(r, b, true);
+  const b = sheetUp && !room ? { ...box, w: box.w - sheetWide() } : box, a = places(r, b, true);
   return (a.clear ? a : places(r, b, false)).html;
 }
 function places(r, box, parts) {
@@ -92,7 +97,7 @@ function places(r, box, parts) {
   const html = at.list.map((m, i) => {
     const { name, role } = m.person, part = parts && role, me = faces.find((o) => o.f === m.face), cx = me.l + me.w / 2, y1 = me.t + me.h;
     if (cx > R) return '';
-    const W = Math.round(Math.min(260, 28 + Math.max(wide(`${m.sure ? '' : 'Possibly '}${name}`, '650 15px'), part ? wide(role, '500 13px') : 0)));
+    const words = `<b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}`, W = Math.min(260, wide(words));
     const mid = Math.max(L, Math.min(R - W, cx - W / 2)), side = Math.max(box.top, Math.min(box.bottom - H, me.t + me.h / 2 - H / 2));
     const low = [mid, box.bottom - H], big = me.h > r.h * 0.6, across = [mid, me.l, me.l + me.w - W];
     const spots = [...across.map((x) => [x, y1 + GAP]), ...across.map((x) => [x, me.t - GAP - H]), ...(big ? [low] : []), [me.l + me.w + GAP, side], [me.l - GAP - W, side]], near = spots.length;
@@ -103,7 +108,7 @@ function places(r, box, parts) {
     put.push({ l: left, t: top, w: W, h: H });
     const under = top >= y1, from = under ? y1 : top + H, to = under ? top : me.t;
     const next = left >= me.l + me.w || left + W <= me.l, sx = left >= me.l + me.w ? me.l + me.w : left + W, sw = left >= me.l + me.w ? left - sx : me.l - sx;
-    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${lit && m.person.key === lit ? ' lit' : ''}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px"><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</button>`;
+    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${lit && m.person.key === lit ? ' lit' : ''}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px">${words}</button>`;
   }).join('');
   return { html, clear };
 }

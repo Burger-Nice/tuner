@@ -132,6 +132,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await wait(() => document.querySelectorAll('.who-tag').length === 3);
     const clash = await ev(() => { const r = [...document.querySelectorAll('.who-tag')].map((e) => e.getBoundingClientRect()), b = document.querySelector('.pv-btns').getBoundingClientRect(); const hit = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom; return { each: r.some((a, i) => r.some((c, j) => i < j && hit(a, c))), btn: r.some((a) => hit(a, b)) }; });
     ok('close faces: names apart from each other and the buttons', !clash.each && !clash.btn, JSON.stringify(clash));
+    ok('no name is cut', await ev(() => [...document.querySelectorAll('.who-tag b')].every((b) => b.scrollWidth <= b.clientWidth)));
     await shot('close');
     // four in a row, their names wider than the room between them: no name on anybody else's face
     await ev(() => { window.__scene = [0, 1, 2, 6].map((n, i) => [n, 500 + i * 230, 390 + (i % 2) * 32, 205, 0.8]); });

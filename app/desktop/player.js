@@ -466,7 +466,7 @@ const personPage = (p) => openPerson({ film: holdFilm(), tmdb: p.tmdb, imdb: p.i
 function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide); }
 // the picture beside the cast instead of under it, where the window has the room
 function whoSide(on) {
-  const side = on && innerWidth >= 1100;
+  const side = on && innerWidth >= 1020;
   document.body.classList.toggle('who-side', side);
   if (P && !layout.mini) place();
   return side;
