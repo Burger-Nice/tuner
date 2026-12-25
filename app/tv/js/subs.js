@@ -312,12 +312,13 @@ function finish(st) {
 // ---------- what the native player gets (SPEC 9.1: about 240 KB once; PORT-NATIVE.md `subs`) ----------
 // { list: [{ id, lang, source, sounds, verdict, words, anchored }], pick: { source, id, lang } | null,
 //   files: [{ id, lang, text (SRT, cleaned), speed, autoOffset, mine, verdict }] }
+// pick.auto: the app chose it, not him, so any subtitles of the file's own in his languages go before a download
 export function forPlayer(key, opts = {}) {
   const copyId = opts.copyId || '';
   const st = states.get(key);
   if (!st) return null;
   const mem = subMemory();
-  const pick = mem?.pick(key) || (st.on ? { source: st.on.source, id: st.on.source === 'file' ? `track:${st.on.track?.raw || st.on.lang}` : st.langs.find((l) => l.lang === st.on.lang)?.fileId, lang: st.on.lang } : st.prefs.mode === 'off' || st.offReason ? { source: 'off', id: '', lang: '' } : null);
+  const pick = mem?.pick(key) || (st.on ? { source: st.on.source, id: st.on.source === 'file' ? `track:${st.on.track?.raw || st.on.lang}` : st.langs.find((l) => l.lang === st.on.lang)?.fileId, lang: st.on.lang, auto: true } : st.prefs.mode === 'off' || st.offReason ? { source: 'off', id: '', lang: '' } : null);
   const files = st.files.filter((f) => f.cues && !f.dropped).map((f) => ({
     id: f.id, lang: f.lang, text: toSrt(f.cues), speed: f.timing?.speed || 1, autoOffset: f.timing?.offset || 0,
     mine: mem?.offsetFor(key, copyId, f.id, { series: opts.series, release: f.release }) || 0, release: f.release, verdict: f.timing?.verdict || 'unchecked', words: f.timing?.words || WORDS.unchecked, anchored: !!f.timing?.anchored, sounds: !!f.sounds,

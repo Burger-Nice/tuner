@@ -1,6 +1,6 @@
 # Rapt (was airglow): next round
 
-**25 Dec 2026: a bug hunt on all three apps, not released.** Each fault was made to happen in a browser first, then fixed.
+**25 Dec 2026: a bug hunt on all three apps, released 25 Dec with the subtitles change (the file's own first).** Each fault was made to happen in a browser first, then fixed.
 Tests: `tests/desktop/account-loss.js` (two PCs, one account) and `tests/hunt-fixes.js desktop|phone|tv <outdir>`.
 - **Accounts, the worst one:** a device signing in could empty Saved and Continue watching on every device. When the provider's
   record was newer than the favourites (a changed password is enough), they came first, had no provider to go to, and were
@@ -233,7 +233,7 @@ Then the TV: Account › airglow account › Sign in on your phone (or the first
 
 ## Small things left from 7–8 Nov
 - The owner's TV: confirm the sync recovered (above). Windows: still no report from his laptop.
-- Subtitles: the "file's own English first" switch is untested against a real file with several text tracks; the
+- Subtitles: "the file's own first" (25 Dec: any of his languages, `en-US`, tracks with no language) is untested against a real file; the
   iPhone (HLS) rarely has in-stream text tracks and still uses OpenSubtitles.
 - Descriptions: an add-on title with neither an IMDb nor a TMDB id keeps no description rather than a foreign one.
 - Ideas offered on 7 Nov (his pick pending): the Google TV home screen row, reminders over other apps, skip intro

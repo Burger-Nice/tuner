@@ -224,9 +224,13 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
 - Released in 0.4.125 (8 Nov): the file's own English subtitles first, the Copies lists' extra facts, English
   descriptions via TMDB. Next up: themes (Grizzlies, OLED black, mood ones). Unbuilt bits are in `NEXT.md`.
 - English first everywhere (the owner's rule, 7 Nov): `copies.js` `rank()` puts English first whatever Shown first
-  says; subtitles likewise (`subs/opensubs.js` `choose()`, `Subs.java`); descriptions in English (`addons.js`
+  says; subtitles likewise among the file's own, and among downloads; descriptions in English (`addons.js`
   `looksEnglish`, `englishText`, `tmdbOverview`; `tests/english-test.js`). A blanked description is looked up again
   (`englishPlot`: Cinemeta by IMDb id or exact name, then TMDB); metas kept before the 9 Nov check are fetched again (`EN_CHECK`).
+- Subtitles: the file's own always go before a download (the owner's rule, 25 Dec), whichever of his languages they're in, then
+  a track that doesn't say its language; a download only when the file has none he reads. A download he takes himself over
+  the file's own stays for that title (`over`). One rule in two places: `hostkit.js` `fileSub`/`insteadOf` (Windows, iPhone) and
+  `OwnSub.java` (TV); `subs/opensubs.js` `choose()` for the title page. Tests: `hostkit-test.js`, `OwnSubTest`, `players.js`.
 - Progress after the page dies behind the player (AIRGLOW-3): `player.js` keeps the play in `playingNow` and the page that
   comes back takes it over (`info().playing`), or saves the retained `exit` event's position.
 - Accounts sync (`account/sync.js`): a record the server refuses waits on the device (`waiting`), the rest syncs; the

@@ -438,7 +438,8 @@ All are fixed:
 
 ## 1. Decisions in one list
 
-1. **Sources, in order:** the file's own subtitles, then OpenSubtitles via `opensubtitles-v3.strem.io`. Other
+1. **Sources, in order:** the file's own subtitles (any of his languages, English first; then a track that doesn't say its
+   language), and only when there are none, OpenSubtitles via `opensubtitles-v3.strem.io`. Other
    subtitle add-ons plug in through the add-ons design (its section 7).
 2. **The IMDb id comes from the ratings file the app already downloads**, through a **strict** matcher, and is
    **checked against the copy's length**. The fallbacks, in order: the provider's TMDB id, Cinemeta search with strict
