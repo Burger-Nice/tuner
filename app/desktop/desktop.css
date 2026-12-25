@@ -1674,3 +1674,4 @@ html.kb .pp:focus-visible .ph { box-shadow: 0 0 0 1px var(--a-bg-0), 0 0 0 4px v
 .dt-cl:hover { color: var(--a-text-1); }
 .state b { text-wrap: balance; }
 .pn-note .ghost { display: flex; margin-top: 14px; }
+.pg-person .poster .cap small { white-space: pre; }   /* (the part on a line of its own, as on the TV and the iPhone) */

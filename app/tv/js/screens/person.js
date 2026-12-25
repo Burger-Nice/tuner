@@ -30,7 +30,7 @@ function draw() {
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
     return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? `<span class="pn-keys">${long(r) ? `<i>Hold OK</i>Sort and more` : ''}<i>P+</i><b></b><i>P−</i><b></b></span>` : ''}</div>
-      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(r.top ? P.withRating(it) : r.key === 'known' ? P.withKind(it) : it, r.key) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
+      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(r.top ? P.withRating(it) : P.withKind(it, r.key), r.key) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
   }).join('');
   const state = fail ? `<div class="abs pn-st" style="top:${TOP + 20}px"><div class="t-body"><b>Couldn't get ${esc(name)}'s movies.</b> ${P.noAnswer()}</div><div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div></div>`
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`
@@ -55,8 +55,8 @@ function fit() {
 // (measured to the fraction: a line half a pixel too long is cut as well)
 export const tooLong = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().width > x.getBoundingClientRect().width + 0.1; };
 // The focused card third from the left. A lower row slides up under the person's name, the ones above it out of sight. Beside
-// the row's heading: a title or part the card had to cut, written out; in Known for also
-// the rating. A long row says where in it he is, and which keys jump
+// the row's heading: a title or part the card had to cut, written out; in Known for the
+// title with its rating. A long row says where in it he is, and which keys jump
 function place() {
   const a = document.activeElement, rail = a?.closest?.('.rail[data-n]'), page = el.querySelector('.d-page');
   if (page && el.contains(a)) { const n = rail ? +rail.dataset.n : 0; page.style.transform = n ? `translateY(${-(topOf(n) - UP)}px)` : ''; el.classList.toggle('pn-low', n > 0); page.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('gone', +x.dataset.n < n)); }
@@ -74,7 +74,7 @@ function place() {
     x.textContent = row.top ? (k ? 'Lower' : 'Higher') : y ? `${Math.floor(y / 10)}0s` : k ? 'Older' : 'Newer';
   });
   const cut = (s) => { const x = a.querySelector(s); return x && tooLong(x); };
-  if (it && now) now.textContent = [...[cut('.cap') && it.name, cut('.cm') && it.as], ...(tr.dataset.r === 'known' ? [+it.rating ? `★ ${(+it.rating).toFixed(1)}` : ''] : [])].filter(Boolean).join(' · ');
+  if (it && now) now.textContent = [...[(cut('.cap') || (tr.dataset.r === 'known' && +it.rating)) && it.name, cut('.cm') && it.as], ...(tr.dataset.r === 'known' ? [+it.rating ? `★ ${(+it.rating).toFixed(1)}` : ''] : [])].filter(Boolean).join(' · ');
   el.querySelectorAll('.rowtitle').forEach((x) => x.classList.toggle('on', x.dataset.n === rail.dataset.n));
   const i = Math.min([...tr.children].indexOf(a.closest('.pc')), Math.max(2, tr.children.length - 4));
   tr.style.transform = i > 2 ? `translateX(${-(i - 2) * 148}px)` : '';

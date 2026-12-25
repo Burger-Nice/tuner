@@ -161,14 +161,12 @@ export async function person(p) {
 }
 // (a key was set or taken away: everything is asked again)
 on('tmdb', () => { casts.clear(); people.clear(); });
-// The line under a poster on a person's page: the year, and who they played
-export const underPoster = (it, row) => [when(it, row), it.as].filter(Boolean).join(' · ');
 const when = (it, row) => it.year || (row === 'soon' ? 'No date yet' : '');
 // In Top rated: the rating it is sorted by, after the year
 export const withRating = (it) => (+it.rating ? { ...it, year: [it.year, `★ ${(+it.rating).toFixed(1)}`].filter(Boolean).join(' · ') } : it);
-// In Known for, which has both: which are series
-export const withKind = (it) => (it.kind === 'series' ? { ...it, year: [it.year, 'Series'].filter(Boolean).join(' · ') } : it);
-// … on the TV and the iPhone, whose posters are narrow: the part has a line of its own
+// Outside Movies and Series, where both stand together: which are series
+export const withKind = (it, row) => (!['movies', 'series'].includes(row) && it.kind === 'series' ? { ...it, year: [it.year, 'Series'].filter(Boolean).join(' · ') } : it);
+// Under a poster on a person's page: who they played, and on a line of its own the year
 export const underNarrow = (it, row) => [it.as, when(it, row)].filter(Boolean).join('\n');
 // A title's people in one line, for a page where their row is far down: "Creator Ava Lind · Ida Holt, Theo Vance"
 export function castLine(list) {

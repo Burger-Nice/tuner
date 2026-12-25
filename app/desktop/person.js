@@ -27,8 +27,8 @@ const watched = (it) => it.kind === 'movie' && isSeen(it);   // (a series he has
 const STACK = innerWidth < 600;   // (the iPhone's posters: the part on a line of its own)
 const known = () => d?.rows.find((r) => r.key === 'known');
 const secs = () => (d?.rows || []).filter((r) => r.key !== 'known');
-// (top rated: with the rating; Known for says which are series)
-const sub = (it, r) => { const x = r.at ? P.withRating(it) : r.key === 'known' ? P.withKind(it) : it; return STACK ? P.underNarrow(x, r.key) : P.underPoster(x, r.key); };
+// (top rated: with the rating; where films and series stand together: which are series)
+const sub = (it, r) => P.underNarrow(r.at ? P.withRating(it) : P.withKind(it, r.key), r.key);
 const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: sub(it, r) }).replace('class="poster"', `class="poster" data-pt="${tag}:${r.at ? r.at.get(it) : i}"`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen" aria-label="Watched">${ic('tick')}</span>` : '<div class="box">')).join('');
 function draw() {
   if (!el || !who) return;
