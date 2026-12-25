@@ -1,5 +1,29 @@
 # Rapt (was airglow): next round
 
+**25 Dec 2026: a bug hunt on all three apps, not released.** Each fault was made to happen in a browser first, then fixed.
+Tests: `tests/desktop/account-loss.js` (two PCs, one account) and `tests/hunt-fixes.js desktop|phone|tv <outdir>`.
+- **Accounts, the worst one:** a device signing in could empty Saved and Continue watching on every device. When the provider's
+  record was newer than the favourites (a changed password is enough), they came first, had no provider to go to, and were
+  then sent as deleted. Now everything is read first and providers go in before the rest (`sync.js` `pull`). Also: signing out
+  and in brought back what other devices had removed (`stateLeft`); so did a device that had been off for 90 days; and a
+  favourite removed and saved again after 90 days never reached the others.
+- **Wrong channel:** the TV after Saved was put in another order; Windows and iPhone after picking a group in the player.
+- **Multiview:** two quick adds, or leaving while a tile started, left a stream playing with sound that nothing could stop. More
+  tiles than the provider allows. A reminder's Watch, or the mini player, played on top of it.
+- **Windows player:** Try again after mpv itself stopped did nothing (it said playing). Enter after Stay here went to the next
+  episode. An episode picked in the list started from 0. A page opened from inside the player (Ctrl K, Search, Settings) stayed
+  hidden behind it: now a channel goes to the mini player, a film stops.
+- **iPhone player:** Next episode with no answer waited for ever and wasn't asked again; Subtitles off (or a language) carried
+  over to the next film; what is on froze when the programme ended (Windows' channel list too).
+- **Title pages, Windows and iPhone:** Start over on a series resumed; an episode could start after the page was left; a slow
+  title opened late over another page. Windows: Back lost the place in a list.
+- **Home and the TV:** the next episode in Continue watching didn't move on after watching; a title removed from it never came
+  back when played again; the final stayed on Home past its half hour; Watch again began with a Special; Search's Play took
+  another copy than the one part-way; a film only marked watched opened an empty player; two quick presses opened a title twice.
+- Sentry on the same day: only the TV has ever sent a report, and its two code errors were fixed already (0.4.135, 0.4.139).
+  Nothing from Windows or the iPhone, so Send a report now is still to be tried there.
+- Not tried on the owner's TV, PC or iPhone. mpv is a stand-in in these tests; CI's `windows-test` job runs the real one.
+
 **24 Dec 2026: finding something to watch in Movies and Series, not released.** The owner asked to pick several genres, leave
 genres out, "and maybe some more cool, intuitive and qol things". On all three apps (`design/ui-v1/browse/SPEC.md`): genres
 wanted or left out (also for good), all or any of them, a live count, tags on the page, moods, Surprise me, New to me,

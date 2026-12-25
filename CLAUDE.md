@@ -52,6 +52,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   - Shared by the Windows and iPhone players, so they do what the TV's native player does: `js/hostkit.js` (score lag, reconnect
     waits, Sync's clocks, own subtitles), `js/hostprefs.js` (Account settings), `js/guidecheck.js`. A change to the TV player's
     behaviour belongs there too. Test: `tests/players.js desktop|phone <outdir>`, `tests/hostkit-test.js`.
+  - `tests/hunt-fixes.js desktop|phone|tv <outdir>`: the 25 Dec 2026 bug hunt's faults, played through (NEXT.md has the list).
   - `js/conncheck.js` the playback diagnosis's connection check (`design/ui-v1/diagnosis/`).
   - `js/player.js` talks to the native player (commands and events). `js/sfx.js` UI sounds (Android SoundPool via the
     plugin for no delay).
@@ -111,7 +112,8 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   TV `screens/first.js` (door, code, typed), `screens/merge.js`, Account's first group; iPhone and Windows
   `acctui.js` (one file, copied). `worker/` the Cloudflare Worker + D1 (`npm test` there; `tests/mock-accounts.js` runs
   it on :8790 for the app tests, started by serve.sh); flows: `tests/tv/account-code.js`, `tests/phone/account.js`,
-  `tests/desktop/account.js`. Host `https://acct.airglow-tv.workers.dev`; never rename the `acct` Worker (its PEPPER).
+  `tests/desktop/account.js`; `tests/desktop/account-loss.js` (nothing is lost between two devices: `pull` reads every page, then
+  providers before what belongs to them). Host `https://acct.airglow-tv.workers.dev`; never rename the `acct` Worker (its PEPPER).
 - `app/core.js` providers (Xtream + M3U, with `catchup()` replay links), settings and storage. `app/nba.js` ESPN's public JSON. `app/titles.js` title matching.
 - `android/app/src/main/java/app/tuner/player/`: `PlayerActivity` (Media3 player and its overlays: channel list,
   game panel, options, quality, subtitles…), `TunerPlayerPlugin` (the JS bridge, updater, UI sounds), `ListPanel`,
