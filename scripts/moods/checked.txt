@@ -2538,6 +2538,7 @@
 - tt9012876 Firefly Lane 21
 
 ## series anime
+- tt3069212 Street Fighter: Assassin's Fist 14
 + tt0070968 Heidi, Girl of the Alps 74
 + tt0077013 Future Boy Conan 78
 + tt0103369 Sailor Moon 92

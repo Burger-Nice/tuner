@@ -131,7 +131,7 @@ def same_series(A, B):
     return len(s) >= 2 and len(s) >= min(len(set(A)), len(set(B)))
 
 
-def alike(K, S, family, names, wm=.3, wg=.25, wc=.6, wq=.035, wy=.05, spread=.25):
+def alike(K, S, family, names, wm=.3, wg=.25, wc=.9, wq=.06, wy=.05, spread=.25):
     """-> for each title a function: the NEAR titles most like it, not more than two of its own series, not all the same"""
     P = [(K.flat[0], 1.0), (K.flat[1], 1.0), (K.flat[2], .7)]
     W = [K.has[:, p] * w for p, (_, w) in enumerate(P)]

@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   ratings:
@@ -53,6 +54,8 @@ jobs:
       - name: What was read before
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
         run: mkdir -p moods-data && (gh release download moods-work -D moods-data -p texts.json.gz -p vectors.npz || echo "a first run")
+      - uses: actions/download-artifact@v4   # TEMPORARY: what the first run read and made
+        with: { run-id: 51732802726, github-token: '${{ secrets.GITHUB_TOKEN }}', path: moods-data, pattern: 'moods-*', merge-multiple: true }
       - run: node scripts/moods/picks.js picks.json && python scripts/moods/collect.py ratings.json picks.json moods-data && ls -la moods-data
       - id: share
         run: pip install -q numpy && echo "parts=$(python scripts/moods/embed.py moods-data share)" >> "$GITHUB_OUTPUT"
