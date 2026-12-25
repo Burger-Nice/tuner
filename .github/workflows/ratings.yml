@@ -31,7 +31,8 @@ jobs:
           gh release view ratings >/dev/null 2>&1 || gh release create ratings --prerelease --latest=false --title "IMDb ratings" --notes "Ratings data for Tuner, built weekly from IMDb's non-commercial datasets. Not an app release."
           gh release upload ratings ratings.json --clobber
 
-  try-moods:
+  # The moods: read, make the fingerprints (shared between machines, what is kept is not made again), try
+  moods-read:
     if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -44,12 +45,42 @@ jobs:
       - uses: actions/cache/restore@v4
         with: { path: moods-data, key: moods-none, restore-keys: moods- }
       - run: node scripts/build-ratings.js ratings.json 1000 && node scripts/moods/picks.js picks.json
-      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q sentence-transformers scikit-learn
-      - run: python scripts/moods/collect.py ratings.json picks.json moods-data
-      - run: python scripts/moods/embed.py moods-data
+      - run: python scripts/moods/collect.py ratings.json picks.json moods-data && ls -la moods-data
+      - uses: actions/upload-artifact@v4
+        with: { name: moods-read, path: moods-data, retention-days: 3 }
+  moods-fingerprint:
+    needs: moods-read
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7] }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@v4
+        with: { name: moods-read, path: moods-data }
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q sentence-transformers
+      - run: python scripts/moods/embed.py moods-data ${{ matrix.part }} 8
+      - uses: actions/upload-artifact@v4
+        with: { name: 'moods-part-${{ matrix.part }}', path: 'moods-data/vectors-*-${{ matrix.part }}.npz', retention-days: 3, if-no-files-found: ignore }
+  moods-try:
+    needs: moods-fingerprint
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@v4
+        with: { name: moods-read, path: moods-data }
+      - uses: actions/download-artifact@v4
+        with: { pattern: moods-part-*, path: moods-data, merge-multiple: true }
       - uses: actions/cache/save@v4
-        if: always()
         with: { path: moods-data, key: 'moods-${{ github.run_id }}-${{ github.run_attempt }}' }
+      - run: pip install -q numpy scikit-learn && node scripts/moods/picks.js picks.json
       - run: curl -sSfL https://files.grouplens.org/datasets/movielens/ml-25m.zip -o /tmp/g.zip && unzip -q -j /tmp/g.zip '*/links.csv' '*/genome-scores.csv' -d /tmp/genome
         continue-on-error: true   # (only to compare with; never published)
       - run: python scripts/moods/try.py moods-data picks.json $([ -f /tmp/genome/links.csv ] && echo /tmp/genome)

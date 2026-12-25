@@ -6,11 +6,10 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 from sklearn.preprocessing import StandardScaler
+import embed
 
 d, picks = sys.argv[1], json.load(open(sys.argv[2]))
-titles, pieces = json.load(open(d + "/titles.json")), json.load(open(d + "/pieces.json"))
-z = np.load(d + "/vectors.npz")
-vec = dict(zip(z["keys"].tolist(), z["vecs"].astype(np.float32)))
+titles, pieces, vec = json.load(open(d + "/titles.json")), embed.pieces(d)[0], {k: v.astype(np.float32) for k, v in embed.vectors(d).items()}
 GEN = sorted({g for t in titles.values() for g in t["g"]})
 DIM = next(iter(vec.values())).shape[0]
 
@@ -19,7 +18,7 @@ def fp(i):
     p = pieces.get(i, {})
     out = []
     for part in ("lead", "story", "said"):
-        l = [vec[k] for k in p.get(part, [])]
+        l = [vec[k] for k in p.get(part, []) if k in vec]
         out.append(np.mean(l, 0) if l else np.zeros(DIM, np.float32))
     return np.concatenate(out)
 
