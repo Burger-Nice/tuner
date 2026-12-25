@@ -127,7 +127,8 @@ export function age(born, until = today()) {
 }
 export function facts(d) {
   const b = day(d.birthday), x = day(d.deathday);
-  return [b ? `Born ${b}${!x && age(d.birthday) ? ` (age ${age(d.birthday)})` : ''}` : '', x ? `Died ${x}${age(d.birthday, d.deathday) ? ` (age ${age(d.birthday, d.deathday)})` : ''}` : '', d.place_of_birth ? String(d.place_of_birth).trim() : ''].filter(Boolean);
+  // (where from stands by the birth: after the death it would read as where they died)
+  return [b ? `Born ${b}${!x && age(d.birthday) ? ` (age ${age(d.birthday)})` : ''}` : '', d.place_of_birth ? String(d.place_of_birth).trim() : '', x ? `Died ${x}${age(d.birthday, d.deathday) ? ` (age ${age(d.birthday, d.deathday)})` : ''}` : ''].filter(Boolean);
 }
 // The TMDB id: the one given, the IMDb person's, or the same name (never somebody whose name only looks like it)
 async function tmdbOf(p) {
@@ -174,7 +175,8 @@ export async function person(p) {
 }
 // (a key was set or taken away: everything is asked again)
 on('tmdb', () => { casts.clear(); people.clear(); });
-const when = (it, row) => it.year || (row === 'soon' ? 'No date yet' : '');
+// (Coming up: the day, as far as TMDB knows it)
+const when = (it, row) => (row !== 'soon' ? it.year || '' : /^\d{4}-\d\d-\d\d$/.test(it.date || '') ? new Date(`${it.date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : it.year || 'No date yet');
 // Under a poster on a person's page: who they played, and on a line of its own the year, which are series (outside Movies
 // and Series, where both stand together; the TV's narrow cards say "TV") and the rating
 export const under = (it, row, series = 'Series') => [it.as, [when(it, row), !['movies', 'series'].includes(row) && it.kind === 'series' ? series : '', +it.rating && row !== 'soon' ? `★ ${(+it.rating).toFixed(1)}` : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\n');

@@ -1628,7 +1628,7 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .pn-bio.open .mo { position: static; display: block; margin-top: 4px; }
 .pn-bio.fits { cursor: default; }
 .pn-bio.fits .mo { display: none; }
-.pn-note { margin-top: 14px; font: 500 15px/22px var(--a-font-text); color: var(--a-text-3); }
+.pn-note { margin-top: 14px; font: 500 15px/22px var(--a-font-text); color: var(--a-text-2); }
 .pg-person .row, .pg-person .pn-chips, .pg-person .lb-grid, .pg-person .note, .pg-person .state { position: relative; z-index: 2; }
 .pg-person .pn-chips { margin: 30px var(--gx) 0; }
 .pg-person .lb-grid { padding-bottom: 40px; }

@@ -62,7 +62,7 @@ Tried only against made-up people on the test servers. Not on the real TMDB or C
 
 ## Design reviews
 
-Eleven, each by a new reviewer: `REVIEW-independent-1.md` and on. 6.9, 7.7, then 8.1 to 8.5 from the third on, with nothing broken
-from the fourth on. The last one: TV 8.1, Windows 8.3, iPhone 8.3; its three Shoulds are done, after its scores. From here the reviewers mostly take
-turns on taste (the year beside the part or under it, how tight the TV's first screen is), so more pictures won't settle it: real
-photos, movement and the real devices will. The iPhone's titles take two lines.
+Fifteen, each by a new reviewer: `REVIEW-independent-1.md` and on. 6.9, 7.7, then 8.1 to 8.5 from the third on, with nothing broken
+from the fourth on. The last one: TV 8.5, Windows 8.6, iPhone 8.6. After it only three texts changed (the birthplace beside the birth,
+the day in Coming up, a brighter message on a half-filled page). Left from it: titles on two lines on Windows, the decade in the
+iPhone's bar, the picture behind the TV's biography.

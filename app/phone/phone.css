@@ -905,7 +905,7 @@ body.playing::before { display: none; }
 .pn-bio.open .mo { position: static; display: block; margin-top: 4px; }
 .pn-bio.fits { cursor: default; }
 .pn-bio.fits .mo { display: none; }
-.pn-note { margin-top: 10px; font: var(--ph-sub); color: var(--a-text-3); }
+.pn-note { margin-top: 10px; font: var(--ph-sub); color: var(--a-text-2); }
 [data-screen="person"] .row { position: relative; z-index: 2; margin-top: 26px; }
 .pn-chips { margin-top: 26px; }
 /* the photo beside the name, the biography under both */

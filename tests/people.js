@@ -119,6 +119,9 @@ async function run(b, app) {
     P.imdbRatings([{ items: [x, y] }, { items: [x] }], C.imdbScore); return [x.rating, y.rating, x.top > y.top, C.imdbScore('movie', 'The Long Night', 0)]; });
   check('the ratings are IMDb\'s where Rapt has them, the others last', im[0] === 7.4 && im[1] === 9.9 && im[2] && im[3] === null, JSON.stringify(im));
 
+  const wd = await ev(async () => { const P = await import('/tv/js/people.js'); return [P.facts({ birthday: '1974-11-11', deathday: '2020-03-02', place_of_birth: 'Bergen, Norway' }).join(' | '), P.under({ date: '2027-05-14', year: 2027, as: 'Ray' }, 'soon'), P.under({ as: '' }, 'soon')]; });
+  check('where from stands by the birth, and Coming up says the day', wd[0] === 'Born 11 November 1974 | Bergen, Norway | Died 2 March 2020 (age 45)' && wd[1] === 'Ray\n14 May 2027' && wd[2] === 'No date yet', JSON.stringify(wd));
+
   // from inside the player
   await ev(async () => { const C = await import('/tv/js/catalog.js'); await C.ensure('movie'); const t = C.catalog.movie.titles.find((x) => x.name === 'The Long Night'); (await import('/tv/js/player.js')).playVod(t.versions[0]); });
   const playing = () => ev(async (app) => { const m = await import(`/${app}/player.js`); return app === 'phone' ? m.playerOpen() : m.theater(); }, app);
