@@ -111,7 +111,8 @@ def main():
                     have[x] = dict(at=now, name=name, **plain(p["revisions"][0]["slots"]["main"]["content"]))
         if i % 2000 == 0:
             print(i, "of", len(names), flush=True)
-        time.sleep(0.3)
+            json.dump(have, gzip.open(path, "wt", 1))
+        time.sleep(6)   # (Wikipedia lets a visitor without an account ask 10 times a minute)
     json.dump({k: v for k, v in have.items() if k in want}, gzip.open(path, "wt"))
     json.dump(want, open(os.path.join(outdir, "titles.json"), "w"))
     x = [v for k, v in have.items() if k in want]
