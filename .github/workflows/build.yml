@@ -35,7 +35,7 @@ jobs:
     needs: test-media
     strategy:
       fail-fast: false
-      matrix: { v: [head1, head2, head3, old1, old2] }
+      matrix: { v: [head1, head2, head3, head4, old1] }
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
     steps:

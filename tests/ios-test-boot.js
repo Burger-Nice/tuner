@@ -244,17 +244,20 @@ window.TUNER_TEST = true;
         check('subtitles: WebKit\'s own drawing is off inline (the track hidden, its cues ours)', !/showing/.test(modes), modes);
         await shot('player-subs');
         // TEMPORARY: how often do the stream's own subtitles come, and what brings them back
-        for (let n = 0; n < 14; n++) {
-          window.__phonePlayer.close(); await wait(900);
-          document.querySelectorAll('#ph-sheets .sh-ov').forEach((x) => x.click()); await wait(300);
+        for (let n = 0; n < 25; n++) {
+          document.querySelectorAll('#ph-sheets .sh-ov').forEach((x) => x.remove());
+          window.__phonePlayer.close(); await wait(1500);
+          T().push('detail', { title: C.catalog.movie.titles.find((x) => x.name === 'The Long Night') });
+          await until(() => $('.dt-head [data-act="play"]') && /Kestrel|plays here/.test($('.dt-head')?.innerText || ''), 10000); await wait(700);
           $('.dt-head [data-act="play"]')?.click();
-          await until(() => player()?.playing, 15000);
+          if (!(await until(() => player()?.playing, 15000)) || !$('#ph-player video')) { check(`again ${n}`, true, `not playing: ${JSON.stringify(player())} ${($('.dt-head')?.innerText || '').slice(0, 120)}`); continue; }
           const vv = $('#ph-player video'), t0 = Date.now(), log = [];
           const st = () => [...(vv?.textTracks || [])].map((t) => `${t.kind[0]}/${t.language}/${t.mode}/${t.cues?.length ?? '-'}`).join(',');
           const seen = await until(() => $('.pv-subs:not([hidden]) span'), 5000);
           log.push(`${seen ? 'ok' : 'NONE'} ${Date.now() - t0}ms at ${player()?.t?.toFixed(1)} ${st()}`);
           if (!seen) {
             const tr = [...vv.textTracks].find(kinds);
+            if (!tr) { check(`again ${n}`, true, `no track ${log.join(' ; ')}`); continue; }
             const tryIt = async (name, f) => { f(); await wait(200); log.push(`${name}: ${(await until(() => $('.pv-subs:not([hidden]) span'), 4000)) ? 'BACK' : 'no'} ${st()}`); };
             await tryIt('seek', () => { vv.currentTime = vv.currentTime + 0.1; });
             if (!$('.pv-subs:not([hidden]) span')) { tr.mode = 'disabled'; await wait(200); await tryIt('offon', () => { tr.mode = 'hidden'; }); }
