@@ -7,13 +7,14 @@ import { ic, esc, push, back, isShown, facts } from './ui.js';
 import { posterCard } from './cards.js';
 import * as detail from './detail.js';
 import * as player from './player.js';
+import { resumeFilm } from '../tv/js/player.js';
 
-let el, who = null, d = null, fail = false, open = false, sec = '', my = 0;
+let el, who = null, d = null, fail = false, open = false, sec = '', my = 0, film = '';   // film: the title he came from, in the player; Back plays on
 export const personCard = (p, i) => P.cardHtml(p, i);
 export function openPerson(p) {
   if (!p || !(p.tmdb || p.imdb || p.name)) return;
   player.leavePlayer?.();
-  push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '' } });
+  push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '', ...(p.film ? { film: p.film } : {}) } });
 }
 const known = () => d?.rows.find((r) => r.key === 'known');
 const secs = () => (d?.rows || []).filter((r) => r.key !== 'known');
@@ -31,7 +32,7 @@ function draw() {
   el.innerHTML = `${d?.back ? `<div class="dt-pic pn-pic"><img src="${esc(d.back)}" alt=""><div class="cap"></div><div class="st"></div><div class="sb"></div></div>` : ''}
     <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button>
     <div class="pn-bar" aria-hidden="true">${esc(name)}</div><div class="pn-top"><div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" onerror="this.remove()">` : ''}</div>
-    <div class="pn-h"><div class="pn-n"><h1>${esc(name)}</h1>${!d && !fail ? '<div class="pn-lines"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>' : `<div class="facts">${facts([d?.job, ...(d?.facts || [])])}</div>`}</div>${d?.bio ? `<button class="pn-bio${open ? ' open' : ''}" data-act="bio" aria-expanded="${open}"><span class="tx">${esc(d.bio)}</span><span class="mo">${open ? 'Less' : 'More'}</span></button>` : note ? `<div class="pn-note">${esc(note)}</div>` : ''}</div></div>${body}`;
+    <div class="pn-h"><div class="pn-n"><h1>${esc(name)}</h1>${!d && !fail ? '<div class="pn-lines"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>' : `<div class="facts">${facts([d?.job, ...(d?.facts || [])])}</div>`}${film ? `<button class="ghost pn-film" data-act="back">${ic('play')}<span>Back to ${esc(film)}</span></button>` : ''}</div>${d?.bio ? `<button class="pn-bio${open ? ' open' : ''}" data-act="bio" aria-expanded="${open}"><span class="tx">${esc(d.bio)}</span><span class="mo">${open ? 'Less' : 'More'}</span></button>` : note ? `<div class="pn-note">${esc(note)}</div>` : ''}</div></div>${body}`;
   el.scrollTop = y;
   let top = null;   // (a fact that starts a new line drops the dot before it)
   for (const s of el.querySelectorAll('.pn-n .facts > span')) { s.classList.toggle('wrap', top != null && s.offsetTop > top + 2); top = s.offsetTop; }
@@ -66,7 +67,8 @@ export default {
       if (a === 'bio') { open = !open; draw(); el.querySelector('.pn-bio')?.focus({ preventScroll: true }); }
     });
   },
+  back() { if (!film) return false; film = ''; back(); resumeFilm(); return true; },   // (every way back: the button, Esc, the edge swipe)
   enter(root, params) {
-    if (params.p && params.p !== who) { who = params.p; open = false; sec = ''; root.scrollTop = 0; load(); } else if (!d && !fail) load(); else draw();
+    if (params.p && params.p !== who) { who = params.p; film = who.film || ''; open = false; sec = ''; root.scrollTop = 0; load(); } else if (!d && !fail) load(); else draw();
   },
 };

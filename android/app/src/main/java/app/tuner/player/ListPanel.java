@@ -49,6 +49,8 @@ class ListPanel extends Overlay {
     final TextView title, count, caption, foot;
     final ImageView backIcon;
     final List<Item> fixed = new ArrayList<>();   // rows above the scrolling list (the pinned game)
+    final TextView more;   // "7 more" under the rows, where a list asks for it (countMore)
+    boolean countMore;
     Source src;
     int sel, top;
     Runnable onLeft, onRight, onTopUp;
@@ -91,6 +93,10 @@ class ListPanel extends Overlay {
         rows = new LinearLayout(c);
         rows.setOrientation(LinearLayout.VERTICAL);
         box.addView(rows);
+        more = Ui.line(c, "", 14, Ui.T2, Ui.inter600);
+        more.setGravity(Gravity.CENTER);
+        more.setVisibility(View.GONE);
+        box.addView(more, new LinearLayout.LayoutParams(-1, Ui.dp(24)));
         foot = Ui.text(c, "", 14, Ui.T3, Ui.inter500);
         foot.setPadding(Ui.dp(10), Ui.dp(8), Ui.dp(10), 0);
         foot.setVisibility(View.GONE);
@@ -126,7 +132,7 @@ class ListPanel extends Overlay {
 
     /** Space for the scrolling rows: the panel's cap less its header, caption, fixed rows and footer. */
     private int room() {
-        int h = Ui.dp(MAX_H) - Ui.dp(24) - Ui.dp(36);
+        int h = Ui.dp(MAX_H) - Ui.dp(24) - Ui.dp(36) - (countMore ? Ui.dp(24) : 0);
         if (caption.getVisibility() == View.VISIBLE) h -= Ui.dp(44);
         if (foot.getVisibility() == View.VISIBLE) h -= Ui.dp(30);
         h -= Ui.dp(extraDp);
@@ -161,6 +167,10 @@ class ListPanel extends Overlay {
             if (i < shown && idx < n) { r.setVisibility(View.VISIBLE); r.bind(src.get(idx), li == idx && !(src.get(idx).info && src.get(idx).disabled)); }   // (a line to read is never lit)
             else r.setVisibility(View.GONE);
         }
+        int left = 0;
+        for (int i = top + shown; countMore && i < n; i++) if (!src.get(i).head) left++;
+        more.setText(left + " more  ▾");
+        more.setVisibility(left > 0 ? View.VISIBLE : View.GONE);
     }
     private int visibleFrom(int from, int n, int avail) {
         int used = 0, k = from;

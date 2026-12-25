@@ -15,7 +15,9 @@ import { S, on, emit } from '../tv/js/state.js';
 import { catalog } from '../tv/js/catalog.js';
 import { gameById, shielded, isSeen, hidden as gameHidden, chaptersOf } from '../tv/js/games.js';
 import { replay as replayState } from '../tv/js/games.js';
-import { playLive } from '../tv/js/player.js';
+import { playLive, whoQuery, holdFilm } from '../tv/js/player.js';
+import { castFor, smallPhoto } from '../tv/js/who/who.js';
+import { initials } from '../tv/js/people.js';
 import { openPerson } from './person.js';
 import { castSheet } from '../tv/js/who/castsheet.js';
 import { hm, leftText, fmtTime, keyOf } from '../tv/js/util.js';
@@ -578,7 +580,9 @@ function draw() {
     ov.innerHTML = `<div class="tsc"></div><div class="bsc"></div><button class="pv-ovb" data-act="close" style="left:8px" aria-label="Close">${ic('close')}</button>
       <div style="position:absolute;right:8px;top:6px;display:flex;gap:4px">${air.replace('pv-ovb', 'pv-ovb" style="position:static')}${pip.replace('pv-ovb', 'pv-ovb" style="position:static')}</div>
       <div class="pv-corner">${cornerHtml()}</div>${netChip()}`;
-    root.querySelector('.pv-under').innerHTML = `${titleHtml}${trackHtml()}${endsHtml(false)}${btnsHtml(false)}${actsHtml()}${zapHtml()}`;
+    const strip = castStrip(), x = root.querySelector('.pv-cast .rail')?.scrollLeft || 0;
+    root.querySelector('.pv-under').innerHTML = `${titleHtml}${trackHtml()}${endsHtml(false)}${btnsHtml(false)}${actsHtml()}${zapHtml()}${strip}`;
+    if (x) root.querySelector('.pv-cast .rail')?.scrollTo({ left: x, behavior: 'instant' });
   }
   drawFloat();
   root.style.setProperty('--vh', `${root.querySelector('.pv-video').offsetHeight}px`);
@@ -691,8 +695,20 @@ function actList() {
     if (P.game.kept && P.game.started) out.push(`<button class="pv-act" data-act="tipoff">${ic('tipoff')}From tip-off</button>`);
     out.push(`<button class="pv-act" data-act="game">${ic('ball')}Game</button>`);
   } else if (hasNext()) out.push(`<button class="pv-act" data-act="next">Next episode ${ic('chevR')}</button>`);
-  if (P.mode === 'vod' && !P.R && video?.paused) out.push(`<button class="pv-act" data-act="cast">${ic('user')}Cast</button>`);   // (standing still is when one asks)
+  if (P.mode === 'vod' && !P.R && video?.paused && (isLand() || !P.cast?.list.length)) out.push(`<button class="pv-act" data-act="cast">${ic('user')}Cast</button>`);   // (standing still is when one asks)
   return out;
+}
+const personPage = (p) => openPerson({ film: holdFilm(), tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
+// upright and standing still, the cast is there under the buttons, without a press (an episode's guests only in the list, when asked for)
+function castStrip() {
+  if (P.mode !== 'vod' || P.R || !video?.paused || !P.playing) return '';
+  const me = P, id = P.entries[P.index]?.id;
+  if (P.cast?.id !== id) {
+    const c = P.cast = { id, list: [] };
+    whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.list = all.slice(0, 14); if (P === me && P.cast === c && c.list.length) draw(); }).catch(() => {});
+  }
+  if (!P.cast.list.length) return '';
+  return `<div class="pv-cast"><div class="h">Cast<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button></div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}" alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div></div>`;
 }
 // the cast (Who is that?): the film stands still meanwhile, and upright its picture stays in view above the list
 function cast() {
@@ -702,7 +718,7 @@ function cast() {
   return castSheet({
     ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, cls: low ? 'under' : '' }) }, title: 'Cast', full: true,
     onClose: () => { if (play) video?.play().catch(() => {}); },
-    onPerson: (p) => openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] }),
+    openUrl: (u) => { window.location.href = u; }, onPerson: personPage,
   });
 }
 const actsHtml = () => { const a = actList(); return a.length ? `<div class="pv-row">${a.join('')}</div>` : ''; };
@@ -751,6 +767,7 @@ function act(a) {
   if (a === 'infuse') return handOff(infuseUrl(P.src?.url), 'Infuse');
   if (a === 'options') return options();
   if (a === 'cast') return cast();
+  if (/^cast-\d+$/.test(a)) { const p = P.cast?.list[+a.slice(5)]; if (p) personPage(p); return; }
   if (a === 'nextcopy') { const nx = nextCopy(); if (nx) nx.go(); return; }
   if (a === 'subs') return subsSheet();
   if (a === 'groups') return emitEvent({ type: 'need', session: P.s, what: 'groups' });

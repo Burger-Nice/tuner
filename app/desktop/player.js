@@ -12,7 +12,7 @@ import { problem, whyFacts } from '../tv/js/reports.js';
 import { S, on, emit, settings } from '../tv/js/state.js';
 import { catalog } from '../tv/js/catalog.js';
 import { gameById, shielded, isSeen } from '../tv/js/games.js';
-import { playLive } from '../tv/js/player.js';
+import { playLive, holdFilm } from '../tv/js/player.js';
 import { hm, leftText, fmtTime, teamPalette } from '../tv/js/util.js';
 import { ic, esc, menu, radio, confirm, sheet, tileOf, cleanCh, crestImg } from './ui.js';
 import { floatRoot, setMirror, setPictures, setCursor, onPointerMove, sizeRoot } from './float.js';
@@ -462,7 +462,7 @@ function whoHtml() {
   const st = stageRect();
   return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, w: st.w }) : '';
 }
-const personPage = (p) => openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
+const personPage = (p) => openPerson({ film: holdFilm(), tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
 function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage); }
 function sendProgress(final) {
   if (!P || P.mode !== 'vod' || !M || !maySave()) return;

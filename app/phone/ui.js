@@ -95,6 +95,7 @@ export function push(name, params) {
 export function back() {
   if (closeTopSheet()) return true;
   if (!nav.stack.length) return false;
+  if (defs.get(current())?.back?.()) return true;
   nav.stack.pop();
   const top = nav.stack[nav.stack.length - 1];
   show(current(), top?.params || null, false);

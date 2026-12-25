@@ -55,6 +55,7 @@ final class Who {
     private JSONObject cast;
     private ListPanel panel;
     private String step = "";
+    private boolean bare;   // there is no cast list for this one
     private boolean guests, noPicture, auto = true, byHand;   // byHand: the setting is off, but the cast was opened on a paused picture
     private String state = "";           // for the emulator test
 
@@ -135,14 +136,14 @@ final class Who {
     /** The picture stands still, or stands somewhere else now. */
     void paused() { clear(); look = ++serial; step = auto ? "look" : ""; button(); main.postDelayed(grab, REST); }
     void gone() { clear(); a.whoButton(null); fill(); }
-    private void button() { a.whoButton(named.length() > 0 ? "Who is that?" : "look".equals(step) ? "Finding names…" : "none".equals(step) ? "No faces · See the cast" : "some".equals(step) ? "No names · See the cast" : "Who is that?"); }
+    private void button() { a.whoButton(named.length() > 0 ? "Who is that?" : "look".equals(step) ? "Finding names…" : "none".equals(step) ? bare ? "No faces found" : "No faces · See the cast" : "some".equals(step) ? bare ? "No names found" : "No names · See the cast" : "Who is that?"); }
     /** What became of the picture: "look" being looked at, "none" no faces, "some" faces and all of the cast compared, "" not looked at. */
     private void step(String s) { step = s; button(); fill(); }
     private void clear() {
         main.removeCallbacks(grab);
         step = "";
         look = 0;
-        byHand = false;
+        byHand = bare = false;
         named = new JSONArray();
         tags.removeAllViews();
         tags.setVisibility(View.GONE);
@@ -180,6 +181,7 @@ final class Who {
         switch (o.optString("do")) {
             case "photo": { JSObject e = a.event("who-photo"); e.put("id", o.optInt("id")); Bundle d = new Bundle(); d.putString("url", o.optString("url")); ask(d, e); break; }
             case "names": if (o.optInt("look") == look && look != 0) { named = o.optJSONArray("list") == null ? new JSONArray() : o.optJSONArray("list"); if (o.optBoolean("done")) step = "some"; seen = o.optJSONArray("faces"); draw(); button(); fill(); } break;
+            case "nocast": if (o.optInt("look") == look && look != 0) { bare = true; button(); } break;
             case "cast": cast = o; fill(); break;
             case "rest": unbind(); break;
             case "open": open(false); break;   // (the emulator test; people come from Options)
@@ -309,6 +311,7 @@ final class Who {
         boolean played = a.pauseForWho();   // (paused() has run by now, and looks)
         a.emitNeed("cast");
         panel = new ListPanel(a, "Who is that?", true, WIDE);
+        panel.countMore = true;
         panel.backTo = () -> a.closeWho(button);
         panel.onClosed = () -> { panel = null; a.subtitles(true); draw(); };
         panel.onMove = (i) -> { foot(); again(); draw(); };
@@ -387,7 +390,7 @@ final class Who {
         p.hintKeys = someone ? new String[][] { { "OK", "Open their page" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
         a.hintsChanged();
         p.foot.setMinLines(someone ? 2 : 1);
-        p.setFoot((someone ? "Opening a page closes the player. Your place is saved.\n" : "") + (by.isEmpty() ? from : "Photo: " + by + ", Wikimedia Commons"));
+        p.setFoot((someone ? "Back from their page returns to the player.\n" : "") + (by.isEmpty() ? from : "Photo: " + by + ", Wikimedia Commons"));
     }
     private ListPanel.Item person(JSONObject o, boolean maybe) {
         ListPanel.Item it = new ListPanel.Item(o.optString("name"));

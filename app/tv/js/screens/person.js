@@ -2,16 +2,17 @@
 // they made, a row each: Known for, Movies, Series, Directed… Opened from a title's people; Back returns there.
 // openPerson({ tmdb, imdb, name, photo }) opens it for anyone; any of them may be missing.
 import { esc, setHtml, dot } from '../util.js';
-import { push, mayFocus } from '../router.js';
+import { push, pop, mayFocus } from '../router.js';
+import { resumeFilm } from '../player.js';
 import { focus } from '../focus.js';
 import { readSheet } from '../ui.js';
 import { poster } from '../cards.js';
 import * as P from '../people.js';
 import * as SH from '../shelves.js';
 
-let el, who = null, d = null, fail = false, my = 0;
+let el, who = null, d = null, fail = false, my = 0, film = '';   // film: the title he came from, in the player; Back plays on
 export const personCard = (p, i) => P.cardHtml(p, i, true);
-export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '' } }); };
+export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '', ...(p.film ? { film: p.film } : {}) } }); };
 
 const TOP = 198, STEP = 290, UP = 71;   // the first row, from one row to the next, and where a lower row stands when he is on it
 const rowsOf = () => d?.rows || [];
@@ -31,7 +32,7 @@ function draw() {
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`
     : !rows ? `<div class="abs pn-st t-body" style="top:${TOP + 20}px">No films or series found for ${esc(name)}.</div>` : '';
   const note = d && !d.full ? P.whyPlain() : '';
-  setHtml(el, `${d?.back ? `<div class="d-back pn-back"><div class="art"><img src="${esc(d.back)}" alt="" decoding="async"></div><div class="d-scrim"></div></div>` : ''}<div class="pn-stick ellipsis">${esc(name)}</div><div class="d-page"${y ? ` style="transform:${y}"` : ''}>
+  setHtml(el, `${d?.back ? `<div class="d-back pn-back"><div class="art"><img src="${esc(d.back)}" alt="" decoding="async"></div><div class="d-scrim"></div></div>` : ''}${film ? `<div class="pn-fb"><kbd>Back</kbd><span class="ellipsis">${esc(film)}</span></div>` : ''}<div class="pn-stick ellipsis">${esc(name)}</div><div class="d-page"${y ? ` style="transform:${y}"` : ''}>
   <div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div>
   <div class="pn-h"><div class="t-display ellipsis" data-ttl>${esc(name)}</div>${facts ? `<div class="t-cap ellipsis" style="margin-top:6px">${facts}</div>` : !d && !fail ? '<div class="pn-lines"><i></i><i></i><i></i><i></i></div>' : ''}
     ${d?.bio ? `<div class="pn-b" data-row><div class="t-body clamp3 plotfx" data-act="bio">${esc(d.bio)}</div><span class="pn-more">More</span></div>` : note ? `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${esc(note)}</div>` : ''}</div>${rows}${state}</div>`);
@@ -92,8 +93,9 @@ export default {
     });
     root.addEventListener('tvfocus', place);
   },
+  back() { if (!film) return false; film = ''; pop(); resumeFilm(); return true; },
   enter(root, params) {
-    if (params.p && params.p !== who) { who = params.p; root._last = null; load(); } else if (!d && !fail) load(); else draw();
+    if (params.p && params.p !== who) { who = params.p; film = who.film || ''; root._last = null; load(); } else if (!d && !fail) load(); else draw();
   },
   entry,
 };

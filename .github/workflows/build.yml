@@ -228,6 +228,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
       - run: sh tests/make-media.sh tests/media
+        env: { PEOPLE: '1' }
       - uses: actions/upload-artifact@v4
         with: { name: test-media, path: tests/media }
 

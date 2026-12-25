@@ -12,7 +12,7 @@ not been tried on a real TV or PC.
   goes to it. It says what became of the picture: "Finding names…", "No faces · See the cast", "No names · See the cast". It opens the cast
   whatever it says, and Back returns to it.
 - **The cast sheet**: the button or ▼ Options > Who is that? on the TV (opened while it plays, it pauses first), W or the button
-  on Windows, the Cast button (while paused) or Options > Cast on the iPhone. Who is in the picture first, then the cast. When nobody is named it says why:
+  on Windows, the cast under the buttons of the paused player (upright), a Cast button (sideways) or Options > Cast on the iPhone. Who is in the picture first, then the cast. When nobody is named it says why:
   still looking, no faces in this picture, nobody could be named for sure, the TV doesn't share its picture, or faces can't be
   read on this TV. The picture isn't dimmed beside it, and the names stay by the faces that the sheet doesn't cover.
 - **Where a name stands**: under its face with a line to it, else over it, else beside it, and for a face that fills the
@@ -20,9 +20,10 @@ not been tried on a real TV or PC.
   parts are left out. "Possibly" is quieter than the name, and its edge is dashed.
 - **The round photos** are cropped to the face once the app has read the photo; until then (and on the iPhone) the upper part
   shows. Without a photo: initials. The photographers: the footer for the focused person on the TV, "Photo credits" at the
-  end of the sheet on Windows and the iPhone.
+  end of the sheet on Windows and the iPhone, each opening the photo's own page with its licence.
 - An episode's guests stay behind "Show this episode's guests": that list can give away who turns up.
-- Picking someone opens their page (`design/ui-v1/people/SPEC.md`). On the TV the player closes first, its place kept.
+- Picking someone opens their page (`design/ui-v1/people/SPEC.md`). The player closes first, its place kept, and Back from the
+  page plays the film on from there (`holdFilm` / `resumeFilm` in `app/tv/js/player.js`); the page says so.
 - **The iPhone has the cast sheet only.** Copying a frame out of its web player isn't something to count on, and wasn't tried.
 - Account > Playback > **Who is that? on pause** (`whoOnPause`, on from the start). Off, a pause looks at nothing; opening
   the sheet on a paused picture still does.
@@ -83,6 +84,8 @@ anything was run). `SURE` 0.45, `MAYBE` 0.363, `GAP` 0.06:
 
 - `tests/who/engine-test.js` and `FaceMathTest`: the sums and the rule for a name.
 - `tests/who/app.js desktop|phone|tv <outdir>`: the app's part, with the sites and the engine played by the test.
+- `tests/make-media.sh` with `PEOPLE=1` (CI): NASA's portrait of the Apollo 11 crew as a film, played on the emulator and on Windows
+  against the real cast and photos. Who was named is reported, not checked: the sites can refuse.
 - The emulator: a photo with a face, a paused film copied and looked at, the names drawn and taken away.
 - `tests/who/measure.js` (workflow `who-measure`): real photos and film frames, section 5.
 
@@ -102,7 +105,8 @@ button, the count, the places of the names, the photos cropped to the face, the 
 The third led to the iPhone's Cast button, the button's words, the line from a name beside its face, names kept off faces nobody
 could name, and the subtitle hidden behind the TV's list.
 The fourth led to the iPhone's list opening under the picture, the film standing still meanwhile, and the word about the player
-closing at the top. Left for later: links to each photo's page, and a way straight back to the film from a person's page.
+closing at the top. Then Biggi asked for at least 8.5 on every app: the way back to the film, the cast on the paused iPhone, the photos' own pages,
+"7 more" under the TV's list, and a real photograph of people in the tests on CI, so that a reviewer sees real faces.
 
 ## 8. Not known yet
 

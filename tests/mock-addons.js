@@ -256,7 +256,7 @@ module.exports = function addons(req, res, u) {
   // ---------- the add-ons ----------
   let m;
   if ((m = /^\/addon-media\/[^/]+\/([\w.-]+)$/.exec(p)) && st.hang.includes(m[1])) { req.socket.setTimeout(0); return true; }   // (never answered)
-  if ((m = /^\/addon-media\/[^/]+\/([\w.-]+)$/.exec(p))) { sendMedia(req, res, m[1] === 'short.mp4' ? 'short.mp4' : m[1] === 'episode.mp4' ? 'episode.mp4' : /^bear-/.test(m[1]) ? 'episode.mp4' : 'movie.mp4'); return true; }
+  if ((m = /^\/addon-media\/[^/]+\/([\w.-]+)$/.exec(p))) { sendMedia(req, res, ['short.mp4', 'people.mp4'].includes(m[1]) ? m[1] : m[1] === 'episode.mp4' ? 'episode.mp4' : /^bear-/.test(m[1]) ? 'episode.mp4' : 'movie.mp4'); return true; }
   if (p === '/addon/archivio/manifest.json') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('<!doctype html><title>Archivio docs</title><p>This add-on moved.</p>'); return true; }
   if ((m = /^\/addon\/(cinemeta|northlight|kestrel|shelfie|pdm|watchhub|aftercredits|opensubtitles|setmeup|legendas|jump)(?:\/(eyJ[\w-]+))?\/(.*)$/.exec(p))) {
     const [, k, , rest] = m;

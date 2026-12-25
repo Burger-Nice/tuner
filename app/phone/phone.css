@@ -894,12 +894,25 @@ body.playing::before { display: none; }
 .lr.who-more { color: var(--a-text-2); }
 .who-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .who-ph i { font: 600 14px/1 var(--a-font-text); color: var(--a-text-2); }
-.who-cr { margin: 4px 14px; font: var(--ph-cap); color: var(--a-text-3); }
+.who-cr { color: var(--a-text-2); }
+.who-cr > svg { flex: none; width: 18px; height: 18px; color: var(--a-text-3); }
+.pv-cast { margin: 26px 0 0; }
+.pv-cast .h { display: flex; align-items: center; justify-content: space-between; margin: 0 16px 6px; font: var(--ph-title); }
+.pv-cast .h button { min-height: 44px; padding: 0 4px; font: var(--ph-sub); color: var(--a-text-2); display: flex; align-items: center; gap: 4px; }
+.pv-cast .h svg { width: 16px; height: 16px; }
+.pv-cast .rail { display: flex; align-items: flex-start; gap: 10px; overflow-x: auto; padding: 0 8px 16px; scrollbar-width: none; }
+.pv-cast .pp { width: 92px; text-align: center; }
+.pv-cast .pp .ph { width: 76px; height: 76px; margin: 0 auto 8px; }
+.pv-cast .pp b { font: 600 13px/16px var(--a-font-text); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pv-cast .pp small { font: 500 12px/15px var(--a-font-text); }
 .who-may { font-style: normal; color: var(--a-text-3); }
 .who-from { margin: 16px 14px 8px; font: var(--ph-cap); color: var(--a-text-3); }
 
 /* a title's people, and a person's page (tv/people.css has what the three apps share) */
 .dt-who { margin-top: 26px; }
+.pn-film { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; max-width: 100%; }
+.pn-film svg { width: 16px; height: 16px; flex: none; }
+.pn-film span { line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dt-who .pp-row { gap: 10px; }
 .dt-who .pp { width: 92px; }
 .dt-who .pp .ph { width: 72px; height: 72px; margin-bottom: 8px; }

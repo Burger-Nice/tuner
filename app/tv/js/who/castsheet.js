@@ -2,7 +2,7 @@
 // Who is in the paused picture first (Windows), then the cast; an episode's guests only when asked for, because a name in
 // that list can give away who turns up.
 import { whoQuery } from '../player.js';
-import { castFor, photoCredits, photoFace, photoFaces, smallPhoto } from './who.js';
+import { castFor, photoCredits, photoPage, photoFace, photoFaces, smallPhoto } from './who.js';
 import { initials } from '../people.js';
 
 const FROM = { tvmaze: 'Cast and photos from TVmaze (CC BY-SA)', wikidata: 'Cast from Wikidata, photos from Wikimedia Commons' };
@@ -21,7 +21,7 @@ function crop(img) {
  * ui: the app's own { ic, esc, sheet }. picture(): what is known of the paused picture, { list: [{ person, sure }], say }
  * (say: why nobody is), or null. onPerson(person): a row was pressed; without it rows are plain. title: the iPhone names nobody in the picture, so its sheet is the Cast.
  */
-export async function castSheet({ ui: { ic, esc, sheet }, title = 'Who is that?', picture = () => null, onPerson = null, onClose = null, full = false }) {
+export async function castSheet({ ui: { ic, esc, sheet }, title = 'Who is that?', picture = () => null, onPerson = null, onClose = null, onLit = null, openUrl = null, full = false }) {
   let cast, cr = null, guests = false, credits = false, shown = [];
   const row = (p, note = '') => {
     const u = smallPhoto(p), f = photoFace(p.photos?.[0]), i = shown.push(p) - 1, tag = onPerson ? 'button' : 'div';
@@ -40,13 +40,15 @@ export async function castSheet({ ui: { ic, esc, sheet }, title = 'Who is that?'
       ${main.length ? `${title === 'Cast' ? '' : '<div class="who-h">Cast</div>'}${main.map((p) => row(p)).join('')}` : ''}
       ${g.length ? (guests ? `<div class="who-h">Guests in this episode</div>${g.map((p) => row(p)).join('')}` : `<button class="lr" data-act="guests">${ic('eye')}<span class="col">Show this episode's guests<small>It can give away who turns up</small></span></button>`) : ''}
       <p class="who-from">${FROM[cast.from] || ''}</p>
-      ${by().length ? (`<button class="lr who-more" data-act="credits" aria-expanded="${credits}">${ic('info')}<span class="col">Photo credits</span></button>${credits ? by().map((p) => `<p class="who-cr">${esc(p.name)}: ${esc(cr.get(p.photos[0]))}</p>`).join('') : ''}`) : ''}`;
+      ${by().length ? (`<button class="lr who-more" data-act="credits" aria-expanded="${credits}">${ic('info')}<span class="col">Photo credits</span></button>${credits ? by().map((p, i) => `<button class="lr who-cr" data-act="c${i}"><span class="col">${esc(p.name)}<small>${esc(cr.get(p.photos[0]))}</small></span>${openUrl ? ic('ext') : ''}</button>`).join('') : ''}`) : ''}`;
   };
-  const s = sheet(`<h3>${title}</h3>${onPerson ? '<div class="sub">Opening a page closes the player. Your place is saved.</div>' : ''}<div class="body">${body()}</div>`, {
+  const s = sheet(`<h3>${title}</h3>${onPerson ? `<div class="sub">A name opens their page. Back returns here.</div>` : ''}<div class="body">${body()}</div>`, {
     full,
-    onClick: (a, el, close) => { if (a === 'guests' || a === 'credits') { if (a === 'guests') guests = true; else credits = !credits; me.draw(); if (credits && a === 'credits') s.el.querySelector('.who-cr')?.scrollIntoView({ block: 'center' }); } else if (/^p\d+$/.test(a) && onPerson) { const p = shown[+a.slice(1)]; if (p) { close(); onPerson(p); } } },
+    onClick: (a, el, close) => { if (a === 'guests' || a === 'credits') { if (a === 'guests') guests = true; else credits = !credits; me.draw(); if (credits && a === 'credits') s.el.querySelector('.who-cr')?.scrollIntoView({ block: 'center' }); } else if (/^c\d+$/.test(a)) openUrl?.(photoPage(by()[+a.slice(1)]?.photos[0])); else if (/^p\d+$/.test(a) && onPerson) { const p = shown[+a.slice(1)]; if (p) { close(); onPerson(p); } } },
     onClose: () => { if (open === me) open = null; onClose?.(); },
   });
+  const lit = (e) => { const r = e.target.closest?.('.who-row'); onLit?.(r ? shown[+r.dataset.act.slice(1)] : null); };   // (whose row the pointer or the keys are on: the name in the picture lights up)
+  if (onLit) for (const t of ['mouseover', 'focusin']) s.el.addEventListener(t, lit);
   const pics = s.el.querySelector('.body');
   pics?.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') crop(e.target); }, true);
   pics?.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);

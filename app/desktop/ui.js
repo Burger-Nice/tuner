@@ -126,6 +126,7 @@ function restore(s, fresh = false) {
 // Back: the top float first (a menu, a sheet, the palette), then the page history
 export function back() {
   if (closeTopFloat()) return true;
+  if (defs.get(current())?.back?.()) return true;
   const s = hist.pop();
   if (!s) return false;
   nav.fwd.push(snap());

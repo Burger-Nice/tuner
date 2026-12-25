@@ -108,6 +108,19 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     await key('Control+w');
     await sleep(800);
 
+    // Who is that? with real faces and the real cast (NASA's portrait of the Apollo 11 crew as the film, make-media.sh): the
+    // sites can be slow or refuse, so who was named is reported, not checked
+    await ev(async (u) => { (await import('./tv/js/player.js')).playVod({ id: 'tt8760684', kind: 'movie', name: 'Apollo 11', _title: 'Apollo 11', url: u }); }, `${H}/addon-media/k/people.mp4`);
+    await sleep(5000);
+    await key('Space');
+    let named = null;
+    for (let i = 0; i < 25; i++) { named = await ev(async () => (await import('./desktop/who.js')).state()); if (named?.done || named?.names?.length >= 3) break; await sleep(2000); }
+    report('info', { who: named });
+    await page.mouse.move(500, 300); await page.mouse.move(520, 310);
+    await shot('10-who-names');
+    await key('w'); await sleep(4000); await shot('11-who-sheet'); await key('Escape');
+    await key('Escape'); await sleep(1500);
+
     // multiview: two mpv, the audio follows the click
     await key('Control+Shift+M');
     await wait(() => document.querySelector('#mv-q'), 5000);

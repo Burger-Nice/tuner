@@ -89,6 +89,9 @@ export function named(faces, people) {
   return match(faces, people).map((m, i) => m && { face: faces[i], person: by.get(m.key), sure: m.sure, score: m.score }).filter(Boolean).sort((a, b) => a.face.x - b.face.x);
 }
 
+/** A Commons photo's own page: who made it, and its licence. */
+export const photoPage = (u) => { const f = (/commons\.wikimedia\.org\/wiki\/Special:FilePath\/([^?]+)/.exec(u || '') || [])[1]; return f ? `https://commons.wikimedia.org/wiki/File:${f}` : ''; };
+
 /** Who made the Commons photos, for the cast sheet (their licences ask for it): photo address -> "Name, CC BY-SA 4.0" */
 const credits = new Map();
 export async function photoCredits(people) {

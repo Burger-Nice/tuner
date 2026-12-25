@@ -24,6 +24,9 @@ html.rep .d-page{transition:none}
 .d-slid .d-cue{visibility:hidden}
 .d-page>.pn-ph{position:absolute;left:48px;top:27px;width:108px;height:162px;border-radius:12px}
 .d-page>.pn-h{position:absolute;left:180px;top:27px;width:732px}
+.pn-fb{position:absolute;right:48px;top:32px;z-index:3;display:flex;align-items:center;gap:8px;max-width:240px;font:600 14px/22px var(--a-font-text);color:var(--a-text-2)}
+.pn-fb kbd{flex:none;padding:0 8px;border-radius:6px;background:var(--a-surface-2);color:var(--a-text-1);font:600 14px/22px var(--a-font-text)}
+.pn-fb~.d-page>.pn-h>[data-ttl]{max-width:460px}
 .pn-b{display:flex;align-items:flex-end;gap:16px;margin-top:12px}
 .pn-b .t-body{width:660px;flex:none}
 .pn-more{font:600 14px/24px var(--a-font-text);color:var(--a-text-1)}

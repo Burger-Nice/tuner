@@ -1605,6 +1605,8 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .who-tag b i { font-style: normal; font-weight: 500; color: var(--a-text-3); }
 .who-tag small { font: 500 13px/16px var(--a-font-text); color: var(--a-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who-tag.maybe { border: 1.5px dashed rgba(243,239,230,.6); }
+.who-tag.lit { border: 2px solid var(--a-text-1); }
+.fl.clear .sheet { background: var(--a-bg-1); }
 .who-ln { position: absolute; width: 2px; background: var(--a-text-1); box-shadow: 0 0 0 1px rgba(10,9,14,.55); }
 .who-ln::after { content: ''; position: absolute; left: -2px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--a-text-1); box-shadow: 0 0 0 1px rgba(10,9,14,.55); }
 .who-ln.over::after { top: auto; bottom: -3px; }
@@ -1622,12 +1624,16 @@ button.who-row { cursor: pointer; }
 .lr.who-more { color: var(--a-text-2); }
 .who-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .who-ph i { font: 600 14px/1 var(--a-font-text); color: var(--a-text-2); }
-.who-cr { margin: 4px 12px; font: 500 13px/18px var(--a-font-text); color: var(--a-text-3); }
+.who-cr { color: var(--a-text-2); min-height: 44px; }
+.who-cr > svg { flex: none; width: 16px; height: 16px; color: var(--a-text-3); }
 .who-from { margin: 16px 12px 8px; font: 500 13px/18px var(--a-font-text); color: var(--a-text-3); }
 
 /* a title's people, and a person's page (tv/people.css has what the three apps share) */
 .pg-detail .dt-who .pp { width: 132px; }
 .pp { cursor: pointer; }
+.pn-film { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; max-width: 100%; }
+.pn-film svg { width: 16px; height: 16px; flex: none; }
+.pn-film span { line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dt-who .pp-row { gap: 12px; }
 .dt-who .pp .ph { width: 96px; height: 96px; margin-bottom: 10px; }
 .dt-who .pp .ph i { font-size: 28px; }

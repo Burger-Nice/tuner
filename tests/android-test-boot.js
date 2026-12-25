@@ -311,6 +311,36 @@ window.TUNER_TEST = true;
       await press(['BACK'], 'movies-sort-closed');
       await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_CENTER'], 'detail', 1500);
       check('detail page', state()?.screen === 'detail');
+      // Who is that? with real faces and the real cast: NASA's portrait of the Apollo 11 crew as the film (make-media.sh), the
+      // cast from Wikidata and the photos from Commons. Those sites can be slow or refuse, so who was named is reported, not checked
+      try {
+        const PL = await import('./tv/js/player.js'), nat = (await import('./tv/js/native.js')).native, got = [], find = (t) => got.filter((e) => e.type === t).pop();
+        nat.player.onEvent((e) => { if (/^who-/.test(e.type)) got.push(e); });
+        const base = `${API}/addon-media/k/people.mp4`, there = +(await fetch(base, { headers: { Range: 'bytes=0-1' } }).then((r) => r.headers.get('content-range')?.split('/')[1]).catch(() => 0));
+        await PL.playVod({ id: 'tt8760684', kind: 'movie', name: 'Apollo 11', _title: 'Apollo 11', url: base });
+        await until(() => state()?.watching, 15000);
+        await wait(4000);
+        await press(['DPAD_CENTER'], 'who-real-paused', 1500);
+        await until(() => find('who-faces'), 30000);
+        const say = async () => { got.length = 0; nat.player.command(['who', JSON.stringify({ do: 'say' })]); await until(() => find('who-state'), 5000); return find('who-state')?.shown || ''; };
+        const faces = find('who-faces')?.faces?.length;
+        let shown = '';
+        for (let i = 0; i < 20 && shown.split(', ').filter(Boolean).length < 3; i++) { await wait(3000); shown = await say(); }
+        report('info', { who: shown, faces, size: there });
+        await press(['DPAD_UP'], 'who-real-names');
+        await press(['DPAD_CENTER'], 'who-real-cast', 5000);
+        await shot('who-real-cast-photos');
+        await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN'], 'who-real-cast-down', 2500);
+        await press(['DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_CENTER'], 'who-real-person', 5000);
+        if (state()?.screen === 'person') {
+          await press(['BACK'], 'who-real-back', 4000);
+          check('who is that: Back from a person plays the film on', state()?.watching);
+        }
+        await PL.stopPlayer?.();
+        nat.player.stop();
+        await until(() => !state()?.watching, 10000);
+        await wait(1500);
+      } catch (e) { check('who is that: the film with real faces ran', false, { error: String(e?.message || e) }); }
       await press(['DPAD_CENTER'], 'vod', 3500);
       check('vod in the native player', state()?.watching);
       if (state()?.watching) {   // (if it didn't play, these Backs would walk out of the app)

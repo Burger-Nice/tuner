@@ -49,7 +49,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
       platform: 'android', ready: Promise.resolve({}), info: () => ({ version: '0', code: 1, tv: true, who: true }), version: async () => '0',
       updates: { status: () => ({ state: 'idle' }), check() {}, install() {}, onStatus() {} },
       player: {
-        play: async () => ({ ok: true, session: 5 }), stop() { window.__stops = (window.__stops || 0) + 1; window.__native({ type: 'exit', index: 0, t: 5, d: 5400 }); },
+        play: async (o) => { window.__play = o; return { ok: true, session: 5 }; }, stop() { window.__stops = (window.__stops || 0) + 1; window.__native({ type: 'exit', index: 0, t: 5, d: 5400 }); },
         command: ([what, arg]) => { if (what === 'who') { const m = JSON.parse(arg); cmds.push(m); if (m.do === 'photo') later(+/P(\d)/.exec(m.url)[1], m.id); } return Promise.resolve(); },
         onEvent: (f) => { subs.push((e) => { import(new URL('tv/js/player.js', location.href).href).then(({ ctx }) => f({ ...e, session: ctx.cur?.session ?? e.session })); }); return { remove() {} }; },
       },
@@ -107,7 +107,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await shot('paused');
     await p.click('[data-act="who"]');
     ok('the sheet: who is in the picture first', await wait(() => /In this picture[\s\S]*Ada Holm[\s\S]*Possibly Bo Lind[\s\S]*Cast[\s\S]*Cleo Marsh[\s\S]*Dov Aster/.test(document.querySelector('.sheet .body')?.innerText || '')));
-    ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.sheet .body')?.innerText || ''); }));
+    ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm\s+Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.sheet .body')?.innerText || ''); }));
     ok('a face\'s photo is cropped to it', await wait(() => /px/.test(document.querySelector('.who-ph img[data-face]')?.style.width || '')));
     ok('the names stay clear of the sheet', (await tags()).every((t) => t.x < p.viewportSize().width - 440));
     await shot('sheet');
@@ -154,6 +154,9 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await p.click('.who-tag');
     ok('a name opens the person\'s page', await wait(() => /Ada Holm/.test([...document.querySelectorAll('.pn-h h1')].find((e) => e.offsetParent)?.innerText || '')));
     await shot('person');
+    ok('it offers the way back to the film', await ev(() => /Back to The Long Night/.test([...document.querySelectorAll('.pn-film')].find((e) => e.offsetParent)?.innerText || '')));
+    await p.keyboard.press('Escape');
+    ok('Back plays the film on', await wait(async () => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); return ctx.cur?.items?.[0]?.id === 'tt9000001' && window.__stub.inst.size === 1 && !document.querySelector('.pn-film')?.offsetParent; }));
     await ev(() => window.TUNER_NATIVE.player.stop()); await p.waitForTimeout(500);
     // nobody can be asked
     down = true;
@@ -179,17 +182,19 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     const open = async () => { await ev(async () => { document.querySelector('#ph-player [data-act="options"]')?.click(); }); await p.waitForTimeout(400); await p.locator('.sheet').getByText('Who is in it').first().tap(); };
     await open();
     ok('the cast, from the player\'s options', await wait(() => /Ada Holm[\s\S]*Captain Reyes[\s\S]*Dov Aster/.test(document.querySelector('.who-row')?.closest('.body').innerText || '')), await text());
-    ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.who-row')?.closest('.body').innerText || ''); }));
+    ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm\s+Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.who-row')?.closest('.body').innerText || ''); }));
     ok('photos show', await wait(() => [...document.querySelectorAll('.who-ph img')].filter((i) => i.complete && i.naturalWidth).length === 3));
     await shot('sheet');
     await p.locator('.scrim').first().click({ position: { x: 5, y: 5 } }).catch(() => {}); await p.waitForTimeout(500);
     await ev(() => document.querySelector('#ph-player video').pause());
-    ok('paused: a Cast button', await wait(() => !!document.querySelector('#ph-player [data-act="cast"]')));
+    ok('paused: the cast under the buttons', await wait(() => document.querySelectorAll('#ph-player .pv-cast .pp').length === 4), String(await ev(() => document.querySelectorAll('#ph-player .pv-cast .pp').length)));
     await shot('paused');
     await ev(() => document.querySelector('#ph-player [data-act="cast"]').click()); await wait(() => !!document.querySelector('.who-row'));
     await p.locator('.who-row').first().tap();
     ok('a name opens the person\'s page', await wait(() => /Ada Holm/.test([...document.querySelectorAll('.pn-h h1')].find((e) => e.offsetParent)?.innerText || '')) && !(await ev(() => !document.getElementById('ph-player').hidden)));
     await shot('person');
+    await ev(() => [...document.querySelectorAll('.pn-film')].find((e) => e.offsetParent)?.click());
+    ok('Back plays the film on', await wait(async () => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); return ctx.cur?.items?.[0]?.id === 'tt9000001' && !document.getElementById('ph-player').hidden; }));
     ok('nothing looks at the picture', !(await ev(() => window.__look.length)));
     ok('TMDB is never asked', !asked.some((u) => /themoviedb|tmdb\.org/.test(new URL(u).host)));
   }
@@ -215,6 +220,8 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await ev(() => window.__native({ type: 'who-person', key: 'Q1' }));
     ok('someone in the panel: the player closes, then their page', await wait(() => window.__stops === 1 && /Ada Holm/.test(document.querySelector('.s-person, [data-screen="person"], #person')?.innerText || document.body.innerText)));
     await shot('person');
+    for (let i = 0; i < 8 && !(await ev(() => window.__play)); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(700); }   // (the first key ends the start-up's picture)
+    ok('Back plays the film on from there', await wait(() => window.__play?.entries?.[0]?.id === 'movie:tt9000001' && window.__play.entries[0].startAt === 3), JSON.stringify(await ev(() => window.__play?.entries?.[0] || null)));
     // the photos are read ahead, once, after a minute and a half
     await ev(async (it) => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); ctx.cur = { kind: 'vod', items: [it], index: 0, session: 6 }; window.__cmds.length = 0; }, episode);
     await ev(() => { window.__native({ type: 'progress', index: 0, t: 0, d: 1500 }); window.__native({ type: 'progress', index: 0, t: 60, d: 1500 }); });

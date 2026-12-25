@@ -373,7 +373,7 @@ async function playVod0(item, { queue, restart, entry } = {}) {
   if (!r?.ok) { startFailed('vod', item._entry?.sourceKind === 'addon'); toast(r?.error || 'This video would not play.', 4000); return; }
   note('play', { what: 'vod', source: srcKind(item._entry?.sourceKind === 'addon') });
   sfx.zone('player');
-  ctx.cur = { kind: 'vod', items: list, index: 0, session: r.session };
+  ctx.cur = { kind: 'vod', items: list, index: 0, session: r.session, entry };
   keepNow(true);
   sentSubs = '';
   sendSubs();
@@ -456,7 +456,19 @@ export async function whoQuery() {
   if (!id || playingVod() !== it) return null;
   return { kind: it.kind === 'episode' ? 'series' : 'movie', imdb: id.imdb, ...(it.kind === 'episode' ? { season: +it.season, episode: +it.ep } : {}) };
 }
-who.wire({ cmd, query: whoQuery, leave: (then) => { if (ctx.cur) { ctx.cur.after = then; native?.player.stop(); } } });
+// A page opened from the player (a person, from the cast) closes it; Back there plays on from the same place. holdFilm():
+// before it closes -> the title for the page's button, or ''.
+let held = null;
+export function holdFilm() {
+  const it = playingVod(), c = ctx.cur;
+  held = it ? { it, items: c.items, entry: c.index ? null : c.entry, t: 0 } : null;
+  return it ? (it.kind === 'episode' ? it.seriesName || it.name : it._title || it.name) || '' : '';
+}
+export function resumeFilm() {
+  const h = held; held = null;
+  if (h) playVod(h.it, { queue: h.items, entry: { ...(h.entry || h.it._entry || {}), startAt: Math.max(0, h.t - 2) } });
+}
+who.wire({ cmd, query: whoQuery, hold: holdFilm, leave: (then) => { if (ctx.cur) { ctx.cur.after = then; native?.player.stop(); } } });
 const whoTv = () => native?.platform !== 'windows' && !!native?.info?.()?.who;   // (Windows has its own: desktop/who.js)
 const segQuery = (it, imdb) => ({ imdb, ...(it.kind === 'episode' ? { season: +it.season, episode: +it.ep } : {}) });
 // per show (skipshow.js): the choice, the presses counted for the offer, the offers let go, the doubtful mark
@@ -738,6 +750,7 @@ native?.player.onEvent((e) => {
     emit('tipoff-request', watch.gameId);
   } else if (e.type === 'exit') {
     who.closed();
+    if (held && held.it === c.items?.[e.index]) held.t = +e.t || 0;
     if (e.then === 'tipoff' && watch.gameId) setTimeout(() => emit('tipoff-request', watch.gameId), 0);
     ctx.cur = null;
     store.del(NOW_KEY);

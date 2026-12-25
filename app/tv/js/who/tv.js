@@ -6,9 +6,9 @@ import { settings } from '../state.js';
 
 const WARM = 90;   // seconds of play before the cast's photos are read
 const TELL = { tvmaze: 'Cast and photos: TVmaze (CC BY-SA)', wikidata: 'Cast: Wikidata. Photos: Wikimedia Commons' };
-let send = () => {}, query = async () => null, leave = () => {};
+let send = () => {}, query = async () => null, leave = () => {}, hold = () => '';
 /** o: { cmd, query: whoQuery, leave(then): closes the player, then calls then() } */
-export function wire(o) { send = (m) => o.cmd('who', m); query = o.query; leave = o.leave; }
+export function wire(o) { send = (m) => o.cmd('who', m); query = o.query; leave = o.leave; hold = o.hold; }
 
 const auto = () => settings().whoOnPause !== false;
 const floats = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Float32Array(u.buffer); };
@@ -27,8 +27,10 @@ export async function event(e) {
   if (e.type === 'who-photo') { const f = waiting.get(+e.id); waiting.delete(+e.id); f?.(e.faces ? e.faces.map((x) => { const y = faceOf(x); return { ...y, w: y.w || 1, h: y.h || 1 }; }) : null); return; }
   if (e.type === 'who-faces') {
     off?.(); off = null;
-    if (!e.faces?.length) return;
+    if (!e.faces) return;
     const q = await query();
+    if (q) castFor(q).then((c) => { if (c && !c.people.length) send({ do: 'nocast', look: e.look }); });   // (the button doesn't offer a list that isn't there)
+    if (!e.faces.length) return;
     if (!q) { send({ do: 'names', look: e.look, done: true, list: [] }); return; }   // (it isn't known which film this is)
     const faces = e.faces.map(faceOf);
     let g = null;
@@ -40,7 +42,8 @@ export async function event(e) {
   }
   if (e.type === 'who-person') {   // someone in the panel was pressed: their page (screens/person.js), once the player is closed
     const q = await query(), p = q && (await castFor(q))?.people.find((x) => x.key === e.key);
-    if (p) leave(async () => (await import('../screens/person.js')).openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] }));
+    const film = p && hold();
+    if (p) leave(async () => (await import('../screens/person.js')).openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0], film }));
     return;
   }
   if (e.type === 'need') {   // what: 'cast', the panel opened

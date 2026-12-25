@@ -2,7 +2,7 @@
 // actors' names, and the cast sheet (W, or the button) lists who is in it, the ones on screen first. The player
 // (player.js) says when the picture stands still and where it is; the shared part is app/tv/js/who/who.js.
 import { whoQuery } from '../tv/js/player.js';
-import { gallery, named } from '../tv/js/who/who.js';
+import { castFor, gallery, named } from '../tv/js/who/who.js';
 import { castSheet as openCast, redrawCast } from '../tv/js/who/castsheet.js';
 import { settings } from '../tv/js/state.js';
 import { ic, esc, sheet } from './ui.js';
@@ -56,6 +56,7 @@ export function paused(mid, { now = false } = {}) {
     if (at !== me) return;
     if (!q || !jpg) { me.state = q ? 'none' : 'nocast'; redraw(); redrawCast(); return; }
     me.q = q; me.state = 'look'; redraw();
+    castFor(q).then((c) => { if (c && !c.people.length) { me.bare = true; if (at === me) redraw(); } });   // (the button doesn't offer a list that isn't there)
     const pic = await pixels(new Blob([jpg], { type: 'image/jpeg' }), 1920).catch(() => null);
     const faces = pic && await F.look(pic);
     if (at !== me) return;
@@ -101,23 +102,24 @@ function places(r, box, parts) {
     put.push({ l: left, t: top, w: W, h: H });
     const under = top >= y1, from = under ? y1 : top + H, to = under ? top : me.t;
     const next = left >= me.l + me.w || left + W <= me.l, sx = left >= me.l + me.w ? me.l + me.w : left + W, sw = left >= me.l + me.w ? left - sx : me.l - sx;
-    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px"><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</button>`;
+    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${lit && m.person.key === lit ? ' lit' : ''}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px"><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</button>`;
   }).join('');
   return { html, clear };
 }
 /** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
-  const s = at?.state, says = at?.list.length ? '' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `No ${at.faces.length ? 'names' : 'faces'} · See the cast` : '';
-  return `<button class="pv-act" data-act="who" data-tip="See the cast · W">${ic('user')}${says || 'Who is that?'}</button>`;
+  const s = at?.state, says = at?.list.length ? '' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? (at.bare ? `No ${at.faces.length ? 'names' : 'faces'} found` : `No ${at.faces.length ? 'names' : 'faces'} · See the cast`) : '';
+  return `<button class="pv-act${sheetUp ? ' on' : ''}" data-act="who" data-tip="See the cast · W">${ic('user')}${says || 'Who is that?'}</button>`;
 }
 export const person = (i) => at?.list[i]?.person || null;
 export const state = () => at && { state: at.state, faces: at.faces.length, names: at.list.map((m) => ({ name: m.person.name, sure: m.sure })), done: !!at.g?.done };
 
 // ---------- the cast sheet ----------
 /** onPerson(person): he picked someone */
-let sheetUp = false;   // (the names stay by their faces beside the list)
+let lit = '', sheetUp = false;   // (the names stay by their faces beside the list)
 export function castSheet(onPerson) {
   sheetUp = true; redraw();
-  return openCast({ onClose: () => { sheetUp = false; redraw(); }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, picture: () => at && { list: at.list, say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
+  return openCast({ onClose: () => { sheetUp = false; lit = ''; redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
+    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, picture: () => at && { list: at.list, say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
 }
 const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'No faces found in this picture.', some: 'Nobody in this picture could be named for sure.', none: 'The picture could not be read, so here is the cast.' };
