@@ -973,3 +973,6 @@ body.playing::before { display: none; }
 .state b { text-wrap: balance; }
 [data-screen="person"] .pn-note { margin-top: 16px; }
 .pn-note .ghost { display: flex; height: 44px; padding: 0 16px; margin-top: 12px; }
+/* a long title on two lines; every caption in a row of the grid starts at the top */
+[data-screen="person"] .poster .cap { white-space: normal; }
+[data-screen="person"] .poster .cap .nm { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }

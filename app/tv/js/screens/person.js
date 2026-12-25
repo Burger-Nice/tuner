@@ -15,7 +15,7 @@ let el, who = null, d = null, fail = false, my = 0, order = 'new';   // (a long 
 export const personCard = (p, i) => P.cardHtml(p, i, true);
 export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '' } }); };
 
-const TOP = 182, STEP = 304, NEXT = 308, UP = 71;   // the first row, the second under it, the others under that (a line more), and where a lower row stands when he is on it
+const TOP = 212, STEP = 330, NEXT = 308, UP = 71;   // the first row, the second under it (off the screen: the first's heading says what is there), the others under that (a line more), and where a lower row stands when he is on it
 const topOf = (i) => TOP + (i ? STEP + (i - 1) * NEXT : 0);
 const long = (r) => r.items.length > 24 && !['known', 'soon'].includes(r.key) && r.items.some((x) => x.top);
 const rowsOf = () => (d?.rows || []).map((r) => (order === 'top' && long(r) ? (r.best ||= { ...r, top: true, items: [...r.items].sort((a, b) => (b.top || 0) - (a.top || 0)) }) : r));
@@ -29,7 +29,7 @@ function draw() {
   const name = d?.name || who.name, photo = d?.photo || who.photo, facts = [d?.job, ...(d?.facts || [])].filter(Boolean).map(esc).join(dot);
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
-    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? `<span class="pn-keys">${long(r) ? `<i>Hold OK</i>Sort and more` : ''}<i>P+</i><b></b><i>P−</i><b></b></span>` : ''}</div>
+    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? `<span class="pn-keys">${long(r) ? `<i>Hold OK</i>Sort and more` : ''}<i>P+</i><b></b><i>P−</i><b></b></span>` : ''}${i === 0 && rowsOf().length > 1 ? `<span class="pn-ix">${rowsOf().slice(1).map((x) => `<span>${esc(x.title)} ${x.items.length}</span>`).join('')}${ic('chevD')}</span>` : ''}</div>
       <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(r.top ? P.withRating(it) : P.withKind(it, r.key), r.key) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
   }).join('');
   const state = fail ? `<div class="abs pn-st" style="top:${TOP + 20}px"><div class="t-body"><b>Couldn't get ${esc(name)}'s movies.</b> ${P.noAnswer()}</div><div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div></div>`
@@ -38,8 +38,8 @@ function draw() {
   const note = d && !d.full ? P.whyPlain() : '', half = P.half(d);
   setHtml(el, `${d?.back ? `<div class="d-back pn-back"><div class="art"><img src="${esc(d.back)}" alt="" decoding="async"></div><div class="d-scrim"></div></div>` : ''}<div class="pn-stick ellipsis">${esc(name)}</div><div class="d-page"${y ? ` style="transform:${y}"` : ''}>
   <div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div>
-  <div class="pn-h"><div class="t-display ellipsis" data-ttl>${esc(name)}</div>${facts ? `<div class="t-cap ellipsis pn-f">${facts}</div>` : !d && !fail ? '<div class="pn-lines"><i></i><i></i><i></i><i></i></div>' : ''}
-    ${d?.bio ? `<div data-row><div class="pn-b plotfx" data-act="bio"><div class="t-body clamp3">${esc(d.bio)}</div><span class="pn-more">More</span></div></div>` : half ? `<div data-row class="pn-half"><div class="t-body">${P.HALF}</div><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div>` : note ? `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${esc(note)}</div>` : ''}</div>${rows}${state}</div>`);
+  <div class="pn-h"><div class="t-display ellipsis" data-ttl>${esc(name)}</div>${facts ? `<div class="t-cap ellipsis pn-f">${facts}</div>` : !d && !fail ? '<div class="pn-lines"><i></i><i></i><i></i><i></i><i></i></div>' : ''}
+    ${d?.bio ? `<div data-row><div class="pn-b plotfx" data-act="bio"><div class="t-body clamp4">${esc(d.bio)}</div><span class="pn-more">More</span></div></div>` : half ? `<div data-row class="pn-half"><div class="t-body">${P.HALF}</div><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div>` : note ? `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${esc(note)}</div>` : ''}</div>${rows}${state}</div>`);
   fit();
   place();
 }
@@ -127,7 +127,7 @@ export default {
       const c = e.target.closest('.pc'), [r, k] = c?.dataset.i.split(':') || [], it = rowsOf()[+r]?.items[+k];
       if (!it) return;
       await Promise.race([SH.imdbOfItem(it).catch(() => ''), new Promise((ok) => setTimeout(ok, 800))]);   // (Saved knows it by its IMDb id)
-      if (document.activeElement === c && !el.hidden) (await import('./home.js')).posterMenu(c, it, null, long(rowsOf()[+r]) ? [{ icon: 'sort', label: order === 'top' ? 'Newest first' : 'Top rated first', run: () => setOrder(order === 'top' ? 'new' : 'top', d.rows[+r].key) }] : []);
+      if (document.activeElement === c && !el.hidden) (await import('./home.js')).posterMenu(c, it, null, long(rowsOf()[+r]) ? [{ icon: 'sort', label: order === 'top' ? 'Sort: newest first' : 'Sort: top rated first', run: () => setOrder(order === 'top' ? 'new' : 'top', d.rows[+r].key) }] : []);
     });
     root.addEventListener('tvfocus', place);
     on('progress', () => { if (!el.hidden && d) draw(); });

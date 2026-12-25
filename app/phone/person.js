@@ -29,7 +29,7 @@ const known = () => d?.rows.find((r) => r.key === 'known');
 const secs = () => (d?.rows || []).filter((r) => r.key !== 'known');
 // (top rated: with the rating; where films and series stand together: which are series)
 const sub = (it, r) => P.underNarrow(r.at ? P.withRating(it) : P.withKind(it, r.key), r.key);
-const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: sub(it, r) }).replace('class="poster"', `class="poster" data-pt="${tag}:${r.at ? r.at.get(it) : i}"`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen" aria-label="Watched">${ic('tick')}</span>` : '<div class="box">')).join('');
+const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: sub(it, r) }).replace('class="poster"', `class="poster" data-pt="${tag}:${r.at ? r.at.get(it) : i}"`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen" aria-label="Watched">${ic('tick')}</span>` : '<div class="box">').replace(/<div class="cap">([^<]*)<small/, '<div class="cap"><span class="nm">$1</span><small')).join('');
 function draw() {
   if (!el || !who) return;
   const name = d?.name || who.name, photo = d?.photo || who.photo, note = d && !d.full ? P.whyPlain() : '';

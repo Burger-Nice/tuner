@@ -12,10 +12,10 @@ then like be able to see movies they starr in". The same on the TV, Windows and 
      at the bottom says what is under the edge. The page slides up when the remote goes there: the picture dims, and what would
      stand half over the safe edge fades out. A long title takes that line first, then the size of the faces.
    - Windows and iPhone: over More like this. A series' row comes under its episodes there, so a line under Play says who is in it and goes to the row.
-2. **A person's page**: the photo, the job, born (and died), where from, a biography of three or four lines (when there is
+2. **A person's page**: the photo, the job, born (and died), where from, a biography of four or five lines (when there is
    more, it says so and a press opens it), then what they made. Known for (12, at most half of them) first over 10 titles, then Movies, Series, Directed, Wrote, newest
    first, and Coming up. A director's page has Directed first. Each poster says the year and who they played.
-   - TV: a row each. A lower row stands under the person's name. Beside the row's heading: a title or part the focused card had
+   - TV: a row each. The first screen has only the first of them; its heading says at the right what is under it ("Movies 11 · Series 10"). A lower row stands under the person's name. Beside the row's heading: a title or part the focused card had
      to cut, and in Known for its rating. Every row but Movies and Series says which are series (all three apps). A row over 12 says where in it he is, and P- / P+
      jump a decade, which the row names. Over 24, the hold menu has Top rated first, and the heading says so (P- and P+ then move six).
    - Windows and iPhone: Known for as a row, the rest as a grid behind chips (a plain heading when there is only one kind). Over 24
@@ -61,4 +61,4 @@ Tried only against made-up people on the test servers. Not on the real TMDB or C
 Eleven, each by a new reviewer: `REVIEW-independent-1.md` and on. 6.9, 7.7, then 8.1 to 8.5 from the third on, with nothing broken
 from the fourth on. The last one: TV 8.1, Windows 8.3, iPhone 8.3; its three Shoulds are done, after its scores. From here the reviewers mostly take
 turns on taste (the year beside the part or under it, how tight the TV's first screen is), so more pictures won't settle it: real
-photos, movement and the real devices will. Not taken: a two-line title in the iPhone's grid.
+photos, movement and the real devices will. The iPhone's titles take two lines.

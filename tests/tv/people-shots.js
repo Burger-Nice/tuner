@@ -22,7 +22,7 @@ module.exports = async (ctx) => {
   await open('severance'); await shot('series-top'); await down('.track[data-who]'); await shot('series-cast');
   await person({ name: 'Ava Lind' }); await shot('director-top');
   await person({ tmdb: 5101, name: 'Rurik Dane' }); await shot('died');
-  await person({ tmdb: 5009, name: 'Victor Holt' }); await key('ArrowDown', 1, 400); await key('PageDown', 2, 300); await shot('long-career'); await ev(() => document.activeElement.dispatchEvent(new CustomEvent('tvhold', { bubbles: true }))); await p.waitForTimeout(1200); await shot('long-career-menu'); await ev(() => [...document.querySelectorAll('.ctxmenu .fx')].find((x) => /Top rated first/.test(x.textContent)).click()); await p.waitForTimeout(500); await key('ArrowRight', 3, 200); await shot('long-career-top-rated');
+  await person({ tmdb: 5009, name: 'Victor Holt' }); await key('ArrowDown', 1, 400); await key('PageDown', 2, 300); await shot('long-career'); await ev(() => document.activeElement.dispatchEvent(new CustomEvent('tvhold', { bubbles: true }))); await p.waitForTimeout(1200); await shot('long-career-menu'); await ev(() => [...document.querySelectorAll('.ctxmenu .fx')].find((x) => /top rated first/.test(x.textContent)).click()); await p.waitForTimeout(500); await key('ArrowRight', 3, 200); await shot('long-career-top-rated');
   await person({ name: 'Ava Nobody' }); await shot('nothing-found');
   await p.route('**/tmdb/3/**', (r) => r.abort()); await person({ name: 'Tenzin Norgay' }); await p.waitForTimeout(800); await shot('person-half'); await person({ tmdb: 5012, name: 'Ida Vance' }); await shot('person-error');
 };

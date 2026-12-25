@@ -77,8 +77,8 @@ module.exports = async (ctx) => {
   check('… and the row says where he is, and the keys', await ev(() => /\d+ of \d+/.test(document.querySelector('.rowtitle.on small').textContent) && /P−/.test(document.querySelector('.rowtitle.on').innerText)));
   await key('PageUp', 1, 300); check('P+ goes back', await yr() === y1, await yr());
   check('… and the keys say which decade', await ev(() => /Hold OK\s*Sort and more\s*P\+\s*\d{3}0s\s*P−\s*\d{3}0s$/.test(document.querySelector('.rowtitle.on .pn-keys').innerText.trim())), await ev(() => document.querySelector('.rowtitle.on .pn-keys').innerText));
-  await ev(() => document.activeElement.dispatchEvent(new CustomEvent('tvhold', { bubbles: true }))); await wait(() => /Top rated first/.test(document.body.innerText), 0, 4000);
-  await ev(() => [...document.querySelectorAll('.ctxmenu .fx')].find((x) => /Top rated first/.test(x.textContent)).click()); await p.waitForTimeout(600);
+  await ev(() => document.activeElement.dispatchEvent(new CustomEvent('tvhold', { bubbles: true }))); await wait(() => /top rated first/.test(document.body.innerText), 0, 4000);
+  await ev(() => [...document.querySelectorAll('.ctxmenu .fx')].find((x) => /top rated first/.test(x.textContent)).click()); await p.waitForTimeout(600);
   const tops = await ev(() => [...document.activeElement.closest('.track').children].slice(0, 12).map((x) => +(/★ ([\d.]+)/.exec(x.querySelector('.cm').textContent) || [])[1]));
   check('the hold menu: Top rated first, from the first card', tops.every((v, i) => v && (!i || v <= tops[i - 1])) && await ev(() => /Top rated · 1 of/.test(document.querySelector('.rowtitle.on small').textContent)), tops.join()); await shot('top-rated');
   check('a film he has watched has a check', await ev(() => [...document.querySelectorAll('[data-screen="person"] .pn-seen')].some((x) => x.closest('.pc').querySelector('.cap').textContent === 'Heat')));

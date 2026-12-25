@@ -24,7 +24,7 @@ html.rep .d-page{transition:none}
 .d-back{transition:opacity 200ms var(--a-ease)}
 .d-slid .d-back{opacity:.3}
 .d-slid .d-cue{visibility:hidden}
-.d-page>.pn-ph{position:absolute;left:48px;top:27px;width:96px;height:144px;border-radius:12px}
+.d-page>.pn-ph{position:absolute;left:48px;top:27px;width:112px;height:168px;border-radius:12px}
 .pn-seen{position:absolute;z-index:1;right:6px;top:6px;width:24px;height:24px;border-radius:50%;background:rgba(21,19,29,.82);display:grid;place-items:center;color:var(--a-text-1)}
 .pn-seen .ic{width:14px;height:14px;stroke-width:3}
 .pn-keys{display:none;flex:none;align-items:center;gap:6px;font:500 14px/20px var(--a-font-text);color:var(--a-text-3)}
@@ -32,10 +32,13 @@ html.rep .d-page{transition:none}
 .pn-keys b{font:inherit}
 .pn-keys i+i,.pn-keys b+i{margin-left:10px}
 .pn-keys{white-space:nowrap}
+.pn-ix{flex:none;display:flex;align-items:center;gap:16px;font:500 14px/20px var(--a-font-text);color:var(--a-text-3)}
+.pn-ix .ic{width:16px;height:16px;margin-left:-6px}
+.pn-b .clamp4{-webkit-line-clamp:4;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .pn-half{display:flex;align-items:center;gap:20px;margin-top:12px}
 .pn-half .t-body{color:var(--a-text-2)}
 .rowtitle.on .pn-keys{display:flex}
-.d-page>.pn-h{position:absolute;left:168px;top:27px;width:744px}
+.d-page>.pn-h{position:absolute;left:184px;top:27px;width:728px}
 .d-page>.pn-h>.t-display{padding-bottom:6px;margin-bottom:-6px}   /* (room for a g or a y) */
 .pn-f{margin-top:4px;color:var(--a-text-2)}
 .pn-b{display:flex;align-items:flex-end;gap:16px;margin-top:8px;width:max-content}
