@@ -220,7 +220,7 @@ jobs:
 
   ios:
     if: inputs.tests != 'hold'
-    runs-on: macos-15
+    runs-on: macos-15-intel   # (GitHub often has no Apple-silicon Mac free: "not acquired by Runner" after 15 minutes)
     needs: test-media
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
