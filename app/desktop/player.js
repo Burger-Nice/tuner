@@ -22,6 +22,7 @@ import { tip } from './keys.js';
 import { langName, trackLang } from '../tv/js/subs/lang.js';
 import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, fileSub, insteadOf, pickedOwn, nextAsker, metaAsker } from '../tv/js/hostkit.js';
 import { isPlaceholder } from '../tv/js/copies.js';
+import * as who from './who.js';
 
 const T = window.tuner || null;
 const MPV = T?.mpv || null;
@@ -143,7 +144,7 @@ MPV?.onEvent((e) => {
     const k = { 'track-list': 'tracks', width: 'w', height: 'h', 'hwdec-current': 'hwdec', 'eof-reached': 'eof', 'paused-for-cache': 'buffering' }[e.name] || e.name;
     if (e.name === 'track-list') M.tracks = trackRows(e.value); else M[k] = e.value;
     if (P?.recon?.pending) M.pause = false;   // (mpv pauses itself at the end of a stream, keep-open: that isn't him pausing)
-    if (e.name === 'pause') { pausedAt = M.pause ? Date.now() : 0; mediaKeys(); }
+    if (e.name === 'pause') { pausedAt = M.pause ? Date.now() : 0; mediaKeys(); stands(); }
     if (e.name === 'eof-reached' && e.value) onEnded();
     if (['pause', 'mute', 'volume', 'width', 'hwdec-current', 'track-list', 'paused-for-cache'].includes(e.name)) draw();
     if (e.name === 'track-list' && P) { ownSubs(); applySubPick(); }
@@ -437,12 +438,31 @@ function tick() {
   if (!P) return;
   if (P.mode === 'vod' && M.t > 0 && Date.now() - (P.lastProg || 0) > 5000) sendProgress(false);
   if (P.playing && !P.err) nextTick();
+  if (film() && P.playing && !M.pause && mid) who.playing(P.entries[P.index]?.id, M.t);
   if (P.mode === 'live') askMeta([chNow().id]);
   segments();
   if (++progN % 2 === 0) drawTrack();
   if (P.waiting && P.playing === false && M.t > 0) { P.waiting = false; P.playing = true; draw(); }
   if (pausedAt && Date.now() - pausedAt > 120e3 && !P.dim) { P.dim = true; draw(); mediaKeys(); }   // (the OLED rule: paused 2 min, the controls fade)
 }
+// Who is that? (who.js): a film or an episode that stands still is looked at, and again after a seek while paused
+const film = () => P?.mode === 'vod' && !P.R && !P.err && !P.clip;
+function stands(now = false) { if (mid && film() && M?.pause && !M.eof && !P.ended && !layout.mini) who.paused(mid, { now }); else who.gone(); }
+who.onRedraw(() => { if (P && !layout.mini) draw(); });
+// where the picture itself is inside the layer (the black bars around it left out; Fill has none)
+function pictureRect() {
+  const st = stageRect(), vw = M?.w, vh = M?.h;
+  if (!st || !vw || !vh) return null;
+  const k = (P.fill ? Math.max : Math.min)(st.w / vw, st.h / vh), w = vw * k, h = vh * k;
+  return { x: (st.w - w) / 2, y: (st.h - h) / 2, w, h };
+}
+function whoHtml() {
+  if (!film() || !M?.pause || P.upnext || P.dim) return '';
+  const st = stageRect();
+  return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, w: st.w }) : '';
+}
+const openPerson = () => whoSheet();
+function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(openPerson); }
 function sendProgress(final) {
   if (!P || P.mode !== 'vod' || !M || !maySave()) return;
   P.lastProg = Date.now();
@@ -706,6 +726,7 @@ function buttonsHtml() {
     if (v.nextCh) acts.push(`<button class="pv-act" data-act="skipch">Skip to ${esc(v.nextCh.label === 'Halftime' ? 'Half' : v.nextCh.label)} ${ic('chevR')}</button>`);
     if (v.live && P.R.live) acts.push(`<button class="pv-act" data-act="tolive"><span class="a-live compact">Live</span>Back to live</button>`);
   } else if (live && P.game?.kept && P.game?.started) acts.push(`<button class="pv-act" data-act="tipoff">${ic('tipoff')}From tip-off</button>`);
+  if (film() && paused) acts.push(who.button());
   if (hasNext()) acts.push(`<button class="pv-act" data-act="next" data-tip="${esc(tip('Next episode', 'p-next'))}">Next episode ${ic('chevR')}</button>`);
   if (P.mode === 'vod' && !P.R && P.entries.length > 1) acts.push(`<button class="pv-act" data-act="eps" data-tip="${esc(tip('Episodes', 'p-eps'))}">${ic('list')}Episodes</button>`);
   if (game) acts.push(`<button class="pv-act${layout.docked ? ' sel' : ''}" data-act="panel" data-tip="${esc(tip(layout.docked ? 'Hide the panel' : 'Game panel', 'p-panel'))}">${ic('panel')}Game panel</button>`);
@@ -767,7 +788,7 @@ function draw() {
     <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span></div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
     <div class="pv-corner"><b>${c1}</b><span>${c2 || ''}</span></div>
     <div class="pv-bottom">${upnextHtml()}${buttonsHtml()}${trackHtml()}${hintLine()}</div>
-    ${bannerHtml()}${chip}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}
+    ${bannerHtml()}${chip}${whoHtml()}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}
   </div>`;
   const layer = floatRoot('main').querySelector('.pv-layer');
   if (html === lastHtml && layer) return;
@@ -870,6 +891,8 @@ function act(a, e, b) {
   if (a === 'skip-seg') return doSkip('press');
   if (a === 'upnow') return goNext();
   if (a === 'upstay') { P.upnext = { ...P.upnext, cancelled: true }; draw(); return; }
+  if (a === 'who') return whoSheet();
+  if (/^who-\d+$/.test(a)) { const w = who.person(+a.slice(4)); if (w) openPerson(w); return; }
   if (a === 'close') return end({});
   if (a === 'skipback') { const b0 = P.skipped; P.skipped = null; if (b0) seekTo(b0.from); return; }
   if (a === 'seekbar') return;
@@ -894,6 +917,7 @@ function seekTo(sec) {
   to = Math.max(0, to);
   if (M) M.t = to;
   mcmd(['seek', to, 'absolute+exact']);
+  if (M?.pause) stands();
   if (P.upnext && !P.upnext.cancelled) P.upnext = null;
   drawTrack();
 }
@@ -958,6 +982,7 @@ export function key(id, e) {
     case 'p-mini': return toMini();
     case 'p-next': if (hasNext()) goNext(); return;
     case 'p-eps': return episodesSheet();
+    case 'p-who': return whoSheet();
     case 'p-skip': if (skipNow()) return doSkip('press'); if (P.upnext && (!P.upnext.cancelled || P.upnext.endCard)) return goNext(); return false;   // (not after Stay here)
     case 'p-esc': return escape();
     case 'p-close': return end({});
@@ -1011,6 +1036,7 @@ function options(at) {
     isGame() ? { label: layout.docked ? 'Hide the game panel' : 'Game panel', icon: 'panel', key: 'G', run: () => dock() } : null,
     P.rp && P.R.gameId && rSrc().kind === 'channel' ? { label: 'Not the game?', sub: 'Move this channel\'s replays by an hour', icon: 'hist', run: () => radio('The replay starts', [{ v: 1, l: 'Too early', sub: 'Start 1 hour later' }, { v: -1, l: 'Too late', sub: 'Start 1 hour earlier' }], null, (h) => { say(+h > 0 ? 'Moving the replay 1 hour later…' : 'Moving the replay 1 hour earlier…'); emitEvent({ type: 'not-the-game', session: P.s, source: P.R.source, hours: +h }); }) } : null,
     seg0()?.show ? { label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[seg0().mode] || 'Same as Account', icon: 'tipoff', run: introMenu } : null,
+    film() ? { label: 'Who is that?', sub: 'The cast, and who is on screen', icon: 'user', key: 'W', run: whoSheet } : null,
     { label: 'Connection', sub: connLine(), icon: 'globe', info: true },
     { label: 'Open in its own window', icon: 'ext', run: () => handOff(P.src?.url) },
   ];

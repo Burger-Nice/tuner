@@ -11,6 +11,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const { MpvInstance, mpvBin, probe } = require('./mpv');
+const faces = require('./faces');
 const W32 = require('./app/desktop/win32');
 const { bridged } = require('./app/desktop/bridged');
 
@@ -269,6 +270,10 @@ ipcMain.handle('mpv:get', (_, id, k) => hosts.get(String(id))?.mpv.get(String(k)
 ipcMain.handle('mpv:state', (_, id) => hosts.get(String(id))?.mpv.snapshot() || null);
 ipcMain.handle('mpv:quit', (_, id) => dropHost(String(id)));
 ipcMain.handle('mpv:available', () => !!mpvBin());
+// Who is that? (faces.js): the paused picture and the faces of a picture
+ipcMain.handle('faces:ready', () => faces.ready());
+ipcMain.handle('faces:frame', (_, id) => { const h = hosts.get(String(id)); return h ? faces.frame(h.mpv) : null; });
+ipcMain.handle('faces:look', (_, pic) => faces.look(pic));
 ipcMain.handle('mpv:probe', (_, url) => probe(String(url), { ua: userAgent }));
 ipcMain.on('host:rect', (_, id, rect) => {
   const h = hosts.get(String(id));
@@ -537,7 +542,7 @@ ipcMain.handle('update-install', () => updates?.install());
 ipcMain.on('set-ua', (_, ua) => { userAgent = String(ua || '').trim(); });
 ipcMain.on('app:quit', () => { quitting = true; app.quit(); });
 app.on('before-quit', () => { quitting = true; for (const h of [...hosts.values()]) dropHost(h.id); });
-app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch { /* none */ } });
+app.on('will-quit', () => { faces.stop(); try { globalShortcut.unregisterAll(); } catch { /* none */ } });
 
 // Strip browser-only headers some panels reject, and apply the provider's user agent.
 function installHeaderRewrite() {
@@ -546,7 +551,7 @@ function installHeaderRewrite() {
     delete h.Origin;
     delete h.Referer;
     // (the custom User-Agent is for the provider; error reports never carry it)
-    if (userAgent && !/^https:\/\/[^/]*\.sentry\.io\/|^http:\/\/127\.0\.0\.1:8791\//.test(d.url)) h['User-Agent'] = userAgent;
+    if (userAgent && !/^https:\/\/[^/]*\.(sentry\.io|wikidata\.org|wikimedia\.org|tvmaze\.com)\/|^http:\/\/127\.0\.0\.1:8791\//.test(d.url)) h['User-Agent'] = userAgent;
     cb({ requestHeaders: h });
   });
 }
@@ -571,6 +576,9 @@ async function smokeTest() {
   if (v.status !== 0) return fail('mpv did not run: ' + (v.stderr || v.error));
   let koffi = 'n/a';
   if (W32.IS_WIN) { try { koffi = W32.available() ? 'ok' : 'missing'; } catch (e) { koffi = 'error ' + e.message; } if (koffi !== 'ok') return fail('koffi: ' + koffi); }
+  // (Who is that?: the packaged helper process, its models and its wasm: a plain grey picture has no faces, which is an answer)
+  const faceless = await faces.look({ data: new Uint8Array(640 * 360 * 4).fill(128), width: 640, height: 360 });
+  if (app.isPackaged && !Array.isArray(faceless)) return fail(`the face engine did not answer (files there: ${faces.ready()})`);
   clearTimeout(timer);
   console.log('SMOKE OK: ' + v.stdout.split('\n')[0] + ' | koffi ' + koffi + ' | screen ' + page.screen + ' | reports ' + rep.got.env + (errors.length ? ' | console errors: ' + errors.join('; ') : ''));
   app.exit(0);

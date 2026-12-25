@@ -448,6 +448,13 @@ async function imdbOf(it) {
   const m = t ? await matchTitle(t).catch(() => null) : null;
   return m?.id && m.level !== 'unsure' ? { imdb: m.id, level: m.level === 'sure' ? 'sure' : 'likely' } : null;
 }
+// Who is that? (who/): the film or episode playing, as its cast is asked for; null when it isn't known for sure enough
+export async function whoQuery() {
+  const it = playingVod();
+  const id = it ? await imdbOf(it).catch(() => null) : null;
+  if (!id || playingVod() !== it) return null;
+  return { kind: it.kind === 'episode' ? 'series' : 'movie', imdb: id.imdb, ...(it.kind === 'episode' ? { season: +it.season, episode: +it.ep } : {}) };
+}
 const segQuery = (it, imdb) => ({ imdb, ...(it.kind === 'episode' ? { season: +it.season, episode: +it.ep } : {}) });
 // per show (skipshow.js): the choice, the presses counted for the offer, the offers let go, the doubtful mark
 const shows = () => showStore(store, scoped('skipShows'));
