@@ -324,6 +324,7 @@ window.TUNER_TEST = true;
         // Who is that? (design/ui-v1/who/SPEC.md): the engine's own process reads a photo with a face, a pause copies the
         // picture and looks at it (the test film has no faces), and names and the cast are drawn where they belong
         try {
+          const nat = (await import('./tv/js/native.js')).native;
           const got = [], find = (t) => got.filter((e) => e.type === t).pop();
           const who = (m) => nat.player.command(['who', JSON.stringify(m)]);
           nat.player.onEvent((e) => { if (/^who-/.test(e.type)) got.push(e); });
