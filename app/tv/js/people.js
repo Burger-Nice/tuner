@@ -157,7 +157,7 @@ export async function person(p) {
   const rows = p.name ? await byName(p.name).catch((e) => { fault ||= e; return []; }) : [];
   if (fault && !rows.length) throw fault;
   const out = { name: p.name || '', photo: p.photo || '', job: '', facts: [], bio: '', rows, back: '', full: false };
-  return fault ? out : keep(people, personKey(p), out, 30);
+  return fault ? { ...out, fault: true } : keep(people, personKey(p), out, 30);
 }
 // (a key was set or taken away: everything is asked again)
 on('tmdb', () => { casts.clear(); people.clear(); });
@@ -174,6 +174,11 @@ export function castLine(list) {
   return [lead.length ? `${lead[0].role.match(LEAD)[0]}${lead.length > 1 ? 's' : ''} ${lead.map((p) => p.name).join(', ')}` : '', cast].filter(Boolean).join(' · ');
 }
 // Why a page has only names, in words
+// (the page could only be filled from the film search: TMDB may answer when he tries again)
+export const half = (d) => !!d && !d.full && TM.hasKey() && d.fault;
+export const HALF = 'TMDB didn\'t answer, so the biography and some titles are missing.';
+export const noAnswer = () => (TM.hasKey() ? 'TMDB didn\'t answer.' : 'The film search didn\'t answer.');
+export const notFound = () => (TM.hasKey() ? 'TMDB may not know them, or spells the name another way.' : 'Nothing was found under this name.');
 export const whyPlain = () => (TM.hasKey() ? '' : 'Add your free TMDB key in Account > Provider to see photos and a biography here.');
 // The row's heading says who is in it: "Director and cast", "Creators and cast", "Cast"
 export function castTitle(list) {

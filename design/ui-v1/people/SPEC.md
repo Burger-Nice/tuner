@@ -17,7 +17,7 @@ then like be able to see movies they starr in". The same on the TV, Windows and 
    first, and Coming up. A director's page has Directed first. Each poster says the year and who they played.
    - TV: a row each. A lower row stands under the person's name. Beside the row's heading: a title or part the focused card had
      to cut, and in Known for whether it is a film or a series, and its rating. A row over 12 says where in it he is, and P- / P+
-     jump a decade, which the row names. Over 24, the hold menu has Top rated first (P- and P+ then move six).
+     jump a decade, which the row names. Over 24, the hold menu has Top rated first, and the heading says so (P- and P+ then move six).
    - Windows and iPhone: Known for as a row, the rest as a grid behind chips (a plain heading when there is only one kind). Over 24
      titles there is an order: Newest, or Top rated (by the rating the card shows; those under 200 ratings come last). Not "best known": that is
      what Known for shows. Scrolled down, the name, the chips and the order stand in a bar on top.
@@ -36,7 +36,7 @@ then like be able to see movies they starr in". The same on the TV, Windows and 
 
 TMDB, with the owner's key: `/movie/{id}/credits`, `/tv/{id}?append_to_response=aggregate_credits`,
 `/person/{id}?append_to_response=combined_credits`, kept 7 days. Biographies in English or none. Without a key: the names from the
-title's own details, and the films Cinemeta's search gives for the name (no photo, no biography; the page says what a key adds).
+title's own details, and the films Cinemeta's search gives for the name (no photo, no biography; the page says what a key adds). The same when TMDB doesn't answer: the page says what is missing, with Try again.
 TMDB is only shown here: nothing from it goes into matching faces.
 
 ## For other features

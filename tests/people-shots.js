@@ -50,7 +50,7 @@ async function run(b, app) {
   await person({ tmdb: 5101, name: 'Rurik Dane' }); await shot('died', 1200);
   await person({ tmdb: 5009, name: 'Victor Holt' }); await scroll(N, 2600); await shot('long-career', 1200); await ev((s) => [...document.querySelectorAll(`${s} [data-sort="top"]`)].pop().click(), N); await scroll(N, 700); await shot('long-career-top-rated', 900); await scroll(N, 0); await shot('long-career-top');
   await person({ name: 'Ava Nobody' }); await shot('nothing-found');
-  await p.route('**/tmdb/3/**', (r) => r.abort()); await person({ tmdb: 5012, name: 'Ida Vance' }); await shot('person-error'); await p.unroute('**/tmdb/3/**');
+  await p.route('**/tmdb/3/**', (r) => r.abort()); await person({ name: 'Tenzin Norgay' }); await p.waitForTimeout(800); await shot('person-half'); await person({ tmdb: 5012, name: 'Ida Vance' }); await shot('person-error'); await p.unroute('**/tmdb/3/**');
   await p.context().close();
 }
 (async () => {

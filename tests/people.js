@@ -122,6 +122,7 @@ async function run(b, app) {
 
   // TMDB doesn't answer, then no key
   await p.route('**/tmdb/3/**', (r) => r.abort());
+  await person({ name: 'Tenzin Norgay' }); check('films but no answer from TMDB: it is said, with Try again', await ev((s) => { const x = document.querySelector(s); return x.querySelectorAll('.poster').length > 0 && /TMDB didn't answer, so/.test(x.innerText) && !!x.querySelector('[data-act="again"]'); }, N)); await shot('half');
   await person({ tmdb: 5012, name: 'Ida Vance' }); check('TMDB not answering is said, with Try again', await wait((s) => !!document.querySelector(`${s} [data-act="again"]`), N));
   await p.unroute('**/tmdb/3/**'); await tap(`${N} [data-act="again"]`); check('Try again shows the page', await wait((s) => document.querySelectorAll(`${s} .poster`).length > 3, N));
   await ev(() => localStorage.setItem('test.nokey', '1')); await p.reload(); await wait(A.ready); await p.waitForTimeout(1500);

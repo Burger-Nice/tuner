@@ -1673,3 +1673,5 @@ html.kb .pp:focus-visible .ph { box-shadow: 0 0 0 1px var(--a-bg-0), 0 0 0 4px v
 .dt-cl { cursor: pointer; }
 .dt-cl:hover { color: var(--a-text-1); }
 .state b { text-wrap: balance; }
+.pn-again { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--a-text-1); cursor: pointer; }
+.pn-again:hover { text-decoration: underline; }

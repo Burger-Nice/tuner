@@ -971,3 +971,5 @@ body.playing::before { display: none; }
 .dt-cl svg { flex: none; width: 16px; height: 16px; }
 .pn-so.on { color: var(--a-pink-text, var(--a-pink)); }
 .state b { text-wrap: balance; }
+.pn-again { display: block; height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--a-text-1); }
+[data-screen="person"] .pn-note { margin-top: 16px; }
