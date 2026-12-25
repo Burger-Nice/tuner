@@ -7,7 +7,7 @@
 // episode joins a series.
 import { S, store, scoped, emit, on, settings, progressOf, inProgress } from './state.js';
 import { esc, ic, dot } from './util.js';
-import { prefLangs } from './catalog.js';
+import { prefLangs, ensure } from './catalog.js';
 import * as AD from './addons.js';
 import * as DL from './downloads.js';
 import { matchTitle, pickMatch, anyStreamAddon } from './imdb.js';
@@ -16,6 +16,7 @@ import { checkFor, checkedFor } from './subs.js';
 import { soundOfCopy, uncheckedWords, lenWords } from './quality.js';
 import { native } from './native.js';
 import { playerArt } from './art.js';
+import { episodeAfter, providerRun, sameEp } from './nextep.js';
 import { ctx as playing, playVod, playerCommand, takeOver } from './player.js';
 import { openOverlay, toast, scrollList } from './ui.js';
 import { SPIN, PUZZLE, fieldKeys } from './ui.js';
@@ -179,11 +180,10 @@ export function titleCopies(t, onChange) {
   tc.episodeAsking = (row) => AD.stillAsking(row?.vid ? tc.epQ.get(row.vid.id) : null);
   // (an ask that found nothing is asked again: Up next's retries, SPEC 8.4)
   tc.forgetEpisode = (row) => { if (!row?.vid) return; tc.epQ.delete(row.vid.id); AD.forgetStreams('series', row.vid.id); };
-  tc.playEpisode = (row, queueRows, opts = {}) => {
+  // rows: all the series' rows (what comes next is found in them, by season and number)
+  tc.playEpisode = (row, rows, opts = {}) => {
     const c = tc.episodeCopies(row)[0];
-    if (!c) return false;
-    if (c.source === 'provider') return playVod(row.prov, { queue: queueRows.map((r) => r.prov).filter(Boolean), ...opts });
-    return playCopy(t, c, tc, { ...opts, row, rows: queueRows });
+    return c ? playCopy(t, c, tc, { ...opts, row, rows, episode: true }) !== false : false;
   };
   return tc;
 }
@@ -266,8 +266,8 @@ function playCopy(t, c, tc, opts = {}) {
   const rest = list.filter((x) => x !== c && x.key !== c.key);
   if (c.source === 'provider') {
     const v = c.v;
-    lastPlay = { tc, list, t, item: v, playing: c.key };
-    return playVod(v, { restart: opts.restart, entry: { source: 'provider', sourceKind: 'provider', copyKey: c.key, copies: identities(rest), art: artOf(t, tc, opts.row) } });
+    lastPlay = { tc, list, t, item: v, playing: c.key, ...(opts.row ? { row: opts.row, rows: opts.rows, imdb: tc.match?.id || '' } : {}) };
+    return playVod(v, { restart: opts.restart, queue: opts.row && opts.rows ? providerRun(opts.rows, opts.row) : undefined, entry: opts.episode ? undefined : { source: 'provider', sourceKind: 'provider', copyKey: c.key, copies: identities(rest), art: artOf(t, tc, opts.row) } });
   }
   const it = addonItem(t, c, tc, opts.row);
   it._entry.copies = identities(rest);
@@ -353,13 +353,27 @@ native?.player.onEvent((e) => {
     emit('copies');
     return;
   }
+  if (e.type === 'progress') { providerNext(e); return; }
   if (e.type !== 'need' || (e.what !== 'copy' && e.what !== 'next')) return;
   // (a page that came back behind the player takes its play over first: player.js keeps it on the device)
   const c = takeOver(e.session);
   if (!c || c.kind !== 'vod') return;
   if (e.what === 'copy') answerCopy(e, c).catch((er) => { console.error(er); if (playing.cur === c) playerCommand('copy', { key: e.key, error: 'gone' }); });
-  else nextPlay(c).then((lp) => (lp ? answerNext(e, c, lp) : playerCommand('queue-next', { none: 'unknown' }))).catch((er) => { console.error(er); playerCommand('queue-next', { none: 'unknown' }); });
+  else askedNext(e, c);
 });
+const looked = new WeakSet();   // (the episodes whose next one has been asked for)
+function askedNext(e, c) {
+  const it = c.items[Number.isInteger(e.index) ? e.index : c.index];
+  if (it) looked.add(it);
+  nextPlay(c).then((lp) => (lp ? answerNext(e, c, lp) : playerCommand('queue-next', { none: 'unknown' }))).catch((er) => { console.error(er); playerCommand('queue-next', { none: 'unknown' }); });
+}
+// The TV's player asks only for an add-on episode's next one. A provider's episode with nothing lined up behind it (the
+// provider's last one, or the next is missing there) is looked up here, once, soon after it starts.
+function providerNext(e) {
+  const c = playing.cur, it = c?.kind === 'vod' && c.session === e.session ? c.items[e.index] : null;
+  if (!it || it.kind !== 'episode' || (it.copy && it.copy.source !== 'provider') || e.final || !(e.t > 5) || e.index !== c.items.length - 1 || looked.has(it)) return;
+  askedNext({ index: e.index, binge: 'provider' }, c);
+}
 
 // The copy that played was the "downloading" clip: the title joins the Downloading list when that is all it has, or when he
 // chose the download himself (with another copy to go on to, nobody is waiting for it)
@@ -394,7 +408,7 @@ function nextPlay(c, key) {
 }
 async function rebuildPlay(c, key) {
   const first = c.items[0], cp = first?.copy;
-  if (!cp || cp.source === 'provider') return null;   // (a provider title's play: nothing here to ask)
+  if (!cp || cp.source === 'provider') return first?.kind === 'episode' ? providerPlay(c, first) : null;   // (a provider film: nothing here to ask)
   const q = AD.askStreams(first.kind === 'episode' ? 'series' : 'movie', first.id, { match: 'sure' });
   await waitKey(q, key, 8000);
   const info = { row: rowOfItem(first), list: addonList(q, cp), q, cp };
@@ -405,6 +419,18 @@ async function rebuildPlay(c, key) {
   if (playing.cur !== c) return null;
   lastPlay = lp;
   return lp;
+}
+// A provider's episode played without its title page (Continue watching, Search): its series, and what the add-ons have of it
+async function providerPlay(c, first) {
+  const title = (await ensure('series').catch(() => null))?.titles?.find((x) => String(x.id) === String(first.seriesId) || x.versions?.some((v) => String(v.id) === String(first.seriesId)));
+  const t = title || { kind: 'series', key: first.seriesId, id: first.seriesId, name: first.seriesName, poster: first.poster, versions: [] };
+  const info = await S.src.seriesInfo({ id: first.seriesId, name: first.seriesName, poster: first.poster });
+  const tc = titleCopies(t);
+  await tc.start(info || {});
+  const rows = tc.episodes(info?.seasons || []), row = rows.find((r) => r.prov && String(r.prov.id) === String(first.id)) || rowOfItem(first);
+  if (playing.cur !== c) return null;
+  lastPlay = { tc, t, row, rows, imdb: tc.match?.level === 'unsure' ? '' : tc.match?.id || '', item: first, playing: `p:${first.id}`, list: null, restored: true };
+  return lastPlay;
 }
 // need: copy → copy { key, entry } or { key, error: 'gone' }. The links go only to the player, never anywhere else.
 async function answerCopy(e, c) {
@@ -459,13 +485,15 @@ async function fresher(x, lp, info, it) {
 const epLine = (r) => `S${r.season} · E${r.ep} · ${r.name || `Episode ${r.ep}`}`;
 // the row after this episode: undefined when the list doesn't say (no list, not in it), null after the last one
 // (one that isn't out yet ends the list; Specials only after a special)
-function rowAfter(rows, row, it) {
-  let i = row ? rows.indexOf(row) : -1;
-  if (i < 0 && row?.vid) i = rows.findIndex((r) => r.vid && r.vid.id === row.vid.id);
-  if (i < 0) i = rows.findIndex((r) => +r.season === +it.season && +r.ep === +it.ep);
-  if (i < 0) return undefined;
-  const r = rows.slice(i + 1).find((x) => (x.vid || x.prov) && (+x.season > 0 || +it.season === 0));
-  return r && !r.soon ? r : null;
+const rowAfter = (rows, it) => episodeAfter(rows.filter((r) => r.vid || r.prov), { season: it.season, ep: it.ep, prov: !it.copy || it.copy.source === 'provider' });
+// The list says nothing comes next: it can be a week old (addons.js keeps a meta that long), so the add-ons' list is read
+// again when it's older than 6 h, and what is new in it joins. Once per play.
+async function newerRows(lp, rows) {
+  if (lp.renewed || !lp.imdb || lp.tc?.addons === false) return rows;   // (no add-ons: nothing could play what it adds)
+  lp.renewed = true;
+  const m = await AD.meta('series', lp.imdb, { maxAge: 6 * 3600e3 }).catch(() => null);
+  const more = mergeEpisodes([], m?.videos || [], { id: lp.imdb, level: 'sure' }).filter((r) => !rows.some((x) => sameEp(x, r)));
+  return (lp.rows = [...rows, ...more]);
 }
 async function answerNext(e, c, lp) {
   const at = Number.isInteger(e.index) ? e.index : c.index, it = c.items[at];
@@ -480,8 +508,8 @@ async function answerNext(e, c, lp) {
     if (rows?.length && !lp.rows) lp.rows = rows;
     const live = () => playing.cur === c && lastPlay === lp && c.items.length - 1 === at;
     if (!live()) return;
-    const info = epInfo(lp, it);
-    const next = rows?.length ? rowAfter(rows, info.row, it) : undefined;
+    let next = rows?.length ? rowAfter(rows, it) : undefined;
+    if (!next) { next = rowAfter(await newerRows(lp, rows || []), it); if (!live()) return; }
     if (next === null) { playerCommand('next-info', { last: true }); playerCommand('queue-next', { none: 'last' }); return; }
     if (!next) { playerCommand('queue-next', { none: 'unknown', say: 'Rapt couldn\'t get the series\' episodes' }); return; }
     playerCommand('next-info', { title: lp.t.name, sub: epLine(next) });

@@ -20,7 +20,7 @@ import { providerTrouble } from '../tv/js/session.js';
 import { limitReached, handOff } from './streams.js';
 import { tip } from './keys.js';
 import { langName } from '../tv/js/subs/lang.js';
-import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle } from '../tv/js/hostkit.js';
+import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, nextAsker } from '../tv/js/hostkit.js';
 import { isPlaceholder } from '../tv/js/copies.js';
 
 const T = window.tuner || null;
@@ -97,7 +97,8 @@ host.impl = {
       const q = j() || {};
       if (q.entry && P.mode === 'vod' && !P.entries[P.index + 1]) P.entries.push(q.entry);
       if (q.none) P.nextNone = q;
-      if (P.wantNext) { P.wantNext = false; if (q.entry) nextEpisode(); else if (P.ended || M?.eof) { P.ended = true; endCard(); say(q.say || 'No copy of the next episode yet'); } else say(q.say || (q.none === 'last' ? 'This is the last episode' : 'No copy of the next episode yet')); }
+      P.asker?.answered();
+      if (P.wantNext) { P.wantNext = false; if (q.entry) nextEpisode(); else if ((P.ended || M?.eof) && q.none !== 'last') { P.ended = true; endCard(); say(q.say || 'No copy of the next episode yet'); } else say(q.say || (q.none === 'last' ? 'This is the last episode' : 'No copy of the next episode yet')); }
       draw();
     }
   },
@@ -380,9 +381,16 @@ function onEnded() {
 // an episode's next one: lined up by the TV's code (queue), or asked for (an add-on episode: need next)
 const isEpisode = () => P?.mode === 'vod' && !P.R && (P.entries[P.index]?.kind === 'episode' || /^episode:/.test(String(P.entries[P.index]?.id || '')) || / E\d+/.test(P.entries[P.index]?.sub || ''));
 function askNext(now = false) {
-  if (!isEpisode() || P.entries[P.index + 1] || (P.asked === P.index && !now)) return;
-  P.asked = P.index;
+  if (!isEpisode() || P.entries[P.index + 1]) return;
+  P.asker ||= nextAsker();
+  if (!now && !P.asker.due(M?.d ? M.d - (M.t || 0) : 0)) return;
+  P.asker.asked();
   emitEvent({ type: 'need', session: P.s, what: 'next', index: P.index, binge: P.entries[P.index]?.binge || '' });
+}
+// (each tick: asked again while nothing is lined up; and one he asked for that never got an answer)
+function nextTick() {
+  if (P.wantNext && P.asker?.noAnswer()) { P.wantNext = false; P.asker.answered(); if (M?.eof) { P.ended = true; endCard(); } say('No answer from your add-ons'); return; }
+  if (hasNext() && !P.wantNext && !M?.eof) askNext();
 }
 const hasNext = () => !!P && (!!P.entries?.[P.index + 1] || (isEpisode() && !P.nextInfo?.last && P.nextNone?.none !== 'last'));
 function goNext() {
@@ -395,7 +403,7 @@ const nextLine = () => { const n = P.entries?.[P.index + 1]; return n ? { title:
 function nextEpisode() {
   if (!P || !P.entries[P.index + 1]) return;
   sendProgress(true);
-  P.index++; P.upnext = null; P.ended = false; P.autoCopies = 0; P.done = {}; P.nextInfo = null; P.nextNone = null;
+  P.index++; P.upnext = null; P.ended = false; P.autoCopies = 0; P.done = {}; P.nextInfo = null; P.nextNone = null; P.asker = null; P.wantNext = false;
   emitEvent({ type: 'track', session: P.s, index: P.index });
   if (P.segAhead) { P.seg[P.segAhead.id] = P.segAhead; P.segAhead = null; }
   P.played = false; P.retried = 0; P.subPicked = false; P.subs = null;
@@ -410,6 +418,7 @@ function tick() {
   watchdog();
   if (!P) return;
   if (P.mode === 'vod' && M.t > 0 && Date.now() - (P.lastProg || 0) > 5000) sendProgress(false);
+  if (P.playing && !P.err) nextTick();
   segments();
   if (++progN % 2 === 0) drawTrack();
   if (P.waiting && P.playing === false && M.t > 0) { P.waiting = false; P.playing = true; draw(); }
@@ -1194,9 +1203,10 @@ function doSkip(how) {
   void e;
   draw();
 }
+let segAt = 0;
 function segments() {
-  const s = seg0();
-  if (!s || !M) return;
+  const s = seg0() || {};   // (no skip times known: Up next still comes)
+  if (P.mode !== 'vod' || P.R || !P.playing || !M) return;
   const t = (M.t || 0) * 1000, d = (M.d || 0) * 1000;
   // skips by itself where the show says so (intro: mode auto; a recap after an episode he watched)
   for (const [kind, list] of [['recap', s.recap], ['intro', s.intro]]) {
@@ -1213,6 +1223,8 @@ function segments() {
     const at = cr > 0 && cr < d ? cr : d - 40000;
     if (t >= at && t < d - 1000) { P.upnext = { at: Date.now() }; draw(); }
   }
+  if (P.upnext && !P.upnext.cancelled && M.pause) P.upnext.at += Date.now() - segAt;   // (paused: its count waits)
+  segAt = Date.now();
   if (P.upnext && !P.upnext.cancelled && Date.now() - P.upnext.at >= 15000) { P.upnext = { cancelled: true }; goNext(); }
   else if (P.upnext && !P.upnext.cancelled) draw();
 }
@@ -1349,7 +1361,7 @@ function mediaKeys() {
 T?.media?.onKey?.((k) => {
   if (!P) return;
   if (k === 'playpause') togglePause();
-  if (k === 'next') { if (P.mode === 'live') tune(P.index + 1); else if (P.entries[P.index + 1]) nextEpisode(); }
+  if (k === 'next') { if (P.mode === 'live') tune(P.index + 1); else if (hasNext()) goNext(); }
   if (k === 'prev') { if (P.mode === 'live') tune(P.index - 1); else seekTo(0); }
   if (k === 'stop') end({});
 });

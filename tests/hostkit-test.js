@@ -14,6 +14,12 @@ const { pathToFileURL } = require('url');
   // the waits
   assert.deepStrictEqual([0, 1, 2, 3, 4, 5, 6].map((n) => K.retryWait(n)), [2000, 4000, 8000, 16000, 16000, 16000, null]);
   assert.deepStrictEqual([0, 1, 2, 9].map((n) => K.retryWait(n, true)), [10000, 20000, 30000, 30000]);
+  // the next episode: asked at once, after 1 min, 2, 4, 5, 5; once in the last 3 min; no answer in 30 s counts as none
+  { let t = 1000; const a = K.nextAsker(() => t), waits = [];
+    for (let i = 0; i < 6; i++) { const from = t; while (!a.due(3000)) t += 1000; waits.push((t - from) / 1000); a.asked(); a.answered(); }
+    assert.deepStrictEqual(waits, [0, 60, 120, 240, 300, 300]);
+    assert.strictEqual(a.due(170), true); a.asked(); assert.strictEqual(a.due(160), false);
+    assert.strictEqual(a.noAnswer(), false); t += 30000; assert.strictEqual(a.noAnswer(), true); a.answered(); assert.strictEqual(a.due(100), false); }
   // Sync's rows: newer clocks behind their own row
   const d = { seenAt: 5, list: [{ label: 'Q2 9:00', at: 3 }, { label: 'Q2 9:20', at: 2 }, { label: 'Q2 9:40', at: 1 }], current: 1 };
   assert.deepStrictEqual(K.clockRows(d).map((r) => r.v), ['newer', '2', '1']);

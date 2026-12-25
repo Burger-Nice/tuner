@@ -359,7 +359,7 @@ function contMenu(it) {
   ]);
 }
 // (its title page opens and plays the next episode's best copy)
-const playShow = (f) => playNow(showTitle(f));
+const playShow = (f) => playNow(showTitle(f), f.next);
 const showTitle = (f) => ({ kind: 'series', id: f.imdb, imdb: f.imdb, name: f.name, poster: f.meta?.poster || '' });
 function rowMenu(r, x) {
   if (!x) return;

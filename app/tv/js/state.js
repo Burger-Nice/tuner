@@ -88,6 +88,8 @@ export function recordProgress(it, t, d, force) {
 }
 export const progressOf = (it) => S.progress[keyOf(it)];
 export const inProgress = (p) => p && p.t > 30 && p.t < p.d * 0.94;
+// opened and left within half a minute (Up next moved on by itself, say): not watched, so it is still the next one
+export const justOpened = (p) => !!p && !p.done && p.t <= 30 && p.t < p.d * 0.94;
 export function markWatched(it) {
   S.progress[keyOf(it)] = { t: 1, d: 1, at: Date.now(), item: it, done: true };
   store.set(scoped('progress'), S.progress);

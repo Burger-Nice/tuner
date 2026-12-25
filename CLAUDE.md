@@ -42,6 +42,9 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `tests/copies-test.js`), `js/titlecopies.js` (a title's copies from the provider and add-ons), `js/imdb.js`.
   - Add-ons, Stremio protocol, direct links only (`design/ui-v1/addons/SPEC.md`): `js/addons.js`, `js/screens/addons.js`,
     `js/qr.js` (the Stremio account link code).
+  - The next episode: `js/nextep.js` is the one rule for what comes after an episode (seasons, then Specials only after a
+    special; one season and number is one episode; not out yet ends it), used by the title pages, the queue (`player.js`) and Up next
+    (`titlecopies.js` `answerNext`). Tests: `tests/nextep-test.js`, `tests/next-episode.js desktop|phone`.
   - Links that only start a download at the debrid service (`copies/RANKING.md` 2.2): last in the ranking, never opened or
     handed over to by themselves, found by name or by the short clip (each app's player checks the length). `js/downloads.js`
     is the Downloading list (TV and Windows Saved, iPhone Library › Saved; on the device only, no links kept).

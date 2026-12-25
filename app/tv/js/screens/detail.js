@@ -1,7 +1,7 @@
 // A title's page: full-bleed backdrop under a flat scrim, a column that flows, Play or Resume (focused), Save, the version
 // pill (language and quality, remembered per title) and More like this; series add season chips and the episode row.
 import { $, esc, ic, dot, tag, setHtml, fmtTime, leftText, sized } from '../util.js';
-import { S, on, settings, saveSettings, isFav, toggleFav, progressOf, inProgress } from '../state.js';
+import { S, on, settings, saveSettings, isFav, toggleFav, progressOf, inProgress, justOpened } from '../state.js';
 import { catalog, defaultVersion, pickVersion, versionLabel, prettyCat } from '../catalog.js';
 import { wideCard } from '../cards.js';
 import { playVod, watching } from '../player.js';
@@ -10,6 +10,7 @@ import { focus } from '../focus.js';
 import { openDetail } from '../actions.js';
 import { openOverlay, radioMenu, toast } from '../ui.js';
 import { titleCopies, copiesMenu, slotHooks } from '../titlecopies.js';
+import { episodeAfter, episodesFrom } from '../nextep.js';
 import { titleSubs } from '../titlesubs.js';
 import { keyOf } from '../util.js';
 import * as AD from '../addons.js';
@@ -78,7 +79,7 @@ function seriesResume() {
   const first = eps.find((e) => +e.season > 0 && !notOut(e)) || eps[0];
   if (!latest) return { ep: first, label: `Play S${first.season} · E${first.ep}` };
   if (inProgress(latest.p)) return { ep: latest.e, label: `Resume S${latest.e.season} · E${latest.e.ep}`, p: latest.p };
-  const next = eps.slice(eps.indexOf(latest.e) + 1).find((e) => !notOut(e));
+  const next = justOpened(latest.p) ? latest.e : episodeAfter(eps, latest.e);
   return next ? { ep: next, label: `Play S${next.season} · E${next.ep}` } : { ep: eps[0], label: 'Watch again from S1 · E1' };
 }
 
@@ -354,10 +355,10 @@ function playEpisode(e) {
   if (notOut(e)) return toast(`${epName(e) || `Episode ${e.ep}`} isn't out yet`);
   ts?.beforePlay(e);
   const row = rowOf.get(e);
-  const rows = episodes().map((x) => rowOf.get(x) || { prov: x, season: x.season, ep: x.ep, name: x.name, vid: null }).filter((x) => !x.soon);
-  if (tc?.active && row) { tc.askEpisode(row); if (tc.playEpisode(row, rows.slice(rows.indexOf(row)))) return; }
+  const rows = episodes().map((x) => rowOf.get(x) || { prov: x, season: x.season, ep: x.ep, name: x.name, vid: null });
+  if (tc?.active && row) { tc.askEpisode(row); if (tc.playEpisode(row, rows)) return; }
   if (e._row) return toast('No copy of this episode yet. Your add-ons are still looking');
-  playVod(e, { queue: episodes().filter((x) => !x._row) });
+  playVod(e, { queue: episodesFrom(episodes().filter((x) => !x._row), e) });
 }
 function versionSheet() {
   if (tc?.active) {
