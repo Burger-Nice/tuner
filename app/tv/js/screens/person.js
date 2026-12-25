@@ -1,7 +1,9 @@
 // A person's page (design/ui-v1/people/SPEC.md): the photo, who they are, a short biography (OK reads all of it) and what
 // they made, a row each: Known for, Movies, Series, Directed… Opened from a title's people; Back returns there.
 // openPerson({ tmdb, imdb, name, photo }) opens it for anyone; any of them may be missing.
-import { esc, setHtml, dot } from '../util.js';
+import { esc, setHtml, dot, ic } from '../util.js';
+import { on } from '../state.js';
+import { isSeen, loadSeen } from '../browse.js';
 import { push, pop, mayFocus } from '../router.js';
 import { focus } from '../focus.js';
 import { readSheet } from '../ui.js';
@@ -17,6 +19,7 @@ const TOP = 198, STEP = 290, NEXT = 308, UP = 71;   // the first row, the second
 const topOf = (i) => TOP + (i ? STEP + (i - 1) * NEXT : 0);
 const rowsOf = () => d?.rows || [];
 const asPoster = (it) => ({ ...SH.asTitle(it), id: it.id, key: it.id });
+const watched = (it) => it.kind === 'movie' && isSeen(it);   // (a series he has begun isn't one he has seen)
 function draw() {
   if (!el || !who) return;
   const same = el._who === who, old = (k) => (same ? el.querySelector(`.track[data-r="${k}"]`)?.style.transform || '' : '');
@@ -25,12 +28,12 @@ function draw() {
   const name = d?.name || who.name, photo = d?.photo || who.photo, facts = [d?.job, ...(d?.facts || [])].filter(Boolean).map(esc).join(dot);
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
-    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span></div>
-      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(it, r.key, i === 0) }).replace('data-key="t:', `data-key="${r.key}:t:`)).join('')}</div></div>`;
+    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 ? '<span class="pn-keys"><i>P−</i>Older<i>P+</i>Newer</span>' : ''}</div>
+      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(it, r.key, i === 0) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
   }).join('');
-  const state = fail ? `<div class="abs pn-st" style="top:${TOP + 20}px"><div class="t-body"><b>Couldn't get ${esc(name)}'s films.</b> TMDB didn't answer.</div><div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div></div>`
+  const state = fail ? `<div class="abs pn-st" style="top:${TOP + 20}px"><div class="t-body"><b>Couldn't get ${esc(name)}'s movies.</b> TMDB didn't answer.</div><div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div></div>`
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`
-    : !rows ? `<div class="abs pn-st t-body" style="top:${TOP + 20}px"><b>No films or series found for ${esc(name)}.</b> TMDB may not know them, or spells the name another way.<div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="back">Go back</span></div></div>` : '';
+    : !rows ? `<div class="abs pn-st t-body" style="top:${TOP + 20}px"><b>No movies or series found for ${esc(name)}.</b> TMDB may not know them, or spells the name another way.<div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="back">Go back</span></div></div>` : '';
   const note = d && !d.full ? P.whyPlain() : '';
   setHtml(el, `${d?.back ? `<div class="d-back pn-back"><div class="art"><img src="${esc(d.back)}" alt="" decoding="async"></div><div class="d-scrim"></div></div>` : ''}<div class="pn-stick ellipsis">${esc(name)}</div><div class="d-page"${y ? ` style="transform:${y}"` : ''}>
   <div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div>
@@ -50,9 +53,9 @@ function fit() {
 }
 // (measured to the fraction: a line half a pixel too long is cut as well)
 export const tooLong = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().width > x.getBoundingClientRect().width + 0.1; };
-// The focused card third from the left. A lower row slides up under the person's name, the ones above it out of sight. What
-// the card he is on has no room for is written out beside the row's heading: a long title or part, Known for's year. A row
-// longer than the screen says where in it he is
+// The focused card third from the left. A lower row slides up under the person's name, the ones above it out of sight. Beside
+// the row's heading: a title or part the card had to cut, written out; in Known for else what the card leaves out (its year, a
+// film or a series, the rating). A long row says where in it he is, and which keys jump
 function place() {
   const a = document.activeElement, rail = a?.closest?.('.rail[data-n]'), page = el.querySelector('.d-page');
   if (page && el.contains(a)) { const n = rail ? +rail.dataset.n : 0; page.style.transform = n ? `translateY(${-(topOf(n) - UP)}px)` : ''; el.classList.toggle('pn-low', n > 0); page.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('gone', +x.dataset.n < n)); }
@@ -64,12 +67,14 @@ function place() {
   const now = el.querySelector(`.rowtitle[data-n="${rail.dataset.n}"] .pn-now`);
   const n = now?.previousElementSibling;
   if (n?.dataset.of > 12) n.textContent = `${[...tr.children].indexOf(c) + 1} of ${n.dataset.of}`;
-  if (it && now && (tr.dataset.r === 'known' || [...a.querySelectorAll('.cap, .cm')].some(tooLong))) now.textContent = [it.name, P.underPoster(it, tr.dataset.r)].filter(Boolean).join(' · ');
+  if (it && now) now.textContent = ([...a.querySelectorAll('.cap, .cm')].some(tooLong) ? [it.name, it.as, it.year] : tr.dataset.r === 'known' ? [it.as && it.year, it.kind === 'movie' ? 'Movie' : 'Series', +it.rating ? `★ ${(+it.rating).toFixed(1)}` : ''] : []).filter(Boolean).join(' · ');
+  el.querySelectorAll('.rowtitle').forEach((x) => x.classList.toggle('on', x.dataset.n === rail.dataset.n));
   const i = Math.min([...tr.children].indexOf(a.closest('.pc')), Math.max(2, tr.children.length - 4));
   tr.style.transform = i > 2 ? `translateX(${-(i - 2) * 148}px)` : '';
 }
 async function load() {
   const mine = ++my, p = who;
+  loadSeen().then(() => { if (mine === my && d && !el.hidden) draw(); });
   fail = false; d = P.personNow(p);
   draw();
   if (d) return;
@@ -103,16 +108,23 @@ export default {
       if (document.activeElement === c && !el.hidden) (await import('./home.js')).posterMenu(c, it, null);
     });
     root.addEventListener('tvfocus', place);
+    on('progress', () => { if (!el.hidden && d) draw(); });
   },
   enter(root, params) {
     if (params.p && params.p !== who) { who = params.p; root._last = null; load(); } else if (!d && !fail) load(); else draw();
   },
   entry,
-  key(k) {   // P+ and P-: six cards on or back in a long row
+  key(k) {   // P- and P+ in a long row: to the next decade back or on, six cards where the row isn't by date or stays in one
     const c = document.activeElement?.closest?.('.pc'), tr = c?.parentElement;
     if ((k !== 'chup' && k !== 'chdown') || !tr || !el.contains(tr)) return false;
-    const l = [...tr.children], i = l.indexOf(c) + (k === 'chdown' ? 6 : -6);
-    focus(l[Math.max(0, Math.min(l.length - 1, i))]);
+    const l = [...tr.children], i = l.indexOf(c), by = k === 'chdown' ? 1 : -1, its = rowsOf()[+c.dataset.i.split(':')[0]].items;
+    let to = i + 6 * by;
+    if (!['known', 'soon'].includes(tr.dataset.r) && l.length > 12) {
+      const dec = (x) => Math.floor((+its[x]?.year || 0) / 10);
+      let j = i; while (its[j + by] && dec(j + by) === dec(i)) j += by;
+      if (by > 0) { if (its[j + 1]) to = j + 1; } else if (j < i) to = j; else { let m = i - 1; while (its[m - 1] && dec(m - 1) === dec(m)) m--; if (m >= 0) to = m; }   // (back: this decade's start first)
+    }
+    focus(l[Math.max(0, Math.min(l.length - 1, to))]);
     return true;
   },
 };

@@ -4,7 +4,9 @@
 // Windows it steps aside by itself (main.js), on the iPhone it closes first.
 import * as P from '../tv/js/people.js';
 import { ic, esc, push, back, isShown, facts, menu, longPress } from './ui.js';
-import { isFav, toggleFav } from '../tv/js/state.js';
+import { isFav, toggleFav, on } from '../tv/js/state.js';
+import { isSeen, loadSeen } from '../tv/js/browse.js';
+import * as R from '../tv/js/rows.js';
 import * as SH from '../tv/js/shelves.js';
 import { toast } from '../tv/js/ui.js';
 import { posterCard } from './cards.js';
@@ -18,25 +20,32 @@ export function openPerson(p) {
   player.leavePlayer?.();
   push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '' } });
 }
+let sort = 'new';   // a long list: the newest first, or the best known
+const LONG = 24;
+const sorted = (r) => (sort === 'best' && r.items.length > LONG && r.key !== 'soon' ? { ...r, items: [...r.items].sort((a, b) => (b.w || 0) - (a.w || 0)) } : r);
+const watched = (it) => it.kind === 'movie' && isSeen(it);   // (a series he has begun isn't one he has seen)
 const STACK = innerWidth < 600;   // (the iPhone's posters: the part on a line of its own)
 const known = () => d?.rows.find((r) => r.key === 'known');
 const secs = () => (d?.rows || []).filter((r) => r.key !== 'known');
-const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: STACK ? P.underNarrow(it, r.key) : P.underPoster(it, r.key) }).replace('class="poster"', `class="poster" data-pt="${tag}:${i}"`)).join('');
+const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: STACK ? P.underNarrow(it, r.key) : P.underPoster(it, r.key) }).replace('class="poster"', `class="poster" data-pt="${tag}:${r.at ? r.at.get(it) : i}"`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen" aria-label="Watched">${ic('tick')}</span>` : '<div class="box">')).join('');
 function draw() {
   if (!el || !who) return;
   const name = d?.name || who.name, photo = d?.photo || who.photo, note = d && !d.full ? P.whyPlain() : '';
   const all = secs(), cur = all.find((r) => r.key === sec) || all[0], kn = known();
   const chips = all.length > 1 ? all.map((r) => `<button class="chip${r === cur ? ' sel' : ''}" data-sec="${r.key}">${esc(r.title)} <small>${r.items.length}</small></button>`).join('') : '';
-  const body = fail ? `<div class="state"><b>Couldn't get ${esc(name)}'s films</b><p>TMDB didn't answer.</p><button class="ghost" data-act="again">Try again</button></div>`
+  const best = cur && sorted(cur), long = cur?.items.length > LONG && cur.key !== 'soon' && cur.items.some((x) => x.w);
+  if (best && best !== cur) best.at = new Map(cur.items.map((x, i) => [x, i]));
+  const order = `<div class="pn-sort" role="group" aria-label="Order"><button${sort === 'new' ? ' class="sel"' : ''} data-sort="new">Newest</button><button${sort === 'best' ? ' class="sel"' : ''} data-sort="best">Best known</button></div>`;
+  const body = fail ? `<div class="state"><b>Couldn't get ${esc(name)}'s movies</b><p>TMDB didn't answer.</p><button class="ghost" data-act="again">Try again</button></div>`
     : !d ? `<div class="pn-lines b">${'<i class="sk"></i>'.repeat(4)}</div><div class="pn-sk" aria-label="Looking up their films and series">${'<i class="sk"></i>'.repeat(12)}</div>`
-    : !all.length ? `<div class="state"><b>No films or series found for ${esc(name)}</b><p>TMDB may not know them, or spells the name another way.</p></div>`
+    : !all.length ? `<div class="state"><b>No movies or series found for ${esc(name)}</b><p>TMDB may not know them, or spells the name another way.</p></div>`
     : `${kn ? `<div class="row"><div class="sec-h">Known for</div><div class="cards">${cards(kn, 'known')}</div></div>` : ''}
-    ${all.length > 1 ? `<div class="chips pn-chips">${chips}</div>` : `<div class="sec-h pn-one">${esc(cur.title)}<small>${cur.items.length}</small></div>`}<div class="lb-grid">${cards(cur, cur.key)}</div>`;
+    ${all.length > 1 ? `<div class="chips pn-chips">${chips}${long && !STACK ? order : ''}</div>` : `<div class="sec-h pn-one">${esc(cur.title)}<small>${cur.items.length}</small>${long && !STACK ? order : ''}</div>`}${long && STACK ? order : ''}<div class="lb-grid">${cards(best, cur.key)}</div>`;
   const sx = el.querySelector('.cards')?.scrollLeft || 0, y = el.scrollTop;
   el.innerHTML = `${d?.back ? `<div class="dt-pic pn-pic"><img src="${esc(d.back)}" alt=""><div class="cap"></div><div class="st"></div><div class="sb"></div></div>` : ''}
     <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button>
     <div class="pn-top"><div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" onerror="this.remove()">` : ''}</div>
-    <div class="pn-h"><div class="pn-n"><h1>${esc(name)}</h1>${!d && !fail ? `<div class="pn-lines">${'<i class="sk"></i>'.repeat(8)}</div>` : `<div class="facts">${facts([d?.job, ...(d?.facts || [])])}</div>`}</div>${d?.bio ? `<button class="pn-bio${open ? ' open' : ''}" data-act="bio" aria-expanded="${open}"><span class="tx">${esc(d.bio)}</span><span class="mo">${open ? 'Less' : 'More'}</span></button>` : note ? `<div class="pn-note">${esc(note)}</div>` : ''}</div></div>${body}<div class="pn-bar"><b>${esc(name)}</b><span class="pn-bc chips">${chips}</span></div>`;
+    <div class="pn-h"><div class="pn-n"><h1>${esc(name)}</h1>${!d && !fail ? `<div class="pn-lines">${'<i class="sk"></i>'.repeat(6)}</div>` : `<div class="facts">${facts([d?.job, ...(d?.facts || [])])}</div>`}</div>${d?.bio ? `<button class="pn-bio${open ? ' open' : ''}" data-act="bio" aria-expanded="${open}"><span class="tx">${esc(d.bio)}</span><span class="mo">${open ? 'Less' : 'More'}</span></button>` : note ? `<div class="pn-note">${esc(note)}</div>` : ''}</div></div>${body}<div class="pn-bar"><b>${esc(name)}</b><span class="pn-bc chips">${chips}</span>${long && !STACK ? order : ''}</div>`;
   el.scrollTop = y;
   let top = null;   // (a fact that starts a new line drops the dot before it)
   for (const s of el.querySelectorAll('.pn-n .facts > span')) { s.classList.toggle('wrap', top != null && s.offsetTop > top + 2); top = s.offsetTop; }
@@ -51,13 +60,18 @@ function widths() {
   if (w) el.style.setProperty('--pw', `${w}px`);
 }
 const itemOf = (c) => { const [k, i] = c.dataset.pt.split(':'); return d?.rows.find((r) => r.key === k)?.items[+i]; };
+async function save(it) {
+  if (!await SH.imdbOfItem(it).catch(() => '')) return toast('Rapt couldn\'t find this title\'s details');
+  const t = SH.asTitle(it, it.imdb || it.id); toggleFav(t); toast(isFav(t) ? `${it.name} is saved` : `${it.name} left Saved`);
+}
 // A hold or a right-click on a poster, as on Home (Saved knows a title by its IMDb id: that first)
 async function more(it) {
   const mine = who;
   await Promise.race([SH.imdbOfItem(it).catch(() => ''), new Promise((ok) => setTimeout(ok, 800))]);
   if (who !== mine || !isShown('person')) return;
-  const t = SH.asTitle(it, it.imdb || it.id);
-  menu(it.name, [detail.playNow ? { label: 'Play now', icon: 'play', key: 'Shift Enter', run: () => detail.playNow(it) } : null, { label: 'Details', icon: 'chevR', key: 'Enter', run: () => detail.openTitle(it) }, it.imdb ? { label: isFav(t) ? 'Remove from Saved' : 'Save', icon: 'heart', key: 'S', run: () => toggleFav(t) } : null]);
+  const t = () => SH.asTitle(it, it.imdb || it.id);
+  menu(it.name, [detail.playNow ? { label: 'Play now', icon: 'play', key: 'Shift Enter', run: () => detail.playNow(it) } : null, { label: 'Details', icon: 'chevR', key: 'Enter', run: () => detail.openTitle(it) }, { label: isFav(t()) ? 'Remove from Saved' : 'Save', icon: 'heart', key: 'S', run: () => save(it) },
+    { label: 'Not interested', icon: 'close', run: () => { R.notWanted(it); toast(`${it.name} won't be suggested for 30 days`); } }]);
 }
 // Scrolled past the name, it stands in a bar on top; on Windows with the chips, once those are past it too
 function bar() {
@@ -67,6 +81,7 @@ function bar() {
 }
 async function load() {
   const mine = ++my;
+  loadSeen().then(() => { if (mine === my && d && isShown('person')) draw(); });
   fail = false; d = P.personNow(who);
   draw();
   if (d) return;
@@ -82,10 +97,10 @@ export default {
     el = root;
     root.addEventListener('scroll', bar, { passive: true });
     window.addEventListener('resize', () => { if (isShown('person')) { widths(); bar(); } });
-    root.addEventListener('cardkey', async (e) => {   // (Windows: S on a poster)
+    on('progress', () => { if (!isShown('person') || !d) return; const at = document.activeElement?.dataset?.pt; draw(); if (at) el.querySelector(`[data-pt="${at}"]`)?.focus({ preventScroll: true }); });
+    root.addEventListener('cardkey', (e) => {   // (Windows: S on a poster)
       const c = e.target.closest('[data-pt]'), it = c && itemOf(c);
-      if (e.detail !== 'save' || !it || !await SH.imdbOfItem(it).catch(() => '')) return;
-      const t = SH.asTitle(it, it.imdb || it.id); toggleFav(t); toast(isFav(t) ? `${it.name} is saved` : `${it.name} left Saved`);
+      if (e.detail === 'save' && it) save(it);
     });
     longPress(root, '[data-pt]', (c) => { const it = itemOf(c); if (it) more(it); });
     root.addEventListener('click', (e) => {
@@ -97,6 +112,8 @@ export default {
         if (top) { root.scrollTop += el.querySelector('.pn-chips').getBoundingClientRect().bottom - root.querySelector('.pn-bar').getBoundingClientRect().bottom; bar(); }   // (from the bar: the new list from its start)
         el.querySelector(`${top ? '.pn-bar' : '.pn-chips'} [data-sec="${sec}"]`)?.focus({ preventScroll: true }); return;
       }
+      const o = e.target.closest('[data-sort]')?.dataset.sort;
+      if (o) { const top = !!e.target.closest('.pn-bar'); sort = o; draw(); el.querySelector(`${top ? '.pn-bar ' : ''}[data-sort="${o}"]`)?.focus({ preventScroll: true }); return; }
       const a = e.target.closest('[data-act]')?.dataset.act;
       if (a === 'back') back();
       if (a === 'again') load();
@@ -104,6 +121,6 @@ export default {
     });
   },
   enter(root, params) {
-    if (params.p && params.p !== who) { who = params.p; open = false; sec = ''; root.scrollTop = 0; load(); } else if (!d && !fail) load(); else draw();
+    if (params.p && params.p !== who) { who = params.p; open = false; sec = ''; sort = 'new'; root.scrollTop = 0; load(); } else if (!d && !fail) load(); else draw();
   },
 };

@@ -84,8 +84,16 @@ async function run(b, app) {
     check('a chip there opens its list from the start', at.sel === 'series' && at.gap >= 0 && at.gap < 60, JSON.stringify(at)); await p.setViewportSize({ width: 1440, height: 900 });
   }
   await person({ name: 'Ava Lind' }); check('a director by the name alone: Directed first', await ev((s) => document.querySelector(`${s} .pn-one`).textContent.startsWith('Directed') && !document.querySelector(`${s} .chip`), N)); await shot('director');
+  // a long career: the best known first when he asks, each poster still its own film; a watched one has a check
+  await ev(async (x) => (await import('/tv/js/state.js')).markWatched({ kind: 'movie', id: x.imdb, name: x.name, _title: x.name, year: x.year }), T.bySlug('heat'));
+  await person({ tmdb: 5009, name: 'Victor Holt' }); const caps = () => ev((s) => [...document.querySelectorAll(`${s} .lb-grid .cap`)].slice(0, 6).map((x) => x.firstChild.textContent).join(), N), c0 = await caps();
+  await ev((s) => document.querySelector(`${s} [data-sort="best"]`).click(), N); const c1 = await caps();
+  check('Best known: another order', c0 !== c1 && await ev((s) => document.querySelector(`${s} [data-sort].sel`).dataset.sort === 'best', N), c1);
+  check('a film he has watched has a check', await ev((s) => { const l = [...document.querySelectorAll(`${s} .pn-seen`)]; return l.some((x) => x.closest('.poster').querySelector('.cap').firstChild.textContent === 'Heat'); }, N));
+  await ev((s) => document.querySelector(`${s} .lb-grid .poster:nth-child(2) .cap`).click(), N);
+  check('… and the poster opens its own film', await wait(({ s, n }) => document.querySelector(s)?.innerText.includes(n) || document.querySelector(`${s} img.logo`)?.alt === n, { s: D, n: c1.split(',')[1] }, 5000), c1.split(',')[1]);
   await person({ imdb: 'nm995003', name: 'T. Holt' }); check('by the IMDb id', await name() === 'Theo Holt');
-  await person({ name: 'Ava Nobody', photo: '' }); check('nobody else with a name like it', await ev((s) => /No films or series found for Ava Nobody/.test(document.querySelector(s).innerText), N));
+  await person({ name: 'Ava Nobody', photo: '' }); check('nobody else with a name like it', await ev((s) => /No movies or series found for Ava Nobody/.test(document.querySelector(s).innerText), N));
 
   if (app === 'desktop') {   // the keyboard: the ring is round the photo, and a redraw leaves it there
     await open('departed'); await wait((s) => document.querySelectorAll(`${s} .pp img`).length > 3, D); await p.waitForTimeout(1500);

@@ -31,6 +31,7 @@ async function run(b, app) {
   const scroll = (s, y) => ev(({ s, y }) => document.querySelector(s).scrollTo({ top: y, behavior: 'instant' }), { s, y });
   const cast = () => ev((s) => document.querySelector(`${s} .dt-who`).scrollIntoView({ block: 'center', behavior: 'instant' }), D);
 
+  await ev(async (l) => { const s = await import('/tv/js/state.js'); for (const x of l) s.markWatched({ kind: 'movie', id: x.imdb, name: x.name, _title: x.name, year: x.year }); }, ['heat', 'niceguys', 'rams'].map((s) => T.bySlug(s)));
   await open('heat'); await wait((s) => document.querySelectorAll(`${s} .pp img`).length > 3, D); await shot('film-top', 2500);
   await cast(); await shot('film-cast');
   if (app === 'desktop') { await p.hover(`${D} [data-pi="2"]`); await shot('film-cast-hover'); await ev((s) => document.querySelector(`${s} [data-pi="1"]`).focus(), D); await p.mouse.move(1430, 28); await p.keyboard.press('ArrowRight'); await shot('film-cast-keyboard'); }
@@ -47,7 +48,7 @@ async function run(b, app) {
   await open('severance'); await wait((s) => document.querySelectorAll(`${s} .pp img`).length > 3, D); await shot('series-top', 2500); await cast(); await shot('series-cast');
   await person({ name: 'Ava Lind' }); await shot('director-top', 1200);
   await person({ tmdb: 5101, name: 'Rurik Dane' }); await shot('died', 1200);
-  await person({ tmdb: 5009, name: 'Victor Holt' }); await scroll(N, 2600); await shot('long-career', 1200);
+  await person({ tmdb: 5009, name: 'Victor Holt' }); await scroll(N, 2600); await shot('long-career', 1200); await ev((s) => [...document.querySelectorAll(`${s} [data-sort="best"]`)].pop().click(), N); await scroll(N, 700); await shot('long-career-best-known', 900); await scroll(N, 0); await shot('long-career-top');
   await person({ name: 'Ava Nobody' }); await shot('nothing-found');
   await p.route('**/tmdb/3/**', (r) => r.abort()); await person({ tmdb: 5012, name: 'Ida Vance' }); await shot('person-error'); await p.unroute('**/tmdb/3/**');
   await p.context().close();

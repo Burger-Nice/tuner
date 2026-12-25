@@ -10,6 +10,7 @@ module.exports = async (ctx) => {
   const down = async (sel, n = 8) => { for (let i = 0; i < n && !(await ev((s) => !!document.activeElement.closest(s), sel)); i++) await key('ArrowDown', 1, 350); };
   const person = async (x) => { await ev(async (x) => { (await import('/tv/js/screens/person.js')).openPerson(x); }, x); await p.waitForTimeout(300); await wait(() => document.querySelector('[data-screen="person"] .pn-st, [data-screen="person"] .pc')); await p.waitForTimeout(700); };
   await HC(ctx, {});
+  await ev(async (l) => { const s = await import('/tv/js/state.js'); for (const x of l) s.markWatched({ kind: 'movie', id: x.imdb, name: x.name, _title: x.name, year: x.year }); }, ['heat', 'niceguys', 'rams'].map((s) => T.bySlug(s)));
   await open('heat'); await shot('film-top'); await down('.track[data-who]'); await key('ArrowRight', 2, 300); await shot('film-cast');
   await key('ArrowRight', 4, 200); await shot('film-cast-long-name'); await key('ArrowDown', 1, 500); await shot('film-more'); await key('ArrowUp', 1, 400); await key('ArrowLeft', 3, 200);
   await fetch(`${H}/_tmdb/slow?ms=1800`); await key('Enter', 1, 500); await shot('person-loading'); await fetch(`${H}/_tmdb/reset`);
@@ -21,7 +22,7 @@ module.exports = async (ctx) => {
   await open('severance'); await shot('series-top'); await down('.track[data-who]'); await shot('series-cast');
   await person({ name: 'Ava Lind' }); await shot('director-top');
   await person({ tmdb: 5101, name: 'Rurik Dane' }); await shot('died');
-  await person({ tmdb: 5009, name: 'Victor Holt' }); await key('ArrowDown', 1, 400); await key('PageDown', 3, 300); await shot('long-career');
+  await person({ tmdb: 5009, name: 'Victor Holt' }); await key('ArrowDown', 1, 400); await key('PageDown', 2, 300); await shot('long-career');
   await person({ name: 'Ava Nobody' }); await shot('nothing-found');
   await p.route('**/tmdb/3/**', (r) => r.abort()); await person({ tmdb: 5012, name: 'Ida Vance' }); await shot('person-error');
 };

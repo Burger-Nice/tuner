@@ -41,7 +41,7 @@ module.exports = async (ctx) => {
     bare.push(await ev(() => { const c = document.activeElement, n = document.querySelector('.rowtitle[data-n="0"] .pn-now').textContent; return { n, cap: c.querySelector('.cap').textContent, as: c.querySelector('.cm').textContent }; }));
     await key('ArrowRight', 1, 150);
   }
-  check('Known for: the card he is on is written out over the row, with the year', bare.every((x) => x.n.startsWith(`${x.cap} · `) && / · \d{4} · /.test(x.n) && x.n.endsWith(x.as)), JSON.stringify(bare[0]));
+  check('beside Known for: what the card cut or leaves out', bare.every((x) => /\d{4}/.test(x.n) && (x.n.startsWith(`${x.cap} · `) || /^\d{4} · (Movie|Series)( · ★ [\d.]+)?$/.test(x.n))), JSON.stringify(bare.map((x) => x.n).slice(0, 5)));
   await key('ArrowLeft', 11, 120);
   await key('ArrowUp', 1, 300); await key('Enter', 1, 500);
   check('OK on the biography opens all of it', await ev(() => /left it/.test(document.querySelector('.sheet.about')?.innerText || ''))); await shot('bio');
@@ -68,8 +68,17 @@ module.exports = async (ctx) => {
   // someone no source has a page for, a person by name only, and by the IMDb id
   const person = async (x) => { await ev(async (x) => { (await import('/tv/js/screens/person.js')).openPerson(x); }, x); await p.waitForTimeout(300); await wait(() => !document.querySelector('[data-screen="person"] .spin, [data-screen="person"] .a-spin') && document.querySelector('[data-screen="person"] .pn-st, [data-screen="person"] .pc')); await p.waitForTimeout(500); };
   await person({ name: 'Ava Lind' }); check('by the name alone: a director, what they directed first', (await rows()).includes('Directed') && await ev(() => /Director/.test(document.querySelector('[data-screen="person"] .pn-h').innerText)), (await rows()).join(', ')); await shot('director');
+  // a long career: P- to an earlier decade, P+ back; where he is in it; what he has watched
+  await ev(async (x) => (await import('/tv/js/state.js')).markWatched({ kind: 'movie', id: x.imdb, name: x.name, _title: x.name, year: x.year }), T.bySlug('heat'));
+  await person({ tmdb: 5009, name: 'Victor Holt' }); await key('ArrowDown', 1, 400);
+  const yr = () => ev(() => +document.activeElement.querySelector('.cm').textContent.split('\n').pop());
+  const y0 = await yr(); await key('PageDown', 1, 300); const y1 = await yr(); await key('PageDown', 1, 300); const y2 = await yr();
+  check('P- goes to the decade before', Math.floor(y0 / 10) - Math.floor(y1 / 10) === 1 && Math.floor(y1 / 10) - Math.floor(y2 / 10) === 1 && await inView(), `${y0} ${y1} ${y2}`);
+  check('… and the row says where he is, and the keys', await ev(() => /\d+ of \d+/.test(document.querySelector('.rowtitle.on small').textContent) && /Older/.test(document.querySelector('.rowtitle.on').innerText)));
+  await key('PageUp', 1, 300); check('P+ goes back', await yr() === y1, await yr());
+  check('a film he has watched has a check', await ev(() => [...document.querySelectorAll('[data-screen="person"] .pn-seen')].some((x) => x.closest('.pc').querySelector('.cap').textContent === 'Heat')));
   await person({ imdb: 'nm995003' }); check('by the IMDb id alone', await ev(() => document.querySelector('[data-screen="person"] [data-ttl]').textContent === 'Theo Holt'));
-  await person({ name: 'Ava Nobody' }); check('never somebody else with a name like it, and a way back', await ev(() => document.activeElement.dataset.act === 'back') && await ev(() => /No films or series found for Ava Nobody/.test(document.querySelector('[data-screen="person"]').innerText)));
+  await person({ name: 'Ava Nobody' }); check('never somebody else with a name like it, and a way back', await ev(() => document.activeElement.dataset.act === 'back') && await ev(() => /No movies or series found for Ava Nobody/.test(document.querySelector('[data-screen="person"]').innerText)));
   await key('Escape', 1, 900); check('Back works from an empty page', await ev(() => document.querySelector('[data-screen="person"] [data-ttl]').textContent === 'Theo Holt'));
   // TMDB doesn't answer
   await p.route('**/tmdb/3/**', (r) => r.abort());

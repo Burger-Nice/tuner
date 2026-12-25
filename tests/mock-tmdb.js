@@ -260,7 +260,7 @@ function personPage(p) {
     crew.push({ ...cast[0], character: undefined, job: 'Director' });
   }
   if (p.id === 5009) {   // a long career: eighty films
-    TITLES.filter((x) => x.type === 'movie').concat(TITLES.filter((x) => x.type === 'movie')).slice(0, 80).forEach((x, k) => cast.push({ ...t(x), id: 98000 + k, release_date: `${2024 - (k >> 1)}-03-01`, character: CH[k % 8], order: k % 9 }));
+    TITLES.filter((x) => x.type === 'movie' && !cast.some((c) => c.id === x.tmdb)).slice(0, 80).forEach((x, k) => cast.push({ ...t(x), character: CH[k % 8], order: k % 9 }));
   }
   return { ...personOf(p), biography: `From Wikipedia, the free encyclopedia. ${p.name} ${BIO}`, birthday: '1974-11-11', deathday: p.id === 5101 ? '2020-03-02' : null, place_of_birth: 'Bergen, Norway', imdb_id: `nm99${p.id}`, combined_credits: { cast, crew } };
 }
