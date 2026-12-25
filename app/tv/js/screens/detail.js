@@ -19,7 +19,7 @@ import { savedMatch } from '../imdb.js';
 import * as SH from '../shelves.js';
 import { moreLike } from '../morelike.js';
 import { castOf, castTitle } from '../people.js';
-import { openPerson, personCard } from './person.js';
+import { openPerson, personCard, tooLong } from './person.js';
 
 let el, t = null, ver = null, info = null, season = null, epFocus = null, my = 0;
 // tc: this title's copies from every source (titlecopies.js; design/ui-v1/addons/SPEC.md 5). Inert with no stream add-on.
@@ -149,11 +149,11 @@ function moreLikeThis() {
 
 // The people of this title (people.js): who directed it and who is in it, a row under a film's facts and under a series'
 // episodes. Rows lower than the screen slide the page up while the remote is on them (placeTracks).
-const WHO_Y = 322;   // a film's row of people: its heading
+const WHO_Y = 312;   // a film's row of people: its heading
 const cue = (s) => `<div class="nb-cue d-cue">${ic('chevD')}${s}</div>`;   // what stands under the screen's edge
 let who = [], low = 0, whoAt = '';   // whoAt: the one he was on last, also after a redraw
 const peopleNow = () => { const mine = t; return castOf(t.kind, { imdb: tc?.match?.id || savedMatch(t)?.id || (/^tt\d+$/.test(String(t.id)) ? String(t.id) : ''), tmdb: info?.tmdb }, info?.error ? null : info, () => { if (t === mine && !el.hidden) draw(); }); };
-const whoRow = (top, shift) => (who.length ? `<div class="abs rowtitle" data-who-h style="left:48px;top:${top}px;font-size:20px">${castTitle(who)}</div><div class="rail abs" data-low data-who-r style="top:${top + 34}px;left:0;right:0"><div class="track pp-tr" data-row data-who${whoAt ? ` data-entry='[data-key="${CSS.escape(whoAt).replace(/'/g, '&#39;')}"]'` : ''}${shift ? ` style="transform:${shift}"` : ''}>${who.map(personCard).join('')}</div></div>` : '');
+const whoRow = (top, shift) => (who.length ? `<div class="abs rowtitle" data-who-h style="left:48px;right:48px;top:${top}px;font-size:20px">${castTitle(who)}<span class="pn-now ellipsis"></span></div><div class="rail abs" data-low data-who-r style="top:${top + 38}px;left:0;right:0"><div class="track pp-tr" data-row data-who data-entry='${whoAt ? `[data-key="${CSS.escape(whoAt).replace(/'/g, '&#39;')}"]` : '.pp'}'${shift ? ` style="transform:${shift}"` : ''}>${who.map(personCard).join('')}</div></div>` : '');
 
 let behind = false;
 on('downloading', () => { if (el && t && !el.hidden) draw(); });
@@ -224,10 +224,10 @@ function draw() {
     // (many seasons: the chips slide so the focused one stays on screen, see placeTracks)
     below = `<div class="abs seas" data-row data-entry=".sel" style="left:48px;right:48px;top:264px;clip-path:inset(-12px -12px -12px -8px)"><div class="seas-in" style="display:flex;gap:8px;transition:transform 200ms var(--a-ease)${seasShift ? `;transform:${seasShift}` : ''}">${all.map((x) => `<span class="chip lg fx${x.n === season ? ' sel' : ''}" tabindex="-1" data-season="${esc(x.n)}">${esc(seasonName(x.n))}</span>`).join('')}<span class="t-cap" style="align-self:center;margin-left:8px;white-space:nowrap">${s.eps.length} episode${s.eps.length > 1 ? 's' : ''}</span></div></div>
       <div class="rail abs" style="top:308px;left:0;right:0"><div class="track" data-row data-eps data-entry='[data-ep="${s.eps.indexOf(fe)}"]' style="gap:24px${epsShift ? `;transform:${epsShift}` : ''}">${eps}</div></div>
-      <div class="abs epsyn" data-syn style="left:48px;top:473px;width:864px">${synLine(fe)}</div>${who.length ? cue(castTitle(who)) : ''}${whoRow(544, whoShift)}`;
+      <div class="abs epsyn" data-syn style="left:48px;top:469px;width:864px">${synLine(fe)}</div>${who.length ? cue(castTitle(who)) : ''}${whoRow(544, whoShift)}`;
   } else if (info?.error) below = `<div class="abs t-body" style="left:48px;top:300px">${esc(info.error)}</div>`;
   else if (!movie) below = `<div class="abs t-cap" style="left:48px;top:300px">Loading episodes…</div>`;
-  setHtml(el, `<div class="d-back"><div class="art">${img(backdrop, 1280)}</div><div class="d-scrim"></div></div><div class="d-scrim2"${movie ? '' : ' style="height:300px"'}></div><div class="d-page"${low ? ` style="transform:translateY(${-low}px)"` : ''}>
+  setHtml(el, `<div class="d-back"><div class="art">${img(backdrop, 1280)}</div><div class="d-scrim"></div></div><div class="d-scrim2"${movie ? '' : ' style="height:300px"'}></div><div class="pn-stick ellipsis">${esc(t.name)}</div><div class="d-page"${low ? ` style="transform:translateY(${-low}px)"` : ''}>
 <div class="d-col"${movie ? '' : ' style="top:32px"'}>
   <div class="t-label t-2">${eyebrow}</div>
   <div class="t-display clamp2" data-ttl style="margin-top:6px">${esc(t.name)}</div>
@@ -344,8 +344,8 @@ function fitCol(movie) {
   // a film's people stand under a column of any height: a tall one takes the line about the next row, then the bigger faces
   const h = el.querySelector('[data-who-h]'), r = el.querySelector('[data-who-r]');
   if (!h || !r) return;
-  const y = Math.max(WHO_Y, bottom() + 14), small = y > 351;
-  h.style.top = `${Math.min(y, 367)}px`; r.style.top = `${Math.min(y, 367) + 34}px`;
+  const y = Math.max(WHO_Y, bottom() + 14), small = y > 341;
+  h.style.top = `${Math.min(y, 367)}px`; r.style.top = `${Math.min(y, 367) + (small ? 34 : 38)}px`;
   r.classList.toggle('pp-s', small);
   if (c) c.hidden = y > WHO_Y + 2;
 }
@@ -362,8 +362,14 @@ function placeTracks() {
   // a row that starts lower than the screen: the page slides up until it stands inside the safe area
   const rail = a?.closest?.('.rail[data-low]'), page = el.querySelector('.d-page');
   low = rail && el.contains(rail) ? Math.max(0, rail.offsetTop + rail.offsetHeight - 516) : 0;
+  const wh = t?.kind === 'movie' && low && el.querySelector('[data-who-h]');
+  if (wh) low = Math.max(low, wh.offsetTop - 71);   // (a film's people right under its name, as on a person's page)
   if (page) page.style.transform = low ? `translateY(${-low}px)` : '';
-  for (const x of el.querySelectorAll('.d-col > *')) x.classList.toggle('gone', low > 0 && x.offsetTop + x.parentElement.offsetTop - low < 27);   // (nothing half over the safe edge)
+  for (const x of el.querySelectorAll('.d-col > *')) x.classList.toggle('gone', low > 0 && (t.kind === 'movie' || x.offsetTop + x.parentElement.offsetTop - low < 60));   // (nothing half over the safe edge, or under the title's own line)
+  // a name or part too long for its card is written out beside the row's heading
+  const seas = el.querySelector('.seas'); seas?.classList.toggle('gone', low > 0 && seas.offsetTop - low < 60);
+  const pp = a?.closest?.('.pp'), now = el.querySelector('[data-who-h] .pn-now');
+  if (now) now.textContent = pp && el.contains(pp) && [...pp.querySelectorAll('b, small')].some(tooLong) ? [...pp.querySelectorAll('b, small')].map((x) => x.textContent).filter(Boolean).join(' · ') : '';
   el.classList.toggle('d-slid', low > 0);   // (the picture behind goes quiet under the text that slid over it)
   // the season chips slide sideways when there are more than fit
   const sin = el.querySelector('.seas-in');

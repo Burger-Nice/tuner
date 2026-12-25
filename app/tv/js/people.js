@@ -160,7 +160,10 @@ export async function person(p) {
 // (a key was set or taken away: everything is asked again)
 on('tmdb', () => { casts.clear(); people.clear(); });
 // The line under a poster on a person's page: the year, and who they played
-export const underPoster = (it, row) => [it.year || (row === 'soon' ? 'No date yet' : ''), it.as].filter(Boolean).join(' · ');
+export const underPoster = (it, row) => [when(it, row), it.as].filter(Boolean).join(' · ');
+const when = (it, row) => it.year || (row === 'soon' ? 'No date yet' : '');
+// … on the TV and the iPhone, whose posters are narrow: the part has a line of its own (noYear: no room for the year)
+export const underNarrow = (it, row, noYear) => [it.as, noYear && it.as ? '' : when(it, row)].filter(Boolean).join('\n');
 // Why a page has only names, in words
 export const whyPlain = () => (TM.hasKey() ? '' : 'Add your free TMDB key in Account > Provider to see photos and a biography here.');
 // The row's heading says who is in it: "Director and cast", "Creators and cast", "Cast"
@@ -172,6 +175,6 @@ const LEAD = /^(?:Director|Creator)\b/;
 // Someone in a title's row: a round photo (their initials under it, seen when there is none), the name, the part
 export const cardHtml = (p, i, tv = false) => {
   const role = p.role && p.name !== p.role ? p.role : '';
-  const inner = `<span class="ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b><small${LEAD.test(role) ? ' class="ld"' : ''}>${esc(role)}</small>`;
+  const inner = `<span class="ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span><b>${esc(p.name).replace(/ (?=\S+(?: (?:Jr|Sr)\.?| I{2,3})?$)/, ' <br>')}</b><small${LEAD.test(role) ? ' class="ld"' : ''}>${esc(role)}</small>`;
   return tv ? `<div class="pp fx" tabindex="-1" data-pi="${i}" data-key="who:${esc(norm(p.name))}">${inner}</div>` : `<button class="pp" data-pi="${i}">${inner}</button>`;
 };

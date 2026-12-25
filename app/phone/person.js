@@ -3,7 +3,10 @@
 // openPerson({ tmdb, imdb, name, photo }) opens it for anyone; any of them may be missing. Safe over the player: on
 // Windows it steps aside by itself (main.js), on the iPhone it closes first.
 import * as P from '../tv/js/people.js';
-import { ic, esc, push, back, isShown, facts } from './ui.js';
+import { ic, esc, push, back, isShown, facts, menu, longPress } from './ui.js';
+import { isFav, toggleFav } from '../tv/js/state.js';
+import * as SH from '../tv/js/shelves.js';
+import { toast } from '../tv/js/ui.js';
 import { posterCard } from './cards.js';
 import * as detail from './detail.js';
 import * as player from './player.js';
@@ -15,29 +18,52 @@ export function openPerson(p) {
   player.leavePlayer?.();
   push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '' } });
 }
+const STACK = innerWidth < 600;   // (the iPhone's posters: the part on a line of its own)
 const known = () => d?.rows.find((r) => r.key === 'known');
 const secs = () => (d?.rows || []).filter((r) => r.key !== 'known');
-const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: P.underPoster(it, r.key) }).replace('class="poster"', `class="poster" data-pt="${tag}:${i}"`)).join('');
+const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: STACK ? P.underNarrow(it, r.key) : P.underPoster(it, r.key) }).replace('class="poster"', `class="poster" data-pt="${tag}:${i}"`)).join('');
 function draw() {
   if (!el || !who) return;
   const name = d?.name || who.name, photo = d?.photo || who.photo, note = d && !d.full ? P.whyPlain() : '';
   const all = secs(), cur = all.find((r) => r.key === sec) || all[0], kn = known();
+  const chips = all.length > 1 ? all.map((r) => `<button class="chip${r === cur ? ' sel' : ''}" data-sec="${r.key}">${esc(r.title)} <small>${r.items.length}</small></button>`).join('') : '';
   const body = fail ? `<div class="state"><b>Couldn't get ${esc(name)}'s films</b><p>TMDB didn't answer.</p><button class="ghost" data-act="again">Try again</button></div>`
-    : !d ? `<div class="pn-sk" aria-label="Looking up their films and series">${'<i class="sk"></i>'.repeat(12)}</div>`
+    : !d ? `<div class="pn-lines b">${'<i class="sk"></i>'.repeat(4)}</div><div class="pn-sk" aria-label="Looking up their films and series">${'<i class="sk"></i>'.repeat(12)}</div>`
     : !all.length ? `<div class="state"><b>No films or series found for ${esc(name)}</b><p>TMDB may not know them, or spells the name another way.</p></div>`
     : `${kn ? `<div class="row"><div class="sec-h">Known for</div><div class="cards">${cards(kn, 'known')}</div></div>` : ''}
-    ${all.length > 1 ? `<div class="chips pn-chips">${all.map((r) => `<button class="chip${r === cur ? ' sel' : ''}" data-sec="${r.key}">${esc(r.title)} <small>${r.items.length}</small></button>`).join('')}</div>` : `<div class="sec-h pn-one">${esc(cur.title)}<small>${cur.items.length}</small></div>`}<div class="lb-grid">${cards(cur, cur.key)}</div>`;
+    ${all.length > 1 ? `<div class="chips pn-chips">${chips}</div>` : `<div class="sec-h pn-one">${esc(cur.title)}<small>${cur.items.length}</small></div>`}<div class="lb-grid">${cards(cur, cur.key)}</div>`;
   const sx = el.querySelector('.cards')?.scrollLeft || 0, y = el.scrollTop;
   el.innerHTML = `${d?.back ? `<div class="dt-pic pn-pic"><img src="${esc(d.back)}" alt=""><div class="cap"></div><div class="st"></div><div class="sb"></div></div>` : ''}
     <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button>
-    <div class="pn-bar" aria-hidden="true">${esc(name)}</div><div class="pn-top"><div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" onerror="this.remove()">` : ''}</div>
-    <div class="pn-h"><div class="pn-n"><h1>${esc(name)}</h1>${!d && !fail ? '<div class="pn-lines"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>' : `<div class="facts">${facts([d?.job, ...(d?.facts || [])])}</div>`}</div>${d?.bio ? `<button class="pn-bio${open ? ' open' : ''}" data-act="bio" aria-expanded="${open}"><span class="tx">${esc(d.bio)}</span><span class="mo">${open ? 'Less' : 'More'}</span></button>` : note ? `<div class="pn-note">${esc(note)}</div>` : ''}</div></div>${body}`;
+    <div class="pn-top"><div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" onerror="this.remove()">` : ''}</div>
+    <div class="pn-h"><div class="pn-n"><h1>${esc(name)}</h1>${!d && !fail ? `<div class="pn-lines">${'<i class="sk"></i>'.repeat(8)}</div>` : `<div class="facts">${facts([d?.job, ...(d?.facts || [])])}</div>`}</div>${d?.bio ? `<button class="pn-bio${open ? ' open' : ''}" data-act="bio" aria-expanded="${open}"><span class="tx">${esc(d.bio)}</span><span class="mo">${open ? 'Less' : 'More'}</span></button>` : note ? `<div class="pn-note">${esc(note)}</div>` : ''}</div></div>${body}<div class="pn-bar"><b>${esc(name)}</b><span class="pn-bc chips">${chips}</span></div>`;
   el.scrollTop = y;
   let top = null;   // (a fact that starts a new line drops the dot before it)
   for (const s of el.querySelectorAll('.pn-n .facts > span')) { s.classList.toggle('wrap', top != null && s.offsetTop > top + 2); top = s.offsetTop; }
   const b = el.querySelector('.pn-bio'), tx = b?.firstElementChild;   // (a biography that fits has nothing more to open)
   if (b && !open && tx.scrollHeight <= tx.clientHeight + 1) { b.classList.add('fits'); b.disabled = true; }
+  widths();
   if (sx) el.querySelector('.cards')?.scrollTo({ left: sx, behavior: 'instant' });
+}
+// Windows: Known for's posters as wide as the grid's under it, whatever the window
+function widths() {
+  const g = !STACK && el?.querySelector('.lb-grid'), w = g ? parseFloat(getComputedStyle(g).gridTemplateColumns) : 0;
+  if (w) el.style.setProperty('--pw', `${w}px`);
+}
+const itemOf = (c) => { const [k, i] = c.dataset.pt.split(':'); return d?.rows.find((r) => r.key === k)?.items[+i]; };
+// A hold or a right-click on a poster, as on Home (Saved knows a title by its IMDb id: that first)
+async function more(it) {
+  const mine = who;
+  await Promise.race([SH.imdbOfItem(it).catch(() => ''), new Promise((ok) => setTimeout(ok, 800))]);
+  if (who !== mine || !isShown('person')) return;
+  const t = SH.asTitle(it, it.imdb || it.id);
+  menu(it.name, [detail.playNow ? { label: 'Play now', icon: 'play', key: 'Shift Enter', run: () => detail.playNow(it) } : null, { label: 'Details', icon: 'chevR', key: 'Enter', run: () => detail.openTitle(it) }, it.imdb ? { label: isFav(t) ? 'Remove from Saved' : 'Save', icon: 'heart', key: 'S', run: () => toggleFav(t) } : null]);
+}
+// Scrolled past the name, it stands in a bar on top; on Windows with the chips, once those are past it too
+function bar() {
+  el.classList.toggle('past', el.scrollTop > 150);
+  const c = el.querySelector('.pn-chips, .pn-one'), b = el.querySelector('.pn-bar');
+  if (c && b) el.classList.toggle('pastc', c.getBoundingClientRect().top < b.getBoundingClientRect().bottom - 40);
 }
 async function load() {
   const mine = ++my;
@@ -54,12 +80,23 @@ export default {
   name: 'person',
   mount(root) {
     el = root;
-    root.addEventListener('scroll', () => root.classList.toggle('past', root.scrollTop > 150), { passive: true });   // (the iPhone: the name in a bar on top)
+    root.addEventListener('scroll', bar, { passive: true });
+    window.addEventListener('resize', () => { if (isShown('person')) { widths(); bar(); } });
+    root.addEventListener('cardkey', async (e) => {   // (Windows: S on a poster)
+      const c = e.target.closest('[data-pt]'), it = c && itemOf(c);
+      if (e.detail !== 'save' || !it || !await SH.imdbOfItem(it).catch(() => '')) return;
+      const t = SH.asTitle(it, it.imdb || it.id); toggleFav(t); toast(isFav(t) ? `${it.name} is saved` : `${it.name} left Saved`);
+    });
+    longPress(root, '[data-pt]', (c) => { const it = itemOf(c); if (it) more(it); });
     root.addEventListener('click', (e) => {
       const c = e.target.closest('[data-pt]');
-      if (c) { const [k, i] = c.dataset.pt.split(':'), it = d?.rows.find((r) => r.key === k)?.items[+i]; if (it) (detail.playNow && e.target.closest('[data-pd="play"]') ? detail.playNow : detail.openTitle)(it); return; }
+      if (c) { const it = itemOf(c); if (it && e.target.closest('[data-pd="more"]')) return more(it); if (it) (detail.playNow && e.target.closest('[data-pd="play"]') ? detail.playNow : detail.openTitle)(it); return; }
       const s = e.target.closest('[data-sec]');
-      if (s) { sec = s.dataset.sec; draw(); el.querySelector(`[data-sec="${sec}"]`)?.focus({ preventScroll: true }); return; }
+      if (s) {
+        const top = !!s.closest('.pn-bar'); sec = s.dataset.sec; draw();
+        if (top) { root.scrollTop += el.querySelector('.pn-chips').getBoundingClientRect().bottom - root.querySelector('.pn-bar').getBoundingClientRect().bottom; bar(); }   // (from the bar: the new list from its start)
+        el.querySelector(`${top ? '.pn-bar' : '.pn-chips'} [data-sec="${sec}"]`)?.focus({ preventScroll: true }); return;
+      }
       const a = e.target.closest('[data-act]')?.dataset.act;
       if (a === 'back') back();
       if (a === 'again') load();

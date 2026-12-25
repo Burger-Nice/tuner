@@ -829,7 +829,7 @@ function chMenu(node, ch) {
     { icon: 'live', label: 'Open in the guide', run: () => go('live', { ch: ch.id }) },
   ]);
 }
-function posterMenu(node, x, r) {
+export function posterMenu(node, x, r) {
   const fav = { kind: x.kind, id: x.imdb || x.id, key: x.imdb || x.id, name: x.name, poster: x.poster, year: x.year ? String(x.year) : '', addon: { type: x.kind }, _genres: x.genres };
   const list = [
     { icon: 'play', label: 'Play now', run: () => playNow(x) },

@@ -57,6 +57,11 @@ async function run(b, app) {
   check('a press opens the rest of it', (await h()) > h0 || await ev((s) => { const x = document.querySelector(`${s} .pn-bio`); return x.classList.contains('open') && x.scrollHeight <= x.clientHeight + 1; }, N), `${h0} -> ${await h()}`); await tap(`${N} .pn-bio`);
   await tap(`${N} [data-sec="series"]`); check('the Series chip shows the series', await ev((s) => document.querySelector(`${s} .chip.sel`).textContent.startsWith('Series') && document.querySelectorAll(`${s} .lb-grid .poster`).length > 1, N));
   const film = await ev((s) => document.querySelector(`${s} .lb-grid .poster .cap`).firstChild.textContent, N);
+  // a right-click (a hold on the iPhone): the menu, and Save really saves
+  await ev((s) => document.querySelector(`${s} .lb-grid .poster`).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 500 })), N);
+  const rowOfMenu = (t) => ev((t) => { const l = [...document.querySelectorAll('body *')].filter((x) => x.offsetParent && x.children.length <= 3 && x.textContent.trim().replace(/S$/, '') === t); const b = l.map((x) => x.closest('button')).find(Boolean) || l[0]; if (b) b.click(); return !!b; }, t);
+  let saved = false; for (let i = 0; i < 20 && !(saved = await rowOfMenu('Save')); i++) await p.waitForTimeout(150);
+  await p.waitForTimeout(500); check('a poster\'s menu saves it', saved && await ev(async (n) => Object.values((await import('/tv/js/state.js')).S.favs).some((x) => x.name === n), film), film);
   await tap(`${N} .lb-grid .poster .cap`, 1200); check('a press opens that title', await wait(({ s, film }) => document.querySelector(s)?.innerText.includes(film) || document.querySelector(`${s} img.logo`)?.alt === film, { s: D, film }), film);
   await ev(async (app) => (await import(`/${app}/ui.js`)).back(), app); await p.waitForTimeout(500);
   check('Back: the person, still on Series', await name() === first && await ev((s) => document.querySelector(`${s} .chip.sel`).textContent.startsWith('Series'), N));
@@ -70,6 +75,14 @@ async function run(b, app) {
   check('Known for: never a face in the crowd', rows.known.length === 11 && !/Crowd Scene/.test(rows.known) && /Crowd Scene/.test(rows.movies), rows.known.slice(0, 4));
   check('two parts in one film: one card, both named', [...rows.movies, ...rows.series].filter((x) => / \/ The Twin/.test(x)).length === 1 && new Set(rows.movies).size === rows.movies.length);
   check('directed too: a row of its own; what isn\'t out is Coming up, dated first', rows.directed?.length === 1 && rows.soon?.map((x) => x.split('|')[0]).join() === 'The Next Harbour,Untitled Project', rows.soon);
+  if (app === 'desktop') {   // scrolled past the chips: they stand in the bar with the name, and choose there too
+    await person({ tmdb: 5000, name: 'Mara Holt' }); await p.setViewportSize({ width: 1200, height: 620 }); await ev((s) => document.querySelector(s).scrollTo({ top: 2000, behavior: 'instant' }), N); await p.waitForTimeout(500);
+    const vis = () => ev((s) => getComputedStyle(document.querySelector(`${s} .pn-bc`)).visibility === 'visible', N);
+    check('the name and the chips stay on top', await vis() && await ev((s) => document.querySelector(`${s} .pn-bar b`).textContent === 'Mara Holt', N)); await shot('bar');
+    await p.click(`${N} .pn-bar [data-sec="series"]`); await p.waitForTimeout(400);
+    const at = await ev((s) => ({ sel: document.querySelector(`${s} .pn-bar .sel`)?.dataset.sec, gap: Math.round(document.querySelector(`${s} .lb-grid`).getBoundingClientRect().top - document.querySelector(`${s} .pn-bar`).getBoundingClientRect().bottom) }), N);
+    check('a chip there opens its list from the start', at.sel === 'series' && at.gap >= 0 && at.gap < 60, JSON.stringify(at)); await p.setViewportSize({ width: 1440, height: 900 });
+  }
   await person({ name: 'Ava Lind' }); check('a director by the name alone: Directed first', await ev((s) => document.querySelector(`${s} .pn-one`).textContent.startsWith('Directed') && !document.querySelector(`${s} .chip`), N)); await shot('director');
   await person({ imdb: 'nm995003', name: 'T. Holt' }); check('by the IMDb id', await name() === 'Theo Holt');
   await person({ name: 'Ava Nobody', photo: '' }); check('nobody else with a name like it', await ev((s) => /No films or series found for Ava Nobody/.test(document.querySelector(s).innerText), N));
