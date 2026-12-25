@@ -243,6 +243,25 @@ window.TUNER_TEST = true;
         check('subtitles: the cue inside the video\'s picture and the window', shown && ok, JSON.stringify({ inband, sp: sp && [sp.left, sp.top, sp.right, sp.bottom].map(Math.round), pic: [pic.l, pic.t, pic.r, pic.b].map(Math.round), video: [vr.left, vr.top, vr.right, vr.bottom].map(Math.round), win: [innerWidth, innerHeight], text: $('.pv-subs')?.textContent, modes, none }));
         check('subtitles: WebKit\'s own drawing is off inline (the track hidden, its cues ours)', !/showing/.test(modes), modes);
         await shot('player-subs');
+        // TEMPORARY: how often do the stream's own subtitles come, and what brings them back
+        for (let n = 0; n < 14; n++) {
+          window.__phonePlayer.close(); await wait(900);
+          document.querySelectorAll('#ph-sheets .sh-ov').forEach((x) => x.click()); await wait(300);
+          $('.dt-head [data-act="play"]')?.click();
+          await until(() => player()?.playing, 15000);
+          const vv = $('#ph-player video'), t0 = Date.now(), log = [];
+          const st = () => [...(vv?.textTracks || [])].map((t) => `${t.kind[0]}/${t.language}/${t.mode}/${t.cues?.length ?? '-'}`).join(',');
+          const seen = await until(() => $('.pv-subs:not([hidden]) span'), 5000);
+          log.push(`${seen ? 'ok' : 'NONE'} ${Date.now() - t0}ms at ${player()?.t?.toFixed(1)} ${st()}`);
+          if (!seen) {
+            const tr = [...vv.textTracks].find(kinds);
+            const tryIt = async (name, f) => { f(); await wait(200); log.push(`${name}: ${(await until(() => $('.pv-subs:not([hidden]) span'), 4000)) ? 'BACK' : 'no'} ${st()}`); };
+            await tryIt('seek', () => { vv.currentTime = vv.currentTime + 0.1; });
+            if (!$('.pv-subs:not([hidden]) span')) { tr.mode = 'disabled'; await wait(200); await tryIt('offon', () => { tr.mode = 'hidden'; }); }
+            if (!$('.pv-subs:not([hidden]) span')) { tr.mode = 'showing'; await wait(200); await tryIt('showing', () => { tr.mode = 'hidden'; }); }
+          }
+          check(`again ${n}`, true, log.join(' ; '));
+        }
         window.__phonePlayer.copies();
         await wait(800);
         const rows = [...document.querySelectorAll('#ph-sheets .sh-ov:last-child .lr')].map((x) => x.innerText.replace(/\s+/g, ' '));
