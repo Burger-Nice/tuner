@@ -283,6 +283,13 @@ final class Hud {
     }
     /** For the emulator test: the name over the focused button ("" on the thumb). */
     String labelText() { return focused != null && up ? labelText : ""; }
+    /** Where that name stands in the window (x, y, w, h), or null when there is none. */
+    int[] labelBox() {
+        if (label.getVisibility() != View.VISIBLE) return null;
+        int[] at = new int[2];
+        root.getLocationInWindow(at);
+        return new int[] { at[0] + (int) label.getTranslationX(), at[1] + root.getHeight() - Ui.dp(540 - 374) - Ui.dp(24), label.getMeasuredWidth(), Ui.dp(24) };
+    }
     private void placeLabel(boolean ask) {
         if (focused == null || !up || scrub || labelText.isEmpty() || focused.getParent() != row) { label.setVisibility(View.GONE); return; }
         if (focused.getWidth() == 0) { label.setVisibility(View.GONE); if (ask) row.requestLayout(); return; }

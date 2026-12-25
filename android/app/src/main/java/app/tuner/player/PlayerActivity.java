@@ -1334,6 +1334,7 @@ public class PlayerActivity extends AppCompatActivity {
     }
     /** The names are up: the picture is what he looks at now, so it isn't dimmed. */
     void whoClear(boolean on) { if (vod != null) vod.clear(on); }
+    int[] labelBox() { return vod == null ? null : vod.labelBox(); }
     void whoButton(String label) { if (vod != null) vod.setWho(label); }
     /** Opened while it plays: it stands still first (the picture is the question). True when it was playing. */
     boolean pauseForWho() { if (player == null || !player.getPlayWhenReady()) return false; player.pause(); return true; }

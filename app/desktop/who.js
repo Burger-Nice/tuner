@@ -97,12 +97,15 @@ function places(r, box, parts) {
   const html = at.list.map((m, i) => {
     const { name, role } = m.person, part = parts && role, me = faces.find((o) => o.f === m.face), cx = me.l + me.w / 2, y1 = me.t + me.h;
     if (cx > R) return '';
-    const words = `<b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}`, W = Math.min(260, wide(words));
+    const words = `<span><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</span>${ic('chevR')}`, W = Math.min(280, wide(words));
     const mid = Math.max(L, Math.min(R - W, cx - W / 2)), side = Math.max(box.top, Math.min(box.bottom - H, me.t + me.h / 2 - H / 2));
     const low = [mid, box.bottom - H], big = me.h > r.h * 0.6, across = [mid, me.l, me.l + me.w - W];
     const spots = [...across.map((x) => [x, y1 + GAP]), ...across.map((x) => [x, me.t - GAP - H]), ...(big ? [low] : []), [me.l + me.w + GAP, side], [me.l - GAP - W, side]], near = spots.length;
     for (let d = GAP; d <= 160; d += 12) spots.push(...across.map((x) => [x, y1 + d]), ...across.map((x) => [x, me.t - d - H]));   // (further off, on a longer line)
-    const at = spots.find(([x, y], k) => x >= L && x + W <= R && y >= box.top && y + H <= (k < near ? box.bottom : box.deep) && !put.some((o) => hits(x, y, W, o, 6)) && !faces.some((o) => o !== me && hits(x, y, W, o, 0)));
+    // (first where it doesn't lie on the body under somebody else's face either: it would read as theirs)
+    const body = (x, y) => faces.some((o) => o !== me && hits(x, y, W, { l: o.l, t: o.t + o.h, w: o.w, h: o.h * 1.2 }, 0));
+    const fits = ([x, y], k) => x >= L && x + W <= R && y >= box.top && y + H <= (k < near ? box.bottom : box.deep) && !put.some((o) => hits(x, y, W, o, 6)) && !faces.some((o) => o !== me && hits(x, y, W, o, 0));
+    const at = spots.find((s, k) => k < near && fits(s, k) && !body(...s)) || spots.find(fits);
     if (!at) { clear = false; return ''; }   // (never on another face: smaller names are tried next, and then the list has it)
     const [left, top] = at;
     put.push({ l: left, t: top, w: W, h: H });
@@ -114,8 +117,8 @@ function places(r, box, parts) {
 }
 /** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
-  const s = at?.state, says = sheetUp || at?.list.length ? '' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `No ${at.faces.length ? 'names' : 'faces'} · See the cast` : '';
-  return `<button class="pv-act${sheetUp ? ' on' : ''}" data-act="who" data-tip="See the cast · W">${ic('user')}${says || 'Who is that?'}</button>`;
+  const s = at?.state, says = at?.list.length ? 'See the cast' : sheetUp ? '' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `No ${at.faces.length ? 'names' : 'faces'} · See the cast` : '';
+  return `<button class="pv-act${sheetUp ? ' sel dot' : ''}" data-act="who" data-tip="See the cast · W">${ic('user')}${says || 'Who is that?'}</button>`;
 }
 export const person = (i) => at?.list[i]?.person || null;
 export const state = () => at && { state: at.state, faces: at.faces.length, names: at.list.map((m) => ({ name: m.person.name, sure: m.sure })), done: !!at.g?.done };

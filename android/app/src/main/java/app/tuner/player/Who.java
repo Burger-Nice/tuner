@@ -138,7 +138,7 @@ final class Who {
     /** The picture stands still, or stands somewhere else now. */
     void paused() { clear(); look = ++serial; step = auto ? "look" : ""; button(); main.postDelayed(grab, REST); }
     void gone() { clear(); a.whoButton(null); fill(); }
-    private void button() { a.whoButton(named.length() > 0 ? "Who is that?" : "look".equals(step) ? "Finding names…" : bare && !step.isEmpty() ? "No cast list" : "none".equals(step) ? "No faces · See the cast" : "some".equals(step) ? "No names · See the cast" : "Who is that?"); }
+    private void button() { a.whoButton(named.length() > 0 ? "See the cast" : "look".equals(step) ? "Finding names…" : bare && !step.isEmpty() ? "No cast list" : "none".equals(step) ? "No faces · See the cast" : "some".equals(step) ? "No names · See the cast" : "Who is that?"); }
     /** What became of the picture: "look" being looked at, "none" no faces, "some" faces and all of the cast compared, "" not looked at. */
     private void step(String s) { step = s; button(); fill(); }
     private void clear() {
@@ -215,7 +215,7 @@ final class Who {
         int[] at = new int[2], base = new int[2];
         v.getLocationInWindow(at);
         tags.getLocationInWindow(base);
-        int th = Ui.dp(parts ? 46 : 30), gap = Ui.dp(16), top = Ui.dp(list ? 27 : 120), bottom = Ui.dp(list ? 480 : 342), deep = Ui.dp(list ? 480 : 376), right = Ui.dp(912), n = named.length();
+        int gap = Ui.dp(16), top = Ui.dp(list ? 27 : 120), bottom = Ui.dp(list ? 480 : 376), right = Ui.dp(912), n = named.length();
         int[][] faces = new int[n][];
         for (int i = 0; i < n; i++) {
             JSONArray b = named.optJSONObject(i) == null ? null : named.optJSONObject(i).optJSONArray("box");
@@ -225,10 +225,13 @@ final class Who {
         for (int i = 0; seen != null && i < seen.length(); i++) if (seen.optJSONArray(i) != null) all.add(at(seen.optJSONArray(i), v, at, base));
         boolean clear = true;
         List<int[]> put = new ArrayList<>();
+        int[] label = list ? null : a.labelBox();   // (the focused button's name, over it)
+        if (label != null) put.add(new int[] { label[0] - base[0], label[1] - base[1], label[2], label[3] });
         for (int i = 0; i < n; i++) {
             int[] f = faces[i];
             if (f == null || f[0] + f[2] / 2 < left) continue;   // (behind the list)
             View t = tag(named.optJSONObject(i), parts);
+            int th = Ui.dp(!parts ? 30 : named.optJSONObject(i).optString("role").isEmpty() ? 36 : 46);   // (one line or two)
             t.measure(View.MeasureSpec.makeMeasureSpec(Ui.dp(230), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(th, View.MeasureSpec.EXACTLY));
             int tw = t.getMeasuredWidth(), cx = f[0] + f[2] / 2, y1 = f[1] + f[3];
             int mid = Math.max(left, Math.min(right - tw, cx - tw / 2)), side = Math.max(top, Math.min(bottom - th, f[1] + f[3] / 2 - th / 2));
@@ -237,6 +240,7 @@ final class Who {
             int[] across = { mid, f[0], f[0] + f[2] - tw };
             List<int[]> spots = new ArrayList<>();
             for (int sx : across) spots.add(new int[] { sx, y1 + gap });
+            for (int sx : across) spots.add(new int[] { sx, y1 + Ui.dp(9) });   // (a shorter line rather than on the hair)
             for (int sx : across) spots.add(new int[] { sx, f[1] - gap - th });
             if (big) spots.add(low);
             spots.add(beside);
@@ -245,12 +249,14 @@ final class Who {
             for (int d = gap; d <= Ui.dp(140); d += Ui.dp(10)) for (int up = 0; up < 2; up++) for (int sx : across) spots.add(new int[] { sx, up == 0 ? y1 + d : f[1] - d - th });   // (further off, on a longer line)
             if (big) spots.add(low);
             int[] best = null;
-            for (int k = 0; best == null && k < spots.size(); k++) {
-                int[] s = spots.get(k);
-                boolean ok = s[0] >= left && s[0] + tw <= right && s[1] >= top && s[1] + th <= (k < near ? bottom : deep);
+            for (int k = 0; best == null && k < near + spots.size(); k++) {   // (the near ones first where they don't lie on the body under somebody else's face either: it would read as theirs)
+                boolean strict = k < near;
+                int[] s = spots.get(strict ? k : k - near);
+                boolean ok = s[0] >= left && s[0] + tw <= right && s[1] >= top && s[1] + th <= bottom;
                 for (int[] p : put) ok &= !hits(s[0], s[1], tw, th, p, Ui.dp(6));
                 for (int[] o : all) if (!java.util.Arrays.equals(o, f)) ok &= !hits(s[0], s[1], tw, th, o, 0);
                 for (int q = 0; q < n; q++) if (q != i && faces[q] != null) ok &= !hits(s[0], s[1], tw, th, faces[q], 0);
+                for (int[] o : all) if (strict && !java.util.Arrays.equals(o, f)) ok &= !hits(s[0], s[1], tw, th, new int[] { o[0], o[1] + o[3], o[2], (int) (o[3] * 1.2) }, 0);
                 if (ok) best = s;
             }
             if (best == null) { clear = false; continue; }   // (never on another face: smaller names are tried next, and then the list has it)
@@ -397,7 +403,7 @@ final class Who {
         ListPanel.Item it = p.total() > 0 && p.sel < p.total() ? p.itemAt(p.sel) : null;
         String from = cast == null ? "" : cast.optString("credit"), by = it == null || it.by == null ? "" : it.by;
         boolean someone = it != null && it.face;
-        p.hintKeys = someone ? new String[][] { { "OK", "Their page (the film waits)" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
+        p.hintKeys = someone ? new String[][] { { "OK", "Open their page" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
         a.hintsChanged();
         p.setFoot(by.isEmpty() ? from : "Photo: " + by);
     }

@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "postinstall": "node scripts/fetch-mpv.js && node scripts/build-sentry.js && node scripts/fetch-faces.js",
+    "postinstall": "node scripts/fetch-mpv.js && node scripts/build-sentry.js && node scripts/build-facefind.js && node scripts/fetch-faces.js",
     "get-mpv": "node scripts/fetch-mpv.js --again",
     "dist": "electron-builder --win --publish never"
   },
@@ -36,7 +36,8 @@
     "electron-builder": "^26.0.0",
     "esbuild": "0.28.2",
     "onnxruntime-web": "1.31.1",
-    "playwright": "^1.56.1"
+    "playwright": "^1.56.1",
+    "tracking": "1.1.3"
   },
   "build": {
     "appId": "app.tuner.player",
@@ -49,6 +50,7 @@
       "preload.js",
       "reports.json",
       "app/**/*",
+      "!app/vendor/facefind.js",
       "!app/tv/sounds/src/**"
     ],
     "mac": {

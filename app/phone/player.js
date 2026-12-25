@@ -16,10 +16,11 @@ import { catalog } from '../tv/js/catalog.js';
 import { gameById, shielded, isSeen, hidden as gameHidden, chaptersOf } from '../tv/js/games.js';
 import { replay as replayState } from '../tv/js/games.js';
 import { playLive, whoQuery, holdFilm } from '../tv/js/player.js';
-import { castFor, smallPhoto } from '../tv/js/who/who.js';
+import { findFaces } from './facefind.js';
+import { castFor, photoFace, smallPhoto } from '../tv/js/who/who.js';
 import { initials } from '../tv/js/people.js';
 import { openPerson } from './person.js';
-import { castSheet } from '../tv/js/who/castsheet.js';
+import { castSheet, crop } from '../tv/js/who/castsheet.js';
 import { hm, leftText, fmtTime, keyOf } from '../tv/js/util.js';
 import { ic, esc, sheet, radio, menu, confirm, tileOf, facts, haptic, cleanCh } from './ui.js';
 import { providerTrouble } from '../tv/js/session.js';
@@ -705,19 +706,30 @@ function castStrip() {
   const me = P, id = P.entries[P.index]?.id;
   if (P.cast?.id !== id) {
     const c = P.cast = { id, list: [] };
-    whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.list = all.slice(0, 14); if (P === me && P.cast === c && c.list.length) draw(); }).catch(() => {});
+    whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.list = all.slice(0, 14); if (P !== me || P.cast !== c || !c.list.length) return; draw(); findFaces(c.list, (u) => { if (P === me && P.cast === c) stripFace(c.list, u); }); }).catch(() => {});
   }
   if (!P.cast.list.length) return '';
-  return `<div class="pv-cast"><div class="h">Cast<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button></div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}" alt="" onload="this.classList.toggle('tall', this.naturalHeight > this.naturalWidth * 1.55)" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div></div>`;
+  return `<div class="pv-cast"><div class="h">Cast<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button></div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div></div>`;
 }
+// a photo's face is known now: the round one is cropped to it where it stands
+function stripFace(list, u) {
+  for (const b of $p()?.querySelectorAll('.pv-cast .pp') || []) {
+    const p = list[+b.dataset.act.slice(5)], img = b.querySelector('img');
+    if (!img || p?.photos?.[0] !== u) continue;
+    img.dataset.face = photoFace(u).join();
+    if (img.getAttribute('src') !== smallPhoto(p)) img.src = smallPhoto(p); else if (img.complete) crop(img);
+  }
+}
+document.addEventListener('load', (e) => { if (e.target.closest?.('.pv-cast')) crop(e.target); }, true);
 // the cast (Who is that?): the film stands still meanwhile, and upright its picture stays in view above the list
 function cast() {
   const play = video && !video.paused, low = isLand() ? 0 : Math.round(video?.getBoundingClientRect().bottom || 0);
   if (play) video.pause();
   if (low) document.documentElement.style.setProperty('--who-top', `${low}px`);
+  $p()?.classList.add('casting');   // (the player's own Close and corner buttons step back: the list has a Close)
   return castSheet({
-    ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, cls: low ? 'under' : '' }) }, title: 'Cast', full: true,
-    onClose: () => { if (play) video?.play().catch(() => {}); },
+    ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, cls: low ? 'under' : '' }) }, title: 'Cast', full: true, find: findFaces,
+    onClose: () => { $p()?.classList.remove('casting'); if (play) video?.play().catch(() => {}); },
     openUrl: (u) => { window.location.href = u; }, onPerson: personPage,
   });
 }

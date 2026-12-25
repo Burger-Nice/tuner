@@ -37,7 +37,9 @@ if (target === 'tv') {
 // real address is only in release builds (CI from main) and only used by the installed app; TUNER_REPORTS_DSN (CI's test
 // builds: the fake ingest, or '' for off) overrides it, and a TUNER_TEST build without one sends nothing. Everything injected goes before vendor/sentry.js.
 if (!fs.existsSync(path.join(root, 'app/vendor/sentry.js'))) require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'build-sentry.js')], { stdio: 'inherit' });
+if (target === 'phone' && !fs.existsSync(path.join(root, 'app/vendor/facefind.js'))) require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'build-facefind.js')], { stdio: 'inherit' });
 copy('app/vendor', 'vendor');
+if (target !== 'phone') fs.rmSync(path.join(www, 'vendor/facefind.js'), { force: true });   // (the TV has its own face finder)
 const reports = {
   app: target === 'phone' ? 'iphone' : 'tv',
   release: process.env.VERSION || require(path.join(root, 'package.json')).version,

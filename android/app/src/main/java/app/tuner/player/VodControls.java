@@ -119,6 +119,7 @@ final class VodControls {
         a.hintsChanged();
     }
     void clear(boolean on) { hud.clear(on); }
+    int[] labelBox() { return visible() ? hud.labelBox() : null; }
     void focusWho() { if (whoBtn == null) return; row = 1; btn = btns.indexOf(whoBtn); draw(); a.hintsChanged(); }
     private void addWho() {
         if (spacer == null) return;
@@ -261,6 +262,7 @@ final class VodControls {
         hud.track.invalidate();
         hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && (whoLabel.contains("See the cast") || whoLabel.equals("No cast list"))) ? labelOf(btn) : null);   // (then it says so itself)
         hud.paused(paused());
+        a.whoDraw();   // (the names keep clear of the button's own)
     }
 
     /** The st-what line: [tick, text] from the player, or null for none. */

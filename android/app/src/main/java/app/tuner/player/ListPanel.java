@@ -169,9 +169,10 @@ class ListPanel extends Overlay {
         }
         if (countMore && shown > 1 && top + shown < n && top + shown - 1 > li && src.get(top + shown - 1).head) pool.get(--shown).setVisibility(View.GONE);   // (no heading with nothing under it)
         int left = 0;
-        for (int i = top + shown; countMore && i < n; i++) if (!src.get(i).head) left++;
-        more.setText(left + " more  ▾");
-        more.setVisibility(left > 0 ? View.VISIBLE : View.GONE);
+        for (int i = top + shown; countMore && i < n; i++) if (src.get(i).face) left++;   // (people: the row that shows the guests isn't one)
+        boolean below = countMore && top + shown < n;
+        more.setText(left > 0 ? left + " more  ▾" : "▾");
+        more.setVisibility(below ? View.VISIBLE : View.GONE);
     }
     private int visibleFrom(int from, int n, int avail) {
         int used = 0, k = from;

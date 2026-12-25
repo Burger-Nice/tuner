@@ -8,9 +8,8 @@ import { initials } from '../people.js';
 const FROM = { tvmaze: 'Cast and photos from TVmaze (CC BY-SA)', wikidata: 'Cast from Wikidata, photos from Wikimedia Commons' };
 let open = null;
 // a photo in its circle: the face when it's known where it is, about 60 % of the height; else the upper part (the CSS)
-const S = 44;
-function crop(img) {
-  const f = (img.dataset.face || '').split(',').map(Number), W = img.naturalWidth, H = img.naturalHeight;
+export function crop(img) {
+  const S = img.parentElement?.clientWidth || 44, f = (img.dataset.face || '').split(',').map(Number), W = img.naturalWidth, H = img.naturalHeight;
   if (!W || !H) return;
   if (f.length !== 4) { if (H > W * 1.55) { img.style.objectPosition = '50% 0'; img.style.transformOrigin = '50% 0'; img.style.transform = 'scale(2.2)'; } return; }   // (a tall photo is a whole person: the top of it)
   const k = Math.max(S / W, S / H, (0.6 * S) / (f[3] * H)), w = W * k, h = H * k, in01 = (v, most) => Math.min(0, Math.max(S - most, v));
@@ -21,7 +20,7 @@ function crop(img) {
  * ui: the app's own { ic, esc, sheet }. picture(): what is known of the paused picture, { list: [{ person, sure }], say }
  * (say: why nobody is), or null. onPerson(person): a row was pressed; without it rows are plain. title: the iPhone names nobody in the picture, so its sheet is the Cast.
  */
-export async function castSheet({ ui: { ic, esc, sheet }, title = 'Who is that?', picture = () => null, onPerson = null, onClose = null, onLit = null, openUrl = null, full = false }) {
+export async function castSheet({ ui: { ic, esc, sheet }, title = 'Who is that?', picture = () => null, onPerson = null, onClose = null, onLit = null, openUrl = null, full = false, find = null }) {
   let cast, cr = null, guests = false, credits = false, shown = [];
   const row = (p, note = '') => {
     const u = smallPhoto(p), f = photoFace(p.photos?.[0]), i = shown.push(p) - 1, tag = onPerson ? 'button' : 'div';
@@ -42,7 +41,7 @@ export async function castSheet({ ui: { ic, esc, sheet }, title = 'Who is that?'
       <p class="who-from">${FROM[cast.from] || ''}</p>
       ${by().length ? (`<button class="lr who-more" data-act="credits" aria-expanded="${credits}">${ic('info')}<span class="col">Photo credits</span></button>${credits ? by().map((p, i) => `<button class="lr who-cr" data-act="c${i}"><span class="col">${esc(p.name)}<small>${esc(cr.get(p.photos[0]))}</small></span>${openUrl ? ic('ext') : ''}</button>`).join('') : ''}`) : ''}`;
   };
-  const s = sheet(`${ic('close') && title !== 'Cast' ? `<button class="who-x" data-act="shut" aria-label="Close" data-tip="Close · Esc">${ic('close')}</button>` : ''}<h3>${title}</h3>${onPerson ? `<div class="sub">${title === 'Cast' ? "Names can't be shown on the picture on iPhone." : 'Pick a name to see their page. The film keeps your place.'}</div>` : ''}<div class="body">${body()}</div>`, {
+  const s = sheet(`<button class="who-x" data-act="shut" aria-label="Close" data-tip="Close · Esc">${ic('close')}</button><h3>${title}</h3>${onPerson ? `<div class="sub">Pick a name to see their page.${title === 'Cast' ? '' : ' The film keeps your place.'}</div>` : ''}<div class="body">${body()}</div>`, {
     full,
     onClick: (a, el, close) => { if (a === 'shut') close(); else if (a === 'guests' || a === 'credits') { if (a === 'guests') guests = true; else credits = !credits; me.draw(); if (credits && a === 'credits') s.el.querySelector('.who-cr')?.scrollIntoView({ block: 'center' }); } else if (/^c\d+$/.test(a)) openUrl?.(photoPage(by()[+a.slice(1)]?.photos[0])); else if (/^p\d+$/.test(a) && onPerson) { const p = shown[+a.slice(1)]; if (p) { close(); onPerson(p); } } },
     onClose: () => { if (open === me) open = null; onClose?.(); },
@@ -52,7 +51,7 @@ export async function castSheet({ ui: { ic, esc, sheet }, title = 'Who is that?'
   const pics = s.el.querySelector('.body');
   pics?.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') crop(e.target); }, true);
   pics?.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
-  const me = open = { draw() { const b = s.el.querySelector('.body'); if (b) { const y = b.scrollTop; b.innerHTML = body(); b.scrollTop = y; } } };
+  const me = open = { draw() { const b = s.el.querySelector('.body'); if (b) { const y = b.scrollTop; b.innerHTML = body(); b.scrollTop = y; if (onLit) for (const ms of [30, 300]) setTimeout(() => { const r = open === me && b.querySelector('.who-row:hover, .who-row:focus'); if (r) onLit(shown[+r.dataset.act.slice(1)]); }, ms); } } };   // (the row under the pointer is somebody else's now, maybe)
   const q = await whoQuery(), c = q ? await castFor(q) : { people: [], from: '' };
   if (open !== me) return;
   if (c) await photoFaces(c.people.slice(0, 60));
@@ -60,6 +59,8 @@ export async function castSheet({ ui: { ic, esc, sheet }, title = 'Who is that?'
   cast = c;
   if (!c?.people.length) s.el.querySelector('h3 + .sub')?.remove();   // (nobody to open)
   me.draw();
+  // a photo at a time: only that one is set again
+  find?.(c?.people.slice(0, 40) || [], (u) => { if (open === me) for (const img of s.el.querySelectorAll('.who-ph img')) { const i = shown[+img.closest('.who-row').dataset.act?.slice(1)]; if (i?.photos?.[0] === u) { img.dataset.face = photoFace(u).join(); const v = smallPhoto(i); if (img.getAttribute('src') === v) { if (img.complete) crop(img); } else img.src = v; } } });
   if (c?.from === 'wikidata') { const x = await photoCredits(c.people.slice(0, 40)); if (open === me) { cr = x; me.draw(); } }
 }
 /** The picture's names changed while the sheet is open. */

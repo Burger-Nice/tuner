@@ -1132,7 +1132,7 @@ body.playing #dk-tbar { background: #0b0a10; }
 .pv-layer.docked .pv-bottom { bottom: 22px; }
 .pv-btns { display: flex; align-items: center; gap: 10px; }
 .pv-btns .sp { flex: 1; }
-.pv-k { position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(30,27,40,.72); color: var(--a-text-1); }
+.pv-k { position: relative; flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(30,27,40,.72); color: var(--a-text-1); }
 .pv-k:hover { background: rgba(61,59,69,.95); }
 .pv-k.big { background: var(--a-text-1); color: var(--a-ink); }
 .pv-k svg { width: 20px; height: 20px; }
@@ -1141,7 +1141,8 @@ body.playing #dk-tbar { background: #0b0a10; }
 .pv-act { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid rgba(243,239,230,.6); background: rgba(21,19,29,.55); font: 650 14px/1 var(--a-font-text); white-space: nowrap; }
 .pv-act:hover, .pv-act.sel { background: rgba(61,59,69,.95); }
 .pv-act.on { border-color: transparent; background: var(--a-grad); color: var(--a-ink); }
-.pv-act svg { width: 16px; height: 16px; }
+.pv-act.dot::after { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--a-pink); }
+.pv-act svg { flex: none; width: 16px; height: 16px; }
 .pv-act .k { border-color: currentColor; color: inherit; }
 /* the slider unfolds to the left of the button: the button is on the right side of the bar, and on its other side it slid away from under the pointer */
 .pv-vol { display: inline-flex; flex-direction: row-reverse; align-items: center; border-radius: 999px; }
@@ -1167,7 +1168,7 @@ body.playing #dk-tbar { background: #0b0a10; }
 .pv-ends .ch { position: absolute; transform: translateX(-50%); font-size: 12px; color: var(--a-text-3); }
 .pv-ends .ch.on { color: var(--a-text-1); }
 .pv-ends .a-live { position: absolute; transform: translateX(-50%); top: 1px; }
-.pv-hint { margin-top: 10px; font: 500 13px/18px var(--a-font-text); color: var(--a-text-3); }
+.pv-hint { white-space: nowrap; overflow: hidden; margin-top: 10px; font: 500 13px/18px var(--a-font-text); color: var(--a-text-3); }
 .pv-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 560px; padding: 24px 28px; border-radius: 18px; background: rgba(30,27,40,.96); border: 1px solid var(--a-border-strong); text-align: left; }
 .pv-msg.spin-only { background: transparent; border: 0; padding: 0; }
 .pv-msg .spin { width: 44px; height: 44px; border-width: 4px; }
@@ -1601,10 +1602,13 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .bw-tx p { -webkit-line-clamp: 3; }
 .bw-acts { align-items: center; } .bw-acts [data-act="save"] { margin-right: auto; }
 /* Who is that? (design/ui-v1/who/SPEC.md): the names over a paused picture, and the cast sheet */
-:is(.who-tag, .who-ruler) { position: absolute; display: flex; flex-direction: column; justify-content: center; padding: 0 12px; border-radius: 10px; background: rgba(21,19,29,.86); border: 1px solid rgba(243,239,230,.28); text-align: center; color: var(--a-text-1); }
+:is(.who-tag, .who-ruler) { position: absolute; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 8px 0 12px; border-radius: 10px; background: rgba(21,19,29,.86); border: 1px solid rgba(243,239,230,.28); text-align: center; color: var(--a-text-1); }
 .who-tag { cursor: pointer; }
 .who-ruler { visibility: hidden; left: 0; top: 0; width: max-content; pointer-events: none; }
-.who-tag:hover { background: rgba(61,59,69,.95); border-color: var(--a-text-1); }
+.who-tag:hover { background: rgba(61,59,69,.95); box-shadow: 0 0 0 1px var(--a-text-1); border-color: var(--a-text-1); }
+:is(.who-tag, .who-ruler) span { display: flex; flex-direction: column; min-width: 0; }
+:is(.who-tag, .who-ruler) svg { flex: none; width: 14px; height: 14px; color: var(--a-text-3); }   /* (it opens their page) */
+.who-tag:is(:hover, .lit) svg { color: var(--a-text-1); }
 :is(.who-tag, .who-ruler) b { font: 650 15px/19px var(--a-font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.who-tag, .who-ruler) b i { font-style: normal; font-weight: 500; color: var(--a-text-3); }
 :is(.who-tag, .who-ruler) small { font: 500 13px/16px var(--a-font-text); color: var(--a-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1624,6 +1628,8 @@ button.who-row { cursor: pointer; }
 .who-say { margin: 12px; color: var(--a-text-2); }
 .who-say.none { margin: 14px 12px 22px; font: 500 14px/20px var(--a-font-text); }
 .who-say span { color: var(--a-text-3); }
+.fl.clear .sheet { padding-bottom: 0; }
+.fl.clear .sheet .body { padding-bottom: 20px; }
 .who-x { position: absolute; top: 14px; right: 16px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--a-text-2); }
 .who-x:hover { background: var(--a-surface-2); color: var(--a-text-1); }
 .who-x svg { width: 20px; height: 20px; }
@@ -1716,3 +1722,7 @@ html.kb .pp:focus-visible .ph { box-shadow: 0 0 0 1px var(--a-bg-0), 0 0 0 4px v
 .state b { text-wrap: balance; }
 .pn-note .ghost { display: flex; margin-top: 14px; }
 .pg-person .poster .cap small { white-space: pre; }   /* (the part on a line of its own, as on the TV and the iPhone) */
+
+.pn-by { display: block; margin-top: 10px; font: 500 13px/18px var(--a-font-text); color: var(--a-text-3); }
+/* a small window with the cast beside the picture: the row keeps to its place */
+@media (max-width: 1099px) { body.who-side :is(.pv-btns, .pv-acts) { gap: 6px; } body.who-side .pv-k { width: 44px; height: 44px; } body.who-side .pv-k small { top: 17px; } body.who-side .pv-act { padding: 0 12px; } body.who-side .pv-acts { margin-left: 4px; } }

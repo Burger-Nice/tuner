@@ -46,7 +46,9 @@ async function numbersOf(url, look) {
 /** Where the face is in a photo that has been read, as parts of it [x, y, w, h], for a list's round photos; else undefined. */
 export const photoFace = (url) => boxes.get(url);
 /** The ones found on an earlier day too. */
-export const photoFaces = (people) => Promise.all(people.map(async (p) => { const u = p.photos?.[0]; if (u && !boxes.has(u)) { const k = await cache.get(`who:face:${u}`); if (k?.at) boxes.set(u, k.at); } }));
+export const photoFaces = (people) => Promise.all(people.map(async (p) => { const u = p.photos?.[0]; if (u && !boxes.has(u)) { const k = await cache.get(`who:face:${u}`); if (k?.at || k?.at === null) boxes.set(u, k.at); } }));
+/** The iPhone finds only where a face is (app/phone/facefind.js); null: it looked, and there is none. */
+export function keepFace(url, box) { boxes.set(url, box); cache.set(`who:face:${url}`, { at: box }); }
 /** The photo's address for a small round one: Commons has a small size ready; a face that is far away needs the larger. */
 export const smallPhoto = (p) => { const u = p.photos?.[0] || '', f = boxes.get(u); return f && f[2] < 0.3 ? u : u.replace('?width=500', '?width=250'); };
 
@@ -89,6 +91,12 @@ export function named(faces, people) {
   return match(faces, people).map((m, i) => m && { face: faces[i], person: by.get(m.key), sure: m.sure, score: m.score }).filter(Boolean).sort((a, b) => a.face.x - b.face.x);
 }
 
+/** Whose photo a person's page shows, when it is one from here (their licences ask for it); '' for anybody else's. */
+export async function photoBy(url) {
+  if (/static\.tvmaze\.com/.test(url || '')) return 'TVmaze, CC BY-SA';
+  if (!photoPage(url)) return '';
+  return (await photoCredits([{ photos: [url] }])).get(url) || 'Wikimedia Commons';
+}
 /** A Commons photo's own page: who made it, and its licence. */
 export const photoPage = (u) => { const f = (/commons\.wikimedia\.org\/wiki\/Special:FilePath\/([^?]+)/.exec(u || '') || [])[1]; return f ? `https://commons.wikimedia.org/wiki/File:${f}` : ''; };
 

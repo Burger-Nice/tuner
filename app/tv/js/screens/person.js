@@ -4,6 +4,7 @@
 import { esc, setHtml, dot, ic } from '../util.js';
 import { on } from '../state.js';
 import { isSeen, loadSeen } from '../browse.js';
+import { photoBy } from '../who/who.js';
 import { push, pop, mayFocus } from '../router.js';
 import { resumeFilm } from '../player.js';
 import { focus } from '../focus.js';
@@ -12,7 +13,7 @@ import { poster } from '../cards.js';
 import * as P from '../people.js';
 import * as SH from '../shelves.js';
 
-let el, who = null, d = null, fail = false, my = 0, film = '', order = 'new';   // film: the title he came from, in the player; Back plays on. order: a long row, the newest first or the top rated
+let el, who = null, d = null, fail = false, my = 0, film = '', by = '', order = 'new';   // film: the title he came from, in the player; Back plays on. order: a long row, the newest first or the top rated
 export const personCard = (p, i) => P.cardHtml(p, i, true);
 export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '', ...(p.film ? { film: p.film } : {}) } }); };
 
@@ -35,15 +36,17 @@ function draw() {
   }).join('');
   const state = fail ? `<div class="abs pn-st" style="top:${TOP + 20}px"><div class="t-body"><b>Couldn't get ${esc(name)}'s movies.</b> ${P.noAnswer()}</div><div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div></div>`
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`
-    : !rows ? `<div class="abs pn-st t-body" style="top:${TOP + 20}px"><b>No movies or series found for ${esc(name)}.</b> ${P.notFound()}<div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="back">Go back</span></div></div>` : '';
-  const note = d && !d.full ? P.whyPlain() : '', half = P.half(d);
-  setHtml(el, `${d?.back ? `<div class="d-back pn-back"><div class="art"><img src="${esc(d.back)}" alt="" decoding="async"></div><div class="d-scrim"></div></div>` : ''}${film ? `<div class="pn-fb"><kbd>Back</kbd><span class="ellipsis">${esc(film)}</span></div>` : ''}<div class="pn-stick ellipsis">${esc(name)}</div><div class="d-page"${y ? ` style="transform:${y}"` : ''}>
+    : !rows ? `<div class="abs pn-st t-body" style="top:${TOP + 20}px">${P.nothing(name)}<div data-row style="margin-top:22px"><span class="btn2 fx" tabindex="-1" data-act="back">${film ? `Back to ${esc(film)}` : 'Go back'}</span></div></div>` : '';
+  const note = d && !d.full && rows ? P.whyPlain() : '', half = P.half(d);
+  setHtml(el, `${d?.back ? `<div class="d-back pn-back"><div class="art"><img src="${esc(d.back)}" alt="" decoding="async"></div><div class="d-scrim"></div></div>` : ''}${film ? `<div class="pn-fb"><kbd>Back</kbd><span class="ellipsis">Play on: ${esc(film)}</span></div>` : ''}<div class="pn-stick ellipsis">${esc(name)}</div><div class="d-page"${y ? ` style="transform:${y}"` : ''}>
   <div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div>
-  <div class="pn-h"><div class="t-display ellipsis" data-ttl>${esc(name)}</div>${facts ? `<div class="t-cap ellipsis pn-f">${facts}</div>` : !d && !fail ? '<div class="pn-lines"><i></i><i></i><i></i><i></i></div>' : ''}
+  <div class="pn-h">${by && photo === who.photo ? `<div class="pn-by ellipsis">Photo: ${esc(by)}</div>` : ''}<div class="t-display ellipsis" data-ttl>${esc(name)}</div>${facts ? `<div class="t-cap ellipsis pn-f">${facts}</div>` : !d && !fail ? '<div class="pn-lines"><i></i><i></i><i></i><i></i></div>' : ''}
     ${d?.bio ? `<div data-row><div class="pn-b plotfx" data-act="bio"><div class="t-body clamp3">${esc(d.bio)}</div><span class="pn-more">More</span></div></div>` : half ? `<div data-row class="pn-half"><div class="t-body">${P.HALF}</div><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div>` : note ? `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${esc(note)}</div>` : ''}</div>${rows}${state}</div>`);
   fit();
   place();
 }
+// (a photo that came with the cast: the photographer's licence asks for the name)
+function credit() { const mine = who; by = ''; if (who.photo) photoBy(who.photo).then((s) => { if (who === mine && s) { by = s; draw(); } }); }
 // A name too long for one line is set smaller; a biography opens only when there is more of it than fits
 function fit() {
   const n = el.querySelector('[data-ttl]'), b = el.querySelector('[data-act="bio"]');
@@ -135,7 +138,7 @@ export default {
   },
   back() { if (!film) return false; film = ''; pop(); resumeFilm(); return true; },
   enter(root, params) {
-    if (params.p && params.p !== who) { who = params.p; film = who.film || ''; order = 'new'; root._last = null; load(); } else if (!d && !fail) load(); else draw();
+    if (params.p && params.p !== who) { who = params.p; film = who.film || ''; credit(); order = 'new'; root._last = null; load(); } else if (!d && !fail) load(); else draw();
   },
   entry,
   key(k) {   // P- and P+ (jump)
