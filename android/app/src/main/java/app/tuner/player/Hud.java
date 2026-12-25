@@ -194,7 +194,7 @@ final class Hud {
         speed.setVisibility(View.GONE);
         dimTo(false);
         a.handler.removeCallbacks(fadeR);
-        if (faded) { faded = false; a.hintAlpha(1); }
+        if (faded) { faded = false; a.hintAlpha(1); a.whoAlpha(1); }
     }
     private float target(View v) { return faded && v != scrimTop && v != scrimBottom ? 0.35f : 1f; }
 
@@ -234,6 +234,7 @@ final class Hud {
         label.animate().cancel();
         label.animate().alpha(f ? 0.35f : 1f).setDuration(320).start();
         a.hintAlpha(f ? 0.35f : 1f);
+        a.whoAlpha(f ? 0.35f : 1f);
         if (!f) touch();
     }
     /** Any key while faded: back to full; true when it was faded (the caller decides whether the key also acts). */

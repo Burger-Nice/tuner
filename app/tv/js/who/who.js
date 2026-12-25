@@ -99,4 +99,3 @@ export async function photoCredits(people) {
   }
   return credits;
 }
-export const photoPage = (u) => (/commons\.wikimedia\.org/.test(u || '') ? u.replace('Special:FilePath/', 'File:').replace(/\?.*$/, '') : '');

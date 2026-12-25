@@ -9,6 +9,7 @@ import { subSettings, subState, forPlayer, prepare, retryNow, subMemory, cancelC
 import { NAME_ISO1 } from './subs/lang.js';
 import { providerCopy, rank, copyLine, cutLabel } from './copies.js';
 import { matchTitle } from './imdb.js';
+import * as who from './who/tv.js';
 import { segmentsFor } from './intros.js';
 import { showStore, introMode, offerDue, doubtful, episodeKey, afterSkip, afterChoice, afterLetGo, watchedBefore } from './skipshow.js';
 import { keyOf } from './util.js';
@@ -455,6 +456,8 @@ export async function whoQuery() {
   if (!id || playingVod() !== it) return null;
   return { kind: it.kind === 'episode' ? 'series' : 'movie', imdb: id.imdb, ...(it.kind === 'episode' ? { season: +it.season, episode: +it.ep } : {}) };
 }
+who.wire({ cmd, query: whoQuery });
+const whoTv = () => native?.platform !== 'windows' && !!native?.info?.()?.who;   // (Windows has its own: desktop/who.js)
 const segQuery = (it, imdb) => ({ imdb, ...(it.kind === 'episode' ? { season: +it.season, episode: +it.ep } : {}) });
 // per show (skipshow.js): the choice, the presses counted for the offer, the offers let go, the doubtful mark
 const shows = () => showStore(store, scoped('skipShows'));
@@ -593,7 +596,7 @@ native?.player.onEvent((e) => {
   // a replay's own events (position, need, sync, golive…) are replay.js's: only the session's end and settings are here
   if (c.kind === 'replay' && !['exit', 'diag', 'setting', 'goto-account', 'reveal'].includes(e.type)) return;
   if (e.type === 'track') {
-    if (c.kind === 'vod') { const moved = c.index !== e.index; c.index = e.index; keepNow(moved); if (moved) { sentSubs = ''; sendSubs(); sendSegments(c.items[e.index]); } return; }   // (an episode: its own subtitles and intro)
+    if (c.kind === 'vod') { const moved = c.index !== e.index; c.index = e.index; if (whoTv()) who.started(); keepNow(moved); if (moved) { sentSubs = ''; sendSubs(); sendSegments(c.items[e.index]); } return; }   // (an episode: its own subtitles and intro)
     const i = c.items.findIndex((x) => String(x.id) === String(e.id));
     const it = i >= 0 ? c.items[i] : chOf(e.id);
     if (i >= 0) c.index = i;
@@ -602,6 +605,8 @@ native?.player.onEvent((e) => {
   } else if (e.type === 'nofeed') {   // a live channel with no picture, or one that keeps ending
     c.seenAt = 0;
     if (c.game?.now === String(e.id)) nextFeed(c);
+  } else if (e.type === 'who-photo' || e.type === 'who-faces' || (e.type === 'need' && e.what === 'cast')) {
+    who.event(e).catch((x) => console.error(x));
   } else if (e.type === 'need-meta') {
     sendMeta(e.ids || []);
   } else if (e.type === 'need') {
@@ -715,6 +720,7 @@ native?.player.onEvent((e) => {
   } else if (e.type === 'skip-state') {
     window.__skip = { state: e.state, at: Date.now() };   // (the emulator test reads it)
   } else if (e.type === 'progress' && c.kind === 'vod') {
+    if (whoTv()) who.playing(`${c.session}:${c.index}`, +e.t || 0);
     if (c.restored && !S.acc) return;   // (a page that came back: not before the provider's session is up again)
     if (leftWatched(c, e)) return;
     recordProgress(c.items[e.index], e.t, e.d, !!e.final);
@@ -731,6 +737,7 @@ native?.player.onEvent((e) => {
     // From tip-off in the live player (Options, the game panel's foot button): replay.js starts the game's replay
     emit('tipoff-request', watch.gameId);
   } else if (e.type === 'exit') {
+    who.closed();
     if (e.then === 'tipoff' && watch.gameId) setTimeout(() => emit('tipoff-request', watch.gameId), 0);
     ctx.cur = null;
     store.del(NOW_KEY);

@@ -324,6 +324,7 @@ jobs:
       - name: Build the Google TV app
         run: |
           node scripts/build-web.js tv
+          node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must
           npx cap sync android
           cd android
           # Maven Central sometimes answers 429 for a minute: only then, wait and try again (a compile error fails at once)
@@ -346,8 +347,8 @@ jobs:
           # Same file under the old name, so the first Downloader link keeps working.
           cp ../Tuner-TV.apk ../Tuner.apk
           ls -la ../Tuner-TV.apk
-      - name: Test the native rules (error reports, the clock test, the score flash)
-        run: cd android && ./gradlew testDebugUnitTest --tests app.tuner.player.ReportsTest --tests app.tuner.player.ClockReadTest --tests app.tuner.player.CheerTest --tests app.tuner.player.AmbilightTest --no-daemon -q
+      - name: Test the native rules (error reports, the clock test, the score flash, the faces' arithmetic)
+        run: cd android && ./gradlew testDebugUnitTest --tests app.tuner.player.ReportsTest --tests app.tuner.player.ClockReadTest --tests app.tuner.player.CheerTest --tests app.tuner.player.AmbilightTest --tests app.tuner.player.FaceMathTest --no-daemon -q
       - if: steps.key.outputs.signed == 'yes'
         uses: actions/upload-artifact@v4
         with:
@@ -377,6 +378,7 @@ jobs:
       - name: Build the test version
         run: |
           TUNER_TEST=tests/android-${{ inputs.tests == 'hold' && 'hold' || 'test' }}-boot.js TUNER_TEST_API=http://10.0.2.2:8899 TUNER_REPORTS_DSN=http://k@10.0.2.2:8791/1 node scripts/build-web.js tv
+          node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must
           npx cap sync android
           cd android && ./gradlew assembleDebug --no-daemon -q -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsDsn=http://k@10.0.2.2:8791/1 -PreportsTest
       - name: Start the fake provider

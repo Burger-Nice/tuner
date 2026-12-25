@@ -490,9 +490,13 @@ public class PlayerActivity extends AppCompatActivity {
             }
             // Back on Up next set the pause at the end: the picture holds its last frame and the end card shows (5.1)
             @Override public void onPlayWhenReadyChanged(boolean ready, int reason) {
+                if (who != null) { if (ready || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) who.gone(); else who.paused(); }
                 // (a film's next copy got ready behind the home screen: it waits there, paused, until Rapt is back in front)
                 if (ready && stopped) { resumeAfterStop = true; player.pause(); return; }
                 if (!ready && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && !live && rp == null && stayIndex == index && player.hasNextMediaItem()) showEndCardSoon();
+            }
+            @Override public void onPositionDiscontinuity(@NonNull Player.PositionInfo from, @NonNull Player.PositionInfo to, int reason) {
+                if (who != null && reason == Player.DISCONTINUITY_REASON_SEEK && !player.getPlayWhenReady()) who.paused();   // (another picture now)
             }
             @Override public void onRenderedFirstFrame() {
                 vodWaits = 0;
@@ -564,6 +568,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (subs != null) subs.itemChanged(index);   // (the app sends the next episode's subtitles)
                 if (skips != null && reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) skips.itemStarted(cur, index, ended || (wd > 0 && wp >= wd * 0.8));
                 vod.setItem(cur, index < ring.size() - 1);
+                if (who != null) who.gone();
                 view.setResizeMode(resizeMode(pictureFor(cur)));
                 vod.show();
                 TunerPlayerPlugin.emit(event("track"));
@@ -586,6 +591,7 @@ public class PlayerActivity extends AppCompatActivity {
             handler.post(tick);
         } else {
             vod = new VodControls(this, player, root);
+            who = new Who(this, root);
             skips = new Skips(this, player, root);
             skips.itemStarted(cur, index, false);
             Reports.lastPlay.clear();
@@ -1307,6 +1313,13 @@ public class PlayerActivity extends AppCompatActivity {
         updateBug();
         hintsChanged();
     }
+    // ---------- Who is that? (Who.java) ----------
+    private Who who;
+    View pictureView() { return view.getVideoSurfaceView(); }
+    boolean controlsUp() { return vod != null && vod.visible(); }
+    boolean panelOpen() { return open != null; }
+    void whoAlpha(float f) { if (who != null) who.alpha(f); }
+    void whoDraw() { if (who != null) who.draw(); }
     boolean isOpen(Overlay o) { return o != null && open == o; }
     void cardGone(Card c) { if (rp != null) rp.cardClosed(c); if (ho != null) ho.cardClosed(c); }
     void closeOverlay() {
@@ -1572,6 +1585,7 @@ public class PlayerActivity extends AppCompatActivity {
                 matchFrameRate();
                 openOptions();
             }));
+            if (who != null) items.add(row("Who is that?", "The cast, and who is in a paused picture", null, "list", () -> who.open()));
             ListPanel.Item sk = skips != null && rp == null ? skips.optionsRow() : null;   // episodes: the last row (skip SPEC 4.1)
             if (sk != null) items.add(sk);
         }
@@ -2700,6 +2714,7 @@ public class PlayerActivity extends AppCompatActivity {
                 }
                 case "versions": versions = new JSONObject(arg); if (vod != null && vod.visible()) fillWhat(vod); if (open instanceof ListPanel && "Quality".contentEquals(((ListPanel) open).title.getText())) openQuality(qualityFromOptions); break;
                 case "subs": if (subs != null) subs.command(arg); break;
+                case "who": if (who != null) who.command(new JSONObject(arg)); break;   // the names and the cast (app/tv/js/who/tv.js)
                 case "segments": if (skips != null) skips.command(arg); break;   // an item's intro, recap and credits (skip SPEC 9.5)
                 case "copy": if (ho != null) ho.copy(new JSONObject(arg)); break;   // a copy's link, asked for with need: copy
                 case "queue-next": queueNext(new JSONObject(arg)); break;
@@ -2943,7 +2958,7 @@ public class PlayerActivity extends AppCompatActivity {
     // with the TV on its own home screen the page may sleep.
     private final Runnable pageAwake = new Runnable() { @Override public void run() { TunerPlayerPlugin.wakePage(300); handler.postDelayed(this, 25000); } };
 
-    @Override protected void onStop() { super.onStop(); stopped = true; stopClockTest(); handler.removeCallbacks(pageAwake); cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
+    @Override protected void onStop() { super.onStop(); stopped = true; stopClockTest(); if (who != null) who.stop(); handler.removeCallbacks(pageAwake); cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
     // Live, left for more than 10 s: onStart tunes afresh whatever happens, so the stream, its decoder and its buffer are
     // let go meanwhile (the provider counts one stream less, and another app gets the memory).
     private final Runnable freeStream = () -> { if (this.stopped && live && player != null && !isFinishing()) releasePlayback(); };
@@ -2968,6 +2983,7 @@ public class PlayerActivity extends AppCompatActivity {
         handler.removeCallbacksAndMessages(null);
         if (subs != null) subs.drawer.stop();
         if (skips != null) skips.release();
+        if (who != null) who.stop();
         cancelChecks();
         try { if (netCb != null) ((ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCb); } catch (Exception ignored) {}
         try { if (debug != null) unregisterReceiver(debug); } catch (Exception ignored) {}

@@ -58,6 +58,8 @@
         <provider android:name="io.sentry.android.core.SentryPerformanceProvider" android:authorities="${applicationId}.SentryPerformanceProvider" tools:node="remove" />
         <!-- the clock test's reader (ML Kit): a process of its own, and only while a test runs, not with the app -->
         <service android:name=".ClockReader" android:process=":reader" android:exported="false" />
+        <!-- Who is that?: the faces of a paused picture, in a process of its own that ends when the player lets go of it -->
+        <service android:name=".FaceReader" android:process=":faces" android:exported="false" />
         <provider android:name="com.google.mlkit.common.internal.MlKitInitProvider" android:authorities="${applicationId}.mlkitinitprovider" tools:node="remove" />
     </application>
 

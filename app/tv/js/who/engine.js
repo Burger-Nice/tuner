@@ -1,6 +1,6 @@
 // Who is that? the face engine (design/ui-v1/who/SPEC.md): finds the faces in a picture (YuNet) and turns each into 128
 // numbers that are close for the same person (SFace). Plain maths over RGBA pixels, so the same file runs in the Windows
-// app's helper process and in the tests. The TV has the same steps in Java (Faces.java): change both together.
+// app's helper process and in the tests. The TV has the same steps in Java (FaceMath.java): change both together.
 // Models: OpenCV's face_detection_yunet_2023mar (MIT) and face_recognition_sface_2021dec (Apache 2.0).
 const SIDE = 640, STRIDES = [8, 16, 32];
 export const FACE = 112;

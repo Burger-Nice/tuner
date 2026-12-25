@@ -233,7 +233,7 @@ final class VodControls {
         a.handler.removeCallbacks(hide);
         if (p.isPlaying() && !scrubbing) a.handler.postDelayed(hide, 4000);
         a.hintsChanged();
-        if (!was) a.placeChip();
+        if (!was) { a.placeChip(); a.whoDraw(); }
     }
     void hide() {
         if (scrubbing) return;
@@ -243,6 +243,7 @@ final class VodControls {
         a.handler.removeCallbacks(hide);
         a.hintsChanged();
         a.placeChip();
+        a.whoDraw();
     }
     void playStateChanged() { if (visible()) show(); }
 

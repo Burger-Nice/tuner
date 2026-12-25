@@ -461,8 +461,7 @@ function whoHtml() {
   const st = stageRect();
   return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, w: st.w }) : '';
 }
-const openPerson = () => whoSheet();
-function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(openPerson); }
+function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(); }
 function sendProgress(final) {
   if (!P || P.mode !== 'vod' || !M || !maySave()) return;
   P.lastProg = Date.now();
@@ -892,7 +891,7 @@ function act(a, e, b) {
   if (a === 'upnow') return goNext();
   if (a === 'upstay') { P.upnext = { ...P.upnext, cancelled: true }; draw(); return; }
   if (a === 'who') return whoSheet();
-  if (/^who-\d+$/.test(a)) { const w = who.person(+a.slice(4)); if (w) openPerson(w); return; }
+  if (/^who-\d+$/.test(a)) return whoSheet();
   if (a === 'close') return end({});
   if (a === 'skipback') { const b0 = P.skipped; P.skipped = null; if (b0) seekTo(b0.from); return; }
   if (a === 'seekbar') return;
