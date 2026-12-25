@@ -174,6 +174,7 @@ final class Who {
             case "names": if (o.optInt("look") == look && look != 0) { named = o.optJSONArray("list") == null ? new JSONArray() : o.optJSONArray("list"); draw(); fill(); } break;
             case "cast": cast = o; fill(); break;
             case "rest": unbind(); break;
+            case "open": open(); break;   // (the emulator test; people come from Options)
             case "say": { JSObject e = a.event("who-state"); e.put("state", state); e.put("shown", shown()); TunerPlayerPlugin.emit(e); break; }   // (the emulator test)
             case "auto": auto = o.optBoolean("on", true); break;   // (Account: Who is that? on pause)
         }

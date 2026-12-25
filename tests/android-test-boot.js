@@ -336,6 +336,14 @@ window.TUNER_TEST = true;
           await press(['DPAD_UP'], 'who-names');
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
           check('who is that: the names are over the picture', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
+          who({ do: 'open' });
+          await wait(3000);   // (the app's own answer for a made-up film first: nobody is listed)
+          await press(['DPAD_DOWN'], 'who-cast-none');
+          who({ do: 'cast', credit: 'Cast: Wikidata. Photos: Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250' }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] });
+          await wait(4000);
+          await press(['DPAD_DOWN'], 'who-cast');
+          await press(['BACK'], 'who-cast-back');
+          await press(['BACK'], 'who-cast-closed');
           await press(['BACK'], 'who-controls-hidden');
           await press(['DPAD_DOWN'], 'who-options');
           await press(['BACK'], 'who-options-closed');
