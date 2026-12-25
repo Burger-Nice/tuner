@@ -1319,6 +1319,12 @@ public class PlayerActivity extends AppCompatActivity {
     boolean controlsUp() { return vod != null && vod.visible(); }
     boolean panelOpen() { return open != null; }
     void whoAlpha(float f) { if (who != null) who.alpha(f); }
+    /** Back from the cast: the paused picture with its controls and names. */
+    void closeWho() { closeOverlay(); if (vod != null) vod.show(); }
+    void openWho() { if (who != null) who.open(); }
+    void whoButton(String label) { if (vod != null) vod.setWho(label); }
+    /** Opened while it plays: it stands still first (the picture is the question). True when it was playing. */
+    boolean pauseForWho() { if (player == null || !player.getPlayWhenReady()) return false; player.pause(); return true; }
     void whoDraw() { if (who != null) who.draw(); }
     boolean isOpen(Overlay o) { return o != null && open == o; }
     void cardGone(Card c) { if (rp != null) rp.cardClosed(c); if (ho != null) ho.cardClosed(c); }
@@ -1585,7 +1591,7 @@ public class PlayerActivity extends AppCompatActivity {
                 matchFrameRate();
                 openOptions();
             }));
-            if (who != null) items.add(row("Who is that?", "The cast, and who is in a paused picture", null, "list", () -> who.open()));
+            if (who != null) items.add(row("Who is that?", "Pauses, and names who is in the picture", null, "user", () -> who.open()));
             ListPanel.Item sk = skips != null && rp == null ? skips.optionsRow() : null;   // episodes: the last row (skip SPEC 4.1)
             if (sk != null) items.add(sk);
         }

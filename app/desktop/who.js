@@ -49,10 +49,10 @@ export function paused(mid, { now = false } = {}) {
   if (!auto() && !now) return;
   const me = at = { state: 'wait', faces: [], list: [] };
   t = setTimeout(async () => {
-    if (!(await canLook())) { if (at === me) { me.state = 'none'; redraw(); } return; }
+    if (!(await canLook())) { if (at === me) { me.state = 'none'; redraw(); redrawCast(); } return; }
     const [q, jpg] = await Promise.all([whoQuery(), F.frame(mid)]);
     if (at !== me) return;
-    if (!q || !jpg) { me.state = q ? 'none' : 'nocast'; redraw(); return; }
+    if (!q || !jpg) { me.state = q ? 'none' : 'nocast'; redraw(); redrawCast(); return; }
     me.q = q; me.state = 'look'; redraw();
     const pic = await pixels(new Blob([jpg], { type: 'image/jpeg' }), 1920).catch(() => null);
     const faces = pic && await F.look(pic);
@@ -67,20 +67,30 @@ export function paused(mid, { now = false } = {}) {
 }
 export function gone() { clearTimeout(t); at?.g?.off?.(); if (at) { at = null; redraw(); } }
 
-/** The names over the picture. r: where the picture itself is in the layer { x, y, w, h }; box: the free part { top, bottom, w }. */
+/** The names over the picture, each with a line to its face. When they would land on each other the parts go, so there is
+ *  room for the names. r: where the picture itself is in the layer { x, y, w, h }; box: the free part { top, bottom, w }. */
+let pen = null;
+const wide = (t, font) => { pen ||= new OffscreenCanvas(1, 1).getContext('2d'); pen.font = `${font} Inter, sans-serif`; return pen.measureText(t).width; };
 export function tags(r, box) {
-  if (!at?.list.length || !r) return '';
-  const W = 210, H = 46, put = [];
-  return at.list.map((m, i) => {
-    const [x, y, w, h] = m.face.box;
-    const cx = r.x + (x + w / 2) * r.w, under = r.y + (y + h) * r.h + 10, over = r.y + y * r.h - H - 10;
-    let top = under + H <= box.bottom ? under : over;
-    top = Math.max(box.top, Math.min(box.bottom - H, top));
+  if (!at?.list.length || !r || sheetUp) return '';
+  const a = places(r, box, true);
+  return (a.clear ? a : places(r, box, false)).html;
+}
+function places(r, box, parts) {
+  const H = parts ? 46 : 32, put = [];
+  let clear = true;
+  const html = at.list.map((m, i) => {
+    const [x, y, w, h] = m.face.box, { name, role } = m.person, part = parts && role;
+    const W = Math.round(Math.min(260, 28 + Math.max(wide(`${m.sure ? '' : 'Possibly '}${name}`, '650 15px'), part ? wide(role, '500 13px') : 0)));
+    const cx = r.x + (x + w / 2) * r.w, y0 = r.y + y * r.h, y1 = y0 + h * r.h;
+    let top = Math.max(box.top, Math.min(box.bottom - H, y1 + 12 + H <= box.bottom ? y1 + 12 : y0 - H - 12));
     const left = Math.max(12, Math.min(box.w - W - 12, cx - W / 2));
-    for (let n = 0; n < 6; n++) { const hit = put.find((o) => Math.abs(o.left - left) < W && Math.abs(o.top - top) < H + 4); if (!hit) break; top = hit.top + H + 6 <= box.bottom - H ? hit.top + H + 6 : hit.top - H - 6; }
-    put.push({ left, top });
-    return `<button class="who-tag${m.sure ? '' : ' maybe'}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px"><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(m.person.name)}</b>${m.person.role ? `<small>${esc(m.person.role)}</small>` : ''}</button>`;
+    for (let n = 0; n < 6; n++) { const hit = put.find((o) => left < o.left + o.W + 6 && o.left < left + W + 6 && Math.abs(o.top - top) < H + 4); if (!hit) break; clear = false; top = hit.top + 2 * H + 6 <= box.bottom ? hit.top + H + 6 : hit.top - H - 6; }
+    put.push({ left, top, W });
+    const from = top >= y1 ? y1 : top + H, to = top >= y1 ? top : y0;
+    return `${to > from && cx > left && cx < left + W ? `<i class="who-ln" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px"><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</button>`;
   }).join('');
+  return { html, clear };
 }
 /** The button's words while paused: what is happening, never a promise. */
 export function button() {
@@ -92,4 +102,9 @@ export const state = () => at && { state: at.state, faces: at.faces.length, name
 
 // ---------- the cast sheet ----------
 /** onPerson(person): he picked someone */
-export const castSheet = (onPerson) => openCast({ ui: { ic, esc, sheet }, onPerson, picture: () => at && { list: at.list, none: at.state === 'done' && at.faces.length > 0 && !at.list.length } });
+let sheetUp = false;   // (the names step aside while the list is open)
+export function castSheet(onPerson) {
+  sheetUp = true; redraw();
+  return openCast({ onClose: () => { sheetUp = false; redraw(); }, ui: { ic, esc, sheet }, onPerson, picture: () => at && { list: at.list, say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
+}
+const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'No faces found in this picture.', some: 'Nobody in this picture could be named for sure.', none: 'The picture could not be read, so here is the cast.' };

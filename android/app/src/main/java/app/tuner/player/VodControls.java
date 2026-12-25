@@ -74,7 +74,7 @@ final class VodControls {
         disc("m10", null, "−10", () -> seekBy(-10000));
         disc("p10", null, "+10", () -> seekBy(10000));
         nextBtn = hasNext ? pill("next", "Next episode", () -> a.nextEpisode()) : null;
-        skipBtn = null;
+        skipBtn = whoBtn = null;
         spacer = new View(a);
         buttons.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
         disc("cc", "cc", null, () -> a.openSubtitles());
@@ -82,6 +82,7 @@ final class VodControls {
         TextView last = disc("pic", "pic", null, () -> a.openPicture());
         ((LinearLayout.LayoutParams) last.getLayoutParams()).setMarginEnd(0);
         btn = 0;
+        if (whoLabel != null) addWho();
         if (skipLabel != null) addSkip();
         draw();
     }
@@ -94,6 +95,44 @@ final class VodControls {
         boolean onBtns = row == 1;
         setItem(item, want);
         if (onBtns) { row = 1; btn = 0; draw(); }
+    }
+
+    // ---------- Who is that? (Who.java): a pill in the left group while a film or an episode stands still ----------
+    private TextView whoBtn;
+    private String whoLabel;
+    void setWho(String label) {
+        if (label == null ? whoLabel == null : label.equals(whoLabel)) return;
+        whoLabel = label;
+        if (label == null) {
+            if (whoBtn == null) return;
+            int at = btns.indexOf(whoBtn);
+            buttons.removeView(whoBtn);
+            btns.remove(at);
+            ids.remove(at);
+            acts.remove(at);
+            whoBtn = null;
+            if (row == 1 && btn == at) row = 0;
+            else if (btn > at) btn--;
+        } else if (whoBtn == null) addWho();
+        else whoBtn.setText(label);
+        draw();
+        a.hintsChanged();
+    }
+    private void addWho() {
+        if (spacer == null) return;
+        TextView t = Ui.pill(a, whoLabel, "user", false);
+        t.setTag("pill");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Ui.dp(40));
+        lp.setMarginStart(Ui.dp(6));
+        lp.setMarginEnd(Ui.dp(10));
+        TextView before = nextBtn != null ? nextBtn : btns.get(ids.indexOf("p10"));
+        int bi = btns.indexOf(before) + 1;
+        buttons.addView(t, buttons.indexOfChild(before) + 1, lp);
+        btns.add(bi, t);
+        ids.add(bi, "who");
+        acts.add(bi, a::openWho);
+        if (btn >= bi && row == 1) btn++;
+        whoBtn = t;
     }
 
     // ---------- the Skip intro / Back to intro pill (design/ui-v1/skip SPEC 3.3): the last of the left group ----------
@@ -151,10 +190,11 @@ final class VodControls {
     boolean onButtons() { return row == 1; }
     /** For the emulator test: what has focus. */
     String focusName() { if (row == 0 || btn >= btns.size()) return "seek"; TextView t = btns.get(btn); return t.getText().length() > 0 ? t.getText().toString() : String.valueOf(t.getTag()); }
-    /** ▲: the buttons, on the Skip pill while its window is fresh, on Next episode while Up next counts, else on Play. */
+    /** ▲: the buttons, on the Skip pill while its window is fresh, on Next episode while Up next counts, on Who is that? while paused, else on Play. */
     private int upTo() {
         if (skipBtn != null && a.skipPillFresh()) return btns.indexOf(skipBtn);
         if (nextBtn != null && a.upNextShowing()) return btns.indexOf(nextBtn);
+        if (whoBtn != null) return btns.indexOf(whoBtn);   // (paused: OK on the seek bar plays already)
         return 0;
     }
     /** For the emulator test: the name over the focused button. */
@@ -191,6 +231,7 @@ final class VodControls {
             case "m10": return "Back 10 s";
             case "p10": return "On 10 s";
             case "next": return a.upNextShowing() ? "Play now" : "Next episode";
+            case "who": return "Who is that?";
             case "skip": return skipLabel == null ? "" : skipLabel;
             default: return a.buttonLabel(id);
         }
@@ -364,6 +405,6 @@ final class VodControls {
         String ok = paused() ? "Play" : "Pause";
         if (scrubbing) return new String[][] { { "◀ ▶", "10 s, hold for faster" }, { "OK", ok }, { "Back", "Hide" } };
         if (row == 1 && btn < btns.size()) return new String[][] { { "OK", hintOf(btn) }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
-        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, { "▲", "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
+        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, { "▲", whoBtn != null && !a.upNextShowing() ? "Who is that?" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
     }
 }

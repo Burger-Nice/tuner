@@ -260,13 +260,42 @@ final class Ui {
         TextView ini = text(c, "", sizeDp >= 56 ? 18 : sizeDp >= 40 ? 14 : 12, T2, outfit700);
         ini.setGravity(Gravity.CENTER);
         f.addView(ini, new FrameLayout.LayoutParams(-1, -1));
-        ImageView img = new ImageView(c);
+        Photo img = new Photo(c);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int p = dp(sizeDp >= 44 ? 5 : 3);
         img.setPadding(p, p, p, p);
         f.addView(img, new FrameLayout.LayoutParams(-1, -1));
         f.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
         return f;
+    }
+    /** A logo tile as a person's photo (round, filled) or as a logo again: a list's rows are used over and over. */
+    static void logoKind(FrameLayout tile, int sizeDp, boolean face) {
+        Photo img = (Photo) tile.getChildAt(1);
+        if (img.fill == face && tile.getLayoutParams().width == dp(sizeDp)) return;
+        img.fill = face;
+        int p = face ? 0 : dp(sizeDp >= 44 ? 5 : 3);
+        img.setPadding(p, p, p, p);
+        tile.setBackground(round(S2, face ? 999 : sizeDp >= 56 ? 12 : 8));
+        tile.getLayoutParams().width = tile.getLayoutParams().height = dp(sizeDp);
+        tile.requestLayout();
+        img.invalidate();
+    }
+    /** fill: the picture covers its place, cropped mostly from below (a portrait's face is near the top). */
+    static final class Photo extends ImageView {
+        boolean fill;
+        Photo(Context c) { super(c); }
+        @Override protected void onDraw(@NonNull android.graphics.Canvas c) {
+            Drawable d = getDrawable();
+            if (!fill || d == null || d.getIntrinsicWidth() <= 0) { super.onDraw(c); return; }
+            int w = d.getIntrinsicWidth(), h = d.getIntrinsicHeight();
+            float s = Math.max((float) getWidth() / w, (float) getHeight() / h);
+            c.save();
+            c.translate((getWidth() - w * s) / 2, (getHeight() - h * s) * 0.2f);
+            c.scale(s, s);
+            d.setBounds(0, 0, w, h);
+            d.draw(c);
+            c.restore();
+        }
     }
     static void bindLogo(FrameLayout tile, String name, String url) {
         ((TextView) tile.getChildAt(0)).setText(initials(name));
@@ -326,6 +355,7 @@ final class Ui {
                 case "star": d("M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2 6.6 20.1l1-6.1L3.2 9.7l6.1-.9z"); f = true; break;
                 case "starO": d("M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2 6.6 20.1l1-6.1L3.2 9.7l6.1-.9z"); break;
                 case "score": rect(3, 5.5f, 18, 13, 2.5f); d("M12 5.5v13M6.5 10h2.5M15 10h2.5M6.5 14h2.5M15 14h2.5"); break;
+                case "user": path.addCircle(12, 8.2f, 3.8f, Path.Direction.CW); d("M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"); break;
                 case "tv": rect(3, 5, 18, 12, 2); d("M8 21h8M12 17v4"); break;
                 case "refresh": d("M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"); break;
                 case "clock": path.addCircle(12, 12, 9, Path.Direction.CW); d("M12 7v5l3.2 2"); break;

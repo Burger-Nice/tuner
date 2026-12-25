@@ -332,7 +332,10 @@ window.TUNER_TEST = true;
           const ph = got.find((e) => e.type === 'who-photo' && e.id === 9001);
           check('who is that: the engine finds the face in a photo', ph?.faces?.length === 1 && atob(ph.faces[0].vec).length === 512, { ms: Date.now() - t0, answer: String(JSON.stringify(ph)).slice(0, 160) });
           const some = [{ key: 'a', name: 'Ada Holm', role: 'Captain Reyes', photo: '', sure: true, box: [0.2, 0.3, 0.1, 0.2] }, { key: 'b', name: 'Bo Lind', role: 'The Doctor', photo: '', sure: false, box: [0.6, 0.35, 0.1, 0.2] }];
-          who({ do: 'names', look: f?.look, list: some });
+          await press(['DPAD_UP', 'DPAD_CENTER'], 'who-none', 1500);   // (the button is where ▲ goes: nobody found yet)
+          await press(['BACK'], 'who-none-back');
+          who({ do: 'names', look: f?.look, list: some, done: true });
+          await wait(300);
           await press(['DPAD_UP'], 'who-names');
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
           check('who is that: the names are over the picture', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
@@ -342,10 +345,10 @@ window.TUNER_TEST = true;
           who({ do: 'cast', credit: 'Cast: Wikidata. Photos: Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250' }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] });
           await wait(4000);
           await press(['DPAD_DOWN'], 'who-cast');
-          await press(['BACK'], 'who-cast-back');
-          await press(['BACK'], 'who-cast-closed');
-          await press(['BACK'], 'who-controls-hidden');
-          await press(['DPAD_DOWN'], 'who-options');
+          await press(['BACK'], 'who-cast-back');   // (the paused picture again, its names there)
+          got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
+          check('who is that: Back from the cast is the paused picture with its names', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
+          await press(['DPAD_DOWN', 'DPAD_DOWN'], 'who-options');
           await press(['BACK'], 'who-options-closed');
           await press(['MEDIA_PLAY'], 'who-playing');
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);

@@ -30,6 +30,8 @@ class ListPanel extends Overlay {
         boolean head, tickA, tickB, info, subLit;   // info: takes no focus but reads as normal text (Quality's "Now: …"); subLit: line 2 too
         int indent;
         float progress = -1;
+        String by;             // whose photo it is
+        boolean face, maybe;   // a person (Who is that?): a round photo, cropped to fill; maybe: "Possibly" before the name, quieter
         int height = 46;   // (player v2: eight rows and the header fit the 453 cap)
         Runnable ok;
         Object data;
@@ -304,8 +306,15 @@ class ListPanel extends Overlay {
             radio.on = it.radioOn;
             radio.invalidate();
             show(logo, it.logoName != null);
-            if (it.logoName != null) Ui.bindLogo(logo, it.logoName, it.logoUrl);
-            a.setText(it.title);
+            if (it.logoName != null) {
+                Ui.logoKind(logo, it.face ? 48 : 32, it.face);
+                Ui.bindLogo(logo, it.logoName, it.logoUrl);
+            }
+            if (it.maybe) {
+                android.text.SpannableString s = new android.text.SpannableString("Possibly " + it.title);
+                s.setSpan(new android.text.style.ForegroundColorSpan(Ui.T3), 0, 8, 0);
+                a.setText(s);
+            } else a.setText(it.title);
             a.setTextColor(main);
             if (it.clock) { a.setTypeface(Ui.inter700); a.setTextSize(20); }
             else { a.setTypeface(it.radio || it.icon != null ? Ui.inter500 : Ui.inter650); a.setTextSize(16); }

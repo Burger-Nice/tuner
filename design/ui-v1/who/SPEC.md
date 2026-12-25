@@ -8,8 +8,14 @@ not been tried on a real TV or PC.
 - **Windows and the TV**: when a film or an episode has stood still for about half a second, the faces in the picture get a
   name and the part they play. A seek while paused looks again, Play takes the names away, and they come and go with the
   controls.
-- **The cast sheet**: W or the button on Windows, ▼ Options > Who is that? on the TV, Options on the iPhone. Who is in the
-  picture first, then the cast. It works also when no face could be named, or when the picture can't be read.
+- **The TV's button**: a "Who is that?" pill stands in the buttons row while the picture is still, and ▲ goes to it. It reads
+  "Looking…" until there is something to say.
+- **The cast sheet**: the pill or ▼ Options > Who is that? on the TV (opened while it plays, it pauses first), W or the button
+  on Windows, Options > Cast on the iPhone. Who is in the picture first, then the cast. When nobody is named it says why:
+  still looking, no faces in this picture, nobody could be named for sure, the TV doesn't share its picture, or faces can't be
+  read on this TV. The names over the picture step aside while the sheet is open.
+- Each name has a line to its face. "Possibly" is quieter than the name, and its edge is dashed. When names would land on each
+  other, the parts are left out.
 - An episode's guests stay behind "Show this episode's guests": that list can give away who turns up.
 - Picking someone opens their page (`design/ui-v1/people/SPEC.md`). On the TV the player closes first, its place kept.
 - **The iPhone has the cast sheet only.** Copying a frame out of its web player isn't something to count on, and wasn't tried.

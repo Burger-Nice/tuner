@@ -1599,13 +1599,15 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .bw-tx p { -webkit-line-clamp: 3; }
 .bw-acts { align-items: center; } .bw-acts [data-act="save"] { margin-right: auto; }
 /* Who is that? (design/ui-v1/who/SPEC.md): the names over a paused picture, and the cast sheet */
-.who-tag { position: absolute; display: flex; flex-direction: column; justify-content: center; height: 46px; padding: 0 12px; border-radius: 10px; background: rgba(21,19,29,.82); border: 1px solid rgba(243,239,230,.28); text-align: center; color: var(--a-text-1); }
+.who-tag { position: absolute; display: flex; flex-direction: column; justify-content: center; padding: 0 12px; border-radius: 10px; background: rgba(21,19,29,.86); border: 1px solid rgba(243,239,230,.28); text-align: center; color: var(--a-text-1); }
 .who-tag:hover { background: rgba(61,59,69,.95); }
 .who-tag b { font: 650 15px/19px var(--a-font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who-tag b i { font-style: normal; font-weight: 500; color: var(--a-text-3); }
 .who-tag small { font: 500 13px/16px var(--a-font-text); color: var(--a-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who-tag.maybe { border-style: dashed; }
-.pv-layer:not(.up) > .who-tag { display: none; }
+.who-ln { position: absolute; width: 2px; background: var(--a-text-1); }
+.pv-layer:not(.up) > :is(.who-tag, .who-ln) { display: none; }
+.who-may { font-style: normal; font-weight: 500; color: var(--a-text-3); }
 .who-row { cursor: default; }
 button.who-row { cursor: pointer; }
 .who-say { margin: 12px; color: var(--a-text-2); }

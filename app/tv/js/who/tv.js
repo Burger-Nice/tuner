@@ -29,10 +29,11 @@ export async function event(e) {
     off?.(); off = null;
     if (!e.faces?.length) return;
     const q = await query();
-    if (!q) return;
+    if (!q) { send({ do: 'names', look: e.look, done: true, list: [] }); return; }   // (it isn't known which film this is)
     const faces = e.faces.map(faceOf);
-    const tell = (people) => send({ do: 'names', look: e.look, list: named(faces, people).map((m) => ({ key: m.person.key, name: m.person.name, role: m.person.role, photo: small(m.person), sure: m.sure, box: m.face.box })) });
-    const g = gallery(q, lookPhoto, tell);
+    let g = null;
+    const tell = (people) => send({ do: 'names', look: e.look, done: !!g?.done, list: named(faces, people).map((m) => ({ key: m.person.key, name: m.person.name, role: m.person.role, photo: small(m.person), sure: m.sure, box: m.face.box })) });
+    g = gallery(q, lookPhoto, tell);
     off = g.off;
     tell(g.people);
     return;
