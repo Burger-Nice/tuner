@@ -191,6 +191,18 @@ const ratings = () => ({
   series: [['bear', 2022, 86, 210000, [3, 0], '', 9000020]],
 });
 
+// What scripts/moods/make.py publishes, made here from the moods that come with the app: each title is most like the 20 after
+// it, and one comedy and one gripping series are new since the app was built
+function titlesFile() {
+  const { genres, data } = new Function(`${fs.readFileSync(path.join(__dirname, '../app/tv/js/moods-data.js'), 'utf8').replace(/^export /gm, '')}\nreturn { genres, data };`)();
+  const side = (kind, mood, extra) => {
+    const t = [...data[kind].titles, extra], keys = Object.keys(data[kind].moods).filter((k) => !['gem', 'quick'].includes(k)), k = 20;
+    const near = Buffer.alloc(t.length * k * 2), feel = Buffer.alloc(t.length * keys.length);
+    t.forEach((_, i) => { for (let j = 0; j < k; j++) near.writeUInt16LE((i + j + 1) % t.length, (i * k + j) * 2); keys.forEach((m, j) => { feel[i * keys.length + j] = data[kind].moods[m].includes(i) ? 230 : 20; }); });
+    return { t, keys, k, near: near.toString('base64'), feel: feel.toString('base64'), moods: { ...data[kind].moods, [mood]: [t.length - 1, ...data[kind].moods[mood]] } };
+  };
+  return { v: 1, at: Date.now(), genres, movie: side('movie', 'laugh', [9000900, 'The New Funny One', 2026, 99, [0]]), series: side('series', 'dark', [9000901, 'The New Dark One', 2026, 99, [0]]) };
+}
 const readBody = (req) => new Promise((r) => { let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => { try { r(JSON.parse(b || '{}')); } catch { r({}); } }); });
 const sendMedia = (req, res, file) => {
   // a debrid link redirects to the file, as real ones do (cross-protocol redirects are on in the player)
@@ -208,6 +220,7 @@ module.exports = function addons(req, res, u) {
   const p = u.pathname;
   if (req.method === 'OPTIONS' && (p.startsWith('/addon') || p.startsWith('/stremio'))) { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST' }); res.end(); return true; }
   if (p === '/ratings.json') { J(res, ratings()); return true; }
+  if (p === '/titles.json') { J(res, titlesFile()); return true; }
   // test helpers
   if (p === '/_stremio/approve') { st.approved = true; J(res, { ok: true }); return true; }
   if (p === '/_stremio/state') { J(res, st); return true; }

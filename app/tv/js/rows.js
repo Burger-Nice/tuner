@@ -12,6 +12,7 @@ import { catalog } from './catalog.js';
 import * as AD from './addons.js';
 import * as TM from './tmdb.js';
 import * as M from './moods.js';
+import { alikeTo, pictured } from './morelike.js';
 import { savedMatch, anyStreamAddon } from './imdb.js';
 import { myGame } from './games.js';
 import { videoMask } from './catchup.js';
@@ -313,23 +314,20 @@ async function cinemetaBecause(seed, share) {
     + ((it.director || []).some((d) => (m.director || []).includes(d)) ? 3 : 0) + Math.min(3, (it.cast || []).filter((c) => (m.cast || []).includes(c)).length) + (Math.floor((it.year || 0) / 10) === dec ? 1 : 0);
   return pool.map((it) => ({ it, s: score(it) })).filter((x) => x.s >= 3).sort((a, b) => b.s - a.s).map((x) => x.it);
 }
-// Because you watched (TMDB): a candidate's score is how many of his last finished titles recommend it
-async function recommended(seeds, share) {
+// Because you watched: what is most like his last finished titles (morelike.js: what Rapt found alike, and TMDB's
+// recommendations); a candidate counts more the more of them it is like, and the closer
+async function recommended(seeds) {
   const count = new Map(), by = new Map(), items = new Map();
   await Promise.all(seeds.slice(0, 8).map(async (t) => {
-    let id = t.meta?.moviedb;
-    if (!id) id = (await TM.findByImdb(t.imdb).catch(() => null))?.tmdb;
-    if (!id) return;
-    const recs = await TM.recommendations(t.type, id).catch(() => []);
-    for (const it of recs) { const key = dkey(it); count.set(key, (count.get(key) || 0) + 1); items.set(key, it); (by.get(key) || by.set(key, []).get(key)).push(t); }
+    const recs = await alikeTo(t.type, { imdb: t.imdb, tmdb: t.meta?.moviedb }).catch(() => []);
+    recs.forEach((it, i) => { const key = dkey(it); count.set(key, (count.get(key) || 0) + 1 / (10 + i)); if (!items.get(key)?.poster) items.set(key, it); (by.get(key) || by.set(key, []).get(key)).push(t); });
   }));
   const ranked = [...count.entries()].sort((a, b) => b[1] - a[1]).map(([key]) => items.get(key));
   // X: the seed that contributed most to the top 20
   const contrib = new Map();
   for (const it of ranked.slice(0, 20)) for (const t of by.get(dkey(it)) || []) contrib.set(t.imdb, (contrib.get(t.imdb) || 0) + 1);
   const x = seeds.find((t) => t.imdb === [...contrib.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]) || seeds[0];
-  void share;
-  return { items: ranked.slice(0, 30), seed: x };
+  return { items: await pictured(ranked.slice(0, 30)), seed: x };
 }
 
 // ---------- the add-ons' catalogs: which make a row, and under what name ----------
@@ -404,25 +402,25 @@ function candidates(p, { key, gameDay }) {
     if (p.seeds.length && !off.because) {
       const seed = p.seeds[0];
       let recP = null;
-      const recs = () => (recP ||= recommended(p.seeds, share));
+      const recs = () => (recP ||= recommended(p.seeds));
       // two more, each from one title he finished (the ones that are not the first row's X)
       for (const n of [1, 2]) {
         if (p.seeds.length <= n) break;
         P.push({ id: `because${n + 1}`, group: 'P', kind: 'because', slot: n, type: 'poster', name: `Because you watched ${shortName(p.seeds[n].name)}`, reason: 'Same kind of thing', see: null,
           get: async (row) => {
-            const x = key ? (await recs().catch(() => null))?.seed : seed;
+            const r = await recs().catch(() => null), x = r && (key || r.items.length >= 8) ? r.seed : seed;
             const t = p.seeds.filter((y) => y.imdb !== x?.imdb)[n - 1];
             if (!t) return [];
             row.name = `Because you watched ${shortName(t.name)}`;
             row.reason = `Same kind of thing · ${(t.genres || []).filter((g) => g !== 'Anime').slice(0, 2).join(' · ') || 'Anime'}`;
-            if (!key) return cinemetaBecause(t, share);
-            const id = t.meta?.moviedb || (await TM.findByImdb(t.imdb).catch(() => null))?.tmdb;
-            return id ? TM.recommendations(t.type, id).catch(() => []) : [];
+            const l = await pictured((await alikeTo(t.type, { imdb: t.imdb, tmdb: t.meta?.moviedb }).catch(() => [])).slice(0, 24));
+            return l.length || key ? l : cinemetaBecause(t, share);
           } });
       }
       P.push({ id: 'because', group: 'P', kind: 'because', type: 'poster', name: `Because you watched ${shortName(seed.name)}`, reason: `Same kind of thing · ${(seed.genres || []).filter((g) => g !== 'Anime').slice(0, 2).join(' · ') || 'Anime'}`, see: null,
         get: async (row) => {
-          if (key) { const r = await recs(); if (r.seed && r.seed !== seed) { row.name = `Because you watched ${shortName(r.seed.name)}`; row.reason = `Same kind of thing · ${(r.seed.genres || []).filter((g) => g !== 'Anime').slice(0, 2).join(' · ')}`; } return r.items; }
+          const r = await recs();
+          if (key || r.items.length >= 8) { if (r.seed && r.seed !== seed) { row.name = `Because you watched ${shortName(r.seed.name)}`; row.reason = `Same kind of thing · ${(r.seed.genres || []).filter((g) => g !== 'Anime').slice(0, 2).join(' · ')}`; } return r.items; }
           return cinemetaBecause(seed, share);
         } });
     }
@@ -461,7 +459,7 @@ function candidates(p, { key, gameDay }) {
     const tg = genres.find(([g]) => g !== 'Anime')?.[0];
     if (tg && personal) d(19, { id: `topg:${tg}`, kind: 'top', drop: 2, name: `Top rated ${plural(tg)}`, reason: 'Rated 7.5 and up', see: { kind: filmsFirst ? 'movie' : 'series', shelf: `g:${tg}` }, get: () => mixed({ g: tg, sort: 'vote_average.desc', minVotes: { movie: 300, series: 150 }, minRating: 7.5, family: fam }, share) });
   }
-  if (key && !off.gems) d(11, { id: 'gems', kind: 'gems', name: 'Hidden gems', reason: 'Picked by hand: very good, and few have seen them', see: null,
+  if (key && !off.gems) d(11, { id: 'gems', kind: 'gems', name: 'Hidden gems', reason: 'Very good, and few have seen them', see: null,
     get: async () => { const l = await Promise.all(['movie', 'series'].map(async (k) => M.fillIn((await M.list(k, 'gem')).slice(0, 20), fromCinemeta).catch(() => []))); return interleave(l[0], l[1], share); } });
   // his decade (the one most of his older titles come from), else the 90s or the 2000s by the day
   if (key && !off.decades) {

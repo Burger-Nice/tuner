@@ -16,6 +16,8 @@ import { keyOf } from '../util.js';
 import * as AD from '../addons.js';
 import { SPIN } from '../ui.js';
 import { savedMatch } from '../imdb.js';
+import * as SH from '../shelves.js';
+import { moreLike } from '../morelike.js';
 
 let el, t = null, ver = null, info = null, season = null, epFocus = null, my = 0;
 // tc: this title's copies from every source (titlecopies.js; design/ui-v1/addons/SPEC.md 5). Inert with no stream add-on.
@@ -83,7 +85,33 @@ function seriesResume() {
   return next ? { ep: next, label: `Play S${next.season} · E${next.ep}` } : { ep: first, label: `Watch again from S${first.season} · E${first.ep}` };
 }
 
-// More like this: the titles that share the most genres with this one (all of them, not only the first), the same series
+// More like this: what Rapt found alike (morelike.js), asked for once per film. When that isn't known, or not here within
+// 3 s, the provider's films that share the most genres. The row never changes while he is in it.
+const near = new Map();   // IMDb id -> its cards, the last 30
+let nearAt = 0;
+function nearList() {
+  const id = tc?.match?.id || savedMatch(t)?.id || (String(t.id).startsWith('tt') ? String(t.id) : ''), mine = t;
+  if (!id) return null;
+  if (!info) return [];
+  if (!near.has(id)) {
+    near.set(id, null); nearAt = Date.now();
+    setTimeout(() => { if (t === mine && !el.hidden && !near.get(id)) draw(); }, 3000);
+    if (near.size > 30) near.delete(near.keys().next().value);
+    moreLike(t, { imdb: id, genres: t._genres || [], n: 12 }).catch(() => []).then((l) => {
+      if (!l.length) { nearAt = 0; if (t === mine && !el.hidden) draw(); setTimeout(() => near.delete(id), 60e3); return; }   // (nothing answered: asked again when the page is drawn later)
+      near.set(id, l.map((it) => ({ ...SH.asTitle(it), poster: it.background || it.poster, _it: it })));
+      if (t === mine && !el.hidden) draw();
+    });
+  }
+  return near.get(id) || (near.has(id) && Date.now() - nearAt < 2900 ? [] : null);
+}
+function moreRow() {
+  const inRow = el._more?.length && el._moreOf === t && el.querySelector('.track[data-more]')?.contains(document.activeElement);
+  if (inRow) return el._more;
+  el._moreOf = t;
+  return withDetailLinks(nearList() || moreLikeThis());
+}
+// The provider's: the titles that share the most genres with this one (all of them, not only the first), the same series
 // of films first, then the same provider category, a near year and a good rating as tie-breakers. One entry per title:
 // other copies of the same film (another year bucket, another provider name for it) and of this one are left out.
 // Scored once per title (tens of thousands of entries), not on every redraw.
@@ -161,7 +189,7 @@ function draw() {
   const backdrop = d.backdrop || t.poster;
   let below = '';
   if (movie) {
-    const more = withDetailLinks(moreLikeThis());
+    const more = moreRow();
     moreShift = drawnFor === `${t.kind}:${t.id}:${season}` ? el.querySelector('.track[data-more]')?.style.transform || '' : '';
     below = more.length ? `<div class="abs rowtitle" style="left:48px;top:366px;font-size:20px">More like this</div><div class="rail abs" style="top:400px;left:0;right:0"><div class="track" data-row data-more${moreShift ? ` style="transform:${moreShift}"` : ''}>${more.map((x, i) => wideCard(x, i)).join('')}</div></div>` : '';
     el._more = more;
@@ -388,7 +416,7 @@ export default {
       if (!b || !t) return;
       if (b.dataset.season) { season = b.dataset.season; epFocus = null; draw(); focus(el.querySelector(`[data-season="${CSS.escape(season)}"]`)); return; }
       if (b.dataset.ep != null) { const s = seasonsList().find((x) => x.n === season); return playEpisode(s.eps[+b.dataset.ep]); }
-      if (b.classList.contains('wc')) { const x = el._more?.[+b.dataset.i]; if (x) openDetail(x); return; }
+      if (b.classList.contains('wc')) { const x = el._more?.[+b.dataset.i]; if (x?._it) SH.openItem(x._it); else if (x) openDetail(x); return; }
       const act = b.dataset.act;
       if (act === 'play') play(false);
       else if (act === 'again') { tc?.lookAgain(); draw(); focus(el.querySelector('[data-act="wait"]') || el.querySelector('.btn')); }

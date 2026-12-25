@@ -17,7 +17,7 @@ import { toast } from '../tv/js/ui.js';
 import { ic, esc, push, back, current, isShown, menu, longPress, facts } from './ui.js';
 import { playsHere, handOff, infuseUrl, vlcUrl } from './streams.js';
 import { posterCard } from './cards.js';
-import * as TM from '../tv/js/tmdb.js';
+import { moreLike } from '../tv/js/morelike.js';
 
 // The version line in words (the design's: `4K · Dolby Vision · 5.1`): the best copy's quality, never its add-on or count
 function friendly(c) {
@@ -37,25 +37,11 @@ function moreHtml() {
   if (!more?.length) return '';
   return `<div class="row dt-more-h"><div class="sec-h">More like this</div><div class="cards">${more.map((x, i) => posterCard(x, i).replace('class="poster"', `class="poster" data-more="${i}"`)).join('')}</div></div>`;
 }
-// More like this (the TV's row): TMDB's recommendations with the key, else Cinemeta's best of the same genre, and the
-// add-ons' own "watch next" links; never the title itself
+// More like this (the TV's row): morelike.js
 async function loadMore(tt, mine) {
-  const kind = tt.kind === 'series' ? 'series' : 'movie';
-  const imdb = tc?.match?.id || (String(tt.id).startsWith('tt') ? tt.id : '');
-  let list = [];
-  try {
-    if (TM.hasKey()) {
-      let id = info?.tmdb || tt.tmdb || '';
-      if (!id && imdb) id = (await TM.findByImdb(imdb).catch(() => null))?.tmdb || '';
-      if (id) list = await TM.recommendations(kind, id).catch(() => []);
-    }
-    if (!list.length) {
-      const g = (tt._genres || String(info?.genre || '').split(/,\s*/))[0];
-      if (g) list = await SH.cinemeta(kind, 'top', { genre: SH.canon(g) }).catch(() => []);
-    }
-  } catch { /* none */ }
+  const list = await moreLike(tt, { imdb: tc?.match?.id || (String(tt.id).startsWith('tt') ? tt.id : ''), tmdb: info?.tmdb || tt.tmdb, genres: tt._genres?.length ? tt._genres : String(info?.genre || '').split(/,\s*/) }).catch(() => []);
   if (mine !== my) return;
-  more = list.filter((x) => x && x.poster && (x.imdb || x.id) !== imdb && x.name !== tt.name).slice(0, 16);
+  more = list;
   if (more.length) draw();
 }
 
