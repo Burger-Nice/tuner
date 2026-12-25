@@ -662,7 +662,7 @@ native?.player.onEvent((e) => {
   } else if (e.type === 'cheer-state') {
     window.__cheer = { points: +e.points, mode: e.mode, state: e.state, at: Date.now() };   // (the emulator test reads it)
   } else if (e.type === 'clock-state') {
-    window.__clock = { state: e.state, rows: +e.rows || 0, looks: +e.looks || 0, seen: +e.seen || 0, found: +e.found || 0, last: e.last || '', trouble: e.trouble || '', behind: +e.behind, grabMs: +e.grabMs, readMs: +e.readMs };   // (the emulator test reads it)
+    window.__clock = { state: e.state, rows: +e.rows || 0, looks: +e.looks || 0, seen: +e.seen || 0, found: +e.found || 0, last: e.last || '', trouble: e.trouble || '', behind: +e.behind, startMs: +e.startMs, grabMs: +e.grabMs, readMs: +e.readMs };   // (the emulator test reads it)
   } else if (e.type === 'diag') {
     // the player's diagnosis (a card, chip, failure card or the Connection panel): no score or clock is in it
     window.__diag = { cause: e.cause, surface: e.surface, at: Date.now() };   // (the emulator test reads it)
