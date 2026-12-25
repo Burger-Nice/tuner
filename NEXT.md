@@ -21,7 +21,10 @@ Tests: `tests/desktop/account-loss.js` (two PCs, one account) and `tests/hunt-fi
   back when played again; the final stayed on Home past its half hour; Watch again began with a Special; Search's Play took
   another copy than the one part-way; a film only marked watched opened an empty player; two quick presses opened a title twice.
 - Sentry on the same day: only the TV has ever sent a report, and its two code errors were fixed already (0.4.135, 0.4.139).
-  Nothing from Windows or the iPhone, so Send a report now is still to be tried there.
+  Nothing from Windows: its reports were off and Account > About had no report rows (the owner's screenshot, 0.4.213).
+  Electron 45 took `Buffer` out of sandboxed preloads, `preload.js` used it to read the reports' settings and the error was
+  swallowed. Fixed; the built app's smoke test on CI now fails when the settings don't reach the page. The iPhone isn't
+  affected (0.4.201's file has them), but has sent nothing yet either.
 - Not tried on the owner's TV, PC or iPhone. mpv is a stand-in in these tests; CI's `windows-test` job runs the real one.
 
 **25 Dec 2026: finding the next episode, released 25 Dec with the browsing below.** The owner, on Windows: "a lot of issues for finding the next episode

@@ -210,6 +210,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
 
 - Error reports (released 0.4.127, 8 Nov). The TV's report arrived.
   - Still to try: "Send a report now" from the iPhone and Windows, and reading them back.
+  - `preload.js` runs sandboxed: no `Buffer` or Node modules there (Electron 45). It had turned Windows' reports off until PR 12.
   - Then add 'production' to the Sentry email alert's environment filter.
   - CI flakes: the iPhone simulator's "live HLS plays" check and the Windows real-input checks fail now and then (a rerun
     passes).
