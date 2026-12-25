@@ -15,7 +15,7 @@ let el, who = null, d = null, fail = false, my = 0;
 export const personCard = (p, i) => P.cardHtml(p, i, true);
 export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '' } }); };
 
-const TOP = 198, STEP = 290, NEXT = 308, UP = 71;   // the first row, the second under it, the others under that (a line more), and where a lower row stands when he is on it
+const TOP = 188, STEP = 298, NEXT = 308, UP = 71;   // the first row, the second under it, the others under that (a line more), and where a lower row stands when he is on it
 const topOf = (i) => TOP + (i ? STEP + (i - 1) * NEXT : 0);
 const rowsOf = () => d?.rows || [];
 const asPoster = (it) => ({ ...SH.asTitle(it), id: it.id, key: it.id });
@@ -29,7 +29,7 @@ function draw() {
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
     return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 ? '<span class="pn-keys"><i>P+</i>Newer<i>P−</i>Older</span>' : ''}</div>
-      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: r.key === 'known' ? P.underPoster(it) : P.underNarrow(it, r.key) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
+      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(it, r.key) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
   }).join('');
   const state = fail ? `<div class="abs pn-st" style="top:${TOP + 20}px"><div class="t-body"><b>Couldn't get ${esc(name)}'s movies.</b> TMDB didn't answer.</div><div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div></div>`
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`

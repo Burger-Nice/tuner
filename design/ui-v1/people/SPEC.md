@@ -19,7 +19,7 @@ then like be able to see movies they starr in". The same on the TV, Windows and 
      to cut, and in Known for whether it is a film or a series, and its rating. A row over 12 says where in it he is, and P- / P+
      jump a decade (six cards in Known for and Coming up).
    - Windows and iPhone: Known for as a row, the rest as a grid behind chips (a plain heading when there is only one kind). Over 24
-     titles there is an order: Newest, or Top rated (a rating from few people is pulled to the middle). Not "best known": that is
+     titles there is an order: Newest, or Top rated (by the rating the card shows; those under 200 ratings come last). Not "best known": that is
      what Known for shows. Scrolled down, the name, the chips and the order stand in a bar on top.
    - A film he has watched has a check. A hold (right-click on Windows) on a poster has Home's menu.
 3. **A film from there opens as anywhere else**; Back goes the whole way, with the place kept.

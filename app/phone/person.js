@@ -62,6 +62,7 @@ function widths() {
   if (w) el.style.setProperty('--pw', `${w}px`);
 }
 const itemOf = (c) => { const [k, i] = c.dataset.pt.split(':'); return d?.rows.find((r) => r.key === k)?.items[+i]; };
+function notWanted(it) { R.notWanted(it); toast(`${it.name} won't be suggested for 30 days`); }
 async function save(it) {
   if (!await SH.imdbOfItem(it).catch(() => '')) return toast('Rapt couldn\'t find this title\'s details');
   const t = SH.asTitle(it, it.imdb || it.id); toggleFav(t); toast(isFav(t) ? `${it.name} is saved` : `${it.name} left Saved`);
@@ -73,7 +74,7 @@ async function more(it) {
   if (who !== mine || !isShown('person')) return;
   const t = () => SH.asTitle(it, it.imdb || it.id);
   menu(it.name, [detail.playNow ? { label: 'Play now', icon: 'play', key: 'Shift Enter', run: () => detail.playNow(it) } : null, { label: 'Details', icon: 'chevR', key: 'Enter', run: () => detail.openTitle(it) }, { label: isFav(t()) ? 'Remove from Saved' : 'Save', icon: 'heart', key: 'S', run: () => save(it) },
-    { label: 'Not interested', icon: 'close', run: () => { R.notWanted(it); toast(`${it.name} won't be suggested for 30 days`); } }]);
+    { label: 'Not interested', icon: 'close', key: 'X', run: () => notWanted(it) }]);
 }
 // Scrolled past the name, it stands in a bar on top; on Windows with the chips, once those are past it too
 function bar() {
@@ -107,9 +108,10 @@ export default {
     root.addEventListener('scroll', bar, { passive: true });
     window.addEventListener('resize', () => { if (isShown('person')) { widths(); bar(); } });
     on('progress', () => { if (!isShown('person') || !d) return; const at = document.activeElement?.dataset?.pt; draw(); if (at) el.querySelector(`[data-pt="${at}"]`)?.focus({ preventScroll: true }); });
-    root.addEventListener('cardkey', (e) => {   // (Windows: S on a poster)
+    root.addEventListener('cardkey', (e) => {   // (Windows: S or X on a poster)
       const c = e.target.closest('[data-pt]'), it = c && itemOf(c);
       if (e.detail === 'save' && it) save(it);
+      if (e.detail === 'notint' && it) notWanted(it);
     });
     longPress(root, '[data-pt]', (c) => { const it = itemOf(c); if (it) more(it); });
     root.addEventListener('click', (e) => {

@@ -72,8 +72,8 @@ function weight(r) {
   const o = r.order ?? 20;
   return seen * (o <= 2 ? 1 : o <= 5 ? 0.85 : o <= 10 ? 0.6 : 0.35);
 }
-// How good people say it is, for sorting: a rating from only a few is pulled towards the middle (as IMDb's Top 250 does)
-const rated = (r) => { const n = +r.vote_count || 0; return n ? (n * (+r.vote_average || 0) + 200 * 6.3) / (n + 200) : 0; };
+// For Top rated: by the rating as the card shows it, the more rated first of two alike; those only a few have rated come last
+const rated = (r) => { const n = +r.vote_count || 0; return n ? (n >= 200 ? 100 : 0) + Math.round((+r.vote_average || 0) * 10) / 10 + Math.min(n, 1e6) / 1e8 : 0; };
 // Credits -> items, one per title (two parts in it: both named), those with neither a poster nor a rating left out
 function items(list, role) {
   const by = new Map();

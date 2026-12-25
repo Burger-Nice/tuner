@@ -87,7 +87,7 @@ async function run(b, app) {
   // a long career: the top rated first when he asks, each poster still its own film; a watched one has a check
   await ev(async (x) => (await import('/tv/js/state.js')).markWatched({ kind: 'movie', id: x.imdb, name: x.name, _title: x.name, year: x.year }), T.bySlug('heat'));
   await person({ tmdb: 5009, name: 'Victor Holt' }); const caps = () => ev((s) => [...document.querySelectorAll(`${s} .lb-grid .cap`)].slice(0, 6).map((x) => x.firstChild.textContent).join(), N), c0 = await caps();
-  await ev((s) => document.querySelector(`${s} [data-sort="top"]`).click(), N); const c1 = await caps(); const rt = await ev((s) => [...document.querySelectorAll(`${s} .lb-grid .cap small`)].slice(0, 6).every((x) => /★ \d/.test(x.textContent)), N);
+  await ev((s) => document.querySelector(`${s} [data-sort="top"]`).click(), N); const c1 = await caps(); const rt = await ev((s) => [...document.querySelectorAll(`${s} .lb-grid .cap small`)].slice(0, 6).map((x) => +(/★ ([\d.]+)/.exec(x.textContent) || [])[1]).every((v, i, l) => v && (!i || v <= l[i - 1])), N);
   check('Top rated: another order, with the rating', rt && c0 !== c1 && await ev((s) => document.querySelector(`${s} [data-sort].sel`).dataset.sort === 'top', N), c1);
   check('a film he has watched has a check', await ev((s) => { const l = [...document.querySelectorAll(`${s} .pn-seen`)]; return l.some((x) => x.closest('.poster').querySelector('.cap').firstChild.textContent === 'Heat'); }, N));
   if (app === 'phone') {   // far down the list: the order is in the bar
