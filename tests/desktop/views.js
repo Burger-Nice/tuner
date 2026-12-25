@@ -186,13 +186,13 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   await p.waitForTimeout(800);
   await shot('movies');
   check('Movies opens on a title of its list, with Play and Details', await ev(() => { const f = document.querySelector('.lb-fe .tx'); return !!f && !!f.querySelector('h2, .logo') && f.querySelectorAll('.act button').length === 2; }));
-  // the Genres button: a menu in columns; a pick shows on the button; back to the lists
-  await click('[data-act="genres"]');
-  check('Movies: Genres opens in columns', await ev(() => document.querySelectorAll('.menu.cols .lr').length >= 12), await ev(() => document.querySelectorAll('.menu.cols .lr').length));
+  // Genres & filters: the sheet; a genre picked shows as a tag; Clear all (tests/browse.js has the rest)
+  await click('.lb-g[data-act="filters"]');
+  check('Movies: Genres & filters opens', await ev(() => document.querySelectorAll('.bw-g').length >= 12), await ev(() => document.querySelectorAll('.bw-g').length));
   await shot('movies-genres');
-  await ev(() => [...document.querySelectorAll('.menu.cols .lr')].find((x) => /Comedy/.test(x.textContent))?.click());
-  check('Movies: the genre picked is on the button', await wait(() => /Comedy/.test(document.querySelector('.lb-g.on')?.textContent || ''), 4000));
-  await click('.lb-t'); await wait(() => document.querySelectorAll('.pg-lib .poster[data-i]').length >= 4, 10000);
+  await click('.bw-g[data-g="Comedy"]'); await click('.bw-sh [data-act="show"]');
+  check('Movies: the genre picked is a tag on the page', await wait(() => /Comedy/.test(document.querySelector('.pg-lib [data-tag]')?.textContent || ''), 4000));
+  await click('.pg-lib [data-act="clear"]'); await wait(() => document.querySelectorAll('.pg-lib .poster[data-i]').length >= 4, 10000);
   const mp = await p.$('.pg-lib .poster[data-i]');
   if (mp) { await mp.click(); check('a title page opens', await wait(() => window.__tunerTest.state().screen === 'detail', 10000)); await p.waitForTimeout(2500); await shot('title'); }
   await key('Control+5');
