@@ -15,7 +15,8 @@ not been tried on a real TV or PC.
   on Windows, the cast under the buttons of the paused player (upright), a Cast button (sideways) or Options > Cast on the iPhone. Who is in the picture first, then the cast. When nobody is named it says why:
   still looking, no faces in this picture, nobody could be named for sure, the TV doesn't share its picture, or faces can't be
   read on this TV. While it is up the whole picture moves beside it, smaller (TV, and Windows from 1020 px), so nobody in it is
-  behind the list; it isn't dimmed, and the names go with the faces.
+  behind the list; it isn't dimmed, and the names go with the faces. On the iPhone the list opens under the picture, sideways
+  beside it.
 - **Where a name stands**: under its face with a line to it (a shorter line on the TV before it goes on the hair), else over it, else beside it, and for a face that fills the
   picture low on it. On the TV the focused person's name is outlined. Never on somebody else's face or another name: it stands
   further off on a longer line instead, then the parts are left out, and with no room at all the name is only in the list. On the TV the

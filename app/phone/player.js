@@ -721,14 +721,14 @@ function stripFace(list, u) {
   }
 }
 document.addEventListener('load', (e) => { if (e.target.closest?.('.pv-cast')) crop(e.target); }, true);
-// the cast (Who is that?): the film stands still meanwhile, and upright its picture stays in view above the list
+// the cast (Who is that?): the film stands still meanwhile, and its picture stays in view above the list, or beside it sideways
 function cast() {
   const play = video && !video.paused, low = isLand() ? 0 : Math.round(video?.getBoundingClientRect().bottom || 0);
   if (play) video.pause();
-  if (low) document.documentElement.style.setProperty('--who-top', `${low}px`);
+  if (low) document.documentElement.style.setProperty('--who-top', `${low}px`); else document.documentElement.style.removeProperty('--who-top');
   $p()?.classList.add('casting');   // (the player's own Close and corner buttons step back: the list has a Close)
   return castSheet({
-    ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, cls: low ? 'under' : '' }) }, title: 'Cast', full: true, find: findFaces,
+    ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, cls: 'under' }) }, title: 'Cast', full: true, find: findFaces,
     onClose: () => { $p()?.classList.remove('casting'); if (play) video?.play().catch(() => {}); },
     openUrl: (u) => { window.location.href = u; }, onPerson: personPage,
   });

@@ -400,8 +400,15 @@ body.playing::before { display: none; }
 .sh-ov.in .scrim { opacity: 1; }
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - var(--st) - 40px); border-radius: 22px 22px 0 0; background: var(--a-bg-1); box-shadow: 0 -8px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(243,239,230,.08); transform: translateY(100%); transition: transform .26s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; padding-bottom: calc(var(--sb) + 10px); }
 .sheet.full { height: calc(100% - var(--st) - 40px); }
-.sheet.under { height: calc(100% - var(--who-top)); max-height: none; }   /* (the player's cast: under the picture, which stays bright) */
+.sheet.under { height: calc(100% - var(--who-top, calc(var(--st) + 56.25vw))); max-height: none; }   /* (the player's cast: under the picture, which stays bright) */
 .sh-ov:has(.under) .scrim { background: none; }
+/* sideways: a panel on the right, and the picture moves over beside it */
+@media (orientation: landscape) {
+  .sheet.under { left: auto; width: calc(340px + var(--sr)); height: 100%; padding-right: var(--sr); border-radius: 0; transform: translateX(100%); }
+  .sheet.under .grab { visibility: hidden; margin: 0 auto; }
+  #ph-player.casting .pv.land .pv-video { right: calc(340px + var(--sr)); width: auto; }
+  #ph-player.casting .pv-video .ov { opacity: 0; pointer-events: none; }
+}
 .sh-ov.in .sheet { transform: none; }
 .sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--a-surface-3); margin: 8px auto 4px; flex: none; }
 .sheet h3 { margin: 6px 20px 8px; font: var(--ph-title); }
