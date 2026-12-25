@@ -1316,8 +1316,6 @@ public class PlayerActivity extends AppCompatActivity {
     // ---------- Who is that? (Who.java) ----------
     private Who who;
     View pictureView() { return view.getVideoSurfaceView(); }
-    boolean controlsUp() { return vod != null && vod.visible(); }
-    boolean panelOpen() { return open != null; }
     void whoAlpha(float f) { if (who != null) who.alpha(f); }
     void whoDraw() { if (who != null) who.draw(); }
     boolean isOpen(Overlay o) { return o != null && open == o; }
@@ -3967,7 +3965,6 @@ public class PlayerActivity extends AppCompatActivity {
     FrameLayout rootView() { return root; }
 
     // ---------- what Skips asks (design/ui-v1/skip) ----------
-    boolean controlsUp() { return vod != null && vod.visible(); }
     /** Where the scrims and dims go: just above the picture (and under the subtitles). */
     int overlayBase() { return root.indexOfChild(view) + 1; }
     /** The 2 min pause fade takes the hint bar with it. */
@@ -4004,7 +4001,6 @@ public class PlayerActivity extends AppCompatActivity {
         } catch (Exception ignored) {}
         return "";
     }
-    boolean panelOpen() { return open != null; }
     boolean scrubbing() { return vod != null && vod.scrubbing(); }
     long lastKeyAt() { return lastKeyAt; }
     boolean bumpHint(String where) { return bump(where); }
