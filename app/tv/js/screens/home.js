@@ -19,7 +19,8 @@ import { cleanCh, chName } from '../names.js';
 import { resumeItem, openTitle } from '../actions.js';
 import { launchOpen, launchDone } from '../launch.js';
 import { ringFor, ringName } from '../ring.js';
-import { gameMenu } from '../gamemenu.js';
+import { gameMenu, highlightsFrom } from '../gamemenu.js';
+import { hasHighlights, highlightsLead } from '../highlights.js';
 import { tipsIn } from '../nba/common.js';
 import { morningGame, WINDOW, findReplays, replaysOf, programmeView, heroRow, videoMask, sourceCaption } from '../catchup.js';
 import { heroAct, heroHold, resumeGame, watchFromTipoff, playProgramme } from '../replay.js';
@@ -261,12 +262,14 @@ function lineView(l) {
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden'];
       v.meta = ['Replay', row.kind === 'looking' ? 'Looking for a replay' : 'From tip-off, no spoilers', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }];
-      v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.play = row.kind === 'morning'; v.right = 'Game page'; v.hold = 'Reveal';   // (three hints beside 'Watch from tip-off': no room for more)
+      v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.play = row.kind === 'morning'; v.right = row.kind === 'looking' && hasHighlights(g) ? 'Highlights' : 'Game page'; v.hold = 'Reveal';   // (three hints beside 'Watch from tip-off': no room for more)
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
       v.meta = hid ? ['Ended', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }] : ['Final'];
-      v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
+      v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : hasHighlights(g) ? 'Highlights' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
     }
+    // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
+    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', v.meta[2]]; } v.verb = 'Highlights on YouTube'; v.play = true; v.right = 'Game page'; v.hold = 'More'; }   // (no room for a longer hint)
     const ra = recLine(g.away, g), rh = recLine(g.home, g);
     // the morning after: where the replay is and until when ("US: ESPN HD · replays until Thu 29 · late")
     if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
@@ -388,7 +391,7 @@ function fieldHtml(g, quiet) {
   else if (row?.kind === 'behind' || row?.kind === 'resume') { chip = esc(row.pos?.chapter || 'REPLAY'); plate = 'You stopped here'; }
   else if (live && hid) { chip = 'ON NOW'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = `<b>${esc(g.away.abbr)} ${esc(g.away.score)} – ${esc(g.home.score)} ${esc(g.home.abbr)}</b>`; }
-  else if (hid) { chip = 'REPLAY'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
+  else if (hid) { chip = highlightsLead(g) ? 'ENDED' : 'REPLAY'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else { chip = 'FINAL'; plate = `<b>${esc(g.away.abbr)} ${esc(g.away.score)} – ${esc(g.home.score)} ${esc(g.home.abbr)}</b>`; }
   const side = (t, x) => `<div class="hf-crest" style="left:${x}px"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g))}</span></div></div>`;
   return `<div class="away" style="--c:${a.p}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : h.p}"></div><div class="edge"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
@@ -747,6 +750,7 @@ function lineAct(l, act) {
 function gameAct(g, v, act) {
   const kind = v.row;
   if (act === 'ok') {
+    if (highlightsLead(g)) return highlightsFrom(document.activeElement, g);
     if (heroAct(g, kind, 'primary')) return;
     if (g.state === 'post' || v.verb === 'Game page') return push('game', { id: g.id });
     return playGame(g, { none: () => chooseChannel(g) });
@@ -754,6 +758,7 @@ function gameAct(g, v, act) {
   // Right: the line's "more"
   const r = v.right;
   if (r === 'From tip-off' || r === 'Watch again') return watchFromTipoff(g);
+  if (r === 'Highlights') return highlightsFrom(document.activeElement, g);
   if (r === 'Back to live') return heroAct(g, kind, 'golive');
   if (r === 'Guide') return go('live', bestChannel(g) ? { ch: bestChannel(g).id } : undefined);
   if (r === 'Game page') return push('game', { id: g.id });
@@ -793,6 +798,7 @@ function lineHold(l, node) {
     const ch = bestChannel(g);
     if (g.state === 'in') rowsM.push({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'live', label: 'Other channels', run: () => otherFeeds(g) });
     if (g.state === 'pre' && ch) rowsM.push({ icon: 'play', label: 'Watch pre-game', run: () => playGame(g) });
+    if (hasHighlights(g)) rowsM.push({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(node, g) });
     if (hid) rowsM.push({ icon: 'eyeOff', label: 'Reveal score', run: () => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'The score, the clock and the records show everywhere.', yes: 'Reveal', no: 'Keep hidden', onYes: () => reveal(g.id) }) });
     rowsM.push({ icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) }, { icon: 'chevR', label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) }, { icon: 'chevR', label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) });
     return contextMenu(node, rowsM);

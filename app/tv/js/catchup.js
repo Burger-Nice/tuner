@@ -335,6 +335,16 @@ export function heroRow(g) {
   }
   return src && Date.now() - g.date < WINDOW + 12 * H ? { kind: 'seen', src } : null;
 }
+// Does the provider keep recordings of any channel? (false: no replay can come from a channel. Unknown until its list is here.)
+let keeps = { of: null, any: true };
+export function keepsReplays() {
+  const items = catalog.live?.items;
+  if (!items?.length) return true;
+  if (keeps.of !== items) keeps = { of: items, any: items.some((ch) => ch.archive > 0 && !ch._sep) };
+  return keeps.any;
+}
+// There may be a replay of it to watch, or a channel to pick for one
+export const canReplay = (g) => !!replaysOf(g)?.length || keepsReplays();
 // Home's second priority (5.1): your team's last game, hidden, with a replay, from 30 min after its final until its
 // buzzer has played in a replay or you reveal it, its replay expires, 48 h pass, or the next game's 3 h window opens.
 export function morningGame() {

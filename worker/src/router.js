@@ -7,6 +7,7 @@ import * as A from './auth.js';
 import * as D from './device.js';
 import * as Y from './sync.js';
 import * as I from './invites.js';
+import { listHighlights } from './highlights.js';
 
 export const VERSION = '1.0.0';
 const PUBLIC = null, FULL = ['full'], APPROVE = ['full', 'approve'];
@@ -36,6 +37,7 @@ const ROUTES = [
   ['POST', '/v1/sync', Y.push, FULL],
   ['POST', '/v1/sync/get', Y.getMany, FULL],
   ['GET', '/v1/undo', Y.undo, FULL],
+  ['GET', '/v1/highlights', listHighlights, PUBLIC],
   ['GET', '/v1/invites', I.listInvites, FULL, true],
   ['POST', '/v1/invites', I.makeInvite, FULL, true],
 ];
