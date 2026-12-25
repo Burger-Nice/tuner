@@ -11,6 +11,7 @@ import { plays as unionPlays, newPlayId, migratedPlayId, withIds } from './accou
 import { catalog } from './catalog.js';
 import * as AD from './addons.js';
 import * as TM from './tmdb.js';
+import * as M from './moods.js';
 import { savedMatch, anyStreamAddon } from './imdb.js';
 import { myGame } from './games.js';
 import { videoMask } from './catchup.js';
@@ -460,8 +461,8 @@ function candidates(p, { key, gameDay }) {
     const tg = genres.find(([g]) => g !== 'Anime')?.[0];
     if (tg && personal) d(19, { id: `topg:${tg}`, kind: 'top', drop: 2, name: `Top rated ${plural(tg)}`, reason: 'Rated 7.5 and up', see: { kind: filmsFirst ? 'movie' : 'series', shelf: `g:${tg}` }, get: () => mixed({ g: tg, sort: 'vote_average.desc', minVotes: { movie: 300, series: 150 }, minRating: 7.5, family: fam }, share) });
   }
-  if (key && !off.gems) d(11, { id: 'gems', kind: 'gems', name: 'Hidden gems', reason: 'Rated 7.5 and up, and not many have found them yet', see: null,
-    get: () => mixed({ minRating: 7.5, minVotes: 150, maxVotes: 1500, noKids: !fam }, share) });
+  if (key && !off.gems) d(11, { id: 'gems', kind: 'gems', name: 'Hidden gems', reason: 'Picked by hand: very good, and few have seen them', see: null,
+    get: async () => { const l = await Promise.all(['movie', 'series'].map(async (k) => M.fillIn((await M.list(k, 'gem')).slice(0, 20), fromCinemeta).catch(() => []))); return interleave(l[0], l[1], share); } });
   // his decade (the one most of his older titles come from), else the 90s or the 2000s by the day
   if (key && !off.decades) {
     const dw = {};

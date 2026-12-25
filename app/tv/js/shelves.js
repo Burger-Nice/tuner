@@ -7,6 +7,7 @@ import { S, store, scoped, favList } from './state.js';
 import { catalog, ensure } from './catalog.js';
 import * as AD from './addons.js';
 import * as TM from './tmdb.js';
+import * as M from './moods.js';
 import { providerByImdb } from './imdb.js';
 import { openDetail } from './actions.js';
 import { toast } from './ui.js';
@@ -109,7 +110,7 @@ export function interleave(films, series, share = 0.5) {
 
 // ---------- the library's shelves (SPEC 7) ----------
 // { key, kind, label, src, genre?, addon?, cat? }. src: 'popular' | 'new' | 'top' | 'genre' | 'anime' | 'iceland' |
-// 'addon' | 'saved' | 'history' | 'mix' (params: browse.js's filter)
+// 'addon' | 'saved' | 'history' | 'mix' (params: browse.js's filter) | 'mood' (mood, order, keep, last: browse.js; the list is moods.js's)
 export function shelves(kind) {
   const key = TM.hasKey();
   const out = [
@@ -134,7 +135,7 @@ export class Pager {
   // "#313 of 3,214" (TMDB's count), "3,000+" (Cinemeta has no total: SPEC 7), or what's loaded at the end
   totalLabel() {
     if (this.end) return this.items.length.toLocaleString();
-    if (this.tm && this.total) return this.total.toLocaleString();
+    if ((this.tm || this.shelf.src === 'mood') && this.total) return this.total.toLocaleString();
     return this.got >= 3000 ? '3,000+' : `${this.items.length.toLocaleString()}+`;
   }
   more() {
@@ -164,6 +165,17 @@ export class Pager {
       const fresh = this.add(v.map((m) => fromCinemeta(m, kind)));
       if (!v.length || !fresh.length || !AD.pageable(shelf.c)) this.end = true;
       return fresh;
+    }
+    if (shelf.src === 'mood') {
+      if (!this.list) {
+        const l = (await M.list(kind, shelf.mood, shelf.order)).filter(shelf.keep);
+        this.list = shelf.order === 'popular' ? [...l.filter((it) => !shelf.last(it)), ...l.filter(shelf.last)] : l;   // (what he has seen comes last)
+      }
+      const page = await M.fillIn(this.list.slice(this.got, this.got + 24), fromCinemeta);
+      this.got += 24;
+      this.total = this.list.length;
+      if (this.got >= this.list.length) this.end = true;
+      return this.add(page);
     }
     if (shelf.src === 'mix') {   // (browse.js: a filter's own TMDB question)
       const page = this.page + 1, r = await TM.discover(kind, shelf.params, page);

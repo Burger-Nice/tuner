@@ -45,7 +45,7 @@ module.exports = async (ctx) => {
   check('Any of these: more films', parseInt(f2.match(/\d+/)) > parseInt(f1.match(/\d+/)), `${f1} → ${f2}`);
   await press('#overlays [data-act="match"][data-v=""]', 900);
   await key('ArrowDown', 1, 300);
-  check('▼ from the genres goes on down the sheet', await ev(() => ['always', 'unseen', 'gem'].includes(document.activeElement.dataset.k)), await at());
+  check('▼ from the genres goes on down the sheet', await ev(() => ['always', 'unseen'].includes(document.activeElement.dataset.k)), await at());
   await key('Escape', 1, 1800);
   const l1 = await names(); await key('ArrowDown', 1, 300); await key('ArrowDown', 1, 900);
   const band = await ev(() => document.querySelector('[data-screen="movie"] .lb-band .cx')?.textContent);
@@ -81,11 +81,17 @@ module.exports = async (ctx) => {
   await shot('picks');
   await press('#overlays [data-act="laugh"]', 1800);
   const l2 = await names();
-  check('Easy laughs: comedies, nothing heavy', l2.length > 3 && l2.every((x) => x.g.includes('Comedy') && !x.g.includes('Drama') && !x.g.includes('Horror')), await head());
+  const listed = (k, l) => ev(async ({ k, n }) => { const l = new Set((await (await import('/tv/js/moods.js')).list('movie', k)).map((x) => x.name)); return n.length > 3 && n.every((x) => l.has(x)); }, { k, n: l.map((x) => x.n) });
+  check('Easy laughs: only films from its list', await listed('laugh', l2), `${await head()} ${l2.map((x) => x.n).slice(0, 5)}`);
+  await shot('laughs');
   check('a mood puts focus on the first poster', await ev(() => document.activeElement.dataset.i === '0'));
   await key('ArrowUp', 1, 500);
   await press(`${scr('movie')} [data-act="picks"]`, 600); await press('#overlays [data-act="date"]', 1800); await key('ArrowUp', 1, 500);
-  check('another mood: the first one\'s left-out genres go', !(await ev(() => document.querySelector('.bw-t.out'))) && (await chips()).includes('Romance'), (await chips()).slice(0, 9).join('|'));
+  check('another mood takes its place', (await chips()).includes('Date night') && !(await chips()).includes('Easy laughs') && await listed('date', await names()), (await chips()).slice(0, 9).join('|'));
+  await press(`${scr('movie')} [data-act="picks"]`, 600); await press('#overlays [data-act="gem"]', 1800);
+  const gm = await names();
+  check('Hidden gems: its list, no Dune or Moana', await listed('gem', gm) && !gm.some((x) => /Dune|Moana/.test(x.n)), gm.map((x) => x.n).slice(0, 8).join(', '));
+  await shot('gems'); await key('ArrowUp', 1, 500);
   await press(`${scr('movie')} [data-act="picks"]`, 600); await press('#overlays [data-act="laugh"]', 1800); await key('ArrowUp', 1, 500);
   await press(`${scr('movie')} [data-act="picks"]`, 600); await press('#overlays [data-act="surprise"]', 1800);
   const s1 = await ev(() => document.querySelector('.bw-tx b')?.textContent);
@@ -125,7 +131,7 @@ module.exports = async (ctx) => {
   await ev(async () => (await import('/tv/js/tmdb.js')).clearKey());
   await ev(() => window.__tunerTest.go('movie', { shelf: 'popular' })); await p.waitForTimeout(2500); await key('ArrowUp', 1, 400);
   await press(F, 800);
-  check('no key: no Hidden gems and no services', await ev(() => !document.querySelector('#overlays [data-k="gem"]') && !document.querySelector('#overlays [data-k="svc"]')));
+  check('no key: no services', await ev(() => !document.querySelector('#overlays [data-k="svc"]')));
   await press('#overlays .bw-g[data-g="Comedy"]', 200); await key('Escape', 1, 2500);
   const nk = await names();
   check('no key: comedies from Cinemeta', nk.length > 3 && nk.every((x) => x.g.includes('Comedy')) && /so far/.test(await head()), await head());

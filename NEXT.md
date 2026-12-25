@@ -14,6 +14,10 @@ for play next". What was wrong, all reproduced with the fake provider (`tests/ne
   up, as the TV does (`hostkit.js` `nextAsker`). Not tried on the owner's PC, iPhone, TV or provider.
 
 
+**25 Dec 2026: the moods, not released yet.** The owner tried them: Moana and Dune were "hidden gems". Now they are lists of real
+titles picked by hand (`scripts/moods.txt`, `design/ui-v1/browse/SPEC.md` "The moods"), also for Home's Hidden gems row. Not tried
+against the real Cinemeta yet: look for posters missing in a mood.
+
 **24 Dec 2026: finding something to watch in Movies and Series, released 25 Dec.** The owner asked to pick several genres, leave
 genres out, "and maybe some more cool, intuitive and qol things". On all three apps (`design/ui-v1/browse/SPEC.md`): genres
 wanted or left out (also for good), all or any of them, a live count, tags on the page, moods, Surprise me, New to me,

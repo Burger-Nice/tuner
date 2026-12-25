@@ -71,7 +71,7 @@ export default function lib(kind) {
   function chipDefs() {
     const key = TM.hasKey(), mine = myG.slice(0, 4);
     const lists = [['popular', 'Popular'], ['new', 'New'], ...(key ? [['top', 'Top rated']] : [])].map(([k, label]) => ({ k, label, on: k === view.shelf }));
-    const on = B.tags(view.f, kind).map((t) => ({ k: `x:${t.k}:${t.v || ''}`, label: t.label, tag: true, out: t.out, flip: t.flip }));
+    const on = B.tags(view.f, kind).filter((t) => t.k !== 'mood').map((t) => ({ k: `x:${t.k}:${t.v || ''}`, label: t.label, tag: true, out: t.out, flip: t.flip }));
     const g = mine.filter((x) => !B.stateOf(view.f, x)).map((x) => ({ k: `g:${x}`, label: B.genreLabel(kind, x) }));
     const more = SH.shelves(kind).filter((s) => !['popular', 'new', 'top'].includes(s.key)).map((s) => ({ k: s.key, label: s.label, by: s.by, on: s.key === view.shelf }));
     // (nothing on: a few moods in one press; Pick for me has them all)
@@ -288,7 +288,7 @@ export default function lib(kind) {
     const ps = B.picks(kind), rowOf = (act, icon, l, sub, on) => `<div class="lr fx" tabindex="-1" data-act="${act}">${icon}<span class="grow"><span class="a">${esc(l)}</span><span class="b">${esc(sub)}</span></span>${on ? B.TICK : ''}</div>`;
     const ov = openOverlay(`<div class="sheet bw-sheet"><h3>Pick for me</h3><div class="sheet-body"><div class="inner">
       ${rowOf('surprise', B.DICE, 'Surprise me', `One title from ${fCount() ? B.words(view.f, kind) : label.toLowerCase()}`)}
-      <div class="sec">In the mood for</div><div class="bw-ps" data-grid data-cols="2">${ps.map((x) => rowOf(x.key, '', x.label, x.sub, B.isPick(kind, x.key, view.f))).join('')}</div></div></div></div>`, {
+      <div class="sec">In the mood for: lists picked by hand</div><div class="bw-ps" data-grid data-cols="2">${ps.map((x) => rowOf(x.key, '', x.label, x.sub, B.isPick(kind, x.key, view.f))).join('')}</div></div></div></div>`, {
       onClick: (act) => {
         ov.close();
         if (act === 'surprise') return surprise();

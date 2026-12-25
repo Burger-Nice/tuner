@@ -178,6 +178,6 @@ module.exports = async (ctx) => {
   check('Right past the last card: See all', /^all:/.test(await HC.focusKey(p)));
   await shot('rows-seeall');
   await key('Enter', 1, 2500);
-  const lib = await ev(() => ({ s: window.__tunerTest.state().screen, h: document.querySelector(`[data-screen="${window.__tunerTest.state().screen}"] [data-head]`)?.innerText.replace(/\s+/g, ' ') }));
+  const lib = await ev(() => ({ s: window.__tunerTest.state().screen, h: document.querySelector(`[data-screen="${window.__tunerTest.state().screen}"] [data-head]`)?.textContent.replace(/\s+/g, ' ') }));
   check('See all opens the shelf (Comedy)', /^(movie|series)$/.test(lib.s) && /Comedy/.test(lib.h), JSON.stringify(lib).slice(0, 120));
 };

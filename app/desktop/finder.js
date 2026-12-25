@@ -12,14 +12,14 @@ import { openTitle } from './detail.js';
 // What is on, each tag taking itself off, and the moods, one press each (lead: the iPhone's buttons, first in the same row)
 export function strip(kind, f, lead = '') {
   const clear = B.clearable(f) ? '<button class="chip bw-q" data-act="clear">Clear all</button>' : '', on = B.count(f) > 0;
-  const moods = B.picks(kind).map((p) => { const sel = B.isPick(kind, p.key, f); return `<button class="chip${sel ? ' sel' : ''}" data-pick="${p.key}" aria-pressed="${sel}" title="${esc(p.sub)}">${esc(p.label)}</button>`; }).join('');
+  const moods = B.picks(kind).filter((p) => !B.isPick(kind, p.key, f)).map((p) => `<button class="chip" data-pick="${p.key}" title="${esc(p.sub)}">${esc(p.label)}</button>`).join('');
   const list = B.tags(f, kind);
-  if (lead && list[0]?.flip) list.splice(f.inc.length, 0, list.shift());   // (a narrow row: what is on comes first)
+  const at = list.findIndex((t) => t.flip);
+  if (lead && at >= 0) list.splice(at + f.inc.length, 0, ...list.splice(at, 1));   // (a narrow row: what is on comes first)
   const tags = list.map((t) => (t.flip ? `<button class="chip bw-f" data-tag="any" title="All of these genres, or any of them">${t.label}${ic('chevD')}</button>` : `<button class="chip bw-t${t.out ? ' out' : ''}" data-tag="${t.k}" data-v="${esc(t.v || '')}" aria-label="${t.out ? 'No ' : ''}${esc(t.label)}, take off">${t.out ? B.NO : B.TICK}${t.out ? `<s>${esc(t.label)}</s>` : esc(t.label)}${B.X}</button>`)).join('');
   if (lead) return `<div class="chips bw-strip">${lead}${tags}${on ? clear : ''}${moods}</div>`;
-  // (one row: with something on, the moods are a menu named after the one that's on)
-  const now = B.picks(kind).find((p) => B.isPick(kind, p.key, f));
-  return `<div class="chips bw-strip">${on ? `${tags}${clear}<button class="chip bw-f" data-act="moods" aria-haspopup="menu">${now ? esc(now.label) : 'Moods'}${ic('chevD')}</button>` : moods}</div>`;
+  // (one row: with something on, the moods are a menu)
+  return `<div class="chips bw-strip">${on ? `${tags}${clear}<button class="chip bw-f" data-act="moods" aria-haspopup="menu">Moods${ic('chevD')}</button>` : moods}</div>`;
 }
 // Closing it keeps what was chosen, however it's closed (as on the TV)
 export function filterSheet(kind, view, pager, onDone) {

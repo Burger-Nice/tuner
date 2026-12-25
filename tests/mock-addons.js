@@ -259,7 +259,7 @@ module.exports = function addons(req, res, u) {
     }
     if (resource === 'meta') {
       const mm = [...MOVIES, ...SERIES].find((x) => x.id === id);
-      J(res, { meta: mm ? metaOf(mm, type, host) : tmdb.cinemetaMeta(id, host) || { id } }); return true;
+      J(res, { meta: mm ? metaOf(mm, type, host) : tmdb.cinemetaMeta(id, host) || moodMeta(id, host) || { id } }); return true;
     }
     if (resource === 'stream') {
       st.streamAsks.push(`${k}:${id}`);
@@ -272,5 +272,18 @@ module.exports = function addons(req, res, u) {
   if (p.startsWith('/addon-subs/')) { const f = path.join(MEDIA, 'subs.srt'); res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' }); res.end(fs.existsSync(f) ? fs.readFileSync(f) : ''); return true; }
   return false;
 };
+// The moods' titles (app/tv/js/moods-data.js: real names, years and ratings) as Cinemeta metas, with a made-up length and
+// picture. One in 23 has no answer here, as an id Cinemeta doesn't know: the app shows it from its own list.
+let moodTitles = null;
+function moodMeta(id, host) {
+  if (!moodTitles) {
+    const src = fs.readFileSync(path.join(__dirname, '../app/tv/js/moods-data.js'), 'utf8');
+    const { genres, data } = new Function(`${src.replace(/^export /gm, '')}\nreturn { genres, data };`)();
+    moodTitles = new Map(['movie', 'series'].flatMap((type) => data[type].titles.map(([n, name, year, r, gs]) => [`tt${String(n).padStart(7, '0')}`, { n, type, name, year, r, genres: gs.map((g) => genres[g]) }])));
+  }
+  const x = moodTitles.get(id);
+  if (!x || x.n % 23 === 0) return null;
+  return { id, imdb_id: id, type: x.type, name: x.name, year: String(x.year), releaseInfo: String(x.year), runtime: `${80 + (x.n % 60)} min`, description: `${x.name} (${x.year}), as the fake Cinemeta tells it.`, genres: x.genres, country: 'United States', imdbRating: (x.r / 10).toFixed(1), poster: `${host}/tmdb-img/w342/p${x.n % 12}.jpg`, background: '', director: [], cast: [], ...(x.type === 'series' ? { videos: [] } : {}) };
+}
 module.exports.transport = transport;
 module.exports.KEY = KEY;
