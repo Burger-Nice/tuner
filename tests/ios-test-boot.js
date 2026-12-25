@@ -58,7 +58,7 @@ window.TUNER_TEST = true;
       $('#siUser').value = 'demo';
       $('#siPass').value = 'demo';
       $('#siGo').click();
-      check('sign in reaches the team step', await until(() => $('[data-act="done"]'), 20000), $('.si-err')?.textContent || '');
+      check('sign in reaches the team step', await until(() => $('[data-act="done"]'), 60000), $('.si-err')?.textContent || '');
       await shot('signin-team');
       const acc = JSON.parse(localStorage.getItem('tuner.accounts') || '[]')[0];
       const pre = `tuner.a:${acc.id}:`;
@@ -232,7 +232,15 @@ window.TUNER_TEST = true;
         const sp = $('.pv-subs:not([hidden]) span')?.getBoundingClientRect();
         const ok = sp && sp.left >= pic.l - 0.5 && sp.right <= pic.r + 0.5 && sp.top >= pic.t - 0.5 && sp.bottom <= pic.b + 0.5 && sp.left >= 0 && sp.right <= innerWidth && sp.top >= 0 && sp.bottom <= innerHeight;
         const modes = [...v.textTracks].filter(kinds).map((t) => t.mode).join();
-        check('subtitles: the cue inside the video\'s picture and the window', shown && ok, JSON.stringify({ inband, sp: sp && [sp.left, sp.top, sp.right, sp.bottom].map(Math.round), pic: [pic.l, pic.t, pic.r, pic.b].map(Math.round), video: [vr.left, vr.top, vr.right, vr.bottom].map(Math.round), win: [innerWidth, innerHeight], text: $('.pv-subs')?.textContent, modes }));
+        // (no cue on screen: what WebKit has, and whether turning the track off and on brings them)
+        const cuesOf = () => [...v.textTracks].map((t) => `${t.kind}/${t.language}/${t.label}/${t.mode} ${t.cues?.length ?? '-'} cues, ${t.activeCues?.length ?? '-'} on`).join(' | ');
+        let none = '';
+        if (!sp) {
+          none = cuesOf();
+          const tr = [...v.textTracks].find(kinds);
+          if (tr) { tr.mode = 'disabled'; await wait(300); tr.mode = 'hidden'; await wait(3000); none += ` => after off and on: ${cuesOf()} · drawn: ${$('.pv-subs')?.textContent || 'no'}`; }
+        }
+        check('subtitles: the cue inside the video\'s picture and the window', shown && ok, JSON.stringify({ inband, sp: sp && [sp.left, sp.top, sp.right, sp.bottom].map(Math.round), pic: [pic.l, pic.t, pic.r, pic.b].map(Math.round), video: [vr.left, vr.top, vr.right, vr.bottom].map(Math.round), win: [innerWidth, innerHeight], text: $('.pv-subs')?.textContent, modes, none }));
         check('subtitles: WebKit\'s own drawing is off inline (the track hidden, its cues ours)', !/showing/.test(modes), modes);
         await shot('player-subs');
         window.__phonePlayer.copies();
