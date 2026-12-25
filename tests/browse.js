@@ -61,13 +61,30 @@ async function run(b, app) {
   // a mood while something is on: Windows has them in a menu then
   const mood = async (k, name) => { if (app === 'phone' || !(await ev((L) => !!document.querySelector(`${L} [data-act="moods"]`), L))) return tap(`${L} [data-pick="${k}"]`); await tap(`${L} [data-act="moods"]`); await ev((n) => [...document.querySelectorAll('.menu .lr')].find((x) => x.textContent.startsWith(n)).click(), name); };
   await open('movie');
-  check('the moods are there to press', await ev((L) => document.querySelectorAll(`${L} [data-pick]`).length === 10, L));
+  check('the moods are there to press', await ev((L) => document.querySelectorAll(`${L} [data-pick]`).length === 11, L));
   await shot('1-movies');
   await tap(`${L} [data-pick="laugh"]`); await settle();
-  check('Easy laughs: its tags', (await tags()) === 'Comedy,-Drama,-Horror,Under 2 hours', await tags());
+  const listed = async (k, l) => ev(async ({ k, n }) => { const l = new Set((await (await import('/tv/js/moods.js')).list('movie', k)).map((x) => x.name)); return n.length > 3 && n.every((x) => l.has(x)); }, { k, n: l });
+  check('Easy laughs: its tag, and only films from its list', (await tags()) === 'Easy laughs' && await listed('laugh', await names()), `${await tags()} ${(await names()).slice(0, 6)}`);
   await mood('date', 'Date night'); await settle();
-  check('another mood: the first one\'s left-out genres go', (await tags()) === (app === 'phone' ? 'Comedy,Romance,All of,Rated 6+' : 'All of,Comedy,Romance,Rated 6+') && await ev((L) => (document.querySelector(`${L} [data-act="moods"]`) || document.querySelector(`${L} [data-pick].sel`))?.textContent === 'Date night', L), await tags());
+  check('another mood takes its place', (await tags()) === 'Date night' && await listed('date', await names()), `${await tags()} ${(await names()).slice(0, 6)}`);
   await shot('2-mood');
+  await mood('gem', 'Hidden gems'); await settle();
+  const gems = await names();
+  check('Hidden gems: its list, no Dune or Moana', await listed('gem', gems) && !gems.some((n) => /Dune|Moana/.test(n)), gems.slice(0, 8).join(', '));
+  await shot('2b-gems');
+  // a filter narrows a mood; the sheet counts the same films
+  const whole = await ev(async () => (await (await import('/tv/js/moods.js')).list('movie', 'gem')).length);
+  await tap(`${L} [data-act="filters"]`, 600);
+  check('the sheet: no services with a mood', await ev(() => !document.querySelector('.bw-sh [data-k="svc"]')));
+  await tap('.bw-g[data-g="Comedy"]'); await settle();
+  const gc = await text('.bw-sh [data-act="show"]');
+  await tap('.bw-sh [data-act="show"]', 600); await settle();
+  check('a genre narrows the mood, and the count agrees', (await tags()) === 'Hidden gems,Comedy' && parseInt(gc.match(/\d+/)) < whole && gc.includes(await count()), `${await tags()} ${gc} / ${await count()} of ${whole}`);
+  await tap(`${L} [data-act="surprise"]`); await wait(() => document.querySelector('.bw-tx b'), 5000);
+  check('Surprise me offers one of them', await ev(async () => { const n = document.querySelector('.bw-tx b').textContent; return (await (await import('/tv/js/moods.js')).list('movie', 'gem')).some((x) => x.name === n && x.genres.includes('Comedy')); }), await text('.bw-tx b'));
+  await shot('2c-surprise');
+  await ev(async (app) => { document.querySelector('.bw-card')?.closest('.ov,.sheet,.dialog,[data-ov]'); const u = await import(`/${app}/ui.js`); (u.closeSheet || u.closeAll || u.closeTop || (() => {}))(); }, app); await p.keyboard.press('Escape'); await p.waitForTimeout(500);
   await tap(`${L} [data-act="clear"]`); await settle();
   check('Clear all: the moods again', await ev((L) => !!document.querySelector(`${L} [data-pick]`), L));
   // the sheet
@@ -127,7 +144,7 @@ async function run(b, app) {
   check('a mood too', (await tags()).includes('-Horror'), await tags());
   await mood('scary', 'Scare me'); await settle(); const sc = await tags();
   await tap(`${L} [data-act="clear"]`); await settle();
-  check('wanted by a mood, then out again', sc.includes('Horror') && !sc.includes('-Horror') && (await tags()) === '-Horror', `${sc} → ${await tags()}`);
+  check('wanted by a mood, then out again', sc === 'Scare me' && (await tags()) === '-Horror', `${sc} → ${await tags()}`);
   await tap(`${L} [data-tag][data-v="Horror"]`); await settle();
   check('its tag takes it off for good', !(await tags()), await tags());
   await tap(`${L} [data-act="filters"]`, 600); for (const g of ['Western', 'Music', 'War']) await tap(`.bw-g[data-g="${g}"]`); await tap('.bw-sh [data-act="match"][data-v="1"]'); await tap('.bw-sh [data-act="show"]', 500); await settle();

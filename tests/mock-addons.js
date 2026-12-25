@@ -191,6 +191,21 @@ const ratings = () => ({
   series: [['bear', 2022, 86, 210000, [3, 0], '', 9000020]],
 });
 
+// What scripts/moods/make.py publishes, made here from the moods that come with the app: each title is most like the 20 after
+// it, and one comedy and one gripping series are new since the app was built
+// (TITLES_FILE=<a real titles.json>: that one instead)
+const REAL = process.env.TITLES_FILE && JSON.parse(fs.readFileSync(process.env.TITLES_FILE, 'utf8'));
+function titlesFile() {
+  if (REAL) return REAL;
+  const { genres, data } = new Function(`${fs.readFileSync(path.join(__dirname, '../app/tv/js/moods-data.js'), 'utf8').replace(/^export /gm, '')}\nreturn { genres, data };`)();
+  const side = (kind, mood, extra) => {
+    const t = [...data[kind].titles, extra], keys = Object.keys(data[kind].moods).filter((k) => !['gem', 'quick'].includes(k)), k = 20;
+    const near = Buffer.alloc(t.length * k * 2), feel = Buffer.alloc(t.length * keys.length);
+    t.forEach((_, i) => { for (let j = 0; j < k; j++) near.writeUInt16LE((i + j + 1) % t.length, (i * k + j) * 2); keys.forEach((m, j) => { feel[i * keys.length + j] = data[kind].moods[m].includes(i) ? 230 : 20; }); });
+    return { t, keys, k, near: near.toString('base64'), feel: feel.toString('base64'), moods: { ...data[kind].moods, [mood]: [t.length - 1, ...data[kind].moods[mood]] } };
+  };
+  return { v: 1, at: Date.now(), genres, movie: side('movie', 'laugh', [9000900, 'The New Funny One', 2026, 99, [0]]), series: side('series', 'dark', [9000901, 'The New Dark One', 2026, 99, [0]]) };
+}
 const readBody = (req) => new Promise((r) => { let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => { try { r(JSON.parse(b || '{}')); } catch { r({}); } }); });
 const sendMedia = (req, res, file) => {
   // a debrid link redirects to the file, as real ones do (cross-protocol redirects are on in the player)
@@ -208,6 +223,7 @@ module.exports = function addons(req, res, u) {
   const p = u.pathname;
   if (req.method === 'OPTIONS' && (p.startsWith('/addon') || p.startsWith('/stremio'))) { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST' }); res.end(); return true; }
   if (p === '/ratings.json') { J(res, ratings()); return true; }
+  if (p === '/titles.json') { J(res, titlesFile()); return true; }
   // test helpers
   if (p === '/_stremio/approve') { st.approved = true; J(res, { ok: true }); return true; }
   if (p === '/_stremio/state') { J(res, st); return true; }
@@ -259,7 +275,7 @@ module.exports = function addons(req, res, u) {
     }
     if (resource === 'meta') {
       const mm = [...MOVIES, ...SERIES].find((x) => x.id === id);
-      J(res, { meta: mm ? metaOf(mm, type, host) : tmdb.cinemetaMeta(id, host) || { id } }); return true;
+      J(res, { meta: mm ? metaOf(mm, type, host) : tmdb.cinemetaMeta(id, host) || moodMeta(id, host) || { id } }); return true;
     }
     if (resource === 'stream') {
       st.streamAsks.push(`${k}:${id}`);
@@ -272,5 +288,19 @@ module.exports = function addons(req, res, u) {
   if (p.startsWith('/addon-subs/')) { const f = path.join(MEDIA, 'subs.srt'); res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' }); res.end(fs.existsSync(f) ? fs.readFileSync(f) : ''); return true; }
   return false;
 };
+// The moods' titles (app/tv/js/moods-data.js: real names, years and ratings) as Cinemeta metas, with a made-up length and
+// picture. One in 23 has no answer here, as an id Cinemeta doesn't know: the app shows it from its own list.
+let moodTitles = null;
+function moodMeta(id, host) {
+  if (!moodTitles) {
+    const src = fs.readFileSync(path.join(__dirname, '../app/tv/js/moods-data.js'), 'utf8');
+    const { genres, data } = new Function(`${src.replace(/^export /gm, '')}\nreturn { genres, data };`)();
+    const all = (type) => (REAL ? [...REAL[type].t.map((r) => [...r.slice(0, 4), r[4].map((g) => genres.indexOf(REAL.genres[g])).filter((g) => g >= 0)]), ...data[type].titles] : data[type].titles);
+    moodTitles = new Map(['movie', 'series'].flatMap((type) => all(type).map(([n, name, year, r, gs]) => [`tt${String(n).padStart(7, '0')}`, { n, type, name, year, r, genres: gs.map((g) => genres[g]) }])));
+  }
+  const x = moodTitles.get(id);
+  if (!x || x.n % 23 === 0) return null;
+  return { id, imdb_id: id, type: x.type, name: x.name, year: String(x.year), releaseInfo: String(x.year), runtime: `${80 + (x.n % 60)} min`, description: `${x.name} (${x.year}), as the fake Cinemeta tells it.`, genres: x.genres, country: 'United States', imdbRating: (x.r / 10).toFixed(1), poster: `${host}/tmdb-img/w342/p${x.n % 12}.jpg`, background: '', director: [], cast: [], ...(x.type === 'series' ? { videos: [] } : {}) };
+}
 module.exports.transport = transport;
 module.exports.KEY = KEY;

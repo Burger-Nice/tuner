@@ -1,14 +1,15 @@
 name: IMDb ratings
 
 # Builds the ratings file the apps use for Popular and Top rated, from IMDb's free datasets
-# (personal and non-commercial use), and publishes it as a release asset the apps download.
+# (personal and non-commercial use), and what every title is like (the moods, More like this), and publishes both as
+# release assets the apps download.
 on:
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scripts/build-ratings.js', 'app/titles.js', '.github/workflows/ratings.yml']
+    paths: ['scripts/build-ratings.js', 'scripts/moods.txt', 'scripts/moods/**', 'app/tv/js/moods-data.js', 'app/titles.js', '.github/workflows/ratings.yml']
 
 permissions:
   contents: write
@@ -22,10 +23,86 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Build the ratings file
-        run: node scripts/build-ratings.js ratings.json 1000 | sed 's/^/::notice title=Ratings::/'
+        run: node scripts/build-ratings.js ratings.json 1000 names.json | sed 's/^/::notice title=Ratings::/'
+      - uses: actions/upload-artifact@v4
+        with: { name: imdb, path: "ratings.json\nnames.json", retention-days: 3 }
       - name: Publish
+        if: github.ref == 'refs/heads/main'   # (a run on another branch only tries it)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view ratings >/dev/null 2>&1 || gh release create ratings --prerelease --latest=false --title "IMDb ratings" --notes "Ratings data for Tuner, built weekly from IMDb's non-commercial datasets. Not an app release."
           gh release upload ratings ratings.json --clobber
+
+  # What every film and series is like (scripts/moods/, design/ui-v1/browse/SPEC.md "How Rapt knows a mood"): read what is new
+  # about them, make the fingerprints (a first run shares that between machines), work out the lists -> titles.json. What was
+  # read and made is kept in the draft release moods-work, which only the owner sees; the published file is only numbers.
+  moods-read:
+    needs: ratings
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs: { parts: '${{ steps.share.outputs.parts }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@v4
+        with: { name: imdb }
+      - name: What was read before
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: mkdir -p moods-data && (gh release download moods-work -D moods-data -p texts.json.gz -p vectors.npz || echo "a first run")
+      - run: node scripts/moods/picks.js picks.json && python scripts/moods/collect.py ratings.json picks.json moods-data && ls -la moods-data
+      - id: share
+        run: pip install -q numpy && echo "parts=$(python scripts/moods/embed.py moods-data share)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: moods-read, path: moods-data, retention-days: 3 }
+  moods-fingerprint:
+    needs: moods-read
+    if: needs.moods-read.outputs.parts != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      matrix: { part: '${{ fromJSON(needs.moods-read.outputs.parts) }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@v4
+        with: { name: moods-read, path: moods-data }
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q sentence-transformers
+      - run: python scripts/moods/embed.py moods-data ${{ matrix.part }} ${{ strategy.job-total }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'moods-part-${{ matrix.part }}', path: 'moods-data/vectors-*-${{ matrix.part }}.npz', retention-days: 3, if-no-files-found: ignore }
+  moods-make:
+    needs: [moods-read, moods-fingerprint]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@v4
+        with: { name: imdb }
+      - uses: actions/download-artifact@v4
+        with: { name: moods-read, path: moods-data }
+      - uses: actions/download-artifact@v4
+        with: { pattern: moods-part-*, path: moods-data, merge-multiple: true }
+      - run: pip install -q numpy scikit-learn && node scripts/moods/picks.js picks.json && python scripts/moods/embed.py moods-data tidy && python scripts/moods/pack.py moods-data moods-pack.npz
+      - name: Keep what was read and made (a draft only the owner sees)
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          gh release view moods-work >/dev/null 2>&1 || gh release create moods-work --draft --prerelease --latest=false --title "Moods (work files)" --notes "What the weekly moods job read and made, kept for its next run. Not an app release."
+          gh release upload moods-work moods-data/texts.json.gz moods-data/vectors.npz moods-pack.npz --clobber
+      - name: Work out the lists
+        run: python scripts/moods/make.py moods-pack.npz picks.json names.json titles.json
+      - uses: actions/upload-artifact@v4
+        with: { name: titles, path: titles.json, retention-days: 14 }
+      - name: Publish
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |   # (a run on another branch leaves its file with the draft)
+          gh release upload ${{ github.ref == 'refs/heads/main' && 'ratings' || 'moods-work' }} titles.json --clobber

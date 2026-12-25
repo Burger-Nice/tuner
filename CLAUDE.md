@@ -68,6 +68,10 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   - Finding something in Movies / Series (`design/ui-v1/browse/SPEC.md`): `js/browse.js`, shared by the three apps (the filter,
     TMDB's question, the count, moods, Surprise me, the sheet's markup), `browse.css`; the TV draws it in `screens/lib.js`,
     Windows and iPhone in `finder.js` (one file, copied). Tests: `tests/browse.js <outdir> [desktop|phone]`, `tests/tv/browse.js`.
+  - Moods and More like this are Rapt's own (`browse/SPEC.md` "How Rapt knows a mood"): `ratings.yml` runs `scripts/moods/` weekly →
+    `titles.json` in the `ratings` release (its store: the draft release `moods-work`, don't delete it); `js/alike.js` reads it,
+    `js/moods.js`, `js/morelike.js` use it. Taught by `scripts/moods.txt` (→ `build-moods.js` → `js/moods-data.js`, the lists the app
+    has without the file) and `scripts/moods/checked.txt` (a wrong title: add a line there). Tests: `tests/moods-test.js`, `tests/alike.js`, `tests/tv/alike.js`.
   - Continue watching is always Home's first row on all three apps (`rows.js` `pinFirst`; what is in it: `homeplan.js`
     `watchingNow`). Its card on Windows and iPhone is `js/contcard.js` (`.cw` in each app's CSS); the TV draws its own.
   - One look. The second look that was being built beside it (the Rapt layout, behind a Look switch) was dropped and

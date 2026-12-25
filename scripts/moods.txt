@@ -1,0 +1,2114 @@
+# The moods in Movies and Series, picked by hand (design/ui-v1/browse/SPEC.md). A line is a title and its year;
+# node scripts/build-moods.js <ratings.json> finds each one in IMDb's ratings and writes app/tv/js/moods-data.js.
+
+## movie laugh
+Superbad|2007
+Step Brothers|2008
+Anchorman: The Legend of Ron Burgundy|2004
+The Hangover|2009
+Airplane!|1980
+The Naked Gun: From the Files of Police Squad!|1988
+Hot Fuzz|2007
+Shaun of the Dead|2004
+The Nice Guys|2016
+21 Jump Street|2012
+22 Jump Street|2014
+Tropic Thunder|2008
+Dumb and Dumber|1994
+Game Night|2018
+Bridesmaids|2011
+The Other Guys|2010
+Talladega Nights: The Ballad of Ricky Bobby|2006
+Wedding Crashers|2005
+The 40-Year-Old Virgin|2005
+Knocked Up|2007
+Forgetting Sarah Marshall|2008
+I Love You, Man|2009
+Role Models|2008
+Pineapple Express|2008
+This Is the End|2013
+Zoolander|2001
+DodgeBall: A True Underdog Story|2004
+Old School|2003
+Office Space|1999
+Happy Gilmore|1996
+Billy Madison|1995
+The Waterboy|1998
+The Big Lebowski|1998
+Napoleon Dynamite|2004
+Borat|2006
+The Dictator|2012
+Austin Powers: International Man of Mystery|1997
+Austin Powers: The Spy Who Shagged Me|1999
+Ace Ventura: Pet Detective|1994
+The Mask|1994
+Liar Liar|1997
+Bruce Almighty|2003
+Wayne's World|1992
+Mean Girls|2004
+Easy A|2010
+Clueless|1995
+Booksmart|2019
+Monty Python and the Holy Grail|1975
+Life of Brian|1979
+Blazing Saddles|1974
+Young Frankenstein|1974
+Spaceballs|1987
+What We Do in the Shadows|2014
+Popstar: Never Stop Never Stopping|2016
+Hot Rod|2007
+Walk Hard: The Dewey Cox Story|2007
+Spy|2015
+The Heat|2013
+Central Intelligence|2016
+Horrible Bosses|2011
+We're the Millers|2013
+Ted|2012
+Rush Hour|1998
+Rush Hour 2|2001
+Beverly Hills Cop|1984
+Trading Places|1983
+Coming to America|1988
+Ghostbusters|1984
+Caddyshack|1980
+National Lampoon's Vacation|1983
+Planes, Trains & Automobiles|1987
+Ferris Bueller's Day Off|1986
+Bill & Ted's Excellent Adventure|1989
+Friday|1995
+White Men Can't Jump|1992
+Barbershop|2002
+School of Rock|2003
+Galaxy Quest|1999
+Get Smart|2008
+Zombieland|2009
+The Interview|2014
+Bad Trip|2021
+Theater Camp|2023
+Bottoms|2023
+No Hard Feelings|2023
+Harold & Kumar Go to White Castle|2004
+Eurotrip|2004
+Euro Trip|2004
+The Campaign|2012
+Blades of Glory|2007
+Semi-Pro|2008
+Johnny English|2003
+Hot Shots!|1991
+Top Secret!|1984
+Kung Pow: Enter the Fist|2002
+Not Another Teen Movie|2001
+In the Loop|2009
+The World's End|2013
+Let's Be Cops|2014
+The Naked Gun|2025
+One of Them Days|2025
+Friendship|2024
+Meet the Parents|2000
+My Cousin Vinny|1992
+Groundhog Day|1993
+The Blues Brothers|1980
+Animal House|1978
+The Birdcage|1996
+Raising Arizona|1987
+
+## movie edge
+Prisoners|2013
+Se7en|1995
+The Silence of the Lambs|1991
+Zodiac|2007
+Gone Girl|2014
+Sicario|2015
+No Country for Old Men|2007
+Uncut Gems|2019
+Good Time|2017
+Nightcrawler|2014
+Whiplash|2014
+The Fugitive|1993
+Speed|1994
+Heat|1995
+Collateral|2004
+Panic Room|2002
+Phone Booth|2002
+Buried|2010
+Captain Phillips|2013
+Gravity|2013
+The Guilty|2018
+Searching|2018
+Missing|2023
+Hell or High Water|2016
+Wind River|2017
+The Departed|2006
+Reservoir Dogs|1992
+The Usual Suspects|1995
+Primal Fear|1996
+The Game|1997
+Misery|1990
+Rear Window|1954
+Psycho|1960
+North by Northwest|1959
+Duel|1971
+Jaws|1975
+Die Hard|1988
+Argo|2012
+Zero Dark Thirty|2012
+The Hurt Locker|2008
+Dunkirk|2017
+Inside Man|2006
+The Town|2010
+Green Room|2015
+Blue Ruin|2013
+Don't Breathe|2016
+A Quiet Place|2018
+10 Cloverfield Lane|2016
+The Shallows|2016
+Fall|2022
+Oldboy|2003
+I Saw the Devil|2010
+Memories of Murder|2003
+The Chaser|2008
+Parasite|2019
+Cape Fear|1991
+Insomnia|2002
+Eastern Promises|2007
+Cell 211|2009
+The Girl with the Dragon Tattoo|2011
+Run Lola Run|1998
+The Bourne Identity|2002
+The Bourne Ultimatum|2007
+Taken|2008
+Man on Fire|2004
+Mission: Impossible - Fallout|2018
+Casino Royale|2006
+Non-Stop|2014
+Red Eye|2005
+Flightplan|2005
+Emily the Criminal|2022
+The Killer|2023
+Rebel Ridge|2024
+Strange Darling|2023
+Conclave|2024
+Boiling Point|2021
+The Invitation|2015
+The Gift|2015
+The Vanishing|1988
+The Wages of Fear|1953
+Sorcerer|1977
+Das Boot|1981
+Crimson Tide|1995
+The Hunt for Red October|1990
+Air Force One|1997
+Enemy of the State|1998
+Fracture|2007
+The Call|2013
+Marathon Man|1976
+The Day of the Jackal|1973
+Munich|2005
+Civil War|2024
+September 5|2024
+Relay|2024
+A House of Dynamite|2025
+Warfare|2025
+Apollo 13|1995
+Children of Men|2006
+The Raid: Redemption|2011
+
+## movie mind
+Inception|2010
+Memento|2000
+The Matrix|1999
+Shutter Island|2010
+The Prestige|2006
+Interstellar|2014
+Donnie Darko|2001
+Fight Club|1999
+Mulholland Drive|2001
+Primer|2004
+Coherence|2013
+Predestination|2014
+Triangle|2009
+Timecrimes|2007
+Arrival|2016
+Annihilation|2018
+Ex Machina|2014
+Under the Skin|2013
+Enemy|2013
+The Machinist|2004
+Black Swan|2010
+Perfect Blue|1997
+Paprika|2006
+Eternal Sunshine of the Spotless Mind|2004
+Being John Malkovich|1999
+Synecdoche, New York|2008
+Twelve Monkeys|1995
+12 Monkeys|1995
+Dark City|1998
+eXistenZ|1999
+The Thirteenth Floor|1999
+Open Your Eyes|1997
+Vanilla Sky|2001
+The Truman Show|1998
+Moon|2009
+Source Code|2011
+Looper|2012
+Tenet|2020
+Cube|1997
+The Sixth Sense|1999
+The Others|2001
+Identity|2003
+The Game|1997
+Oldboy|2003
+Everything Everywhere All at Once|2022
+The Butterfly Effect|2004
+Jacob's Ladder|1990
+Videodrome|1983
+Brazil|1985
+2001: A Space Odyssey|1968
+Solaris|1972
+Stalker|1979
+Blade Runner 2049|2017
+Total Recall|1990
+Minority Report|2002
+Mr. Nobody|2009
+Cloud Atlas|2012
+The Fountain|2006
+Pi|1998
+Lost Highway|1997
+Altered States|1980
+The Endless|2017
+Resolution|2012
+Vivarium|2019
+I'm Thinking of Ending Things|2020
+The Lighthouse|2019
+Mother!|2017
+The Platform|2019
+The Invisible Guest|2016
+The Handmaiden|2016
+Palm Springs|2020
+Edge of Tomorrow|2014
+The One I Love|2014
+Upstream Color|2013
+Possessor|2020
+Beyond the Infinite Two Minutes|2020
+Another Earth|2011
+The Man from Earth|2007
+The Skin I Live In|2011
+The Double|2013
+Caché|2005
+Burning|2018
+Stay|2005
+Waking Life|2001
+A Scanner Darkly|2006
+Ghost in the Shell|1995
+World on a Wire|1973
+La jetée|1962
+Rashomon|1950
+The Substance|2024
+Bugonia|2025
+Adaptation.|2002
+The Father|2020
+Anomalisa|2015
+Nocturnal Animals|2016
+
+## movie epic
+The Lord of the Rings: The Fellowship of the Ring|2001
+The Lord of the Rings: The Two Towers|2002
+The Lord of the Rings: The Return of the King|2003
+Raiders of the Lost Ark|1981
+Indiana Jones and the Last Crusade|1989
+Indiana Jones and the Temple of Doom|1984
+Star Wars|1977
+Star Wars: Episode V - The Empire Strikes Back|1980
+Star Wars: Episode VI - Return of the Jedi|1983
+Star Wars: Episode IV - A New Hope|1977
+Gladiator|2000
+Mad Max: Fury Road|2015
+Furiosa: A Mad Max Saga|2024
+Dune|2021
+Dune: Part Two|2024
+Avatar|2009
+Avatar: The Way of Water|2022
+Jurassic Park|1993
+Pirates of the Caribbean: The Curse of the Black Pearl|2003
+Pirates of the Caribbean: Dead Man's Chest|2006
+The Mummy|1999
+The Mask of Zorro|1998
+Master and Commander: The Far Side of the World|2003
+Lawrence of Arabia|1962
+The Last Samurai|2003
+Kingdom of Heaven|2005
+Troy|2004
+300|2006
+Braveheart|1995
+Apocalypto|2006
+The Revenant|2015
+The Northman|2022
+The Lost City of Z|2016
+King Kong|2005
+Kong: Skull Island|2017
+Godzilla Minus One|2023
+Pacific Rim|2013
+Guardians of the Galaxy|2014
+Avengers: Infinity War|2018
+Avengers: Endgame|2019
+Black Panther|2018
+Wonder Woman|2017
+Thor: Ragnarok|2017
+Star Trek|2009
+Rogue One: A Star Wars Story|2016
+War for the Planet of the Apes|2017
+Dawn of the Planet of the Apes|2014
+Rise of the Planet of the Apes|2011
+Harry Potter and the Prisoner of Azkaban|2004
+Harry Potter and the Deathly Hallows: Part 2|2011
+The Hobbit: An Unexpected Journey|2012
+The Hobbit: The Desolation of Smaug|2013
+Stardust|2007
+The Princess Bride|1987
+Willow|1988
+Conan the Barbarian|1982
+The Goonies|1985
+Romancing the Stone|1984
+Back to the Future|1985
+Terminator 2: Judgment Day|1991
+Aliens|1986
+Top Gun: Maverick|2022
+Mission: Impossible - Dead Reckoning Part One|2023
+Casino Royale|2006
+Skyfall|2012
+The Count of Monte Cristo|2002
+The Count of Monte Cristo|2024
+The Three Musketeers: D'Artagnan|2023
+RRR|2022
+Crouching Tiger, Hidden Dragon|2000
+Hero|2002
+Seven Samurai|1954
+The Man Who Would Be King|1975
+The Great Escape|1963
+The Good, the Bad and the Ugly|1966
+Ben-Hur|1959
+Spartacus|1960
+1917|2019
+Dungeons & Dragons: Honor Among Thieves|2023
+The Adventures of Tintin|2011
+Jumanji: Welcome to the Jungle|2017
+National Treasure|2004
+Uncharted|2022
+Cast Away|2000
+Life of Pi|2012
+Everest|2015
+Society of the Snow|2023
+The Way Back|2010
+The Green Knight|2021
+The Creator|2023
+Prey|2022
+The Woman King|2022
+The Martian|2015
+The Last of the Mohicans|1992
+Edge of Tomorrow|2014
+The Bridge on the River Kwai|1957
+
+## movie date
+When Harry Met Sally...|1989
+About Time|2013
+Crazy, Stupid, Love.|2011
+10 Things I Hate About You|1999
+Notting Hill|1999
+The Proposal|2009
+Pride & Prejudice|2005
+Before Sunrise|1995
+Before Sunset|2004
+50 First Dates|2004
+Pretty Woman|1990
+Sleepless in Seattle|1993
+You've Got Mail|1998
+Love Actually|2003
+Four Weddings and a Funeral|1994
+Bridget Jones's Diary|2001
+Silver Linings Playbook|2012
+Hitch|2005
+How to Lose a Guy in 10 Days|2003
+The Holiday|2006
+My Big Fat Greek Wedding|2002
+The Big Sick|2017
+Crazy Rich Asians|2018
+Palm Springs|2020
+Groundhog Day|1993
+Always Be My Maybe|2019
+Set It Up|2018
+Rye Lane|2023
+Anyone But You|2023
+Ticket to Paradise|2022
+Long Shot|2019
+Sleeping with Other People|2015
+What If|2013
+Stranger Than Fiction|2006
+Moonstruck|1987
+Jerry Maguire|1996
+As Good as It Gets|1997
+Midnight in Paris|2011
+Amélie|2001
+Sing Street|2016
+Begin Again|2013
+Brooklyn|2015
+Emma.|2020
+Sense and Sensibility|1995
+Shakespeare in Love|1998
+A Knight's Tale|2001
+Ever After|1998
+Enchanted|2007
+The Princess Bride|1987
+Roman Holiday|1953
+The Apartment|1960
+Some Like It Hot|1959
+The Philadelphia Story|1940
+It Happened One Night|1934
+Say Anything...|1989
+Dirty Dancing|1987
+While You Were Sleeping|1995
+The Wedding Singer|1998
+There's Something About Mary|1998
+13 Going on 30|2004
+Sweet Home Alabama|2002
+Two Weeks Notice|2002
+Forgetting Sarah Marshall|2008
+Friends with Benefits|2011
+Date Night|2010
+Warm Bodies|2013
+The Half of It|2020
+Love, Rosie|2014
+To All the Boys I've Loved Before|2018
+Leap Year|2010
+Serendipity|2001
+Only You|1994
+French Kiss|1995
+The Lost City|2022
+The Fall Guy|2024
+Hit Man|2023
+The Idea of You|2024
+Your Name.|2016
+Upgraded|2024
+Knight and Day|2010
+Mr. & Mrs. Smith|2005
+Definitely, Maybe|2008
+Music and Lyrics|2007
+Charade|1963
+Letters to Juliet|2010
+Plus One|2019
+The Shop Around the Corner|1940
+
+## movie feel
+Paddington|2014
+Paddington 2|2017
+The Intouchables|2011
+Chef|2014
+Little Miss Sunshine|2006
+Forrest Gump|1994
+The Pursuit of Happyness|2006
+School of Rock|2003
+Sing Street|2016
+Billy Elliot|2000
+The Full Monty|1997
+Hidden Figures|2016
+Green Book|2018
+CODA|2021
+The Peanut Butter Falcon|2019
+Hunt for the Wilderpeople|2016
+The Secret Life of Walter Mitty|2013
+Yes Man|2008
+Eddie the Eagle|2015
+Cool Runnings|1993
+Rocky|1976
+Creed|2015
+Remember the Titans|2000
+The Blind Side|2009
+Hustle|2022
+Air|2023
+Coach Carter|2005
+Hoosiers|1986
+Rudy|1993
+Moneyball|2011
+A League of Their Own|1992
+Field of Dreams|1989
+Big|1988
+Mrs. Doubtfire|1993
+October Sky|1999
+The Terminal|2004
+Catch Me If You Can|2002
+The Grand Budapest Hotel|2014
+Up|2009
+Coco|2017
+Ratatouille|2007
+Soul|2020
+Inside Out|2015
+The Wild Robot|2024
+Klaus|2019
+It's a Wonderful Life|1946
+Singin' in the Rain|1952
+The Sound of Music|1965
+Mamma Mia!|2008
+The Greatest Showman|2017
+Yesterday|2019
+Blinded by the Light|2019
+Pride|2014
+Bend It Like Beckham|2002
+Julie & Julia|2009
+The Devil Wears Prada|2006
+Legally Blonde|2001
+Pitch Perfect|2012
+Sister Act|1992
+The Best Exotic Marigold Hotel|2011
+Wild Rose|2018
+Flash of Genius|2008
+Instant Family|2018
+Dan in Real Life|2007
+The Way Way Back|2013
+Adventureland|2009
+Juno|2007
+Almost Famous|2000
+Safety Not Guaranteed|2012
+The Hundred-Foot Journey|2014
+Fighting with My Family|2019
+Wonder|2017
+Babe|1995
+My Neighbor Totoro|1988
+Kiki's Delivery Service|1989
+The Holdovers|2023
+Perfect Days|2023
+The Fundamentals of Caring|2016
+Brittany Runs a Marathon|2019
+Ford v Ferrari|2019
+The Rookie|2002
+Champions|2023
+Next Goal Wins|2023
+Dungeons & Dragons: Honor Among Thieves|2023
+The Ballad of Wallis Island|2025
+Nonnas|2025
+Amélie|2001
+Groundhog Day|1993
+The Straight Story|1999
+Kinky Boots|2005
+Local Hero|1983
+
+## movie scary
+The Exorcist|1973
+The Shining|1980
+Hereditary|2018
+The Conjuring|2013
+The Conjuring 2|2016
+Halloween|1978
+Alien|1979
+The Thing|1982
+A Nightmare on Elm Street|1984
+The Texas Chain Saw Massacre|1974
+It|2017
+Get Out|2017
+Us|2019
+A Quiet Place|2018
+The Babadook|2014
+It Follows|2014
+The Witch|2015
+Midsommar|2019
+Insidious|2010
+Sinister|2012
+The Ring|2002
+Ringu|1998
+Ring|1998
+The Descent|2005
+28 Days Later|2002
+28 Weeks Later|2007
+[REC]|2007
+The Blair Witch Project|1999
+Paranormal Activity|2007
+Saw|2004
+Scream|1996
+Barbarian|2022
+Talk to Me|2022
+Smile|2022
+Smile 2|2024
+The Black Phone|2021
+Longlegs|2024
+The Autopsy of Jane Doe|2016
+The Wailing|2016
+A Tale of Two Sisters|2003
+Ju-On: The Grudge|2002
+The Grudge|2004
+Audition|1999
+Pulse|2001
+Rosemary's Baby|1968
+The Omen|1976
+Poltergeist|1982
+The Fly|1986
+Hellraiser|1987
+Candyman|1992
+Evil Dead|2013
+Evil Dead Rise|2023
+The Evil Dead|1981
+The Mist|2007
+1408|2007
+The Orphanage|2007
+The Others|2001
+Night of the Living Dead|1968
+Don't Look Now|1973
+Suspiria|1977
+The Changeling|1980
+Pet Sematary|1989
+Misery|1990
+Lake Mungo|2008
+Hush|2016
+Host|2020
+His House|2020
+Oculus|2013
+Annabelle: Creation|2017
+Doctor Sleep|2019
+The Invisible Man|2020
+The Strangers|2008
+Eden Lake|2008
+Martyrs|2008
+Bone Tomahawk|2015
+Event Horizon|1997
+Eyes Without a Face|1960
+Nosferatu|2024
+When Evil Lurks|2023
+Late Night with the Devil|2023
+Oddity|2024
+Pearl|2022
+X|2022
+The Ritual|2017
+Terrifier 3|2024
+Speak No Evil|2022
+The First Omen|2024
+Heretic|2024
+Weapons|2025
+Bring Her Back|2025
+The Innocents|1961
+The Haunting|1963
+Shutter|2004
+Cure|1997
+Relic|2020
+
+## movie quick
+Stand by Me|1986
+12 Angry Men|1957
+Toy Story|1995
+Run Lola Run|1998
+Before Sunset|2004
+Phone Booth|2002
+This Is Spinal Tap|1984
+Airplane!|1980
+The Naked Gun: From the Files of Police Squad!|1988
+Zombieland|2009
+Shiva Baby|2020
+Locke|2013
+Primer|2004
+Coherence|2013
+Host|2020
+Paths of Glory|1957
+The Killing|1956
+High Noon|1952
+Rope|1948
+The Lion King|1994
+The Nightmare Before Christmas|1993
+Coraline|2009
+My Neighbor Totoro|1988
+Perfect Blue|1997
+Fantastic Mr. Fox|2009
+Isle of Dogs|2018
+Frances Ha|2012
+Following|1998
+Pi|1998
+El Mariachi|1992
+Cube|1997
+[REC]|2007
+The Blair Witch Project|1999
+The Evil Dead|1981
+Evil Dead II|1987
+Army of Darkness|1992
+Frankenstein|1931
+Bride of Frankenstein|1935
+The Texas Chain Saw Massacre|1974
+Freaks|1932
+Eraserhead|1977
+Duck Soup|1933
+Monty Python and the Holy Grail|1975
+Sherlock Jr.|1924
+The General|1926
+The Gold Rush|1925
+City Lights|1931
+Modern Times|1936
+Trainspotting|1996
+Man Bites Dog|1992
+The Man from Earth|2007
+Beasts of the Southern Wild|2012
+The Squid and the Whale|2005
+Fruitvale Station|2013
+Wadjda|2012
+Tangerine|2015
+Eighth Grade|2018
+Marcel the Shell with Shoes On|2021
+Beyond the Infinite Two Minutes|2020
+Rye Lane|2023
+Theater Camp|2023
+Flow|2024
+What We Do in the Shadows|2014
+Tucker and Dale vs Evil|2010
+The Emperor's New Groove|2000
+Mulan|1998
+Lilo & Stitch|2002
+Aladdin|1992
+Beauty and the Beast|1991
+Friday|1995
+Clerks|1994
+Napoleon Dynamite|2004
+Safety Not Guaranteed|2012
+Borat|2006
+Rushmore|1998
+The Vast of Night|2019
+Unfriended|2014
+Tower|2016
+Bernie|2011
+Winter's Bone|2010
+The Secret of NIMH|1982
+Son of Rambow|2007
+Dredd|2012
+Crank|2006
+Escape from New York|1981
+Assault on Precinct 13|1976
+Duel|1971
+Blood Simple|1984
+Reservoir Dogs|1992
+Hush|2016
+Creep|2014
+Good Night, and Good Luck.|2005
+Once|2007
+Palm Springs|2020
+Boiling Point|2021
+Thunder Road|2018
+Fargo|1996
+Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb|1964
+Paddington|2014
+The Guilty|2018
+Up|2009
+Tangerines|2013
+
+## movie gem
+Perfect Strangers|2016
+Eye in the Sky|2015
+Paterson|2016
+Thirteen Lives|2022
+Togo|2019
+BlackBerry|2023
+Secondhand Lions|2003
+Sexy Beast|2000
+A Simple Plan|1998
+Blow Out|1981
+Nine Queens|2000
+Mother|2009
+The Yellow Sea|2010
+13 Assassins|2010
+Hotel Mumbai|2018
+Mirage|2018
+Bad Genius|2017
+Black Dynamite|2009
+The Damned United|2009
+Land of Mine|2015
+Tangerines|2013
+The Dinner Game|1998
+Thief|1981
+Bound|1996
+Old Henry|2021
+To Live and Die in L.A.|1985
+The Taking of Pelham One Two Three|1974
+The Long Good Friday|1980
+Midnight Run|1988
+Breaking Away|1979
+Bullhead|2011
+The Twilight Samurai|2002
+My Sassy Girl|2001
+Interstate 60|2002
+La belle époque|2019
+Tokyo Godfathers|2003
+Millennium Actress|2001
+Wolf Children|2012
+Mid90s|2018
+American Splendor|2003
+The Farewell|2019
+Kneecap|2024
+Memoir of a Snail|2024
+Searching for Bobby Fischer|1993
+McFarland, USA|2015
+Kill|2023
+The Visitor|2007
+In the House|2012
+Who Am I|2014
+The Experiment|2001
+Sin Nombre|2009
+No Man's Land|2001
+Waking Ned Devine|1998
+The Commitments|1991
+Whale Rider|2002
+Lone Star|1996
+Forgotten|2017
+Better Man|2024
+Flickering Lights|2000
+In China They Eat Dogs|1999
+One Life|2023
+C'mon C'mon|2021
+Argentina, 1985|2022
+The Hidden Face|2011
+Out of Sight|1998
+The Edge of Seventeen|2016
+Coherence|2013
+The Man from Earth|2007
+Blue Ruin|2013
+Hunt for the Wilderpeople|2016
+The Invisible Guest|2016
+Short Term 12|2013
+Thunder Road|2018
+The Vast of Night|2019
+Sound of Metal|2019
+The Peanut Butter Falcon|2019
+Boiling Point|2021
+Shiva Baby|2020
+Beyond the Infinite Two Minutes|2020
+One Cut of the Dead|2017
+The Guilty|2018
+Another Round|2020
+Wild Tales|2014
+Cell 211|2009
+The Secret in Their Eyes|2009
+Timecrimes|2007
+Victoria|2015
+The Wave|2015
+Headhunters|2011
+In Order of Disappearance|2014
+Riders of Justice|2020
+Adam's Apples|2005
+The Salvation|2014
+Rams|2015
+Of Horses and Men|2013
+Under the Tree|2017
+Woman at War|2018
+Jar City|2006
+Locke|2013
+'71|2014
+Calvary|2014
+The Guard|2011
+Sing Street|2016
+In Bruges|2008
+Pride|2014
+The Fall|2006
+Moon|2009
+Primer|2004
+Upgrade|2018
+The Endless|2017
+Resolution|2012
+The Invitation|2015
+The Autopsy of Jane Doe|2016
+Tucker and Dale vs Evil|2010
+Safety Not Guaranteed|2012
+The Way Way Back|2013
+Me and Earl and the Dying Girl|2015
+The Spectacular Now|2013
+The Station Agent|2003
+Leave No Trace|2018
+The Rider|2017
+The Florida Project|2017
+Columbus|2017
+First Reformed|2017
+Blindspotting|2018
+Wind River|2017
+Hell or High Water|2016
+The Kid Detective|2020
+Brick|2005
+Lucky Number Slevin|2006
+Kiss Kiss Bang Bang|2005
+The Standoff at Sparrow Creek|2018
+Thoroughbreds|2017
+Sorry to Bother You|2018
+The Art of Self-Defense|2019
+Swiss Army Man|2016
+Bone Tomahawk|2015
+Slow West|2015
+The Proposition|2005
+The Assassination of Jesse James by the Coward Robert Ford|2007
+Mystery Road|2013
+Animal Kingdom|2010
+The Rover|2014
+What We Do in the Shadows|2014
+Eagle vs Shark|2007
+Boy|2010
+The World's Fastest Indian|2005
+The Dish|2000
+The Castle|1997
+Hearts Beat Loud|2018
+Once|2007
+Frank|2014
+Submarine|2010
+Attack the Block|2011
+Four Lions|2010
+Son of Rambow|2007
+Dead Man's Shoes|2004
+Tyrannosaur|2011
+The Selfish Giant|2013
+Troll Hunter|2010
+Big Fan|2009
+Bernie|2011
+Win Win|2011
+Mud|2012
+Take Shelter|2011
+Nebraska|2013
+The Kings of Summer|2013
+Captain Fantastic|2016
+The Fundamentals of Caring|2016
+Searching|2018
+The Dirt Bike Kid|1985
+Sugar|2008
+Goon|2011
+He Got Game|1998
+The Nines|2007
+Better Off Dead...|1985
+Dark City|1998
+Perfect Blue|1997
+A Bittersweet Life|2005
+The Man from Nowhere|2010
+The Chaser|2008
+A Taxi Driver|2017
+Castaway on the Moon|2009
+Departures|2008
+The Raid: Redemption|2011
+The Night Comes for Us|2018
+Tell No One|2006
+Mesrine: Killer Instinct|2008
+A Prophet|2009
+Elite Squad|2007
+The Clan|2015
+The Platform|2019
+Marshland|2014
+The Body|2012
+Marrowbone|2017
+Emily the Criminal|2022
+Palm Springs|2020
+Rye Lane|2023
+How to Blow Up a Pipeline|2022
+Red Rocket|2021
+Pig|2021
+The Artifice Girl|2022
+Robot Dreams|2023
+Sisu|2022
+Limbo|2020
+The Quiet Girl|2022
+Hundreds of Beavers|2022
+Living|2022
+Dinner in America|2020
+Relic|2020
+The Outfit|2022
+Bull|2021
+Fremont|2023
+The Teachers' Lounge|2023
+Ghostlight|2024
+Thelma|2024
+Sing Sing|2023
+Local Hero|1983
+Frailty|2001
+The Last Seduction|1994
+Nói the Albino|2003
+Wake in Fright|1971
+
+## movie real
+Free Solo|2018
+The Last Dance|2020
+Man on Wire|2008
+Searching for Sugar Man|2012
+Blackfish|2013
+The Cove|2009
+Icarus|2017
+The Act of Killing|2012
+The Look of Silence|2014
+Senna|2010
+Amy|2015
+Diego Maradona|2019
+Touching the Void|2003
+Hoop Dreams|1994
+When We Were Kings|1996
+The Rescue|2021
+Fire of Love|2022
+My Octopus Teacher|2020
+Won't You Be My Neighbor?|2018
+Jiro Dreams of Sushi|2011
+Three Identical Strangers|2018
+Capturing the Friedmans|2003
+The Thin Blue Line|1988
+Dear Zachary: A Letter to a Son About His Father|2008
+The Imposter|2012
+Exit Through the Gift Shop|2010
+Inside Job|2010
+Enron: The Smartest Guys in the Room|2005
+Citizenfour|2014
+13th|2016
+I Am Not Your Negro|2016
+O.J.: Made in America|2016
+Bowling for Columbine|2002
+Fahrenheit 9/11|2004
+Super Size Me|2004
+The Fog of War|2003
+They Shall Not Grow Old|2018
+Apollo 11|2019
+Summer of Soul|2021
+Summer of Soul (...Or, When the Revolution Could Not Be Televised)|2021
+20 Feet from Stardom|2013
+Stop Making Sense|1984
+The Last Waltz|1978
+Anvil: The Story of Anvil|2008
+Metallica: Some Kind of Monster|2004
+Grizzly Man|2005
+Encounters at the End of the World|2007
+Cave of Forgotten Dreams|2010
+Koyaanisqatsi|1982
+Samsara|2011
+Baraka|1992
+March of the Penguins|2005
+Earthlings|2005
+Before the Flood|2016
+Tim's Vermeer|2013
+The King of Kong: A Fistful of Quarters|2007
+Indie Game: The Movie|2012
+Tickled|2016
+Going Clear: Scientology and the Prison of Belief|2015
+Jesus Camp|2006
+Tower|2016
+Navalny|2022
+For Sama|2019
+The White Helmets|2016
+Restrepo|2010
+20 Days in Mariupol|2023
+Virunga|2014
+Chasing Ice|2012
+Meru|2015
+The Dawn Wall|2017
+The Alpinist|2021
+Sherpa|2015
+Undefeated|2011
+Murderball|2005
+Winning Time: Reggie Miller vs. The New York Knicks|2010
+The Two Escobars|2010
+The Redeem Team|2022
+Dogtown and Z-Boys|2001
+Bobby Fischer Against the World|2011
+AlphaGo|2017
+Particle Fever|2013
+The Social Dilemma|2020
+The Great Hack|2019
+Fyre|2019
+Tell Me Who I Am|2019
+Crip Camp|2020
+Minding the Gap|2018
+Boys State|2020
+Stories We Tell|2012
+Finding Vivian Maier|2013
+Good Night Oppy|2022
+Still: A Michael J. Fox Movie|2023
+Super/Man: The Christopher Reeve Story|2024
+The Remarkable Life of Ibelin|2024
+Bill Cunningham: New York|2010
+Buena Vista Social Club|1999
+Wild Wild Country|2018
+American Movie|1999
+Hearts of Darkness: A Filmmaker's Apocalypse|1991
+Paris Is Burning|1990
+Honeyland|2019
+The Biggest Little Farm|2018
+Roger & Me|1989
+Gimme Shelter|1970
+Flee|2021
+
+## movie family
+Paddington|2014
+Paddington 2|2017
+Toy Story|1995
+Toy Story 2|1999
+Toy Story 3|2010
+Finding Nemo|2003
+The Incredibles|2004
+Monsters, Inc.|2001
+Ratatouille|2007
+WALL·E|2008
+Up|2009
+Inside Out|2015
+Inside Out 2|2024
+Coco|2017
+Zootopia|2016
+Moana|2016
+Encanto|2021
+Frozen|2013
+Tangled|2010
+Big Hero 6|2014
+Wreck-It Ralph|2012
+The Lion King|1994
+Aladdin|1992
+Beauty and the Beast|1991
+The Jungle Book|1967
+The Jungle Book|2016
+How to Train Your Dragon|2010
+How to Train Your Dragon|2025
+Shrek|2001
+Shrek 2|2004
+Kung Fu Panda|2008
+Kung Fu Panda 2|2011
+Puss in Boots: The Last Wish|2022
+The Bad Guys|2022
+The Wild Robot|2024
+Madagascar|2005
+Despicable Me|2010
+Ice Age|2002
+The Lego Movie|2014
+The Lego Batman Movie|2017
+Spider-Man: Into the Spider-Verse|2018
+Spider-Man: Across the Spider-Verse|2023
+The Mitchells vs. the Machines|2021
+Cloudy with a Chance of Meatballs|2009
+Hotel Transylvania|2012
+Chicken Run|2000
+Wallace & Gromit: The Curse of the Were-Rabbit|2005
+Wallace & Gromit: Vengeance Most Fowl|2024
+Shaun the Sheep Movie|2015
+Fantastic Mr. Fox|2009
+Kubo and the Two Strings|2016
+Song of the Sea|2014
+Wolfwalkers|2020
+My Neighbor Totoro|1988
+Kiki's Delivery Service|1989
+Spirited Away|2001
+Ponyo|2008
+The Iron Giant|1999
+Home Alone|1990
+Home Alone 2: Lost in New York|1992
+Elf|2003
+The Polar Express|2004
+Klaus|2019
+The Muppet Christmas Carol|1992
+The Goonies|1985
+E.T. the Extra-Terrestrial|1982
+Back to the Future|1985
+The Karate Kid|1984
+Hook|1991
+Jumanji|1995
+Jumanji: Welcome to the Jungle|2017
+Night at the Museum|2006
+The Princess Bride|1987
+Matilda|1996
+Mrs. Doubtfire|1993
+Honey, I Shrunk the Kids|1989
+The Sandlot|1993
+Babe|1995
+Charlie and the Chocolate Factory|2005
+Willy Wonka & the Chocolate Factory|1971
+Wonka|2023
+Mary Poppins|1964
+The Sound of Music|1965
+The Wizard of Oz|1939
+Enchanted|2007
+Harry Potter and the Sorcerer's Stone|2001
+Harry Potter and the Chamber of Secrets|2002
+The Chronicles of Narnia: The Lion, the Witch and the Wardrobe|2005
+Nanny McPhee|2005
+The Parent Trap|1998
+Freaky Friday|2003
+Cool Runnings|1993
+Space Jam|1996
+Sonic the Hedgehog 2|2022
+Sonic the Hedgehog 3|2024
+Hugo|2011
+Holes|2003
+School of Rock|2003
+Luca|2021
+Soul|2020
+KPop Demon Hunters|2025
+The Little Mermaid|1989
+Lilo & Stitch|2002
+Mulan|1998
+Cars|2006
+Incredibles 2|2018
+Arthur Christmas|2011
+The Super Mario Bros. Movie|2023
+Zootopia 2|2025
+
+## series laugh
+Friends|1994
+Seinfeld|1989
+The Office|2005
+The Office|2001
+Parks and Recreation|2009
+Brooklyn Nine-Nine|2013
+Community|2009
+Arrested Development|2003
+30 Rock|2006
+It's Always Sunny in Philadelphia|2005
+Curb Your Enthusiasm|2000
+How I Met Your Mother|2005
+New Girl|2011
+Modern Family|2009
+The Big Bang Theory|2007
+Scrubs|2001
+Frasier|1993
+Cheers|1982
+The Simpsons|1989
+Futurama|1999
+Family Guy|1999
+South Park|1997
+Bob's Burgers|2011
+King of the Hill|1997
+Rick and Morty|2013
+Archer|2009
+Silicon Valley|2014
+Veep|2012
+The IT Crowd|2006
+Black Books|2000
+Peep Show|2003
+The Inbetweeners|2008
+Fawlty Towers|1975
+Blackadder|1982
+Blackadder Goes Forth|1989
+Red Dwarf|1988
+Father Ted|1995
+Spaced|1999
+Friday Night Dinner|2011
+Gavin & Stacey|2007
+Derry Girls|2018
+What We Do in the Shadows|2019
+Flight of the Conchords|2007
+Eastbound & Down|2009
+The Righteous Gemstones|2019
+Workaholics|2011
+The League|2009
+Superstore|2015
+Abbott Elementary|2021
+Ghosts|2019
+Ghosts|2021
+Schitt's Creek|2015
+Malcolm in the Middle|2000
+That '70s Show|1998
+Everybody Loves Raymond|1996
+The Fresh Prince of Bel-Air|1990
+Two and a Half Men|2003
+Entourage|2004
+Party Down|2009
+Letterkenny|2016
+Trailer Park Boys|2001
+Nathan for You|2013
+Chappelle's Show|2003
+Key and Peele|2012
+I Think You Should Leave with Tim Robinson|2019
+Detroiters|2017
+Reno 911!|2003
+The Thick of It|2005
+Extras|2005
+Only Fools and Horses|1981
+Mr. Bean|1990
+The Good Place|2016
+Rake|2010
+Night Shift|2007
+Næturvaktin|2007
+English Teacher|2024
+The Studio|2025
+The Rehearsal|2022
+Jury Duty|2023
+Upstart Crow|2016
+American Dad!|2005
+Drawn Together|2004
+Resident Alien|2021
+Hacks|2021
+Yes Minister|1980
+I'm Alan Partridge|1997
+The Young Ones|1982
+Toast of London|2012
+Stath Lets Flats|2018
+Catastrophe|2015
+
+## series feel
+Ted Lasso|2021
+Ted Lasso|2020
+Schitt's Creek|2015
+Parks and Recreation|2009
+Gilmore Girls|2000
+The Durrells|2016
+Heartstopper|2022
+Anne with an E|2017
+All Creatures Great & Small|2020
+All Creatures Great and Small|2020
+The Marvelous Mrs. Maisel|2017
+Shrinking|2023
+Somebody Somewhere|2022
+Derry Girls|2018
+Friday Night Lights|2006
+Cobra Kai|2018
+Queer Eye|2018
+The Great British Baking Show|2010
+The Great British Bake Off|2010
+The Repair Shop|2017
+Detectorists|2014
+Gavin & Stacey|2007
+Abbott Elementary|2021
+The Good Place|2016
+Ghosts|2019
+Young Sheldon|2017
+Kim's Convenience|2016
+Little House on the Prairie|1974
+The Wonder Years|1988
+Freaks and Geeks|1999
+Scrubs|2001
+Monk|2002
+Psych|2006
+Chuck|2007
+Northern Exposure|1990
+Hart of Dixie|2011
+Virgin River|2019
+Sweet Magnolias|2020
+Bridgerton|2020
+Emily in Paris|2020
+Nobody Wants This|2024
+Only Murders in the Building|2021
+Joe Pera Talks with You|2018
+Midnight Diner: Tokyo Stories|2016
+Crash Landing on You|2019
+Hometown Cha-Cha-Cha|2021
+Extraordinary Attorney Woo|2022
+Reply 1988|2015
+Hospital Playlist|2020
+Parenthood|2010
+Call the Midwife|2012
+Downton Abbey|2010
+Mythic Quest|2020
+Reservation Dogs|2021
+Loudermilk|2017
+A Man on the Inside|2024
+Bluey|2018
+Hilda|2018
+Leanne|2025
+North of North|2025
+Clarkson's Farm|2021
+Taskmaster|2015
+Friends|1994
+The Office|2005
+Brooklyn Nine-Nine|2013
+Frasier|1993
+Modern Family|2009
+Cheers|1982
+New Girl|2011
+Doc Martin|2004
+
+## series dark
+Breaking Bad|2008
+Better Call Saul|2015
+The Wire|2002
+The Sopranos|1999
+True Detective|2014
+Fargo|2014
+Mindhunter|2017
+Ozark|2017
+Narcos|2015
+Narcos: Mexico|2018
+Peaky Blinders|2013
+Boardwalk Empire|2010
+The Shield|2002
+Sons of Anarchy|2008
+Dexter|2006
+Hannibal|2013
+The Penguin|2024
+Mare of Easttown|2021
+Sharp Objects|2018
+The Night Of|2016
+Chernobyl|2019
+When They See Us|2019
+Black Mirror|2011
+Dark|2017
+Gomorrah|2014
+ZeroZeroZero|2020
+Top Boy|2011
+Happy Valley|2014
+Broadchurch|2013
+Luther|2010
+Line of Duty|2012
+Bodyguard|2018
+Unforgotten|2015
+The Fall|2013
+The Bridge|2011
+The Killing|2007
+The Killing|2011
+Trapped|2015
+The Valhalla Murders|2019
+Katla|2021
+Money Heist|2017
+Squid Game|2021
+My Name|2021
+Mouse|2021
+Signal|2016
+Homeland|2011
+24|2001
+Prison Break|2005
+The Americans|2013
+Slow Horses|2022
+Ripley|2024
+The Handmaid's Tale|2017
+Severance|2022
+Mr. Robot|2015
+Justified|2010
+Deadwood|2004
+Banshee|2013
+Oz|1997
+Homicide: Life on the Street|1993
+The Kingdom|1994
+Tokyo Vice|2022
+Baby Reindeer|2024
+Adolescence|2025
+Dept. Q|2025
+Animal Kingdom|2016
+Snowfall|2017
+Power|2014
+Godfather of Harlem|2019
+Mayor of Kingstown|2021
+Your Honor|2020
+Bloodline|2015
+The Sinner|2017
+Unbelievable|2019
+Dopesick|2021
+Shogun|2024
+Shōgun|2024
+Andor|2022
+Rectify|2013
+Damages|2007
+Wentworth|2013
+We Own This City|2022
+Task|2025
+Black Bird|2022
+Gangs of London|2020
+Kin|2021
+The Gentlemen|2024
+Tulsa King|2022
+Bosch|2014
+Goliath|2016
+Yellowjackets|2021
+Under the Banner of Heaven|2022
+Mr Inbetween|2018
+Babylon Berlin|2017
+Taboo|2017
+Succession|2018
+
+## series who
+Sherlock|2010
+True Detective|2014
+Broadchurch|2013
+Mare of Easttown|2021
+Only Murders in the Building|2021
+Poker Face|2023
+Columbo|1971
+Poirot|1989
+Agatha Christie's Poirot|1989
+Miss Marple|1984
+Agatha Christie's Marple|2004
+Death in Paradise|2011
+Midsomer Murders|1997
+Monk|2002
+Psych|2006
+The Mentalist|2008
+Castle|2009
+Elementary|2012
+Bones|2005
+Twin Peaks|1990
+Veronica Mars|2004
+The Afterparty|2022
+A Murder at the End of the World|2023
+Knives Out|2019
+The Residence|2025
+Magpie Murders|2022
+Foyle's War|2002
+Endeavour|2012
+Inspector Morse|1987
+Lewis|2006
+Vera|2011
+Shetland|2013
+Grantchester|2014
+Father Brown|2013
+Jonathan Creek|1997
+Whitechapel|2009
+Unforgotten|2015
+Luther|2010
+The Bridge|2011
+The Killing|2007
+Wallander|2005
+Wallander|2008
+Trapped|2015
+The Valhalla Murders|2019
+Top of the Lake|2013
+Mystery Road|2018
+Miss Fisher's Murder Mysteries|2012
+The Sinner|2017
+Sharp Objects|2018
+The Night Of|2016
+And Then There Were None|2015
+The Undoing|2020
+Big Little Lies|2017
+Dept. Q|2025
+Ludwig|2024
+High Potential|2024
+Will Trent|2023
+Elsbeth|2024
+Bodies|2023
+Dark Winds|2022
+Three Pines|2022
+C.B. Strike|2017
+Strike|2017
+Murder, She Wrote|1984
+Perry Mason|2020
+Signal|2016
+Stranger|2017
+Cracker|1993
+Prime Suspect|1991
+The Thursday Murder Club|2025
+Beck|1997
+Bron/Broen|2011
+Deadloch|2023
+Harry Wild|2021
+Ms. Fisher's Modern Murder Mysteries|2019
+Sister Boniface Mysteries|2022
+Van der Valk|2020
+Bosch|2014
+Line of Duty|2012
+Presumed Innocent|2024
+The Missing|2014
+A Touch of Frost|1992
+Inspector George Gently|2007
+Dublin Murders|2019
+The Tunnel|2013
+Dalgliesh|2021
+
+## series world
+Game of Thrones|2011
+House of the Dragon|2022
+The Expanse|2015
+Battlestar Galactica|2004
+Firefly|2002
+Stranger Things|2016
+Dark|2017
+Severance|2022
+Westworld|2016
+Doctor Who|2005
+Star Trek: The Next Generation|1987
+Star Trek: Deep Space Nine|1993
+Star Trek: Voyager|1995
+Star Trek: Strange New Worlds|2022
+Star Trek|1966
+Stargate SG-1|1997
+Stargate: Atlantis|2004
+Farscape|1999
+Babylon 5|1993
+Babylon 5|1994
+The X-Files|1993
+Fringe|2008
+Lost|2004
+The Mandalorian|2019
+Andor|2022
+Foundation|2021
+Silo|2023
+For All Mankind|2019
+The Last of Us|2023
+Fallout|2024
+The Witcher|2019
+The Wheel of Time|2021
+The Lord of the Rings: The Rings of Power|2022
+Shadow and Bone|2021
+His Dark Materials|2019
+Good Omens|2019
+The Sandman|2022
+American Gods|2017
+Outlander|2014
+Merlin|2008
+Once Upon a Time|2011
+Supernatural|2005
+Buffy the Vampire Slayer|1997
+Angel|1999
+The Vampire Diaries|2009
+The Magicians|2015
+Lucifer|2016
+Grimm|2011
+Penny Dreadful|2014
+Jonathan Strange & Mr Norrell|2015
+Altered Carbon|2018
+Raised by Wolves|2020
+Devs|2020
+Tales from the Loop|2020
+Orphan Black|2013
+Humans|2015
+Black Mirror|2011
+12 Monkeys|2015
+Travelers|2016
+Continuum|2012
+The 100|2014
+Dark Matter|2015
+Dark Matter|2024
+Killjoys|2015
+The Boys|2019
+The Umbrella Academy|2019
+Watchmen|2019
+Legion|2017
+Doom Patrol|2019
+Loki|2021
+WandaVision|2021
+3 Body Problem|2024
+Three-Body|2023
+Station Eleven|2021
+The Leftovers|2014
+The OA|2016
+Sense8|2015
+Wednesday|2022
+Locke & Key|2020
+Interview with the Vampire|2022
+Kingdom|2019
+Alien: Earth|2025
+Pluribus|2025
+Murderbot|2025
+Percy Jackson and the Olympians|2023
+One Piece|2023
+The Twilight Zone|1959
+Quantum Leap|1989
+Carnivàle|2003
+Scavengers Reign|2023
+Arcane|2021
+The Man in the High Castle|2015
+Love, Death & Robots|2019
+Invincible|2021
+Counterpart|2017
+Dune: Prophecy|2024
+
+## series anime
+Fullmetal Alchemist: Brotherhood|2009
+Attack on Titan|2013
+Death Note|2006
+Hunter x Hunter|2011
+Cowboy Bebop|1998
+Steins;Gate|2011
+One Punch Man|2015
+Naruto: Shippûden|2007
+Naruto: Shippuden|2007
+Naruto|2002
+One Piece|1999
+Dragon Ball Z|1989
+Dragon Ball|1986
+Demon Slayer: Kimetsu no Yaiba|2019
+Jujutsu Kaisen|2020
+My Hero Academia|2016
+Vinland Saga|2019
+Mob Psycho 100|2016
+Code Geass|2006
+Code Geass: Lelouch of the Rebellion|2006
+Neon Genesis Evangelion|1995
+Samurai Champloo|2004
+Monster|2004
+Haikyuu!!|2014
+Haikyû!!|2014
+Bleach|2004
+Bleach: Thousand-Year Blood War|2022
+Chainsaw Man|2022
+Spy x Family|2022
+Frieren: Beyond Journey's End|2023
+The Apothecary Diaries|2023
+Solo Leveling|2024
+Dandadan|2024
+Delicious in Dungeon|2024
+Oshi No Ko|2023
+Cyberpunk: Edgerunners|2022
+Violet Evergarden|2018
+Your Lie in April|2014
+Erased|2016
+The Promised Neverland|2019
+Dr. Stone|2019
+Fire Force|2019
+Black Clover|2017
+Fairy Tail|2009
+Gintama|2005
+Yu Yu Hakusho|1992
+Rurouni Kenshin|1996
+Great Teacher Onizuka|1999
+Trigun|1998
+Hellsing Ultimate|2006
+Black Lagoon|2006
+Psycho-Pass|2012
+Ghost in the Shell: Stand Alone Complex|2002
+Berserk|1997
+Parasyte: The Maxim|2014
+Tokyo Ghoul|2014
+Made in Abyss|2017
+Re:ZERO -Starting Life in Another World-|2016
+That Time I Got Reincarnated as a Slime|2018
+Overlord|2015
+KonoSuba: God's Blessing on This Wonderful World!|2016
+KonoSuba|2016
+Mushoku Tensei: Jobless Reincarnation|2021
+The Rising of the Shield Hero|2019
+Sword Art Online|2012
+Assassination Classroom|2015
+Kuroko's Basketball|2012
+Slam Dunk|1993
+Blue Lock|2022
+Hajime no Ippo: The Fighting!|2000
+JoJo's Bizarre Adventure|2012
+Baki|2018
+Food Wars! Shokugeki no Soma|2015
+Fruits Basket|2019
+Kaguya-sama: Love Is War|2019
+Toradora!|2008
+Clannad: After Story|2008
+Anohana: The Flower We Saw That Day|2011
+Angel Beats!|2010
+Horimiya|2021
+Death Parade|2015
+Kaiju No. 8|2024
+Sakamoto Days|2025
+Pluto|2023
+Hell's Paradise|2023
+Zom 100: Bucket List of the Dead|2023
+86|2021
+To Your Eternity|2021
+Ranking of Kings|2021
+Odd Taxi|2021
+Mushi-Shi|2005
+The Tatami Galaxy|2010
+Megalobox|2018
+Dororo|2019
+Moriarty the Patriot|2020
+Gurren Lagann|2007
+Fate/Zero|2011
+March Comes In Like a Lion|2016
+Bocchi the Rock!|2022
+
+## series gem
+Rogue Heroes|2022
+Dirk Gently's Holistic Detective Agency|2016
+Sneaky Pete|2015
+The Lost Room|2006
+American Vandal|2017
+Years and Years|2019
+The Kominsky Method|2018
+Bad Sisters|2022
+Life|2007
+Southland|2009
+The Offer|2022
+Winning Time: The Rise of the Lakers Dynasty|2022
+Time|2021
+Dave|2020
+You're the Worst|2014
+Olive Kitteridge|2014
+The Capture|2019
+Smiling Friends|2020
+Cunk on Earth|2022
+Happy!|2017
+The Midnight Gospel|2020
+An Idiot Abroad|2010
+Coupling|2000
+Vincenzo|2021
+Patriot|2015
+Counterpart|2017
+Rectify|2013
+Halt and Catch Fire|2014
+The Americans|2013
+Slings and Arrows|2003
+Detectorists|2014
+Utopia|2013
+Dark Winds|2022
+Mr Inbetween|2018
+Loudermilk|2017
+Lodge 49|2018
+The Knick|2014
+Warrior|2019
+Banshee|2013
+Black Sails|2014
+Tales from the Loop|2020
+Travelers|2016
+Dead Like Me|2003
+Wonderfalls|2004
+Pushing Daisies|2007
+Terriers|2010
+The Middleman|2008
+Better Off Ted|2009
+Party Down|2009
+Review|2014
+Nathan for You|2013
+Detroiters|2017
+Joe Pera Talks with You|2018
+Somebody Somewhere|2022
+Reservation Dogs|2021
+Patrick Melrose|2018
+The Hour|2011
+Life on Mars|2006
+Ashes to Ashes|2008
+Garth Marenghi's Darkplace|2004
+Nathan Barley|2005
+Inside No. 9|2014
+The League of Gentlemen|1999
+In the Flesh|2013
+Misfits|2009
+The Fades|2011
+Black Books|2000
+Spaced|1999
+Dead Set|2008
+This Is England '86|2010
+State of Play|2003
+Edge of Darkness|1985
+House of Cards|1990
+Borgen|2010
+The Bridge|2011
+The Killing|2007
+Trapped|2015
+Næturvaktin|2007
+Lilyhammer|2012
+Occupied|2015
+Norsemen|2016
+The Rain|2018
+Generation War|2013
+Deutschland 83|2015
+Babylon Berlin|2017
+Gomorrah|2014
+Romanzo criminale|2008
+The Bureau|2015
+Spiral|2005
+The Returned|2012
+Call My Agent!|2015
+Dix pour cent|2015
+Fauda|2015
+Prisoners of War|2009
+Hatufim|2010
+Tehran|2020
+Okkupert|2015
+Signal|2016
+Stranger|2017
+My Mister|2018
+Midnight Diner: Tokyo Stories|2016
+Giri/Haji|2019
+Tokyo Vice|2022
+The Terror|2018
+Quarry|2016
+Boss|2011
+Rubicon|2010
+Damnation|2017
+Hell on Wheels|2011
+Godless|2017
+Station Eleven|2021
+Devs|2020
+Raised by Wolves|2020
+Undone|2019
+Scavengers Reign|2023
+Primal|2019
+Over the Garden Wall|2014
+Infinity Train|2019
+The Venture Bros.|2003
+Metalocalypse|2006
+Generation Kill|2008
+Show Me a Hero|2015
+The Corner|2000
+We Own This City|2022
+The Leftovers|2014
+Treme|2010
+Carnivàle|2003
+Wilfred|2011
+Letterkenny|2016
+Slow Horses|2022
+The Lazarus Project|2022
+Poker Face|2023
+Mrs. Davis|2023
+Perpetual Grace, LTD|2019
+Kevin Can F**k Himself|2021
+Blue Eye Samurai|2023
+Dispatches from Elsewhere|2020
+Get Shorty|2017
+Kingdom|2014
+Survivor's Remorse|2014
+Enlightened|2011
+Flowers|2016
+Back to Life|2019
+Brockmire|2017
+Sports Night|1998
+Stath Lets Flats|2018
+
+## series real
+Planet Earth|2006
+Planet Earth II|2016
+Planet Earth III|2023
+Blue Planet II|2017
+The Blue Planet|2001
+Our Planet|2019
+Frozen Planet|2011
+Life|2009
+Cosmos|1980
+Cosmos: A Spacetime Odyssey|2014
+The Last Dance|2020
+Making a Murderer|2015
+The Jinx: The Life and Deaths of Robert Durst|2015
+The Vietnam War|2017
+The Civil War|1990
+Baseball|1994
+The War|2007
+World War II in Colour|2009
+The World at War|1973
+Wild Wild Country|2018
+Don't F**k with Cats: Hunting an Internet Killer|2019
+Tiger King|2020
+The Staircase|2004
+The Keepers|2017
+Evil Genius|2018
+Night Stalker: The Hunt for a Serial Killer|2021
+American Murder: The Family Next Door|2020
+Formula 1: Drive to Survive|2019
+All or Nothing: Manchester City|2018
+Cheer|2020
+Last Chance U|2016
+Last Chance U: Basketball|2021
+Sunderland 'Til I Die|2018
+Welcome to Wrexham|2022
+Untold|2021
+30 for 30|2009
+Chef's Table|2015
+Anthony Bourdain: Parts Unknown|2013
+Anthony Bourdain: No Reservations|2005
+Ugly Delicious|2018
+Street Food: Asia|2019
+Salt Fat Acid Heat|2018
+Inside Bill's Brain: Decoding Bill Gates|2019
+The Toys That Made Us|2017
+The Movies That Made Us|2019
+High Score|2020
+Explained|2018
+Abstract: The Art of Design|2017
+Dirty Money|2018
+Rotten|2018
+How to with John Wilson|2020
+McMillions|2020
+The Vow|2020
+Leah Remini: Scientology and the Aftermath|2016
+Louis Theroux: Forbidden America|2022
+Louis Theroux's Weird Weekends|1998
+Conversations with a Killer: The Ted Bundy Tapes|2019
+The Beatles: Get Back|2021
+Get Back|2021
+Hip-Hop Evolution|2016
+The Defiant Ones|2017
+The Men Who Built America|2012
+Long Way Round|2004
+Long Way Up|2020
+Dark Tourist|2018
+Drain the Oceans|2018
+Prehistoric Planet|2022
+Walking with Dinosaurs|1999
+MythBusters|2003
+How It's Made|2001
+Deadliest Catch|2005
+The Curse of Oak Island|2014
+Africa|2013
+Human Planet|2011
+Wonders of the Universe|2011
+Through the Wormhole|2010
+100 Foot Wave|2021
+Quarterback|2023
+Beckham|2023
+Arnold|2023
+The Greatest Night in Pop|2024
+Chimp Empire|2023
+Life on Our Planet|2023
+Turning Point: 9/11 and the War on Terror|2021
+The Social Dilemma|2020
+Starting 5|2024
+Dynasties|2018
+Frozen Planet II|2022
+Country Music|2019
+The Century of the Self|2002
+Five Came Back|2017
+
+## series family
+Avatar: The Last Airbender|2005
+The Legend of Korra|2012
+Gravity Falls|2012
+Bluey|2018
+Adventure Time|2010
+Steven Universe|2013
+Over the Garden Wall|2014
+Hilda|2018
+The Dragon Prince|2018
+SpongeBob SquarePants|1999
+Phineas and Ferb|2007
+Kim Possible|2002
+DuckTales|1987
+DuckTales|2017
+Batman: The Animated Series|1992
+X-Men: The Animated Series|1992
+X-Men|1992
+Spider-Man|1994
+The Spectacular Spider-Man|2008
+Justice League|2001
+Justice League Unlimited|2004
+Teen Titans|2003
+Young Justice|2010
+Star Wars: The Clone Wars|2008
+Star Wars: Rebels|2014
+Star Wars Rebels|2014
+Pokémon|1997
+Scooby Doo, Where Are You!|1969
+Tom and Jerry|1940
+Looney Tunes|1930
+The Muppet Show|1976
+Fraggle Rock|1983
+Sesame Street|1969
+Pingu|1990
+Shaun the Sheep|2007
+Wallace & Gromit's World of Invention|2010
+Mr. Bean|1990
+The Simpsons|1989
+Malcolm in the Middle|2000
+Modern Family|2009
+Full House|1987
+Home Improvement|1991
+The Fresh Prince of Bel-Air|1990
+Family Matters|1989
+Boy Meets World|1993
+Young Sheldon|2017
+The Middle|2009
+Fuller House|2016
+Ghosts|2019
+Doctor Who|2005
+Merlin|2008
+A Series of Unfortunate Events|2017
+Anne with an E|2017
+Lost in Space|2018
+Percy Jackson and the Olympians|2023
+The Baby-Sitters Club|2020
+Heartland|2007
+Little House on the Prairie|1974
+The Wonder Years|1988
+Lego Masters|2017
+LEGO Masters|2020
+The Great British Baking Show|2010
+The Great British Bake Off|2010
+MasterChef Junior|2013
+Planet Earth|2006
+Planet Earth II|2016
+MythBusters|2003
+Trollhunters: Tales of Arcadia|2016
+3Below: Tales of Arcadia|2018
+Miraculous: Tales of Ladybug & Cat Noir|2015
+The Owl House|2020
+Amphibia|2019
+Craig of the Creek|2018
+We Bare Bears|2015
+The Amazing World of Gumball|2011
+Hey Arnold!|1996
+Rugrats|1991
+Arthur|1996
+The Magic School Bus|1994
+LazyTown|2004
+Moomin|1990
+Moominvalley|2019
+Skeleton Crew|2024
+Star Wars: Skeleton Crew|2024
+The Mandalorian|2019
+She-Ra and the Princesses of Power|2018
+The Mysterious Benedict Society|2021
+Kipo and the Age of Wonderbeasts|2020
+Peppa Pig|2004

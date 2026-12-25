@@ -9,6 +9,7 @@ import { videoMask } from './catchup.js';
 import * as TM from './tmdb.js';
 import * as SH from './shelves.js';
 import * as R from './rows.js';
+import * as M from './moods.js';
 
 // ---------- the choices ----------
 // Series: TMDB files Action with Adventure and Sci-Fi with Fantasy, so each pair is one choice there.
@@ -43,10 +44,10 @@ export function sections(kind) {
 }
 
 // ---------- the filter ----------
-// { inc: genres wanted, exc: genres left out, moodExc: those of exc a mood put there (the next mood takes them off again),
+// { mood: a hand-picked list (moods.js), inc: genres wanted, exc: genres left out,
 //   always: those of exc that Clear all, a mood and Home's See all leave alone (put back when a wanted one goes),
 //   any: any of inc instead of all, unseen, gem, decade, rating, runtime, svc, lang }
-export const blank = () => ({ inc: [], exc: [], moodExc: [], always: [], any: false, unseen: false, gem: false, decade: '', rating: '', runtime: '', svc: '', lang: '' });
+export const blank = () => ({ mood: '', inc: [], exc: [], always: [], any: false, unseen: false, decade: '', rating: '', runtime: '', svc: '', lang: '' });
 // Clear all: everything goes but what he always leaves out
 export const cleared = (f) => ({ ...blank(), exc: [...f.always], always: [...f.always] });
 export const clearable = (f) => !same(cleared(f), f);
@@ -57,21 +58,22 @@ export function clean(f, kind) {
   o.inc = gs(v.inc || (v.genre ? [v.genre] : []));
   o.always = gs(v.always);
   o.exc = [...new Set([...gs(v.exc), ...o.always])].filter((g) => !o.inc.includes(g));
-  o.any = !!v.any; o.unseen = !!v.unseen; o.gem = !!v.gem;
+  o.any = !!v.any; o.unseen = !!v.unseen; 
   const one = (k, val, list) => { if (list.some(([x]) => x === val)) o[k] = val; };
+  one('mood', v.mood || (v.gem ? 'gem' : ''), M.MOODS[kind]);   // (Hidden gems was a filter of its own for a day)
   one('decade', v.decade, DECADES); one('rating', v.rating || v.imdb, RATINGS); one('runtime', v.runtime, RUNTIMES[kind]); one('lang', v.lang, LANGS);
   one('svc', v.svc, TM.SERVICES.map((s) => [s.key]));
-  o.moodExc = gs(v.moodExc).filter((g) => o.exc.includes(g));
-  if (!TM.hasKey()) { o.svc = ''; o.gem = false; }
+  o.exc = o.exc.filter((g) => g !== OF[o.mood]);
+  if (!TM.hasKey() || o.mood) o.svc = '';   // (TMDB's: a mood's list doesn't know where a title streams)
   return tidy(o);
 }
 // Anime isn't one of an "any" (see words), so all or any is a question from the second other genre on
 export const several = (f) => f.inc.filter((g) => g !== 'Anime').length > 1;
 const tidy = (f) => (f.any && !several(f) ? { ...f, any: false } : f);
 export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-export const count = (f) => f.inc.length + f.exc.length + ['unseen', 'gem', 'decade', 'rating', 'runtime', 'svc', 'lang'].filter((k) => f[k]).length;
+export const count = (f) => f.inc.length + f.exc.length + ['mood', 'unseen', 'decade', 'rating', 'runtime', 'svc', 'lang'].filter((k) => f[k]).length;
 export const stateOf = (f, g) => (f.inc.includes(g) ? 'in' : f.exc.includes(g) ? 'out' : '');
-const drop = (f, g) => ({ ...f, inc: f.inc.filter((x) => x !== g), exc: f.exc.filter((x) => x !== g), moodExc: f.moodExc.filter((x) => x !== g) });
+const drop = (f, g) => ({ ...f, inc: f.inc.filter((x) => x !== g), exc: f.exc.filter((x) => x !== g) });
 const noLonger = (f, g) => ({ ...drop(f, g), always: f.always.filter((x) => x !== g) });
 // (one he always leaves out and wanted just now goes back to left out)
 const off = (f, g) => (f.inc.includes(g) && f.always.includes(g) ? { ...drop(f, g), exc: [...f.exc, g] } : noLonger(f, g));
@@ -85,8 +87,7 @@ export function cycle(f, g) {
 // Held (a right-click on Windows): left out at once, or off again when it was
 export const hold = (f, g) => tidy(stateOf(f, g) === 'out' ? noLonger(f, g) : g === 'Talk shows' ? off(f, g) : leaveOut(f, g));
 // "Always leave these out": on for all he leaves out himself, or off
-const own = (f) => f.exc.filter((g) => !f.moodExc.includes(g));
-export const isAlways = (f) => own(f).length > 0 && own(f).every((g) => f.always.includes(g));
+export const isAlways = (f) => f.exc.length > 0 && f.exc.every((g) => f.always.includes(g));
 // A press on a genre outside the sheet: on or off
 export const toggle = (f, g) => { if (stateOf(f, g) === 'in') return tidy(off(f, g)); const n = drop(f, g); return tidy({ ...n, inc: [...n.inc, g] }); };
 export const setOne = (f, k, v) => ({ ...f, [k]: typeof f[k] === 'boolean' ? !f[k] : f[k] === v ? '' : v });
@@ -94,9 +95,10 @@ export const setOne = (f, k, v) => ({ ...f, [k]: typeof f[k] === 'boolean' ? !f[
 export function tags(f, kind) {
   const lab = (list, v) => list.find(([x]) => x === v)?.[1];
   return [
+    f.mood && { k: 'mood', label: M.labelOf(kind, f.mood) },
     several(f) && { k: 'any', label: f.any ? 'Any of' : 'All of', flip: true },
     ...f.inc.map((g) => ({ k: 'g', v: g, label: genreLabel(kind, g) })), ...f.exc.map((g) => ({ k: 'g', v: g, label: genreLabel(kind, g), out: true })),
-    f.unseen && { k: 'unseen', label: 'New to me' }, f.gem && { k: 'gem', label: 'Hidden gems' },
+    f.unseen && { k: 'unseen', label: 'New to me' },
     f.decade && { k: 'decade', label: f.decade === 'Older' ? 'Before 1990' : f.decade }, f.rating && { k: 'rating', label: `Rated ${f.rating}+` }, f.runtime && { k: 'runtime', label: lab(RUNTIMES[kind], f.runtime) },
     f.svc && { k: 'svc', label: TM.SERVICES.find((s) => s.key === f.svc)?.name }, f.lang && { k: 'lang', label: `In ${lab(LANGS, f.lang)}` },
   ].filter(Boolean);
@@ -111,7 +113,7 @@ export function words(f, kind) {
   const L = (g) => genreLabel(kind, g);
   const rest = f.any ? f.inc.filter((g) => g !== 'Anime') : f.inc;
   const inc = [...(f.any && f.inc.includes('Anime') ? ['Anime'] : []), ...(rest.length ? [rest.map(L).join(f.any ? ' or ' : ' + ')] : [])].join(' + ');
-  return [inc, ...f.exc.map((g) => `no ${L(g)}`), ...tags(f, kind).filter((t) => t.k !== 'g' && !t.flip).map((t) => t.label)].filter(Boolean).join(', ');
+  return [M.labelOf(kind, f.mood), inc, ...f.exc.map((g) => `no ${L(g)}`), ...tags(f, kind).filter((t) => t.k !== 'g' && t.k !== 'mood' && !t.flip).map((t) => t.label)].filter(Boolean).join(', ');
 }
 
 // ---------- what he picked last, per kind ----------
@@ -162,7 +164,6 @@ function params(kind, src, order, f) {
   if (order === 'new') { p.sort_by = `${D}.desc`; votes = lang === 'is' ? 1 : 20; until = today(); }
   if (src === 'anime' && order === 'popular' && series) p.sort_by = 'vote_average.desc';
   if (f.rating) { p['vote_average.gte'] = f.rating; votes = Math.max(votes, lang === 'is' ? 10 : 100); }
-  if (f.gem) { p['vote_average.gte'] = Math.max(7.2, +f.rating || 0); p['vote_count.lte'] = series ? 600 : 1500; votes = lang === 'is' ? 10 : 100; }
   p['vote_count.gte'] = votes;
   if (f.decade) { const d = DECADES.find(([l]) => l === f.decade); if (d[1]) since = `${d[1]}-01-01`; const end = `${d[2]}-12-31`; until = until && until < end ? until : end; }
   if (since) p[`${D}.gte`] = since;
@@ -176,6 +177,7 @@ const orderOf = (v) => (isFixed(v.shelf) ? v.shelf : v.order === 'az' ? 'popular
 // The view's list, as a Pager. Popular and New without a filter stay Cinemeta's.
 export function open(kind, v) {
   const s = base(kind, v.shelf), order = orderOf(v);
+  if (v.f.mood) return new SH.Pager({ ...s, src: 'mood', mood: v.f.mood, order, last: isSeen, keep: (it) => known(it, v.f, kind) });
   if (TM.hasKey() && TMDB_SRC.includes(s.src) && (asks(v.f) || !['popular', 'new'].includes(s.src))) return new SH.Pager({ ...s, src: 'mix', params: params(kind, s.src, order, v.f) });
   // no key: a wanted genre's own Cinemeta catalog is where its titles are
   const g = v.f.inc.find((x) => SH.GENRES[kind].includes(x));
@@ -183,7 +185,9 @@ export function open(kind, v) {
   return new SH.Pager(s);
 }
 // Is part of the filter worked out here, over what has loaded?
-export const local = (pager, f) => (pager.shelf.src === 'mix' ? f.unseen : count(f) > 0);
+// (a mood's own list has the genres, years and ratings from the start, not the lengths and countries)
+export const local = (pager, f) => (pager.shelf.src === 'mix' ? f.unseen : pager.shelf.src === 'mood' ? !!(f.unseen || f.runtime || f.lang) : count(f) > 0);
+const known = (it, f, kind) => passes(it, { ...f, unseen: false, runtime: '', lang: '' }, kind, false);
 
 // ---------- what he has seen ----------
 let seenSet = null;
@@ -235,6 +239,10 @@ export function countText(pager, f, kind) {
 }
 // How many a filter would show, while he is still choosing: { n, sure } (sure: the whole list, not what has loaded)
 export async function howMany(kind, v, pager) {
+  if (v.f.mood) {
+    const l = (await M.list(kind, v.f.mood)).filter((it) => known(it, v.f, kind) && !(v.f.unseen && isSeen(it)));
+    return { n: l.length, sure: true, most: l.length > 0 && !!(v.f.runtime || v.f.lang || v.f.mood === 'quick') };
+  }
   const p = open(kind, v);
   if (p.shelf.src === 'mix') { const r = await TM.discover(kind, p.shelf.params, 1); return { n: r.total, sure: true, most: v.f.unseen && r.total > 0 }; }
   // (only when the list that has loaded is the one this filter would show: not yet known otherwise)
@@ -260,39 +268,13 @@ export function counter(kind, view, pager, onText) {
   };
 }
 
-// ---------- quick picks: a mood in one press (a filter like any other, so it can be changed after) ----------
-const PICKS = {
-  movie: [
-    ['laugh', 'Easy laughs', 'Comedies under 2 hours, no drama', { inc: ['Comedy'], exc: ['Drama', 'Horror'], runtime: 'mid' }],
-    ['edge', 'Edge of your seat', 'Thrillers rated 7+, no horror', { inc: ['Thriller'], exc: ['Horror'], rating: '7' }],
-    ['mind', 'Mind-benders', 'Sci-fi with a mystery in it', { inc: ['Sci-Fi', 'Mystery'] }],
-    ['epic', 'Big adventures', 'Action, adventure, no cartoons', { inc: ['Action', 'Adventure'], exc: ['Animation'], rating: '7' }],
-    ['date', 'Date night', 'Romantic comedies', { inc: ['Comedy', 'Romance'], rating: '6' }],
-    ['scary', 'Scare me', 'Horror that takes itself seriously', { inc: ['Horror'], exc: ['Comedy'], rating: '6' }],
-    ['quick', 'Short and good', 'Under 1h 30m, rated 7+', { runtime: 'short', rating: '7' }],
-    ['gem', 'Hidden gems', 'Very good, few have seen them', { gem: true }],
-    ['real', 'Documentaries', 'Rated 7 and up', { inc: ['Documentary'], rating: '7' }],
-    ['family', 'Family night', 'For everyone on the sofa', { inc: ['Family'], exc: ['Horror'] }],
-  ],
-  series: [
-    ['laugh', 'Easy laughs', 'Comedies, no drama', { inc: ['Comedy'], exc: ['Drama', 'Reality', 'Talk shows'] }],
-    ['dark', 'Dark and gripping', 'Crime dramas rated 8 and up', { inc: ['Crime', 'Drama'], rating: '8' }],
-    ['who', 'Whodunnits', 'Crime with a mystery to solve', { inc: ['Crime', 'Mystery'] }],
-    ['world', 'Other worlds', 'Sci-fi and fantasy, no cartoons', { inc: ['Sci-Fi'], exc: ['Animation'], rating: '7' }],
-    ['anime', 'Anime night', 'Anime rated 8 and up', { inc: ['Anime'], rating: '8' }],
-    ['gem', 'Hidden gems', 'Very good, few have seen them', { gem: true }],
-    ['real', 'Documentaries', 'Rated 7 and up', { inc: ['Documentary'], rating: '7' }],
-    ['family', 'Family night', 'For everyone on the sofa', { inc: ['Family'] }],
-  ],
-};
-export const picks = (kind) => PICKS[kind].filter(([, , , f]) => TM.hasKey() || !f.gem).map(([key, label, sub, f]) => ({ key, label, sub, f }));
-// The pick's filter. What he leaves out himself, and New to me, stay as he had them; what the last mood left out goes.
-export function pickFilter(kind, key, now) {
-  const p = PICKS[kind].find(([k]) => k === key)[3];
-  const mine = [...new Set([...own(now), ...now.always])].filter((g) => !(p.inc || []).includes(g)), mood = (p.exc || []).filter((g) => !mine.includes(g));
-  return clean({ ...p, exc: [...mine, ...mood], moodExc: mood, always: now.always, unseen: now.unseen }, kind);
-}
-export const isPick = (kind, key, f) => { const p = clean(PICKS[kind].find(([k]) => k === key)[3], kind); const bare = (x) => ({ ...x, exc: [], moodExc: [], always: [], unseen: false }); return same(bare(p), bare(f)) && p.exc.every((g) => f.exc.includes(g)); };
+// ---------- the moods: hand-picked lists in one press (moods.js), which the filter narrows like any other list ----------
+export const picks = (kind) => M.MOODS[kind].map(([key, label, sub]) => ({ key, label, sub }));
+// What a mood is made of can't be left out of it (Scare me for someone who always leaves out horror)
+const OF = { laugh: 'Comedy', scary: 'Horror', real: 'Documentary', anime: 'Anime', family: 'Family' };
+// A mood starts afresh, but for what he leaves out himself and New to me
+export const pickFilter = (kind, key, now) => { const exc = [...new Set([...now.exc, ...now.always])].filter((g) => g !== OF[key]); return clean({ mood: key, exc, always: now.always, unseen: now.unseen }, kind); };
+export const isPick = (kind, key, f) => f.mood === key;
 
 // ---------- Surprise me: one title from the list he is looking at ----------
 // Never one he has seen or said he isn't interested in; one offered before only when the rest of the list has been.
@@ -309,6 +291,17 @@ async function draw(kind, v, pager) {
   const no = SH.notInterested(), now = Date.now();
   const ok = (it) => it.poster && !offered.includes(SH.dkey(it)) && !isSeen(it) && !(no[it.imdb || SH.dkey(it)] > now) && !(no[SH.dkey(it)] > now) && !videoMask({ kind: 'movie', id: it.id, name: it.name });
   const take = (l) => { const c = l.filter(ok); if (!c.length) return null; const it = c[Math.floor(Math.random() * c.length)]; offered.push(SH.dkey(it)); if (offered.length > 60) offered.shift(); return it; };
+  if (v.f.mood) {
+    // (its length and country are known only with its details: a few tries)
+    let l = (await M.list(kind, v.f.mood)).filter((it) => ok({ ...it, poster: 'x' }) && known(it, v.f, kind));
+    for (let i = 0; i < 12 && l.length; i++) {
+      const it = l[Math.floor(Math.random() * l.length)];
+      l = l.filter((x) => x !== it);
+      const [full] = await M.fillIn([it], SH.fromCinemeta);
+      if (full && passes(full, v.f, kind, false)) return take([full]) || full;
+    }
+    return null;
+  }
   const s = base(kind, v.shelf);
   if (TM.hasKey() && TMDB_SRC.includes(s.src)) {
     // anywhere in the list's first 15 pages; with no filter, only titles people liked
@@ -344,14 +337,14 @@ export function sheetBody(kind, f, { tv = false, how = 'hold' } = {}) {
     <div class="bw-gs ${kind}"${tv ? ` data-grid data-cols="${kind === 'movie' ? 4 : 3}"` : ''}>${g}</div>
     ${kind === 'series' && TM.hasKey() ? '<div class="bw-note">Filtered lists skip talk shows and the news, unless you pick Talk shows</div>' : ''}
     ${several(f) ? `<div class="bw-m"${row}><span class="bw-ml">A title needs</span>${chip('match', 'any', '', 'All of these', !f.any)}${chip('match', 'any', '1', 'Any of these', f.any)}${f.any && f.inc.includes('Anime') ? '<span class="bw-ml">and it has to be anime</span>' : ''}</div>` : ''}
-    ${own(f).length ? `<div class="bw-m"${row}>${chip('always', 'always', '', 'Always leave these out', isAlways(f))}<span class="bw-ml">Even after Clear all</span></div>` : ''}
-    <div class="sec">Only show</div><div class="chips"${row}>${chip('one', 'unseen', '', 'New to me', f.unseen)}${TM.hasKey() ? chip('one', 'gem', '', 'Hidden gems', f.gem) : ''}</div>
-    ${sections(kind).map(([t, k, opts]) => `<div class="sec">${t}</div><div class="chips"${row}>${opts.map(([v, l]) => chip('one', k, v, l, f[k] === v)).join('')}</div>`).join('')}`;
+    ${f.exc.length ? `<div class="bw-m"${row}>${chip('always', 'always', '', 'Always leave these out', isAlways(f))}<span class="bw-ml">Even after Clear all</span></div>` : ''}
+    <div class="sec">Only show</div><div class="chips"${row}>${chip('one', 'unseen', '', 'New to me', f.unseen)}</div>
+    ${sections(kind).filter(([, k]) => !(k === 'svc' && f.mood)).map(([t, k, opts]) => `<div class="sec">${t}</div><div class="chips"${row}>${opts.map(([v, l]) => chip('one', k, v, l, f[k] === v)).join('')}</div>`).join('')}`;
 }
 // A press in the sheet -> the new filter (or null when it wasn't one)
 export function press(f, act, d) {
   if (act === 'genre') return cycle(f, d.g);
-  if (act === 'always') return { ...f, always: isAlways(f) ? [] : own(f) };
+  if (act === 'always') return { ...f, always: isAlways(f) ? [] : [...f.exc] };
   if (act === 'match') return { ...f, any: !!d.v };
   if (act === 'one') return setOne(f, d.k, d.v);
   return null;
