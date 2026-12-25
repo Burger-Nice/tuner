@@ -27,8 +27,8 @@ const watched = (it) => it.kind === 'movie' && isSeen(it);   // (a series he has
 const STACK = innerWidth < 600;   // (the iPhone's posters: the part on a line of its own)
 const known = () => d?.rows.find((r) => r.key === 'known');
 const secs = () => (d?.rows || []).filter((r) => r.key !== 'known');
-// (top rated: with the rating; where films and series stand together: which are series)
-const sub = (it, r) => P.underNarrow(r.at ? P.withRating(it) : P.withKind(it, r.key), r.key);
+// (top rated: with the rating; where films and series stand together: which are series; Known for: both)
+const sub = (it, r) => P.underNarrow(r.at ? P.withRating(it) : r.key === 'known' ? P.withRating(P.withKind(it, r.key)) : P.withKind(it, r.key), r.key);
 const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: sub(it, r) }).replace('class="poster"', `class="poster" data-pt="${tag}:${r.at ? r.at.get(it) : i}"`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen" aria-label="Watched">${ic('tick')}</span>` : '<div class="box">').replace(/<div class="cap">([^<]*)<small/, '<div class="cap"><span class="nm">$1</span><small')).join('');
 function draw() {
   if (!el || !who) return;
@@ -38,7 +38,7 @@ function draw() {
   const best = cur && sorted(cur), long = cur?.items.length > LONG && cur.key !== 'soon' && cur.items.some((x) => x.top);
   if (best && best !== cur) best.at = new Map(cur.items.map((x, i) => [x, i]));
   const pick = `<div class="pn-sort" role="group" aria-label="Order"><button${sort === 'new' ? ' class="sel"' : ''} data-sort="new">Newest</button><button${sort === 'top' ? ' class="sel"' : ''} data-sort="top">Top rated</button></div>`;
-  const body = fail ? `<div class="state"><b>Couldn't get ${esc(name)}'s movies</b><p>${P.noAnswer()}</p><button class="ghost" data-act="again">Try again</button></div>`
+  const body = fail ? `<div class="state"><b>Couldn't get ${esc(name)}'s movies and series</b><p>${P.noAnswer()}</p><button class="ghost" data-act="again">Try again</button></div>`
     : !d ? `<div class="pn-lines b">${'<i class="sk"></i>'.repeat(4)}</div><div class="pn-sk" aria-label="Looking up their films and series">${'<i class="sk"></i>'.repeat(12)}</div>`
     : !all.length ? `<div class="state"><b>No movies or series found for ${esc(name).replace(/ /g, '&nbsp;')}</b><p>${P.notFound()}</p><button class="ghost" data-act="back">Go back</button></div>`
     : `${kn ? `<div class="row"><div class="sec-h">Known for</div><div class="cards">${cards(kn, 'known')}</div></div>` : ''}
@@ -80,7 +80,9 @@ async function more(it) {
 function bar() {
   el.classList.toggle('past', el.scrollTop > 150);
   const c = el.querySelector('.pn-chips, .pn-one'), b = el.querySelector('.pn-bar');
-  if (c && b) el.classList.toggle('pastc', c.getBoundingClientRect().top < b.getBoundingClientRect().bottom - 40);
+  if (c && b) el.classList.toggle('pastc', c.getBoundingClientRect().top < b.getBoundingClientRect().bottom);
+  const a = document.activeElement, on = el.classList.contains('pastc');   // (the chips under the bar are hidden: the keyboard moves to the same one in it)
+  if (a?.dataset?.sec && el.contains(a) && !!a.closest('.pn-bar') !== on) el.querySelector(`${on ? '.pn-bar' : '.pn-chips'} [data-sec="${a.dataset.sec}"]`)?.focus({ preventScroll: true });
 }
 // Chosen in the bar: the new list from its start
 function fromStart() { el.scrollTop += el.querySelector('.pn-chips, .pn-one').getBoundingClientRect().bottom - el.querySelector('.pn-bar').getBoundingClientRect().bottom; bar(); }

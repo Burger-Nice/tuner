@@ -17,7 +17,7 @@ then like be able to see movies they starr in". The same on the TV, Windows and 
    first, and Coming up. A director's page has Directed first. Each poster says the year and who they played.
    - TV: a row each. The first screen has only the first of them; its heading says at the right what is under it ("Movies 11 · Series 10"). A lower row stands under the person's name. Beside the row's heading: a title or part the focused card had
      to cut, and in Known for its rating. Every row but Movies and Series says which are series (all three apps). A row over 12 says where in it he is, and P- / P+
-     jump a decade, which the row names. Over 24, the hold menu has Top rated first, and the heading says so (P- and P+ then move six).
+     jump a decade, which the row names. Over 24, a Sort button stands in the heading (Up from the row; P- and P+ move six in Top rated).
    - Windows and iPhone: Known for as a row, the rest as a grid behind chips (a plain heading when there is only one kind). Over 24
      titles there is an order: Newest, or Top rated (by the rating the card shows; those under 200 ratings come last). Not "best known": that is
      what Known for shows. Scrolled down, the name, the chips and the order stand in a bar on top.

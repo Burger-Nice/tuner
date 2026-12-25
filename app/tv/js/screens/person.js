@@ -6,7 +6,8 @@ import { on } from '../state.js';
 import { isSeen, loadSeen } from '../browse.js';
 import { push, pop, mayFocus } from '../router.js';
 import { focus } from '../focus.js';
-import { readSheet } from '../ui.js';
+import { readSheet, radioMenu } from '../ui.js';
+import { stateCard } from '../nba/common.js';
 import { poster } from '../cards.js';
 import * as P from '../people.js';
 import * as SH from '../shelves.js';
@@ -29,10 +30,10 @@ function draw() {
   const name = d?.name || who.name, photo = d?.photo || who.photo, facts = [d?.job, ...(d?.facts || [])].filter(Boolean).map(esc).join(dot);
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
-    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? `<span class="pn-keys">${long(r) ? `<i>Hold OK</i>Sort and more` : ''}<i>P+</i><b></b><i>P−</i><b></b></span>` : ''}${i === 0 && rowsOf().length > 1 ? `<span class="pn-ix">${rowsOf().slice(1).map((x) => `<span>${esc(x.title)} ${x.items.length}</span>`).join('')}${ic('chevD')}</span>` : ''}</div>
+    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? `<span class="pn-keys"><i>P+</i><b></b><i>P−</i><b></b></span>` : ''}${long(r) ? `<span class="pn-srt" data-row><span class="pillbtn fx" tabindex="-1" data-act="sort" data-r="${r.key}">${ic('sort')}Sort<b>${r.top ? 'Top rated' : 'Newest'}</b></span></span>` : ''}${i === 0 && rowsOf().length > 1 ? `<span class="pn-ix">${ic('chevD')}${rowsOf().slice(1).map((x) => `${esc(x.title)} ${x.items.length}`).join(dot)}</span>` : ''}</div>
       <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(r.top ? P.withRating(it) : P.withKind(it, r.key), r.key) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
   }).join('');
-  const state = fail ? `<div class="abs pn-st" style="top:${TOP + 20}px"><div class="t-body"><b>Couldn't get ${esc(name)}'s movies.</b> ${P.noAnswer()}</div><div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div></div>`
+  const state = fail ? stateCard({ title: `Couldn't get ${name}'s movies and series`, text: P.noAnswer(), btn: ['again', 'Try again'], top: TOP + 20 })
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`
     : !rows ? `<div class="abs pn-st t-body" style="top:${TOP + 20}px"><b>No movies or series found for ${esc(name)}.</b> ${P.notFound()}<div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="back">Go back</span></div></div>` : '';
   const note = d && !d.full ? P.whyPlain() : '', half = P.half(d);
@@ -41,8 +42,16 @@ function draw() {
   <div class="pn-h"><div class="t-display ellipsis" data-ttl>${esc(name)}</div>${facts ? `<div class="t-cap ellipsis pn-f">${facts}</div>` : !d && !fail ? '<div class="pn-lines"><i></i><i></i><i></i><i></i><i></i></div>' : ''}
     ${d?.bio ? `<div data-row><div class="pn-b plotfx" data-act="bio"><div class="t-body clamp4">${esc(d.bio)}</div><span class="pn-more">More</span></div></div>` : half ? `<div data-row class="pn-half"><div class="t-body">${P.HALF}</div><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div>` : note ? `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${esc(note)}</div>` : ''}</div>${rows}${state}</div>`);
   fit();
+  // Up and Down go from row to row; a long row's Sort button is between them only on the way up
+  const tracks = [...el.querySelectorAll('.track')], sorts = tracks.map((t) => el.querySelector(`.pn-srt [data-r="${t.dataset.r}"]`));
+  tracks.forEach((t, i) => {
+    const to = (k, from) => { const x = tracks[k], c = x && (x._mem?.isConnected ? x._mem : nearest(x, from)); return c ? focus(c) : undefined; };
+    t.navHook = (dir, cur) => (dir === 'down' ? to(i + 1, cur) : dir === 'up' && sorts[i] ? focus(sorts[i]) : dir === 'up' ? to(i - 1, cur) : undefined);
+    if (sorts[i]) sorts[i].parentElement.navHook = (dir, cur) => (dir === 'down' ? to(i, cur) : dir === 'up' ? to(i - 1, cur) : undefined);
+  });
   place();
 }
+const nearest = (tr, from) => { const x = from.getBoundingClientRect(), d = (c) => Math.abs(c.getBoundingClientRect().left - x.left); return [...tr.children].reduce((a, c) => (d(c) < d(a) ? c : a)); };
 // A name too long for one line is set smaller; a biography opens only when there is more of it than fits
 function fit() {
   const n = el.querySelector('[data-ttl]'), b = el.querySelector('[data-act="bio"]');
@@ -58,7 +67,7 @@ export const tooLong = (x) => { const r = document.createRange(); r.selectNodeCo
 // the row's heading: a title or part the card had to cut, written out; in Known for the
 // title with its rating. A long row says where in it he is, and which keys jump
 function place() {
-  const a = document.activeElement, rail = a?.closest?.('.rail[data-n]'), page = el.querySelector('.d-page');
+  const a = document.activeElement, rail = a?.closest?.('[data-n]'), page = el.querySelector('.d-page');
   if (page && el.contains(a)) { const n = rail ? +rail.dataset.n : 0; page.style.transform = n ? `translateY(${-(topOf(n) - UP)}px)` : ''; el.classList.toggle('pn-low', n > 0); page.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('gone', +x.dataset.n < n)); }
   const tr = a?.closest?.('.track[data-r]');
   el.querySelectorAll('.pn-now').forEach((x) => { x.textContent = ''; });
@@ -68,7 +77,7 @@ function place() {
   const now = el.querySelector(`.rowtitle[data-n="${rail.dataset.n}"] .pn-now`);
   const n = now?.previousElementSibling;
   const at = [...tr.children].indexOf(c), row = rowsOf()[+rail.dataset.n];
-  if (n?.dataset.of > 12) n.textContent = `${row?.top ? 'Top rated · ' : ''}${at + 1} of ${n.dataset.of}`;
+  if (n?.dataset.of > 12) n.textContent = `${at + 1} of ${n.dataset.of}`;
   now?.nextElementSibling?.querySelectorAll('b').forEach((x, k) => {   // (the decade a press goes to)
     const y = +row.items[jump(row, at, k ? 1 : -1)]?.year;
     x.textContent = row.top ? (k ? 'Lower' : 'Higher') : y ? `${Math.floor(y / 10)}0s` : k ? 'Older' : 'Newer';
@@ -121,13 +130,14 @@ export default {
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (act === 'again') load();
       if (act === 'back') pop();
+      if (act === 'sort') { const key = e.target.closest('[data-act]').dataset.r; radioMenu({ title: 'Sort', value: order, rows: [{ v: 'new', l: 'Newest' }, { v: 'top', l: 'Top rated' }], onPick: (v) => setOrder(v, key) }); }
       if (act === 'bio') readSheet(esc(d.name), [d.job, ...d.facts].filter(Boolean).map(esc).join(dot), `<div class="t-body" style="white-space:pre-line">${esc(d.bio)}</div>`);
     });
     root.addEventListener('tvhold', async (e) => {   // (as on Home: Play now, Save, …)
       const c = e.target.closest('.pc'), [r, k] = c?.dataset.i.split(':') || [], it = rowsOf()[+r]?.items[+k];
       if (!it) return;
       await Promise.race([SH.imdbOfItem(it).catch(() => ''), new Promise((ok) => setTimeout(ok, 800))]);   // (Saved knows it by its IMDb id)
-      if (document.activeElement === c && !el.hidden) (await import('./home.js')).posterMenu(c, it, null, long(rowsOf()[+r]) ? [{ icon: 'sort', label: order === 'top' ? 'Sort: newest first' : 'Sort: top rated first', run: () => setOrder(order === 'top' ? 'new' : 'top', d.rows[+r].key) }] : []);
+      if (document.activeElement === c && !el.hidden) (await import('./home.js')).posterMenu(c, it, null);
     });
     root.addEventListener('tvfocus', place);
     on('progress', () => { if (!el.hidden && d) draw(); });

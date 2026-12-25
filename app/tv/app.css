@@ -172,7 +172,7 @@ input.field[readonly]{caret-color:transparent}
 .state.big.cu-state.hl-lead{margin:28px auto 0;padding:28px 24px}
 
 .ctxmenu.cu-w{width:292px}
-.ctxhead{padding:8px 12px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctxhead{text-transform:none;letter-spacing:0;padding:8px 12px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctxmenu .lr .team.s24{flex:none}
 /* the app's focus (SPEC 2.4): the watched bar inside the inset ring; an outlined past cell reads chalk when focused */
 .g-cell.fx:focus .cu-wp{left:3px;right:3px;bottom:3px}

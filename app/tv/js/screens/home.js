@@ -829,7 +829,7 @@ function chMenu(node, ch) {
     { icon: 'live', label: 'Open in the guide', run: () => go('live', { ch: ch.id }) },
   ]);
 }
-export function posterMenu(node, x, r, extra = []) {
+export function posterMenu(node, x, r) {
   const fav = { kind: x.kind, id: x.imdb || x.id, key: x.imdb || x.id, name: x.name, poster: x.poster, year: x.year ? String(x.year) : '', addon: { type: x.kind }, _genres: x.genres };
   const list = [
     { icon: 'play', label: 'Play now', run: () => playNow(x) },
@@ -838,7 +838,7 @@ export function posterMenu(node, x, r, extra = []) {
     { icon: 'close', label: 'Not interested', run: () => { R.notWanted(x); toast(`${x.name} won't be suggested for 30 days`); } },
   ];
   if (r && !r.live) list.push({ icon: 'info', label: 'Why this row?', run: () => whySheet(r) }, { icon: 'eyeOff', label: 'Hide this row', run: () => { R.hideRow(r); toast(`${r.name} is hidden. Account > Home rows brings it back`, 4000); } });
-  return contextMenu(node, Object.assign([...extra, ...list], { focus: extra.length }), { title: x.name });
+  return contextMenu(node, list, { title: x.name });
 }
 async function whySheet(r) {
   const w = await R.whyRow(r);
