@@ -1,5 +1,10 @@
 # Rapt (was airglow): next round
 
+**24 Dec 2026: finding something to watch in Movies and Series, not released.** The owner asked to pick several genres, leave
+genres out, "and maybe some more cool, intuitive and qol things". On all three apps (`design/ui-v1/browse/SPEC.md`): genres
+wanted or left out (also for good), all or any of them, a live count, tags on the page, moods, Surprise me, New to me,
+Hidden gems, Streaming on. No AI. Not tried on the real TMDB, a TV, a PC or an iPhone.
+
 **24 Dec 2026: Continue watching redesigned, released 24 Dec.** The owner: "tucked in the bottom and super small and looks lame".
 It is now Home's first row on all three apps, called Continue watching (was Your shows). Windows and iPhone have new big cards
 (a scene, the logo, the episode, what is left) that also hold the next episode of followed shows, with Mark watched and Remove

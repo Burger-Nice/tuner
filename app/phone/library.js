@@ -26,9 +26,9 @@ function draw() {
   if (seg !== 'saved' && !anyStreamAddon()) { el.innerHTML = `${top}<div class="state"><b>No add-ons</b><p>Films and series come from your Stremio add-ons. Add one from Stremio.</p><button class="ghost" data-act="addons">Account › Add-ons</button></div>`; return; }
   const sh = seg === 'saved' ? null : shelfNow(), n = sh ? B.count(view.f) : 0;
   const chips = sh ? `<div class="chips lb-lists" style="margin-top:14px">${shelfList(seg).map((s) => `<button class="chip${s.key === sh.key ? ' sel' : ''}" data-shelf="${esc(s.key)}">${esc(s.label)}</button>`).join('')}</div>
-    <div class="lb-find"><button class="ghost sm" data-act="filters">${ic('sliders')}Filters${n ? `<span class="cnt">${n}</span>` : ''}</button><button class="ghost sm" data-act="surprise">${B.DICE}Surprise me</button></div>${strip(seg, view.f)}` : '';
+    ${strip(seg, view.f, `<button class="ghost sm" data-act="filters">${ic('sliders')}Filters${n ? `<span class="cnt">${n}</span>` : ''}</button><button class="ghost sm" data-act="surprise" aria-label="Surprise me">${B.DICE}${n ? '' : 'Surprise me'}</button>`)}` : '';
   const list = items();
-  const ctx = sh ? `<div class="lb-ctx"><b>${esc(sh.label)}</b><span>${esc(B.countText(pager, view.f, seg))}</span></div>` : `<div class="lb-ctx"><b>Saved</b><span>${list.length} title${list.length === 1 ? '' : 's'}</span></div>`;
+  const ctx = sh ? `<div class="lb-ctx"><b>${esc(sh.label)}</b><span>${esc(B.countText(pager, view.f, seg))}</span></div>${n ? `<div class="lb-say">${esc(B.words(view.f, seg))}</div>` : ''}` : `<div class="lb-ctx"><b>Saved</b><span>${list.length} title${list.length === 1 ? '' : 's'}</span></div>`;
   const grid = list.length ? `<div class="lb-grid">${list.map((it, i) => posterCard(it, i)).join('')}</div>` : seg === 'saved' ? '<div class="state"><b>Nothing saved</b><p>Save a film or a series from its page.</p></div>' : pager?.failed ? '<div class="state"><b>This shelf didn\'t load</b><button class="ghost" data-act="retry">Try again</button></div>' : pager?.end ? emptyHtml() : `<div class="lb-grid">${Array.from({ length: 9 }, () => '<div class="poster"><div class="box sk"></div></div>').join('')}</div>`;
   // what the debrid service is still fetching, above what is saved
   const dl = seg === 'saved' ? DL.waitingFor() : [];
@@ -40,11 +40,11 @@ function draw() {
   ['.lb-lists', '.bw-strip'].forEach((q, i) => { const x = el.querySelector(q); if (x) x.scrollLeft = xs[i]; });
 }
 function emptyHtml() {
-  const f = view.f, mix = !f.any && f.inc.filter((g) => g !== 'Anime').length > 1;
+  const f = view.f, mix = !f.any && B.several(f), last = B.tags(f, seg).pop();
   if (!B.count(f)) return '<div class="state"><b>Nothing in this list</b><p>Pick another list.</p></div>';
-  return `<div class="state"><b>Nothing matches</b><p>${esc(B.words(f, seg))}</p><div class="bw-act">${mix ? '<button class="pill noicon" data-act="any">Any of these genres</button>' : ''}<button class="ghost" data-act="clear">Clear filters</button></div></div>`;
+  return `<div class="state"><b>Nothing matches</b><p>Nothing in ${esc(shelfNow().label)} is ${esc(B.words(f, seg))}.</p><div class="bw-act">${mix ? '<button class="pill noicon" data-act="any">Any of these genres</button>' : B.count(f) > 1 ? `<button class="pill noicon" data-tag="${last.k}" data-v="${esc(last.v || '')}">Take off ${esc(last.label)}</button>` : ''}<button class="ghost" data-act="clear">Clear filters</button></div></div>`;
 }
-function setFilter(f, shelf) { if (B.same(f, view.f) && !shelf) return; view = { ...view, ...(shelf ? { shelf, order: shelf } : {}), f }; keep(); }
+function setFilter(f, shelf) { if (B.same(f, view.f) && !shelf) return; view = B.fixView(seg, { ...view, ...(shelf ? { shelf, order: shelf } : {}), f }); keep(); }
 function keep() { B.saveView(seg, view); el.scrollTop = 0; setShelf(); }
 const sideways = () => { const x = el.querySelector('.bw-strip'); if (x) x.scrollLeft = 0; };   // (tags in place of the moods start at the left)
 async function more() {
@@ -76,7 +76,7 @@ export default {
         if (b.dataset.act === 'search') return import('./ui.js').then((u) => u.go('search'));
         if (b.dataset.act === 'filters') return filterSheet(seg, view, pager, setFilter);
         if (b.dataset.act === 'surprise') return surpriseSheet(seg, view, pager);
-        if (b.dataset.act === 'clear') { setFilter(B.blank()); return sideways(); }
+        if (b.dataset.act === 'clear') { setFilter(B.cleared(view.f)); return sideways(); }
         if (b.dataset.act === 'any') return setFilter({ ...view.f, any: true });
         if (b.dataset.act === 'retry') return setShelf();
       }

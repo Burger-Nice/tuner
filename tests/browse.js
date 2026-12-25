@@ -55,13 +55,18 @@ async function run(b, app) {
   const open = async (seg) => { await ev(async ({ app, seg }) => (await import(`/${app}/ui.js`)).go('lib', { seg }), { app, seg }); await wait((L) => document.querySelectorAll(`${L} .poster[data-i]`).length > 3, 12000, L); };
   const names = () => ev((L) => [...document.querySelectorAll(`${L} .poster .cap`)].map((x) => x.firstChild.textContent), L);
   const tags = () => ev((L) => [...document.querySelectorAll(`${L} [data-tag]`)].map((x) => (x.classList.contains('out') ? '-' : '') + x.textContent.trim()).join(), L);
+  const all = (s) => (app === 'phone' ? s.replace(/^((?:All|Any) of),(\w+(?:,(?:Romance|Crime|Music))?(?:,War)?)/, '$2,$1') : s);   // (the phone's narrow row: the genres first)
   const count = () => text(app === 'phone' ? `${L} .lb-ctx span` : `${L} .lb-n`);
   const settle = () => p.waitForTimeout(1100);
+  // a mood while something is on: Windows has them in a menu then
+  const mood = async (k, name) => { if (app === 'phone' || !(await ev((L) => !!document.querySelector(`${L} [data-act="moods"]`), L))) return tap(`${L} [data-pick="${k}"]`); await tap(`${L} [data-act="moods"]`); await ev((n) => [...document.querySelectorAll('.menu .lr')].find((x) => x.textContent.startsWith(n)).click(), name); };
   await open('movie');
   check('the moods are there to press', await ev((L) => document.querySelectorAll(`${L} [data-pick]`).length === 10, L));
   await shot('1-movies');
   await tap(`${L} [data-pick="laugh"]`); await settle();
-  check('Easy laughs: its tags in the moods\' place', (await tags()) === 'Comedy,-Drama,-Horror,Under 2 hours', await tags());
+  check('Easy laughs: its tags', (await tags()) === 'Comedy,-Drama,-Horror,Under 2 hours', await tags());
+  await mood('date', 'Date night'); await settle();
+  check('another mood: the first one\'s left-out genres go', (await tags()) === (app === 'phone' ? 'Comedy,Romance,All of,Rated 6+' : 'All of,Comedy,Romance,Rated 6+') && await ev((L) => (document.querySelector(`${L} [data-act="moods"]`) || document.querySelector(`${L} [data-pick].sel`))?.textContent === 'Date night', L), await tags());
   await shot('2-mood');
   await tap(`${L} [data-act="clear"]`); await settle();
   check('Clear all: the moods again', await ev((L) => !!document.querySelector(`${L} [data-pick]`), L));
@@ -79,33 +84,57 @@ async function run(b, app) {
   check('the page: the same films, the same count', (await names()).length === 8 && (await count()) === '8 films', `${await count()} ${await names()}`);
   await shot('4-mixed');
   await tap(`${L} [data-tag][data-v="Drama"]`); await settle();
-  check('a tag takes itself off', (await tags()) === 'Comedy,Crime' && (await count()) === '9 films', `${await tags()} ${await count()}`);
+  check('a tag takes itself off', (await tags()) === all('All of,Comedy,Crime') && (await count()) === '9 films', `${await tags()} ${await count()}`);
+  await tap(`${L} [data-tag="any"]`); await settle();
+  check('All of ⇄ Any of on the page', /Any of/.test(await tags()) && parseInt(await count()) > 40, `${await tags()} ${await count()}`);
+  await tap(`${L} [data-tag="any"]`); await settle();
   await tap(`${L} [data-shelf="top"]`); await settle();
-  check('Top rated keeps the filter', (await tags()) === 'Comedy,Crime' && (await count()) === '9 films', `${await tags()} ${await count()}`);
+  check('Top rated keeps the filter', (await tags()) === all('All of,Comedy,Crime') && (await count()) === '9 films', `${await tags()} ${await count()}`);
   // Surprise me
   await tap(`${L} [data-act="surprise"]`); await wait(() => document.querySelector('.bw-tx b'), 5000);
   const got = new Set([await text('.bw-tx b')]);
   await shot('5-surprise');
-  for (let i = 0; i < 3; i++) { await tap('.bw-card [data-act="again"]', 600); got.add(await text('.bw-tx b')); }
-  check('Surprise me: a new one each time', got.size === 4, [...got].join(', '));
+  for (let i = 0; i < 8; i++) { await tap('.bw-card [data-act="again"]', 600); got.add(await text('.bw-tx b')); }
+  check('Surprise me: every one of the 9, then round again', got.size === 9 && !!(await text('.bw-tx .fa')).match(/\dh \d\dm/), [...got].join(', '));
+  await tap('.bw-card [data-act="again"]', 700);
+  check('… and never runs dry', !!(await text('.bw-tx b')));
   await tap('.bw-card [data-act="save"]', 700);
   check('Save saves it', (await text('.bw-card [data-act="save"]')) === 'Saved');
   await tap('.bw-card [data-act="open"]');
   check('Open opens its page', await wait(() => window.__tunerTest.state().screen === 'detail', 8000));
   // nothing matches
   await open('movie');
-  await tap(`${L} [data-act="filters"]`, 600); await tap('.bw-sh [data-act="reset"]');
+  await tap(`${L} [data-act="filters"]`, 600); await tap('.bw-sh [data-act="reset"]'); await settle();
+  check('Clear all in the sheet: never "No films match"', !/^No /.test(await text('.bw-sh [data-act="show"]')), await text('.bw-sh [data-act="show"]'));
   for (const g of ['Western', 'Music', 'War']) await tap(`.bw-g[data-g="${g}"]`);
   await settle();
   check('nothing matches: the button says so', (await text('.bw-sh [data-act="show"]')) === 'No films match');
+  await p.waitForTimeout(800);
+  check('… and what any of them would give', /^Any of these: \d+ films/.test(await text('.bw-sh [data-act="match"][data-v="1"]')), await text('.bw-sh [data-act="match"][data-v="1"]'));
   await tap('.bw-sh [data-act="show"]', 500); await settle();
   await shot('6-nothing');
   await tap(`${L} .state [data-act="any"]`); await settle();
   check('Any of these genres fills the page', (await names()).length > 0);
+  // left out for good: held (right-click), kept by Clear all, a mood and wanting it once
+  const hold = (g) => ev((g) => document.querySelector(`.bw-g[data-g="${g}"]`).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })), g);
+  await tap(`${L} [data-act="filters"]`, 600); await tap('.bw-sh [data-act="reset"]'); await hold('Horror'); await p.waitForTimeout(200);
+  check('held: left out at once', await ev(() => document.querySelector('.bw-g.out')?.dataset.g === 'Horror'));
+  await tap('.bw-sh [data-act="always"]'); await tap('.bw-g[data-g="Comedy"]'); await shot('8-always');
+  await tap('.bw-sh [data-act="show"]', 500); await settle();
+  await tap(`${L} [data-act="clear"]`); await settle();
+  check('Clear all keeps what is always left out', (await tags()) === '-Horror' && !(await ev((L) => !!document.querySelector(`${L} [data-act="clear"]`), L)), await tags());
+  await mood('date', 'Date night'); await settle();
+  check('a mood too', (await tags()).includes('-Horror'), await tags());
+  await mood('scary', 'Scare me'); await settle(); const sc = await tags();
+  await tap(`${L} [data-act="clear"]`); await settle();
+  check('wanted by a mood, then out again', sc.includes('Horror') && !sc.includes('-Horror') && (await tags()) === '-Horror', `${sc} → ${await tags()}`);
+  await tap(`${L} [data-tag][data-v="Horror"]`); await settle();
+  check('its tag takes it off for good', !(await tags()), await tags());
+  await tap(`${L} [data-act="filters"]`, 600); for (const g of ['Western', 'Music', 'War']) await tap(`.bw-g[data-g="${g}"]`); await tap('.bw-sh [data-act="match"][data-v="1"]'); await tap('.bw-sh [data-act="show"]', 500); await settle();
   // kept, and each kind its own
   await p.reload(); await wait(A.ready); await p.waitForTimeout(1500);
   await ev(async ({ app }) => (await import(`/${app}/ui.js`)).go('lib', { seg: 'movie' }), { app }); await settle();
-  check('kept after a restart', (await tags()) === 'Western,Music,War', await tags());
+  check('kept after a restart', (await tags()) === all('Any of,Western,Music,War'), await tags());
   await open('series');
   check('Series has its own', !(await tags()) && (await names()).length > 3);
   await tap(`${L} [data-act="filters"]`, 600); await tap('.bw-g[data-g="Anime"]'); await tap('.bw-g[data-g="Anime"]'); await tap('.bw-g[data-g="Comedy"]'); await shot('7-series'); await tap('.bw-sh [data-act="show"]', 500); await settle();

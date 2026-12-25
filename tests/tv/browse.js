@@ -17,9 +17,9 @@ module.exports = async (ctx) => {
   // an older version's saved shelf: a genre as a shelf, one genre and "imdb" as filters
   await ev(() => { const a = JSON.parse(localStorage.getItem('tuner.accounts'))[0]; localStorage.setItem(`tuner.a:${a.id}:movieShelf`, JSON.stringify({ shelf: 'g:Comedy', order: 'top', f: { imdb: '7' } })); });
   await ev(() => window.__tunerTest.go('movie')); await p.waitForTimeout(2500); await key('ArrowUp', 1, 400);
-  check('an old saved shelf becomes a filter', (await chips()).slice(2, 5).join() === 'Top rated,Comedy,Rated 7+', (await chips()).join('|'));
+  check('an old saved shelf becomes a filter', (await chips()).slice(2, 6).join() === 'Top rated,Clear all,Comedy,Rated 7+', (await chips()).join('|'));
   await press(`${scr('movie')} [data-chip="clear"]`, 1800);
-  check('Clear all: the plain list, focus on it', /Movies ?Top rated/.test(await head()) && await ev(() => document.activeElement.dataset.chip === 'top'), await head());
+  check('Clear all: the plain list, focus on it', /Movies ?[\d,]+\+? films/.test(await head()) && await ev(() => document.activeElement.dataset.chip === 'top'), await head());
   await press(`${scr('movie')} [data-chip="popular"]`, 1500);
   await shot('movies');
 
@@ -36,19 +36,24 @@ module.exports = async (ctx) => {
   check('the button counts the films', /^Show \d+ films?$/.test(f1), f1);
   check('two wanted, one left out', await ev(() => document.querySelectorAll('.bw-g.in').length === 2 && document.querySelector('.bw-g.out')?.dataset.g === 'Drama'));
   await shot('sheet');
+  // hold OK: left out at once, and off again
+  const holdOk = async (g) => { await goTo(g); await p.keyboard.down('Enter'); await p.waitForTimeout(700); await p.keyboard.up('Enter'); await p.waitForTimeout(300); return ev((g) => document.querySelector(`.bw-g[data-g="${g}"]`).className, g); };
+  const h1 = await holdOk('Horror'), h2 = await holdOk('Horror');
+  check('hold OK leaves out at once, again: off', / out/.test(h1) && !/ (out|in)/.test(h2) && (await at()) === 'Horror', `${h1} | ${h2}`);
   await press('#overlays [data-act="match"][data-v="1"]', 900);
   const f2 = await foot();
   check('Any of these: more films', parseInt(f2.match(/\d+/)) > parseInt(f1.match(/\d+/)), `${f1} → ${f2}`);
   await press('#overlays [data-act="match"][data-v=""]', 900);
   await key('ArrowDown', 1, 300);
-  check('▼ from the genres goes on down the sheet', await ev(() => ['unseen', 'gem'].includes(document.activeElement.dataset.k)), await at());
+  check('▼ from the genres goes on down the sheet', await ev(() => ['always', 'unseen', 'gem'].includes(document.activeElement.dataset.k)), await at());
   await key('Escape', 1, 1800);
   const l1 = await names(); await key('ArrowDown', 1, 300); await key('ArrowDown', 1, 900);
   const band = await ev(() => document.querySelector('[data-screen="movie"] .lb-band .cx')?.textContent);
   check('scrolled, the band says it in words', band === 'Movies · Comedy + Crime, no Drama · Popular', band);
+  check('… with the rating and the genres he asked for', await ev(() => /Comedy, Crime|Crime, Comedy/.test(document.querySelector('[data-screen="movie"] .lb-band .fm').textContent) && /Rated \d/.test(document.querySelector('[data-screen="movie"] .lb-band .fm').textContent)), await ev(() => document.querySelector('[data-screen="movie"] .lb-band .fm').textContent));
   await shot('scrolled'); await key('ArrowUp', 1, 700);
   check('every film is a crime comedy and none is a drama', l1.length > 3 && l1.every((x) => x.g.includes('Comedy') && x.g.includes('Crime') && !x.g.includes('Drama')), l1.map((x) => x.n).slice(0, 5).join(', '));
-  check('the count on the page is the button\'s', (await head()).includes(`${f1.match(/\d+/)[0]} title`), await head());
+  check('the count on the page is the button\'s', (await head()).includes(`${f1.match(/\d+/)[0]} film`), await head());
   const c1 = await chips();
   check('the row shows the tags, the left-out one too', c1.includes('Drama') && c1.includes('Clear all'), c1.slice(0, 9).join(' | '));
   await shot('mixed');
@@ -56,14 +61,16 @@ module.exports = async (ctx) => {
   check('a tag takes itself off, focus stays in the row', await ev(() => !document.querySelector('[data-chip="x:g:Drama"]') && document.activeElement.dataset.chip === 'g:Drama' && !!document.activeElement.closest('.lib-chips')), await head());
   await press(`${scr('movie')} [data-chip="top"]`, 1500);
   const top = await names();
-  check('Top rated keeps the filter', (await chips()).slice(2, 5).join() === 'Top rated,Comedy,Crime' && top.length > 1 && top.every((x) => x.g.includes('Crime')) && top[0].r >= top[1].r, await head());
+  check('Top rated keeps the filter', (await chips()).slice(2, 6).join() === 'Top rated,Clear all,All of,Comedy' && top.length > 1 && top.every((x) => x.g.includes('Crime')) && top[0].r >= top[1].r, await head());
 
   // nothing matches: any of them
-  await press(F, 800); await press('#overlays [data-act="reset"]', 300);
+  await press(F, 800); await press('#overlays [data-act="reset"]', 1200);
+  check('Clear all in the sheet: never "No films match"', !/^No /.test(await foot()), await foot());
   for (const g of ['Western', 'Music', 'War']) await press(`#overlays .bw-g[data-g="${g}"]`, 150);
   await p.waitForTimeout(900);
   check('no match: the button says so', (await foot()) === 'No films match', await foot());
-  await key('Escape', 1, 1500);
+  await press('#overlays [data-act="show"]', 2000);
+  check('nothing there: focus on the way out', (await at()) === 'any', await at());
   await shot('nothing');
   await press(`${scr('movie')} .lb-grid [data-act="any"]`, 1800);
   check('Any of these genres fills the page', (await names()).length > 0 && (await ev(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('movieShelf')))).f.any)), await head());
@@ -75,6 +82,11 @@ module.exports = async (ctx) => {
   await press('#overlays [data-act="laugh"]', 1800);
   const l2 = await names();
   check('Easy laughs: comedies, nothing heavy', l2.length > 3 && l2.every((x) => x.g.includes('Comedy') && !x.g.includes('Drama') && !x.g.includes('Horror')), await head());
+  check('a mood puts focus on the first poster', await ev(() => document.activeElement.dataset.i === '0'));
+  await key('ArrowUp', 1, 500);
+  await press(`${scr('movie')} [data-act="picks"]`, 600); await press('#overlays [data-act="date"]', 1800); await key('ArrowUp', 1, 500);
+  check('another mood: the first one\'s left-out genres go', !(await ev(() => document.querySelector('.bw-t.out'))) && (await chips()).includes('Romance'), (await chips()).slice(0, 9).join('|'));
+  await press(`${scr('movie')} [data-act="picks"]`, 600); await press('#overlays [data-act="laugh"]', 1800); await key('ArrowUp', 1, 500);
   await press(`${scr('movie')} [data-act="picks"]`, 600); await press('#overlays [data-act="surprise"]', 1800);
   const s1 = await ev(() => document.querySelector('.bw-tx b')?.textContent);
   check('Surprise me: a title', !!s1, s1);

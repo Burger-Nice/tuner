@@ -58,16 +58,17 @@ function draw() {
   el.scrollTop = y;
 }
 function emptyHtml() {
-  const f = view.f, mix = !f.any && f.inc.filter((g) => g !== 'Anime').length > 1;
+  const f = view.f, mix = !f.any && B.several(f), last = B.tags(f, seg).pop();
   if (!B.count(f)) return '<div class="state"><b>Nothing in this list</b><p>Pick another list.</p></div>';
-  return `<div class="state"><b>Nothing matches</b><p>${esc(B.words(f, seg))}</p><div class="bw-act">${mix ? '<button class="pill noicon" data-act="any">Any of these genres</button>' : ''}<button class="ghost" data-act="clear">Clear filters</button></div></div>`;
+  return `<div class="state"><b>Nothing matches</b><p>Nothing in ${esc(shelfNow().label)} is ${esc(B.words(f, seg))}.</p><div class="bw-act">${mix ? '<button class="pill noicon" data-act="any">Any of these genres</button>' : B.count(f) > 1 ? `<button class="pill noicon" data-tag="${last.k}" data-v="${esc(last.v || '')}">Take off ${esc(last.label)}</button>` : ''}<button class="ghost" data-act="clear">Clear filters</button></div></div>`;
 }
 function posterMenu(it) {
   const t = SH.asTitle(it, it.imdb || it.id);
   menu(it.name, [{ label: 'Play now', icon: 'play', key: 'Shift Enter', run: () => playNow(it) }, { label: 'Details', icon: 'chevR', key: 'Enter', run: () => openTitle(it) }, { label: isFav(t) ? 'Remove from Saved' : 'Save', icon: 'heart', key: 'S', run: () => toggleFav(t) }]);
 }
 function pickShelf(k) { view = B.fixView(seg, { ...view, shelf: k, order: 'popular' }); keep(); }
-function setFilter(f, shelf) { if (B.same(f, view.f) && !shelf) return; view = { ...view, ...(shelf ? { shelf, order: shelf } : {}), f }; keep(); }
+function setFilter(f, shelf) { if (B.same(f, view.f) && !shelf) return; view = B.fixView(seg, { ...view, ...(shelf ? { shelf, order: shelf } : {}), f }); keep(); }
+const mood = (k) => setFilter(B.pickFilter(seg, k, view.f), ['popular', 'new', 'top'].includes(view.shelf) ? view.shelf : 'popular');
 function keep() { B.saveView(seg, view); el.scrollTop = 0; setShelf(); }
 function under(b) { const r = b.getBoundingClientRect(); return { x: r.left, y: r.bottom + 8 }; }
 function listsMenu(b) {
@@ -91,17 +92,18 @@ export default {
       const c = e.target.closest('[data-shelf]');
       if (c) return pickShelf(c.dataset.shelf);
       const m = e.target.closest('[data-pick]');
-      if (m) return setFilter(B.pickFilter(seg, m.dataset.pick, view.f), ['popular', 'new', 'top'].includes(view.shelf) ? view.shelf : 'popular');
+      if (m) return mood(m.dataset.pick);
       const tg = e.target.closest('[data-tag]');
       if (tg) return setFilter(B.without(view.f, tg.dataset.tag, tg.dataset.v));
       const b = e.target.closest('[data-act]');
       if (b) {
         if (b.dataset.act === 'filters') return filterSheet(seg, view, pager, setFilter);
         if (b.dataset.act === 'surprise') return surpriseSheet(seg, view, pager);
-        if (b.dataset.act === 'clear') return setFilter(B.blank());
+        if (b.dataset.act === 'clear') return setFilter(B.cleared(view.f));
         if (b.dataset.act === 'any') return setFilter({ ...view.f, any: true });
         if (b.dataset.act === 'fplay') return feat && playNow({ ...feat, kind: feat.kind || seg });
         if (b.dataset.act === 'fopen') return feat && openTitle({ ...feat, kind: feat.kind || seg });
+        if (b.dataset.act === 'moods') return menu('', B.picks(seg).map((x) => ({ label: x.label, sub: x.sub, icon: B.isPick(seg, x.key, view.f) ? 'tick' : '', run: () => mood(x.key) })), { at: under(b) });
         if (b.dataset.act === 'lists') return listsMenu(b);
         if (b.dataset.act === 'addons') return push('account', { open: 'addons' });
         if (b.dataset.act === 'retry') return setShelf();

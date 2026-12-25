@@ -6,34 +6,45 @@ import * as SH from '../tv/js/shelves.js';
 import { toggleFav, isFav } from '../tv/js/state.js';
 import { toast } from '../tv/js/ui.js';
 import { sized } from '../tv/js/util.js';
-import { sheet, esc, facts } from './ui.js';
+import { sheet, esc, facts, ic, longPress } from './ui.js';
 import { openTitle } from './detail.js';
 
-// Nothing on: the moods, one press each. Something on: what it is, each tag taking itself off.
-export function strip(kind, f) {
-  if (!B.count(f)) return `<div class="chips bw-strip">${B.picks(kind).map((p) => `<button class="chip" data-pick="${p.key}" title="${esc(p.sub)}">${esc(p.label)}</button>`).join('')}</div>`;
-  return `<div class="chips bw-strip">${B.tags(f, kind).map((t) => `<button class="chip bw-t${t.out ? ' out' : ''}" data-tag="${t.k}" data-v="${esc(t.v || '')}" aria-label="${t.out ? 'No ' : ''}${esc(t.label)}, take off">${t.out ? B.NO : B.TICK}${t.out ? `<s>${esc(t.label)}</s>` : esc(t.label)}${B.X}</button>`).join('')}<button class="chip bw-q" data-act="clear">Clear all</button></div>`;
+// What is on, each tag taking itself off, and the moods, one press each (lead: the iPhone's buttons, first in the same row)
+export function strip(kind, f, lead = '') {
+  const clear = B.clearable(f) ? '<button class="chip bw-q" data-act="clear">Clear all</button>' : '', on = B.count(f) > 0;
+  const moods = B.picks(kind).map((p) => { const sel = B.isPick(kind, p.key, f); return `<button class="chip${sel ? ' sel' : ''}" data-pick="${p.key}" aria-pressed="${sel}" title="${esc(p.sub)}">${esc(p.label)}</button>`; }).join('');
+  const list = B.tags(f, kind);
+  if (lead && list[0]?.flip) list.splice(f.inc.length, 0, list.shift());   // (a narrow row: what is on comes first)
+  const tags = list.map((t) => (t.flip ? `<button class="chip bw-f" data-tag="any" title="All of these genres, or any of them">${t.label}${ic('chevD')}</button>` : `<button class="chip bw-t${t.out ? ' out' : ''}" data-tag="${t.k}" data-v="${esc(t.v || '')}" aria-label="${t.out ? 'No ' : ''}${esc(t.label)}, take off">${t.out ? B.NO : B.TICK}${t.out ? `<s>${esc(t.label)}</s>` : esc(t.label)}${B.X}</button>`)).join('');
+  if (lead) return `<div class="chips bw-strip">${lead}${tags}${on ? clear : ''}${moods}</div>`;
+  // (one row: with something on, the moods are a menu named after the one that's on)
+  const now = B.picks(kind).find((p) => B.isPick(kind, p.key, f));
+  return `<div class="chips bw-strip">${on ? `${tags}${clear}<button class="chip bw-f" data-act="moods" aria-haspopup="menu">${now ? esc(now.label) : 'Moods'}${ic('chevD')}</button>` : moods}</div>`;
 }
 // Closing it keeps what was chosen, however it's closed (as on the TV)
 export function filterSheet(kind, view, pager, onDone) {
   let draft = view.f;
-  const s = sheet(`<div class="bw-top"><h3>Genres &amp; filters</h3><button class="ghost sm" data-act="reset">Clear all</button></div><div class="body bw-body">${B.sheetBody(kind, draft)}</div><div class="act2"><button class="pill noicon" data-act="show">${B.showText(kind)}</button></div>`, {
+  const how = matchMedia('(pointer:coarse)').matches ? 'hold' : 'right-click';
+  const s = sheet(`<div class="bw-top"><h3>Genres &amp; filters</h3><button class="ghost sm" data-act="reset">Clear all</button></div><div class="body bw-body">${B.sheetBody(kind, draft, { how })}</div><div class="act2"><button class="pill noicon" data-act="show">${B.showText(kind)}</button></div>`, {
     full: true, cls: 'bw-sh',
     onClick: (act, t, close) => {
       if (act === 'show') return close();
-      const next = act === 'reset' ? B.blank() : B.press(draft, act, t.dataset);
-      if (!next) return;
-      draft = next;
-      const { g, k, v } = t.dataset, body = s.el.querySelector('.bw-body');
-      body.innerHTML = B.sheetBody(kind, draft);
-      // (the keyboard's place: the same choice, redrawn)
-      const same = g ? body.querySelector(`.bw-g[data-g="${CSS.escape(g)}"]`) : k ? body.querySelector(`[data-act="${act}"][data-k="${k}"][data-v="${CSS.escape(v || '')}"]`) : null;
-      same?.focus({ preventScroll: true });
-      tell(draft);
+      const next = act === 'reset' ? B.cleared(draft) : B.press(draft, act, t.dataset);
+      if (next) redraw(next, act, t);
     },
     onClose: () => onDone(draft),
   });
-  const tell = B.counter(kind, view, pager, (txt) => { const b = s.el.querySelector('[data-act="show"]'); if (b) b.textContent = txt; });
+  function redraw(next, act, t) {
+    draft = next;
+    const { g, k, v } = t.dataset, body = s.el.querySelector('.bw-body');
+    body.innerHTML = B.sheetBody(kind, draft, { how });
+    // (the keyboard's place: the same choice, redrawn)
+    const same = g ? body.querySelector(`.bw-g[data-g="${CSS.escape(g)}"]`) : k ? body.querySelector(`[data-act="${act}"][data-k="${k}"][data-v="${CSS.escape(v || '')}"]`) : null;
+    same?.focus({ preventScroll: true });
+    tell(draft);
+  }
+  longPress(s.el, '.bw-g', (t) => redraw(B.hold(draft, t.dataset.g), 'genre', t));
+  const tell = B.counter(kind, view, pager, (txt, c) => { const b = s.el.querySelector('[data-act="show"]'), any = s.el.querySelector('[data-act="match"][data-v="1"]'); if (b) b.textContent = txt; if (any) any.textContent = B.anyText(kind, c); });
   tell(draft);
   return s;
 }
@@ -56,7 +67,8 @@ export function surpriseSheet(kind, view, pager) {
     },
     onClose: () => { my = -1; },
   });
-  const saved = () => { const b = s.el.querySelector('[data-act="save"]'); if (b) b.textContent = it && isFav(SH.asTitle(it, it.imdb || it.id)) ? 'Saved' : 'Save'; };
+  // (no title: only Another one is left to press)
+  const saved = () => { for (const k of ['open', 'save']) { const x = s.el.querySelector(`[data-act="${k}"]`); if (x) x.style.display = it ? '' : 'none'; } const b = s.el.querySelector('[data-act="save"]'); if (b) b.textContent = it && isFav(SH.asTitle(it, it.imdb || it.id)) ? 'Saved' : 'Save'; };
   async function next() {
     const id = ++my, box = s.el.querySelector('.bw-in');
     it = null;

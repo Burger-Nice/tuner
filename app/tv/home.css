@@ -214,7 +214,8 @@ html.rep .lb-grid{transition:none}
 .lb-band::after{content:"";position:absolute;left:0;right:0;top:132px;height:8px;background:linear-gradient(180deg,var(--a-bg-0),rgba(21,19,29,0))}
 .lb-txt{white-space:nowrap}
 .lb-txt .cx{display:block;font:500 14px/18px var(--a-font-text);color:var(--a-text-3)}
-.lb-txt .ft{display:block;margin-top:8px;font:700 24px/28px var(--a-font-display);color:var(--a-text-1);letter-spacing:-.01em;max-width:620px;overflow:hidden;text-overflow:ellipsis}
+.lb-txt .ft{display:block;margin-top:8px;font:700 24px/28px var(--a-font-display);color:var(--a-text-1);letter-spacing:-.01em;max-width:440px;overflow:hidden;text-overflow:ellipsis}
+.lb-txt .pl{position:absolute;right:48px;top:46px;width:400px;margin:0;font:500 14px/20px var(--a-font-text);color:var(--a-text-2);white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .lb-txt .fm{display:block;margin-top:2px;font:500 14px/18px var(--a-font-text);color:var(--a-text-2);font-variant-numeric:tabular-nums}
 .lb-bubble{position:absolute;right:48px;top:27px;display:inline-flex;align-items:baseline;gap:8px;height:40px;padding:0 14px;border-radius:16px;background:var(--a-bg-1);box-shadow:0 0 0 1px var(--a-border)}
 .lb-bubble b{font:700 24px/40px var(--a-font-display);color:var(--a-text-1)}
@@ -228,6 +229,8 @@ html.rep .lb-grid{transition:none}
 .pillbtn.bw-ico{padding:0 9px}
 .bw-sheet{width:600px;gap:8px}
 .bw-gs.movie{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bw-sheet .sheet-foot{flex-direction:row;align-items:center;gap:16px}.bw-sheet .sheet-foot .btn{flex:1;width:auto}.bw-sheet .sheet-foot .t-cap{white-space:nowrap}
+.bw-card .btn[hidden],.bw-card .btn2[hidden]{display:none}
 .bw-sheet .sec{margin:14px 0 8px}
 .bw-sheet .inner>.sec:first-child{margin-top:0}
 .bw-g.fx:focus,.chip.bw-t.out.fx:focus{box-shadow:var(--a-focus-ring);position:relative;z-index:3}

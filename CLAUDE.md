@@ -55,6 +55,9 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `js/art.js` the 32 px probe (the brightness cap, the glow) and logos cropped to their ink. Styles: `home.css`.
   - `js/screens/` home, live (the guide), nba (the NBA tab host), team, game, lib (Movies/Series: the add-on library,
     never the provider's VOD), detail, search, saved, account, first (sign-in).
+  - Finding something in Movies / Series (`design/ui-v1/browse/SPEC.md`): `js/browse.js`, shared by the three apps (the filter,
+    TMDB's question, the count, moods, Surprise me, the sheet's markup), `browse.css`; the TV draws it in `screens/lib.js`,
+    Windows and iPhone in `finder.js` (one file, copied). Tests: `tests/browse.js <outdir> [desktop|phone]`, `tests/tv/browse.js`.
   - Continue watching is always Home's first row on all three apps (`rows.js` `pinFirst`; what is in it: `homeplan.js`
     `watchingNow`). Its card on Windows and iPhone is `js/contcard.js` (`.cw` in each app's CSS); the TV draws its own.
   - One look. The second look that was being built beside it (the Rapt layout, behind a Look switch) was dropped and
