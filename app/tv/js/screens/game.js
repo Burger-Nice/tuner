@@ -8,8 +8,9 @@ import { playGame, watching } from '../player.js';
 import { current, push } from '../router.js';
 import { focus } from '../focus.js';
 import { contextMenu } from '../ui.js';
-import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, nightLabel } from '../catchup.js';
+import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, keptFor, nightLabel } from '../catchup.js';
 import { watchFromTipoff, resumeGame, backToLive, sourcesSheet, chooseVideo, lookAgain, pickChannel } from '../replay.js';
+import { hasHighlights, openHighlights } from '../highlights.js';
 import { behindReplay, shielded, replayPick, liveByClock, replayProgress, holdGame, boxTable, teamStatsOf } from '../games.js';
 
 let el, id = null, tab = 'away', scroll = 0, cur = null;   // cur: this page's params (its tab and scroll go back in them)
@@ -67,6 +68,8 @@ function draw() {
   else if (g.state === 'post' && !v.hidden && best) watch = `${until ? `<span class="t-cap" style="margin-left:auto">Replays until ${esc(until)}</span>` : ''}<span class="btn fx" tabindex="-1" data-act="again" data-hold>${ic('play')}Watch again</span>`;
   // no replay found by itself: he can say which channel showed it (its replays), or pick a video
   else if (g.state !== 'pre' && !v.hidden && reps && !reps.length) watch += `<span class="btn2 fx" tabindex="-1" data-act="rewatch">${ic('hist')}Rewatch…</span>`;
+  // its highlights on YouTube: the main button when there is no replay to watch instead
+  if (hasHighlights(g0)) watch += `<span class="${/class="btn fx"/.test(watch) || (v.hidden && (best || inReplay)) ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="highlights">${ic('play')}Highlights</span>`;
   const tabs = [['away', g.away.name], ['home', g.home.name], ...(v.hidden ? [] : [['plays', 'Plays']]), ['team', 'Team stats']];
   if (!tabs.some(([k]) => k === tab)) tab = 'away';
   let body;
@@ -110,6 +113,7 @@ export default {
       if (b.dataset.act === 'reveal') { reveal(id); draw(); focus(el.querySelector('[data-tab-g]')); }
       const gg = gameById(id);
       if (b.dataset.act === 'tipoff' || b.dataset.act === 'again') return watchFromTipoff(gg);
+      if (b.dataset.act === 'highlights') return openHighlights(gg, (rows) => contextMenu(b, rows));
       if (b.dataset.act === 'resume') return resumeGame(gg);
       if (b.dataset.act === 'golive') return backToLive(gg);
       if (b.dataset.act === 'choose') return chooseVideo(gg);
@@ -153,7 +157,8 @@ export default {
   leave() { if (id) wantSummary(id, false); if (cur) cur._g = { tab, scroll }; },
   // (never the Reveal button: a second OK while the page opens would reveal the game for good)
   // the shield card's first button (Watch from tip-off, Resume, Look again; catch-up 5.5's fix), else the tabs
-  entry: (root) => root.querySelector('.cu-state .btn') || root.querySelector(`[data-tab-g="${tab}"]`) || root.querySelector('[data-tab-g]'),
+  // (a hidden final, from a provider that keeps no recordings: its highlights, the one thing there is to watch)
+  entry: (root) => (root.querySelector('.gd-head .shield') && gameById(id) && !keptFor(gameById(id)).kept && root.querySelector('.gd-tabs .btn[data-act="highlights"]')) || root.querySelector('.cu-state .btn') || root.querySelector(`[data-tab-g="${tab}"]`) || root.querySelector('[data-tab-g]'),
   key(k) {
     const a = document.activeElement;
     const inner = el.querySelector('.gd-body .inner');

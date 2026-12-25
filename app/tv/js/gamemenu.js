@@ -9,6 +9,7 @@ import { push } from './router.js';
 import { contextMenu } from './ui.js';
 import { replaysOf } from './catchup.js';
 import { watchFromTipoff } from './replay.js';
+import { hasHighlights, openHighlights } from './highlights.js';
 import { tc, gameName, reveal as revealIt } from './nba/common.js';
 
 export function gameMenu(card, g) {
@@ -19,6 +20,7 @@ export function gameMenu(card, g) {
     { lead: tc(g.home, 's24'), label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) },
     { icon: 'score', label: 'Open the game', run: () => push('game', { id: g.id }) },
   ];
+  if (hasHighlights(g)) rows.unshift({ icon: 'film', label: 'Highlights', run: () => openHighlights(g, (r) => contextMenu(card, r)) });
   if (!rp) return contextMenu(card, rows.map((r) => ({ ...r, lead: undefined, icon: r.icon || 'chevR' })));
   if (g.state === 'in') {
     rows.unshift({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });

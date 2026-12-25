@@ -13,6 +13,7 @@ import { focus } from '../focus.js';
 import { contextMenu } from '../ui.js';
 import { findReplays, replaysOf, dayHasReplay } from '../catchup.js';
 import { heroAct as replayAct, heroHold, watchFromTipoff } from '../replay.js';
+import { openHighlights } from '../highlights.js';
 import { tc, gameName, reveal as revealIt, downCard, stateCard } from './common.js';
 import { gameMenu } from '../gamemenu.js';   // (Hold OK on a game card; shared with Home)
 
@@ -107,6 +108,7 @@ function heroAct(act, b) {
     if (g.state === 'post' || (g.state === 'pre' && (g.date - Date.now() > 3 * 3600e3 || !ch))) return push('game', { id: g.id });   // (the hero's "Game page")
     return playGame(g);
   }
+  if (act === 'highlights') return openHighlights(g, (rows) => contextMenu(b, rows));
   if (act === 'reveal') return reveal(g.id);
   if (act === 'box') return push('game', { id: g.id });
   if (act === 'plays') return push('game', { id: g.id, tab: 'plays' });

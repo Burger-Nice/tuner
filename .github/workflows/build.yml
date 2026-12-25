@@ -199,6 +199,7 @@ jobs:
         if: env.DEPLOY == 'true'
         env:
           AIRGLOW_OWNER_CODE: ${{ secrets.AIRGLOW_OWNER_CODE }}
+          YT_KEY: ${{ secrets.YT_KEY }}
         run: bash scripts/secrets.sh
       - name: Health
         if: env.DEPLOY == 'true'

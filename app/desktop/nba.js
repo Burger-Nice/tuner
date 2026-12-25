@@ -10,6 +10,7 @@ import { on, settings, saveSettings } from '../tv/js/state.js';
 import { ensure } from '../tv/js/catalog.js';
 import { nba, startNba, myGame, favTeam, isMine, clockVars, show, bestChannel, findFeeds, feedsNow, dayGames, dayLabel, recordFor, hidden, shielded, behindReplay, heldLive, retryScores, gameById, ordinal, liveByClock, setShield, shieldMode } from '../tv/js/games.js';
 import { peek, want, failed, fetchedAt } from '../tv/js/league.js';
+import { hasHighlights, openHighlights } from '../tv/js/highlights.js';
 import { heroRow, findReplays, replaysOf, sourceCaption, nightLabel } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playGame } from '../tv/js/player.js';
@@ -90,8 +91,10 @@ function deskActs(m, g0) {
   if (g0.state !== 'post') acts.push(['mv', 'Multiview', false]);
   return acts;
 }
+const highlights = (g) => openHighlights(g, (rows) => menu(`${gameName(g)} · on YouTube`, rows));
 function heroHtml(g0) {
   const m = heroModel(g0), g = show(g0).g;
+  if (hasHighlights(g0)) m.acts.splice(1, 0, ['highlights', 'Highlights', false]);
   m.acts = deskActs(m, g0);
   const trow = (t) => `<div class="tr${t.abbr === favTeam() ? ' mine' : ''}"><span class="tedge" style="--te:${teamPalette(t).p}"></span>${crestImg(team(t), 40)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="rc">${m.shield ? `${esc(recordFor(t).text || '')}${recordFor(t).text ? ' · as of tip-off' : ''}` : recText(t)}</div></div>${!m.shield && g.state !== 'pre' ? `<b class="sc">${esc(t.score ?? '')}</b>` : ''}</div>`;
   const score = !m.shield && g.state !== 'pre' ? ` · ${esc(g.away.score)}–${esc(g.home.score)}` : '';
@@ -106,6 +109,7 @@ function heroAct(a, g) {
   if (a === 'tipoff') return watchFromTipoff(g);
   if (a === 'resume') return resumeGame(g);
   if (a === 'game') return push('game', { id: g.id });
+  if (a === 'highlights') return highlights(g);
   if (a === 'reveal') return revealAsk(g);
   if (a === 'remind') return rem.toggle(g).then(() => draw());
   if (a === 'mv') return import('./multiview.js').then((m) => m.addGame(g));
@@ -239,6 +243,7 @@ function watchGame(g) { if (g.state === 'in') return playGame(g); if (g.state !=
 function cardMenu(g) {
       menu(gameName(g), [
         g.state === 'in' ? { label: 'Watch live', icon: 'play', key: 'Shift Enter', run: () => playGame(g) } : null,
+        hasHighlights(g) ? { label: 'Highlights', icon: 'film', sub: 'On YouTube', run: () => highlights(g) } : null,
         g.state !== 'pre' ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
         g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null,
         g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g).then(draw) } : null,

@@ -10,6 +10,7 @@ import { on, settings, saveSettings } from '../tv/js/state.js';
 import { ensure } from '../tv/js/catalog.js';
 import { nba, startNba, myGame, favTeam, isMine, clockVars, show, bestChannel, findFeeds, feedsNow, dayGames, dayLabel, recordFor, hidden, shielded, behindReplay, heldLive, retryScores, gameById, ordinal, liveByClock, setShield, shieldMode } from '../tv/js/games.js';
 import { peek, want, failed, fetchedAt } from '../tv/js/league.js';
+import { hasHighlights, openHighlights } from '../tv/js/highlights.js';
 import { heroRow, findReplays, replaysOf, sourceCaption, nightLabel } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playGame } from '../tv/js/player.js';
@@ -79,8 +80,10 @@ function heroModel(g0) {
   if (shield) m.acts.push(['reveal', 'Reveal', false]);
   return m;
 }
+const highlights = (g) => openHighlights(g, (rows) => menu(`${gameName(g)} · on YouTube`, rows));
 function heroHtml(g0) {
   const m = heroModel(g0), g = show(g0).g;
+  if (hasHighlights(g0)) m.acts.splice(1, 0, ['highlights', 'Highlights', false]);
   const trow = (t) => `<div class="tr${t.abbr === favTeam() ? ' mine' : ''}"><span class="tedge" style="--te:${teamPalette(t).p}"></span>${crestImg(team(t), 40)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div>${!m.shield && g.state !== 'pre' ? `<span style="position:absolute;right:136px;font:italic 800 24px/1 var(--a-font-live)">${esc(t.score ?? '')}</span>` : ''}<div class="rc">${m.shield ? `${esc(recordFor(t).text || '')}${recordFor(t).text ? ' · as of tip-off' : ''}` : recText(t)}</div></div></div>`;
   const score = !m.shield && g.state !== 'pre' ? ` · ${esc(g.away.score)}–${esc(g.home.score)}` : '';
   const slab = m.shield && m.slab[1] === 'Score hidden' ? `<div><b>${esc(m.slab[0])}</b><span>${ic('eyeOff')}Score hidden</span></div>` : `<div><b>${esc(m.slab[0])}</b><span>${esc(m.slab[1])}</span></div>`;
@@ -94,6 +97,7 @@ function heroAct(a, g) {
   if (a === 'tipoff') return watchFromTipoff(g);
   if (a === 'resume') return resumeGame(g);
   if (a === 'game') return push('game', { id: g.id });
+  if (a === 'highlights') return highlights(g);
   if (a === 'reveal') return revealAsk(g);
 }
 export const revealAsk = (g, then) => revealIds([g.id], then);
@@ -213,6 +217,7 @@ export default {
       if (!g) return;
       menu(gameName(g), [
         g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null,
+        hasHighlights(g) ? { label: 'Highlights', icon: 'film', sub: 'On YouTube', run: () => highlights(g) } : null,
         g.state !== 'pre' ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
         { label: `${g.away.name} page`, lead: crestImg(team(g.away), 28), run: () => push('team', { abbr: g.away.abbr }) },
         { label: `${g.home.name} page`, lead: crestImg(team(g.home), 28), run: () => push('team', { abbr: g.home.abbr }) },

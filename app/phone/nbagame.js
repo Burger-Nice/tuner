@@ -11,6 +11,7 @@ import { nba, gameById, show, clockText, ordinal, wantSummary, summaryOf, holdGa
 import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, nightLabel, keptFor, keptWords, videosNaming, videoMask, matchVideo } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame, lookAgain, playVideoFor } from '../tv/js/replay.js';
 import { playLive, playGame } from '../tv/js/player.js';
+import { hasHighlights, openHighlights } from '../tv/js/highlights.js';
 import { toast } from '../tv/js/ui.js';
 import { tipsIn, gameName } from '../tv/js/nba/common.js';
 import { esc, ic, push, back, isShown, menu, confirm, longPress } from './ui.js';
@@ -119,6 +120,7 @@ function gameHtml() {
     if (g.state === 'post' && !hid && best) acts.push(['again', `${ic('play')}Watch again`, 1]);
     else if (g.state === 'post' && !hid) acts.push(['tipoff', `${ic('play')}From tip-off`, 1]);
   }
+  if (hasHighlights(g0)) { const hl = ['highlights', `${ic('play')}Highlights`, best ? 0 : 1]; if (best) acts.push(hl); else { acts.forEach((x) => { x[2] = 0; }); acts.unshift(hl); } }
   if (hid && g.state !== 'pre') acts.push(['reveal', `${ic('eyeOff')}Reveal`]);
   const actHtml = acts.length ? `<div class="nb-act nbz gm-act">${acts.map(([a, l, p]) => `<button class="${p ? 'pill' : 'ghost'}" data-gact="${a}">${l}</button>`).join('')}</div>` : '';
   const tabs = TABS.filter(([k]) => !(hid && k === 'plays'));
@@ -191,6 +193,7 @@ export const gamePage = {
       if (act === 'team') return push('team', { abbr: a.dataset.abbr });
       if (act === 'live') playGame(g);
       if (act === 'tipoff' || act === 'again') watchFromTipoff(g);
+      if (act === 'highlights') openHighlights(g, (rows) => menu(`${gameName(g)} · on YouTube`, rows));
       if (act === 'resume') resumeGame(g);
       if (act === 'golive') goLive(g);
       if (act === 'reveal') revealIds([g.id], drawGame);

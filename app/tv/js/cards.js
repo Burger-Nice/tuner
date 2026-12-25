@@ -6,6 +6,7 @@ import { nba, show, clockText, isMine, mySide, clockVars, ordinal, recordFor, be
 import { tipsIn } from './nba/common.js';
 import { heroRow, replaysOf, sourceCaption, nightLabel, videoMask, programmeView } from './catchup.js';
 import { catalog } from './catalog.js';
+import { hasHighlights } from './highlights.js';
 import { posterTag } from './quality.js';
 import { chName } from './names.js';
 
@@ -120,6 +121,7 @@ export function gameCard(g0, i) {
 
 // The broadcast-graphic hero (Home and the NBA hub): status row, two team plates and the score, buttons, and the slab
 // with the game clock (the clock is shown once: when the slab carries it the status row drops it).
+const HL = `<span class="btn2 fx" tabindex="-1" data-act="highlights">${ic('play')}Highlights</span>`;
 export function gameHero(g0, { channel, feeds = 0, top, hub = false, focusPrimary = true, searching = false } = {}) {
   const row = heroRow(g0);
   if (row && !(row.kind === 'live-tipoff' && !channel)) return replayHero(g0, row, { channel, top, hub });
@@ -152,7 +154,7 @@ export function gameHero(g0, { channel, feeds = 0, top, hub = false, focusPrimar
   return `<div class="hero-plate"${top ? ` style="top:${top}px"` : ''}>
   <div class="abs row-flex" style="left:24px;top:12px;gap:12px;height:24px">${hub ? '<span class="t-label" style="color:var(--a-pink-text)">Your team</span>' : ''}${status}</div>
   <div class="mt">${side(g.away)}<div class="sc">${score}</div>${side(g.home, 1)}</div>
-  <div class="abs row-flex hero-btns" data-row style="left:24px;top:132px;gap:20px;width:572px"><span class="btn fx" tabindex="-1" data-act="primary"${channel && !pre ? ' data-hold' : ''}>${primary}</span>${secondary ? `<span class="btn2 fx" tabindex="-1" data-act="${secondary[0]}">${secondary[1]}</span>` : ''}${hub && !shield && !pre ? '<span class="btn2 fx" tabindex="-1" data-act="plays">Plays</span>' : ''}<span class="t-cap clamp2" style="margin-left:4px;line-height:18px;flex:1;min-width:0">${cap}</span></div>
+  <div class="abs row-flex hero-btns" data-row style="left:24px;top:132px;gap:20px;width:572px"><span class="btn fx" tabindex="-1" data-act="primary"${channel && !pre ? ' data-hold' : ''}>${primary}</span>${secondary ? `<span class="btn2 fx" tabindex="-1" data-act="${secondary[0]}">${secondary[1]}</span>` : ''}${hasHighlights(g0) ? HL : hub && !shield && !pre ? '<span class="btn2 fx" tabindex="-1" data-act="plays">Plays</span>' : ''}<span class="t-cap clamp2" style="margin-left:4px;line-height:18px;flex:1;min-width:0">${cap}</span></div>
   <div class="slabbox" style="left:619px;width:243px;${clockVars(g)}">${slab}<div class="slabedge"></div></div>
 </div>`;
 }
@@ -202,6 +204,7 @@ export function replayHero(g0, row, { channel, top, hub = false } = {}) {
     cap = me ? `Final${dot}${+me.score > +op.score ? 'W' : 'L'} ${esc(me.score)}–${esc(op.score)}` : `Final${dot}${esc(g.away.score)}–${esc(g.home.score)}`;
     big = ['FINAL', '']; small = g.period > 4 ? 'After overtime' : 'Full time';
   }
+  if (hasHighlights(g0) && k !== 'behind') btns.splice(k === 'looking' ? 1 : 2, 0, ['highlights', `${ic('play')}Highlights`]);
   const score = shield || k === 'behind' ? `<span class="shield" style="height:44px;padding:0 12px;font-size:16px;gap:8px">${ic('eyeOff')}<span>Score hidden</span></span>`
     : `<span class="score">${esc(g.away.score)}</span><span class="t-3" style="font:700 22px var(--a-font-display)">–</span><span class="score">${esc(g.home.score)}</span>`;
   const slab = `<div class="slabfill"></div><div class="slabcontent ink"><span class="big">${esc(big[0])}</span>${big[1] ? `<span class="big">${esc(big[1])}</span>` : ''}<span class="cap">${esc(small)}</span></div>`;
