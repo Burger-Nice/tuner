@@ -1676,3 +1676,6 @@ html.kb .pp:focus-visible .ph { box-shadow: 0 0 0 1px var(--a-bg-0), 0 0 0 4px v
 .pn-note .ghost { display: flex; margin-top: 14px; }
 .pg-person .poster .cap small { white-space: pre; }   /* (the part on a line of its own, as on the TV and the iPhone) */
 .pg-person.pastc .pn-chips { visibility: hidden; }
+.pg-person .state { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 18px; justify-items: start; text-align: left; }
+.pg-person .state .ico { grid-row: 1 / span 3; margin: 0; }
+.pg-person .state p { margin: 4px 0 0; }

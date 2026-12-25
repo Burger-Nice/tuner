@@ -175,17 +175,17 @@ export async function person(p) {
 // (a key was set or taken away: everything is asked again)
 on('tmdb', () => { casts.clear(); people.clear(); });
 const when = (it, row) => it.year || (row === 'soon' ? 'No date yet' : '');
-// In Top rated: the rating it is sorted by, after the year
-export const withRating = (it) => (+it.rating ? { ...it, year: [it.year, `★ ${(+it.rating).toFixed(1)}`].filter(Boolean).join(' · ') } : it);
-// Outside Movies and Series, where both stand together: which are series
-export const withKind = (it, row) => (!['movies', 'series'].includes(row) && it.kind === 'series' ? { ...it, year: [it.year, 'Series'].filter(Boolean).join(' · ') } : it);
-// Under a poster on a person's page: who they played, and on a line of its own the year
-export const underNarrow = (it, row) => [it.as, when(it, row)].filter(Boolean).join('\n');
-// A title's people in one line, for a page where their row is far down: "Creator Ava Lind · Ida Holt, Theo Vance"
-export function castLine(list) {
-  const lead = list.filter((p) => LEAD.test(p.role)), cast = list.filter((p) => !lead.includes(p)).slice(0, 3).map((p) => p.name).join(', ');
+// Under a poster on a person's page: who they played, and on a line of its own the year, which are series (outside Movies
+// and Series, where both stand together; the TV's narrow cards say "TV") and the rating
+export const under = (it, row, series = 'Series') => [it.as, [when(it, row), !['movies', 'series'].includes(row) && it.kind === 'series' ? series : '', +it.rating && row !== 'soon' ? `★ ${(+it.rating).toFixed(1)}` : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
+// A title's people in one line, for a page where their row is far down: "Creator Ava Lind · Ida Holt, Theo Vance +11" (n: how many of the cast by name)
+export function castLine(list, n = 3) {
+  const lead = list.filter((p) => LEAD.test(p.role)), rest = list.filter((p) => !lead.includes(p)), cast = rest.length ? `${rest.slice(0, n).map((p) => p.name).join(', ')}${rest.length > n ? ` +${rest.length - n}` : ''}` : '';
   return [lead.length ? `${lead[0].role.match(LEAD)[0]}${lead.length > 1 ? 's' : ''} ${lead.map((p) => p.name).join(', ')}` : '', cast].filter(Boolean).join(' · ');
 }
+// (as many whole names as the line has room for)
+export function fitLine(x, list) { for (let n = 3; x && n; n--) { x.textContent = castLine(list, n); if (x.scrollWidth <= x.clientWidth) return; } }
+export const facesHtml = (list) => list.filter((p) => p.photo).slice(0, 3).map((p) => `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">`).join('');
 // Why a page has only names, in words
 // (the page could only be filled from the film search: TMDB may answer when he tries again)
 export const half = (d) => !!d && !d.full && TM.hasKey() && d.fault;

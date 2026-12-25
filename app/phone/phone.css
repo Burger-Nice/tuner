@@ -954,6 +954,7 @@ body.playing::before { display: none; }
 .pn-seen svg { width: 13px; height: 13px; stroke-width: 3; }
 .pn-sort { position: relative; z-index: 2; display: flex; gap: 20px; margin: 6px 16px 0; }
 .pn-sort .chip { min-height: 36px; }
+.pn-chips .pn-sort, .pn-one .pn-sort { margin: 0 0 0 auto; }
 .pn-sort + .lb-grid { margin-top: 12px; }
 .pn-so { display: none; position: absolute; right: 8px; top: calc(var(--st) + 2px); width: 44px; height: 44px; place-items: center; color: var(--a-text-1); }
 .pastc .pn-so { display: grid; }
@@ -973,5 +974,5 @@ body.playing::before { display: none; }
 /* a long title on two lines; every caption in a row of the grid starts at the top */
 [data-screen="person"] .poster .cap { white-space: normal; }
 [data-screen="person"] .poster .cap .nm { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
-.pn-bar b small { display: block; margin-top: -8px; font: 500 11px/13px var(--a-font-text); color: var(--a-text-2); }
+.pn-bar b small { display: block; margin-top: -8px; font: 500 12px/14px var(--a-font-text); color: var(--a-text-2); }
 .pn-bar b:has(small) { height: 48px; line-height: 34px; }

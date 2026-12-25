@@ -36,12 +36,12 @@ module.exports = async (ctx) => {
   const head = await ev(() => document.querySelector('[data-screen="person"] .pn-h').innerText.replace(/\s+/g, ' '));
   check('who they are: the job, born, where from, the biography', /Actor/.test(head) && /Born 11 November 1974 \(age 5\d\)/.test(head) && /Bergen, Norway/.test(head) && /harbour town/.test(head) && !/Wikipedia/.test(head), head.slice(0, 160));
   await shot('person');
-  const bare = [];   // (every card of the row is written out over it: the title, the year Known for's cards leave out, and the part)
+  const bare = [];   // (every card of the row is written out over it: the title and the part, where cut)
   for (let i = 0; i < 12; i++) {
     bare.push(await ev(() => { const c = document.activeElement, n = document.querySelector('.rowtitle[data-n="0"] .pn-now').textContent; return { n, cap: c.querySelector('.cap').textContent, as: c.querySelector('.cm').textContent }; }));
     await key('ArrowRight', 1, 150);
   }
-  check('beside Known for: what the card cut or leaves out', bare.every((x) => (x.n.startsWith(`${x.cap} · `) || /^(★ [\d.]+)?$/.test(x.n))), JSON.stringify(bare.map((x) => x.n).slice(0, 5)));
+  check('Known for: the rating on every card, beside it only what one had to cut', bare.every((x) => /★ \d/.test(x.as) && (!x.n || x.cap.startsWith(x.n.split(' · ')[0]) || x.as.startsWith(x.n))) && bare.some((x) => !x.n), JSON.stringify(bare.map((x) => x.n).slice(0, 5)));
   await key('ArrowLeft', 11, 120);
   await key('ArrowUp', 1, 300); await key('Enter', 1, 500);
   check('OK on the biography opens all of it', await ev(() => /left it/.test(document.querySelector('.sheet.about')?.innerText || ''))); await shot('bio');
@@ -71,7 +71,7 @@ module.exports = async (ctx) => {
   // a long career: P- to an earlier decade, P+ back; where he is in it; what he has watched
   await ev(async (x) => (await import('/tv/js/state.js')).markWatched({ kind: 'movie', id: x.imdb, name: x.name, _title: x.name, year: x.year }), T.bySlug('heat'));
   await person({ tmdb: 5009, name: 'Victor Holt' }); await key('ArrowDown', 1, 400);
-  const yr = () => ev(() => +document.activeElement.querySelector('.cm').textContent.split('\n').pop());
+  const yr = () => ev(() => parseInt(document.activeElement.querySelector('.cm').textContent.split('\n').pop(), 10));
   const y0 = await yr(); await key('PageDown', 1, 300); const y1 = await yr(); await key('PageDown', 1, 300); const y2 = await yr();
   check('P- goes to the decade before', Math.floor(y0 / 10) - Math.floor(y1 / 10) === 1 && Math.floor(y1 / 10) - Math.floor(y2 / 10) === 1 && await inView(), `${y0} ${y1} ${y2}`);
   check('… and the row says where he is, and the keys', await ev(() => /\d+ of \d+/.test(document.querySelector('.rowtitle.on small').textContent) && /P−/.test(document.querySelector('.rowtitle.on').innerText)));

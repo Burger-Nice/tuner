@@ -21,6 +21,12 @@ html.rep .d-page{transition:none}
 .pp-s .pp-tr .ph{width:64px;height:64px;margin-bottom:10px}
 .pp.fx:focus .ph{box-shadow:var(--a-focus-ring);transform:scale(var(--a-focus-scale))}
 .d-cue{top:495px}
+.nb-cue.d-cast{top:492px;height:22px;max-width:864px;gap:8px;color:var(--a-text-2)}
+.d-cast .fs{flex:none;display:flex}
+.d-cast .fs:empty{display:none}
+.d-cast img{width:22px;height:22px;border-radius:50%;object-fit:cover;object-position:50% 20%;box-shadow:0 0 0 2px var(--a-bg-0);background:var(--a-surface-3)}
+.d-cast img+img{margin-left:-6px}
+.d-cast .tx{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .d-back{transition:opacity 200ms var(--a-ease)}
 .d-slid .d-back{opacity:.3}
 .d-slid .d-cue{visibility:hidden}

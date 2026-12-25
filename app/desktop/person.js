@@ -27,9 +27,7 @@ const watched = (it) => it.kind === 'movie' && isSeen(it);   // (a series he has
 const STACK = innerWidth < 600;   // (the iPhone's posters: the part on a line of its own)
 const known = () => d?.rows.find((r) => r.key === 'known');
 const secs = () => (d?.rows || []).filter((r) => r.key !== 'known');
-// (top rated: with the rating; where films and series stand together: which are series; Known for: both)
-const sub = (it, r) => P.underNarrow(r.at ? P.withRating(it) : r.key === 'known' ? P.withRating(P.withKind(it, r.key)) : P.withKind(it, r.key), r.key);
-const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: sub(it, r) }).replace('class="poster"', `class="poster" data-pt="${tag}:${r.at ? r.at.get(it) : i}"`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen" aria-label="Watched">${ic('tick')}</span>` : '<div class="box">').replace(/<div class="cap">([^<]*)<small/, '<div class="cap"><span class="nm">$1</span><small')).join('');
+const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: P.under(it, r.key) }).replace('class="poster"', `class="poster" data-pt="${tag}:${r.at ? r.at.get(it) : i}"`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen" aria-label="Watched">${ic('tick')}</span>` : '<div class="box">').replace(/<div class="cap">([^<]*)<small/, '<div class="cap"><span class="nm">$1</span><small')).join('');
 function draw() {
   if (!el || !who) return;
   const name = d?.name || who.name, photo = d?.photo || who.photo, note = d && !d.full ? P.whyPlain() : '';
@@ -37,13 +35,14 @@ function draw() {
   const chips = all.length > 1 ? all.map((r) => `<button class="chip${r === cur ? ' sel' : ''}" data-sec="${r.key}">${esc(r.title)} <small>${r.items.length}</small></button>`).join('') : '';
   const best = cur && sorted(cur), long = cur?.items.length > LONG && cur.key !== 'soon' && cur.items.some((x) => x.top);
   if (best && best !== cur) best.at = new Map(cur.items.map((x, i) => [x, i]));
+  const beside = long && (!STACK || all.length < 3);   // (the iPhone's order stands beside one or two chips, under more)
   const pick = STACK ? `<div class="pn-sort"><button class="chip" data-act="order">${ic('sort')}${sort === 'top' ? 'Top rated' : 'Newest'}</button></div>`
     : `<div class="pn-sort" role="group" aria-label="Sort"><button${sort === 'new' ? ' class="sel"' : ''} data-sort="new">Newest</button><button${sort === 'top' ? ' class="sel"' : ''} data-sort="top">Top rated</button></div>`;
-  const body = fail ? `<div class="state"><b>Couldn't get ${esc(name)}'s movies and series</b><p>${P.noAnswer()}</p><button class="ghost" data-act="again">Try again</button></div>`
+  const body = fail ? `<div class="state"><div class="ico">${ic('bang')}</div><b>Couldn't get ${esc(name)}'s movies and series</b><p>${P.noAnswer()}</p><button class="pill noicon" data-act="again">Try again</button></div>`
     : !d ? `<div class="pn-lines b">${'<i class="sk"></i>'.repeat(4)}</div><div class="pn-sk" aria-label="Looking up their films and series">${'<i class="sk"></i>'.repeat(12)}</div>`
-    : !all.length ? `<div class="state"><b>No movies or series found for ${esc(name).replace(/ /g, '&nbsp;')}</b><p>${P.notFound()}</p><button class="ghost" data-act="back">Go back</button></div>`
+    : !all.length ? `<div class="state"><div class="ico">${ic('search')}</div><b>No movies or series found for ${esc(name).replace(/ /g, '&nbsp;')}</b><p>${P.notFound()}</p><button class="pill noicon" data-act="back">Go back</button></div>`
     : `${kn ? `<div class="row"><div class="sec-h">Known for</div><div class="cards">${cards(kn, 'known')}</div></div>` : ''}
-    ${all.length > 1 ? `<div class="chips pn-chips">${chips}${long && !STACK ? pick : ''}</div>` : `<div class="sec-h pn-one">${esc(cur.title)}<small>${cur.items.length}</small>${long && !STACK ? pick : ''}</div>`}${long && STACK ? pick : ''}<div class="lb-grid">${cards(best, cur.key)}</div>`;
+    ${all.length > 1 ? `<div class="chips pn-chips">${chips}${beside ? pick : ''}</div>` : `<div class="sec-h pn-one">${esc(cur.title)}<small>${cur.items.length}</small>${beside ? pick : ''}</div>`}${long && !beside ? pick : ''}<div class="lb-grid">${cards(best, cur.key)}</div>`;
   const sx = el.querySelector('.cards')?.scrollLeft || 0, y = el.scrollTop;
   el.innerHTML = `${d?.back ? `<div class="dt-pic pn-pic"><img src="${esc(d.back)}" alt=""><div class="cap"></div><div class="st"></div><div class="sb"></div></div>` : ''}
     <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button>

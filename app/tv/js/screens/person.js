@@ -31,7 +31,7 @@ function draw() {
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
     return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? `<span class="pn-keys"><i>P+</i><b></b><i>P−</i><b></b></span>` : ''}${long(r) ? `<span class="pn-srt" data-row><span class="pillbtn fx" tabindex="-1" data-act="sort" data-r="${r.key}">${ic('sort')}Sort<b>${r.top ? 'Top rated' : 'Newest'}</b></span></span>` : ''}${i === 0 && rowsOf().length > 1 ? `<span class="pn-ix">${ic('chevD')}${rowsOf().slice(1).map((x) => `${esc(x.title)} ${x.items.length}`).join(dot)}</span>` : ''}</div>
-      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(r.top ? P.withRating(it) : P.withKind(it, r.key), r.key) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
+      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.under(it, r.key, 'TV') }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
   }).join('');
   const state = fail ? stateCard({ title: `Couldn't get ${name}'s movies and series`, text: P.noAnswer(), btn: ['again', 'Try again'], top: TOP + 20 })
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`
@@ -64,8 +64,7 @@ function fit() {
 // (measured to the fraction: a line half a pixel too long is cut as well)
 export const tooLong = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().width > x.getBoundingClientRect().width + 0.1; };
 // The focused card third from the left. A lower row slides up under the person's name, the ones above it out of sight. Beside
-// the row's heading: a title or part the card had to cut, written out; in Known for the
-// title with its rating. A long row says where in it he is, and which keys jump
+// the row's heading: a title or part the card had to cut, written out. A long row says where in it he is, and which keys jump
 function place() {
   const a = document.activeElement, rail = a?.closest?.('[data-n]'), page = el.querySelector('.d-page');
   if (page && el.contains(a)) { const n = rail ? +rail.dataset.n : 0; page.style.transform = n ? `translateY(${-(topOf(n) - UP)}px)` : ''; el.classList.toggle('pn-low', n > 0); page.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('gone', +x.dataset.n < n)); }
@@ -80,11 +79,12 @@ function place() {
   const at = [...tr.children].indexOf(c), row = rowsOf()[+rail.dataset.n];
   if (n?.dataset.of > 12) n.textContent = `${at + 1} of ${n.dataset.of}`;
   now?.nextElementSibling?.querySelectorAll('b').forEach((x, k) => {   // (the decade a press goes to)
-    const y = +row.items[jump(row, at, k ? 1 : -1)]?.year;
+    const to = jump(row, at, k ? 1 : -1), y = +row.items[to]?.year;
+    x.style.visibility = x.previousElementSibling.style.visibility = to === at ? 'hidden' : '';   // (nothing further that way)
     x.textContent = row.top ? (k ? 'Lower' : 'Higher') : y ? `${Math.floor(y / 10)}0s` : k ? 'Older' : 'Newer';
   });
   const cut = (s) => { const x = a.querySelector(s); return x && tooLong(x); };
-  if (it && now) now.textContent = [...[(cut('.cap') || (tr.dataset.r === 'known' && +it.rating)) && it.name, cut('.cm') && it.as], ...(tr.dataset.r === 'known' ? [+it.rating ? `★ ${(+it.rating).toFixed(1)}` : ''] : [])].filter(Boolean).join(' · ');
+  if (it && now) now.textContent = [cut('.cap') && it.name, cut('.cm') && it.as].filter(Boolean).join(' · ');
   const i = Math.min([...tr.children].indexOf(a.closest('.pc')), Math.max(2, tr.children.length - 4));
   tr.style.transform = i > 2 ? `translateX(${-(i - 2) * 148}px)` : '';
 }

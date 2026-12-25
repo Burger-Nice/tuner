@@ -69,7 +69,7 @@ async function run(b, app) {
   check('Back: the film', await ev((s) => !!document.querySelector(`${s} .dt-who`), D));
 
   // a series: its people are under the episodes, a line at the top says who and goes there
-  await open('severance'); const cl = await wait((s) => /^Creator .+ · .+, .+/.test(document.querySelector(`${s} .dt-cl .tx`)?.textContent || ''), D);
+  await open('severance'); const cl = await wait((s) => /^Creator .+ · .+ \+\d+$/.test(document.querySelector(`${s} .dt-cl .tx`)?.textContent || ''), D);
   await tap(`${D} .dt-cl`, 1200); check('a series: a line at the top goes to its people', cl && await ev((s) => { const r = document.querySelector(`${s} .dt-who`).getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; }, D)); await ev((s) => document.querySelector(s).scrollTo(0, 0), D); await shot('series');
 
   // which credits count
