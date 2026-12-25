@@ -209,7 +209,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
 - Always research first (current sources, patterns proven at scale, linked in the spec's Research section); prefer
   what's been tested and done before over untested inventions, and say where a design departs and why.
 - Design and brand work: a brand/UX agent designs, an independent reviewer scores it (out of 10), and it goes back
-  below 7.5 (never tell the reviewer the bar). Brand and design history: `design/` (brand-v5, ui-v1/UI-SPEC.md, sound-v1).
+  below 8.5 (7.5 until 25 Dec 2026; never tell the reviewer the bar). Brand and design history: `design/` (brand-v5, ui-v1/UI-SPEC.md, sound-v1).
 - Pick the model for the job (the owner wants quality): big design work on the most capable model (Fable 5.1);
   independent design reviews on Opus 5.5 (strong judgement, and a different model from the designer); building on
   Opus 5.5; bug hunts and other report-only checking on Sonnet 5.5; quick lookups on Haiku 5.5.
