@@ -1,0 +1,78 @@
+# Who is that?
+
+Pause a film or an episode and the actors in the picture get their names. Asked for on 25 Dec 2026. Section 7 says what has
+not been tried on a real TV or PC.
+
+## 1. What it does
+
+- **Windows and the TV**: when a film or an episode has stood still for about half a second, the faces in the picture get a
+  name and the part they play. A seek while paused looks again, Play takes the names away, and they come and go with the
+  controls.
+- **The cast sheet**: W or the button on Windows, ▼ Options > Who is that? on the TV, Options on the iPhone. Who is in the
+  picture first, then the cast. It works also when no face could be named, or when the picture can't be read.
+- An episode's guests stay behind "Show this episode's guests": that list can give away who turns up.
+- Picking someone opens their page (`design/ui-v1/people/SPEC.md`). On the TV the player closes first, its place kept.
+- **The iPhone has the cast sheet only.** Copying a frame out of its web player isn't something to count on, and wasn't tried.
+- Account > Playback > **Who is that? on pause** (`whoOnPause`, on from the start). Off, a pause looks at nothing; opening
+  the sheet on a paused picture still does.
+- Films and episodes only. Never live TV, games or replays.
+
+## 2. The rules: why not TMDB's photos
+
+- TMDB's own terms page refuses automated readers, so it was not read. Other developers quote it as barring TMDB's API and
+  content in connection with machine learning and AI, and matching faces is that. **This feature asks TMDB for nothing.**
+- Films: the cast from Wikidata (CC0) and photos from Wikimedia Commons. Most Commons licences ask for the photographer's
+  name, so each photo's credit is in the sheet.
+- Series: the cast, the guests and the photos, some of them in the part, from TVmaze (CC BY-SA, credited in the sheet).
+  TVmaze also fills in for a film's cast without a Commons photo: the same name and the same birthday, or not at all.
+- What those sites learn: the title's IMDb id and which photos were fetched. The paused picture and the faces' numbers never
+  leave the device.
+- **Open**: SFace's training pictures are not documented (opencv_zoo issue 313, unanswered), and such sets are often for
+  research only. The model itself is Apache 2.0. Ask again if Rapt is ever sold.
+
+## 3. How a face gets a name (`app/tv/js/who/`)
+
+- `engine.js` (Windows) and `FaceMath.java` (TV) are the same sums: OpenCV's YuNet finds the faces, SFace turns each into 128
+  numbers that are close for the same person. `tests/who/face-math.txt` holds both to the same answers.
+- `cast.js` who is in it and their photos. `who.js` the photos' numbers, made on the device once and kept, and who is who.
+- `match.js` the rule. The nearest of the cast must be near enough (`MAYBE`) and clearly nearer than the next (`GAP`), and
+  nobody is in a picture twice. Near enough to be sure (`SURE`) and not a tiny face: the name. In between: "Possibly".
+  Otherwise nothing, because a wrong name is worse than none.
+- The cast's photos are read after a minute or so of play, so that the first pause has its names soon.
+
+## 4. The devices
+
+- **Windows**: `faces.js` copies the frame with mpv's `screenshot-to-file … video` (no subtitles or controls) and deletes the
+  file at once; `faces-helper.js` runs onnxruntime-web in an Electron utility process, started when first needed.
+- **TV**: `Who.java` copies the video plane with PixelCopy; `FaceReader.java` runs onnxruntime in its own process (`:faces`)
+  that ends 45 s after its last question, or at once when the player closes. Its priority is waived, so when memory is short
+  it goes before the app does. The page (`who/tv.js`) does the matching.
+- The models come from `scripts/fetch-faces.js`, checked against their published SHA-256, at build time. Not in the repo.
+
+## 5. Measured
+
+MEASURED
+
+## 6. Tests
+
+- `tests/who/engine-test.js` and `FaceMathTest`: the sums and the rule for a name.
+- `tests/who/app.js desktop|phone|tv <outdir>`: the app's part, with the sites and the engine played by the test.
+- The emulator: a photo with a face, a paused film copied and looked at, the names drawn and taken away.
+- `tests/who/measure.js` (workflow `who-measure`): real photos and film frames, section 5.
+
+## 7. Not known yet
+
+- **The owner's TV**: whether it lets an app copy a paused 4K HDR or Dolby Vision picture, what its colours do to the
+  matching, and how long it takes. If it refuses, the sheet says so and lists the cast.
+- **The owner's PC**: HDR films there.
+- A dark scene, a face from the side, heavy make-up or a cartoon: mostly no name.
+
+## Research
+
+- YuNet and SFace, licences and accuracy: https://github.com/opencv/opencv_zoo
+- The open question about SFace's training data: https://github.com/opencv/opencv_zoo/issues/313
+- TVmaze's API, licence and rate limits: https://www.tvmaze.com/api
+- Wikidata's licence: https://www.wikidata.org/wiki/Wikidata:Licensing
+- Reusing Commons photos: https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia
+- TMDB's terms, as others quote them: https://github.com/tijlk/qmdb/issues/23
+- PixelCopy: https://developer.android.com/reference/android/view/PixelCopy

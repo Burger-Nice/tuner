@@ -1,5 +1,9 @@
 # Rapt (was airglow): next round
 
+**25 Dec 2026: Who is that?, not released yet.** The owner picked it from the ideas: pause a film or an episode and see who is on
+screen. Names on the picture on Windows and the TV, the cast list on all three (`design/ui-v1/who/SPEC.md`, how often it is right in
+section 5). Not tried on the real TV (it may refuse to share an HDR picture; then only the cast shows) or on a real PC.
+
 **25 Dec 2026: actors and directors, not released yet.** The owner: "when I press on a movie I can see the actors and director and then
 press them for a short description maybe and then like be able to see movies they starr in". On all three apps, films and series
 (`design/ui-v1/people/SPEC.md`). Tried only with made-up people on the test servers: not on the real TMDB, a TV, a PC or an iPhone.

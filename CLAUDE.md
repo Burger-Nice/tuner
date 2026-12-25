@@ -105,6 +105,11 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     - `tests/tv/reports-leak.js` (`serve.sh` starts the fake ingest `tests/mock-sentry.js` on :8791)
     - the emulator's leak probe
   - Our own errors throw `AppError(code, text)`: the text is shown on screen, and the code is what a report carries.
+- Who is that? (`design/ui-v1/who/SPEC.md`): a paused film or episode, its faces matched to the cast on the device. `js/who/`
+  (`engine.js` the sums, the same as the TV's `FaceMath.java`: change both; `cast.js`, `who.js`, `match.js` the rule, `castsheet.js`
+  Windows and iPhone, `tv.js`). TV: `Who.java`, `FaceReader.java` (process `:faces`). Windows: `faces.js`, `faces-helper.js`,
+  `app/desktop/who.js`. iPhone: the cast only. Never TMDB here (its terms, SPEC 2). Models: `scripts/fetch-faces.js`, not in the
+  repo. Tests: `tests/who/engine-test.js`, `tests/who/app.js desktop|phone|tv <outdir>`, `FaceMathTest`, `tests/who/measure.js` (CI only).
 - When your team scores (`design/ui-v1/score-lights/SPEC.md`): the TV's lights (Ambilight) or a glow along the picture's edge
   flash as the picture shows the basket. `js/scoreflash.js` (Account > NBA, the TV's code, Try the flash); native `Cheer.java`
   (which basket is due, never early, only on a synced channel), `Ambilight.java` (Philips' JointSpace v6, this device only),
