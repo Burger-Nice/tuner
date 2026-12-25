@@ -307,7 +307,7 @@ document.addEventListener('mouseover', (e) => {
   if (!ra || !c) return;
   const b = c.querySelector('.box, .ph') || c;
   ends(row);
-  row.style.setProperty('--at', `${Math.round(b.offsetHeight / 2 + c.offsetTop - ra.offsetHeight / 2)}px`);
+  row.style.setProperty('--at', `${Math.round(b.offsetHeight / 2 + c.offsetTop - (ra.offsetHeight || 40) / 2)}px`);
 }, { passive: true });
 
 // (Home's arrows have their own click; these are a title's and a person's page)

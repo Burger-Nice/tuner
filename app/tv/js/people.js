@@ -72,6 +72,8 @@ function weight(r) {
   const o = r.order ?? 20;
   return seen * (o <= 2 ? 1 : o <= 5 ? 0.85 : o <= 10 ? 0.6 : 0.35);
 }
+// For Top rated: by the rating as the card shows it, the more rated first of two alike; those only a few have rated come last
+const rated = (r) => { const n = +r.vote_count || 0; return n ? (n >= 200 ? 100 : 0) + Math.round((+r.vote_average || 0) * 10) / 10 + Math.min(n, 1e6) / 1e8 : 0; };
 // Credits -> items, one per title (two parts in it: both named), those with neither a poster nor a rating left out
 function items(list, role) {
   const by = new Map();
@@ -79,9 +81,9 @@ function items(list, role) {
     if (r.adult || !(r.title || r.name) || (!r.poster_path && (+r.vote_count || 0) < 5)) continue;
     const k = `${r.media_type}:${r.id}`, as = role(r), was = by.get(k);
     if (was) { if (as && !was.as.includes(as)) was.as.push(as); was.w = Math.max(was.w, weight(r)); continue; }
-    by.set(k, { it: TM.item(r, r.media_type), as: as ? [as] : [], w: weight(r), date: dateOf(r) });
+    by.set(k, { it: TM.item(r, r.media_type), as: as ? [as] : [], w: weight(r), top: rated(r), date: dateOf(r) });
   }
-  return [...by.values()].map((x) => ({ ...x.it, as: x.as.slice(0, 2).join(' / '), w: x.w, date: x.date }));
+  return [...by.values()].map((x) => ({ ...x.it, as: x.as.slice(0, 2).join(' / '), w: x.w, top: x.top, date: x.date }));
 }
 export function filmography(d) {
   const cr = d.combined_credits || {}, now = today();
@@ -155,13 +157,28 @@ export async function person(p) {
   const rows = p.name ? await byName(p.name).catch((e) => { fault ||= e; return []; }) : [];
   if (fault && !rows.length) throw fault;
   const out = { name: p.name || '', photo: p.photo || '', job: '', facts: [], bio: '', rows, back: '', full: false };
-  return fault ? out : keep(people, personKey(p), out, 30);
+  return fault ? { ...out, fault: true } : keep(people, personKey(p), out, 30);
 }
 // (a key was set or taken away: everything is asked again)
 on('tmdb', () => { casts.clear(); people.clear(); });
-// The line under a poster on a person's page: the year, and who they played
-export const underPoster = (it, row) => [it.year || (row === 'soon' ? 'No date yet' : ''), it.as].filter(Boolean).join(' · ');
+const when = (it, row) => it.year || (row === 'soon' ? 'No date yet' : '');
+// In Top rated: the rating it is sorted by, after the year
+export const withRating = (it) => (+it.rating ? { ...it, year: [it.year, `★ ${(+it.rating).toFixed(1)}`].filter(Boolean).join(' · ') } : it);
+// Outside Movies and Series, where both stand together: which are series
+export const withKind = (it, row) => (!['movies', 'series'].includes(row) && it.kind === 'series' ? { ...it, year: [it.year, 'Series'].filter(Boolean).join(' · ') } : it);
+// Under a poster on a person's page: who they played, and on a line of its own the year
+export const underNarrow = (it, row) => [it.as, when(it, row)].filter(Boolean).join('\n');
+// A title's people in one line, for a page where their row is far down: "Creator Ava Lind · Ida Holt, Theo Vance"
+export function castLine(list) {
+  const lead = list.filter((p) => LEAD.test(p.role)), cast = list.filter((p) => !lead.includes(p)).slice(0, 3).map((p) => p.name).join(', ');
+  return [lead.length ? `${lead[0].role.match(LEAD)[0]}${lead.length > 1 ? 's' : ''} ${lead.map((p) => p.name).join(', ')}` : '', cast].filter(Boolean).join(' · ');
+}
 // Why a page has only names, in words
+// (the page could only be filled from the film search: TMDB may answer when he tries again)
+export const half = (d) => !!d && !d.full && TM.hasKey() && d.fault;
+export const HALF = 'TMDB didn\'t answer, so the biography and some titles are missing.';
+export const noAnswer = () => (TM.hasKey() ? 'TMDB didn\'t answer.' : 'The film search didn\'t answer.');
+export const notFound = () => (TM.hasKey() ? 'TMDB may not know them, or spells the name another way.' : 'Nothing was found under this name.');
 export const whyPlain = () => (TM.hasKey() ? '' : 'Add your free TMDB key in Account > Provider to see photos and a biography here.');
 // The row's heading says who is in it: "Director and cast", "Creators and cast", "Cast"
 export function castTitle(list) {
@@ -172,6 +189,6 @@ const LEAD = /^(?:Director|Creator)\b/;
 // Someone in a title's row: a round photo (their initials under it, seen when there is none), the name, the part
 export const cardHtml = (p, i, tv = false) => {
   const role = p.role && p.name !== p.role ? p.role : '';
-  const inner = `<span class="ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b><small${LEAD.test(role) ? ' class="ld"' : ''}>${esc(role)}</small>`;
+  const inner = `<span class="ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span><b>${esc(p.name).replace(/ (?=\S+(?: (?:Jr|Sr)\.?| I{2,3})?$)/, ' <br>')}</b><small${LEAD.test(role) ? ' class="ld"' : ''}>${esc(role)}</small>`;
   return tv ? `<div class="pp fx" tabindex="-1" data-pi="${i}" data-key="who:${esc(norm(p.name))}">${inner}</div>` : `<button class="pp" data-pi="${i}">${inner}</button>`;
 };

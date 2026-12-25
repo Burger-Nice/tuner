@@ -36,18 +36,21 @@ module.exports = async (ctx) => {
   const head = await ev(() => document.querySelector('[data-screen="person"] .pn-h').innerText.replace(/\s+/g, ' '));
   check('who they are: the job, born, where from, the biography', /Actor/.test(head) && /Born 11 November 1974 \(age 5\d\)/.test(head) && /Bergen, Norway/.test(head) && /harbour town/.test(head) && !/Wikipedia/.test(head), head.slice(0, 160));
   await shot('person');
-  const bare = [];   // (every card of the row: one whose title or part is cut has it written out over the row, and only then)
+  const bare = [];   // (every card of the row is written out over it: the title, the year Known for's cards leave out, and the part)
   for (let i = 0; i < 12; i++) {
-    const x = await ev(() => { const c = document.activeElement, n = document.querySelector('.rowtitle[data-n="0"] .pn-now').textContent, cut = [...c.querySelectorAll('.cap, .cm')].some((e) => { const k = e.cloneNode(true); k.style.cssText = 'position:absolute;width:auto;overflow:visible;visibility:hidden'; c.append(k); const w = k.getBoundingClientRect().width; k.remove(); return w > e.getBoundingClientRect().width + 0.1; }); return { cut, n, all: `${c.querySelector('.cap').textContent} · ${c.querySelector('.cm').textContent}` }; });
-    bare.push(x); await key('ArrowRight', 1, 150);
+    bare.push(await ev(() => { const c = document.activeElement, n = document.querySelector('.rowtitle[data-n="0"] .pn-now').textContent; return { n, cap: c.querySelector('.cap').textContent, as: c.querySelector('.cm').textContent }; }));
+    await key('ArrowRight', 1, 150);
   }
-  check('a title or part that is cut is written out over its row', bare.some((x) => x.cut) && bare.every((x) => x.n === (x.cut ? x.all : '')), JSON.stringify(bare.filter((x) => x.n !== (x.cut ? x.all : '')).slice(0, 3)) + bare.filter((x) => x.cut).length);
+  check('beside Known for: what the card cut or leaves out', bare.every((x) => (x.n.startsWith(`${x.cap} · `) || /^(★ [\d.]+)?$/.test(x.n))), JSON.stringify(bare.map((x) => x.n).slice(0, 5)));
   await key('ArrowLeft', 11, 120);
   await key('ArrowUp', 1, 300); await key('Enter', 1, 500);
-  check('OK on the biography opens all of it', await ev(() => /old town hall/.test(document.querySelector('.sheet.about')?.innerText || ''))); await shot('bio');
+  check('OK on the biography opens all of it', await ev(() => /left it/.test(document.querySelector('.sheet.about')?.innerText || ''))); await shot('bio');
   await key('Escape', 1, 400);
   await key('ArrowDown', 2, 400); check('▼ to the second row, on the screen', await ev(() => document.activeElement.closest('[data-n]')?.dataset.n === '1') && await inView(), (await rows())[1]); await shot('person-row2');
   await key('ArrowRight', 3, 250); const film = await on();
+  await ev(() => document.activeElement.dispatchEvent(new CustomEvent('tvhold', { bubbles: true })));
+  check('holding OK on a film: Play now, Save, Details', await wait(() => /Play now[^]*Save[^]*Details/.test(document.querySelector('.ctxmenu')?.innerText || ''), 0, 4000)); await key('Escape', 1, 400);
+  check('Back closes the menu, still on that film', !(await ev(() => !!document.querySelector('.ctxmenu'))) && await on() === film);
   await key('Enter', 1, 1500);
   check('OK opens that film', await wait((n) => document.querySelector('[data-screen="detail"]:not([hidden]) [data-ttl]')?.textContent === n, film), film);
   await wait(() => document.querySelectorAll('[data-screen="detail"] .pp').length > 3); await down('.track[data-who]'); const second = await on();
@@ -59,13 +62,28 @@ module.exports = async (ctx) => {
   await key('Escape', 1, 800); await open('severance');
   check('a series has them too', await wait(() => document.querySelectorAll('[data-screen="detail"] .pp img').length > 3), (await who())[0]);
   check('… its creator first', /\/Creator$/.test((await who())[0])); await p.waitForTimeout(1500); await shot('series');
+  const reached = await down('.track[data-who]', 8); check('▼ past the episodes starts at the creator', reached && await on() === (await who())[0].split('/')[0], await on());
   check('▼ past the episodes reaches them, on the screen', await down('.track[data-who]', 8) && await inView(), await on()); await shot('series-focus');
   await key('ArrowUp', 1, 400); check('▲ goes back to the episodes', await ev(() => !!document.activeElement.closest('.track[data-eps]')) && await inView());
   // someone no source has a page for, a person by name only, and by the IMDb id
   const person = async (x) => { await ev(async (x) => { (await import('/tv/js/screens/person.js')).openPerson(x); }, x); await p.waitForTimeout(300); await wait(() => !document.querySelector('[data-screen="person"] .spin, [data-screen="person"] .a-spin') && document.querySelector('[data-screen="person"] .pn-st, [data-screen="person"] .pc')); await p.waitForTimeout(500); };
   await person({ name: 'Ava Lind' }); check('by the name alone: a director, what they directed first', (await rows()).includes('Directed') && await ev(() => /Director/.test(document.querySelector('[data-screen="person"] .pn-h').innerText)), (await rows()).join(', ')); await shot('director');
+  // a long career: P- to an earlier decade, P+ back; where he is in it; what he has watched
+  await ev(async (x) => (await import('/tv/js/state.js')).markWatched({ kind: 'movie', id: x.imdb, name: x.name, _title: x.name, year: x.year }), T.bySlug('heat'));
+  await person({ tmdb: 5009, name: 'Victor Holt' }); await key('ArrowDown', 1, 400);
+  const yr = () => ev(() => +document.activeElement.querySelector('.cm').textContent.split('\n').pop());
+  const y0 = await yr(); await key('PageDown', 1, 300); const y1 = await yr(); await key('PageDown', 1, 300); const y2 = await yr();
+  check('P- goes to the decade before', Math.floor(y0 / 10) - Math.floor(y1 / 10) === 1 && Math.floor(y1 / 10) - Math.floor(y2 / 10) === 1 && await inView(), `${y0} ${y1} ${y2}`);
+  check('… and the row says where he is, and the keys', await ev(() => /\d+ of \d+/.test(document.querySelector('.rowtitle.on small').textContent) && /P−/.test(document.querySelector('.rowtitle.on').innerText)));
+  await key('PageUp', 1, 300); check('P+ goes back', await yr() === y1, await yr());
+  check('… and the keys say which decade', await ev(() => /Hold OK\s*Sort and more\s*P\+\s*\d{3}0s\s*P−\s*\d{3}0s$/.test(document.querySelector('.rowtitle.on .pn-keys').innerText.trim())), await ev(() => document.querySelector('.rowtitle.on .pn-keys').innerText));
+  await ev(() => document.activeElement.dispatchEvent(new CustomEvent('tvhold', { bubbles: true }))); await wait(() => /Top rated first/.test(document.body.innerText), 0, 4000);
+  await ev(() => [...document.querySelectorAll('.ctxmenu .fx')].find((x) => /Top rated first/.test(x.textContent)).click()); await p.waitForTimeout(600);
+  const tops = await ev(() => [...document.activeElement.closest('.track').children].slice(0, 12).map((x) => +(/★ ([\d.]+)/.exec(x.querySelector('.cm').textContent) || [])[1]));
+  check('the hold menu: Top rated first, from the first card', tops.every((v, i) => v && (!i || v <= tops[i - 1])) && await ev(() => /Top rated · 1 of/.test(document.querySelector('.rowtitle.on small').textContent)), tops.join()); await shot('top-rated');
+  check('a film he has watched has a check', await ev(() => [...document.querySelectorAll('[data-screen="person"] .pn-seen')].some((x) => x.closest('.pc').querySelector('.cap').textContent === 'Heat')));
   await person({ imdb: 'nm995003' }); check('by the IMDb id alone', await ev(() => document.querySelector('[data-screen="person"] [data-ttl]').textContent === 'Theo Holt'));
-  await person({ name: 'Ava Nobody' }); check('never somebody else with a name like it', await ev(() => /No films or series found for Ava Nobody/.test(document.querySelector('[data-screen="person"]').innerText)));
+  await person({ name: 'Ava Nobody' }); check('never somebody else with a name like it, and a way back', await ev(() => document.activeElement.dataset.act === 'back') && await ev(() => /No movies or series found for Ava Nobody/.test(document.querySelector('[data-screen="person"]').innerText)));
   await key('Escape', 1, 900); check('Back works from an empty page', await ev(() => document.querySelector('[data-screen="person"] [data-ttl]').textContent === 'Theo Holt'));
   // TMDB doesn't answer
   await p.route('**/tmdb/3/**', (r) => r.abort());
