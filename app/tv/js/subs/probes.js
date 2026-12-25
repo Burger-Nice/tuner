@@ -13,6 +13,8 @@
 // - results are kept 60 days per copy (key <account>:<kind>:<stream id>), checked again when the size or ETag seen
 //   at play start changes, 20,000 entries, least recently used out first.
 
+import { titleLang } from './lang.js';
+
 export const DAY_BUDGET = 60;
 export const GAP = 60e3;
 export const BACKOFF = 30 * 60e3;
@@ -192,7 +194,8 @@ export function checkedOf(e) {
   const dur = e.dur || 0;
   // the base layer's transfer (a Dolby Vision profile 8 copy is also HDR10; profile 5 has no HDR10 base)
   const hdr = v.transfer === 'pq' ? 'HDR10' : v.transfer === 'hlg' ? 'HLG' : '';
-  const inFile = tx.map((t) => ({ lang: t.tagged === false ? (L(t.lang) ? 'English' : '') : L(t.lang), forced: !!t.forced, tagged: t.tagged !== false, raw: t.lang || '' }));
+  // (a track that doesn't say its language is probably English, unless its title names another)
+  const inFile = tx.map((t) => ({ lang: t.tagged === false ? (L(t.lang) ? 'English' : titleLang(t.label) || 'English') : L(t.lang), forced: !!t.forced, tagged: t.tagged !== false, raw: t.lang || '' }));
   return {
     res: resClass(v.w || 0, v.h || 0), w: v.w || 0, h: v.h || 0, fps: v.fps || 0,
     hdr, dv: !!v.dv, dvProfile: v.dv?.profile || 0,

@@ -2,7 +2,7 @@
 // TV's code with the same calls and crypto the app makes (app/tv/js/account/crypto.js). --count lists what the
 // server holds, decrypted with the account's key.
 import * as K from '../../app/tv/js/account/crypto.js';
-const U = 'http://127.0.0.1:8790', EMAIL = 'owner@example.com', PW = 'correct horse battery';
+const U = process.env.ACCT_URL || 'http://127.0.0.1:8790', EMAIL = 'owner@example.com', PW = 'correct horse battery';
 const call = async (m, p, b, t) => { const r = await fetch(U + p, { method: m, headers: { 'content-type': 'application/json', ...(t ? { authorization: `Bearer ${t}` } : {}) }, body: b ? JSON.stringify(b) : undefined }); const x = await r.text(); if (!r.ok) throw new Error(`${p} ${r.status} ${x}`); return x ? JSON.parse(x) : null; };
 async function session() {
   const { kdf } = await call('POST', '/v1/prelogin', { email: EMAIL });

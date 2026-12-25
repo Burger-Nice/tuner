@@ -4,10 +4,11 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const on = (ch) => (fn) => { const f = (_, d) => fn(d); ipcRenderer.on(ch, f); return () => ipcRenderer.removeListener(ch, f); };
 const overlayArg = process.argv.find((a) => a.startsWith('--airglow-overlay='));
-// Error reports' settings from main (report-boot.js reads window.tuner.reports)
+// Error reports' settings from main (report-boot.js reads window.tuner.reports). No Buffer here: Electron 45 took it out of
+// sandboxed preloads, and the releases built with it (0.4.213 for one) had their reports off without a word.
 const reportsArg = process.argv.find((a) => a.startsWith('--airglow-reports='));
 let reports = null;
-try { reports = reportsArg ? JSON.parse(Buffer.from(reportsArg.split('=')[1], 'base64').toString('utf8')) : null; } catch { reports = null; }
+try { reports = reportsArg ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(reportsArg.slice('--airglow-reports='.length)), (c) => c.charCodeAt(0)))) : null; } catch (e) { console.error('reports: the settings from main could not be read:', e.message); }
 
 contextBridge.exposeInMainWorld('tuner', {
   platform: process.platform,

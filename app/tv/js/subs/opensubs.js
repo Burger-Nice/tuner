@@ -106,7 +106,8 @@ export function byLang(files) {
 // -> { on: { lang, source: 'file'|'opensubtitles', track?, file? } | null, offReason, perLang: [{ lang, source, track?, files }],
 //      ready: [other languages ready], missing: [his languages with none] }
 export function choose(prefs, copy = {}, files = [], opts = {}) {
-  // English first, always (the owner's rule: the file's English, else a download's), then his other languages
+  // The file's own subtitles first, whichever of his languages they are in: they were made for its sound. A download only
+  // when the file has none he reads (the owner's rule, 25 Dec 2026). Within each, English first, then his other languages.
   const langs = ['English', ...(prefs.langs?.length ? prefs.langs : prefs.shown || []).filter((l) => l !== 'English')];
   const groups = byLang(prefs.online === false ? [] : files);
   const full = (copy.inFile || []).filter((t) => !t.forced && t.lang);
@@ -117,7 +118,7 @@ export function choose(prefs, copy = {}, files = [], opts = {}) {
     return fs.length ? { lang, source: 'opensubtitles', file: fs[0], files: fs } : { lang, source: '', files: [] };
   });
   const have = perLang.filter((p) => p.source);
-  const first = have[0] || null;
+  const first = have.find((p) => p.source === 'file') || have[0] || null;
   let offReason = '';
   if (prefs.mode === 'off') offReason = 'off';
   else if (copy.dub) offReason = 'dub';                   // a dub isn't the translation the subtitles were made from

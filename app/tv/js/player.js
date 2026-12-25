@@ -2,6 +2,7 @@
 // This module sends it the channel ring (the group you tuned from), tells it what the player can't know (what's on,
 // the game on this channel at the synced delay, live games, groups, favourites) and acts on what you pick in its panels.
 // It also records where you got to in movies and episodes.
+import { hashOf } from './addons.js';
 import { S, settings, emit, on, store, scoped, recordProgress, progressOf, inProgress, addRecent, isFav, toggleFav, favList, saveSettings, markWatched } from './state.js';
 import { busy, catalog, versionLabel, pickVersion, refreshNow, prefLangs } from './catalog.js';
 import { subSettings, subState, forPlayer, prepare, retryNow, subMemory, cancelChecks, checkFor, checkedFor, playable, noteStart } from './subs.js';
@@ -95,7 +96,8 @@ export async function playLive(ch, ring, ringName = 'All channels', { game = '' 
   emit('tuned', ch);
   if (!native) { toast(`Playing ${chName(ch)} (the TV player is only on the TV)`); linkChannel(ch); return; }
   cancelChecks();   // (a quality check in flight closes its socket first: SPEC 5.3)
-  const key = `${S.epoch}:${catalog.live?._rev || 0}:${list.length}:${list[0].id}:${list[list.length - 1].id}:${ringName}`;
+  // (the ids in their order: Saved put in another order is another list, even with the same first and last channel)
+  const key = `${S.epoch}:${catalog.live?._rev || 0}:${list.length}:${hashOf(list.map((c) => c.id).join())}:${ringName}`;
   const opts = { mode: 'live', index, ua: settings().ua, key, ring: ringName, upNext: settings().zapUp !== 'prev', ...playerSettings() };
   let r = key === sentKey ? await native.player.play(opts).catch(() => null) : null;
   if (!r) r = await native.player.play({ ...opts, ...pack(list) }).catch((e) => ({ ok: false, error: e?.message || 'The player could not start.' }));
@@ -362,6 +364,7 @@ async function playVod0(item, { queue, restart, entry } = {}) {
   const at = queue ? queue.findIndex((e) => e.id === item.id) : -1;
   const list = at >= 0 ? queue.slice(at) : [item];   // (never another episode than the one pressed)
   const entries = list.map((it, i) => vodEntry(it, i === 0 && restart, i === 0 ? entry : undefined));
+  emit('vod-play', item);
   setWatching(null, null);   // a film or an episode: no game on screen (its final buzzer isn't yours to see)
   if (!native) { if (window.TUNER_TEST) { window.__lastVod = entries; window.__vodCount = (window.__vodCount || 0) + 1; } toast(`Playing ${entries[0].title} (the TV player is only on the TV)`); return; }
   cancelChecks();

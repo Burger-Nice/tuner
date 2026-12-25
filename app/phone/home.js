@@ -411,6 +411,10 @@ export default {
     longPress(root, '.row [data-i]', (card) => { const r = rows[+card.closest('.row').dataset.ri]; rowMenu(r, r?.list[+card.dataset.i]); });
     longPress(root, '.hm-card', () => lineMenu(lines[lit]));
     const redraw = () => { if (isShown('home')) soon(); };
+    // (an episode watched or marked: the next one in Continue watching moves on)
+    let showsT = 0;
+    const showsSoon = () => { clearTimeout(showsT); showsT = setTimeout(() => { if (isShown('home')) freshShows(); }, 800); };
+    on('watched-item', showsSoon); on('player-closed', showsSoon);
     on('nba', redraw); on('progress', redraw); on('feeds', redraw); on('replays', redraw); on('favs', redraw);
     on('rows', (p) => { page = p; redraw(); });
     on('session', () => { page = null; film = null; shows = []; lit = 0; hist = null; metas.clear(); });
@@ -427,10 +431,12 @@ export default {
     R.buildPage().then((p) => { if (p) { page = p; soon(); } }).catch(() => {});
     if (!film && anyStreamAddon()) R.filmTonight().then((f) => { film = f; soon(); }).catch(() => {});
     if (hist == null) R.hasHistory().then((h) => { hist = h; soon(); }).catch(() => {});
-    if (!shows.length && anyStreamAddon()) R.followed().then((s) => { shows = s || []; soon(); }).catch(() => {});
+    freshShows();
   },
 };
 
+// the shows he follows and their next episode
+function freshShows() { if (anyStreamAddon()) R.followed().then((s) => { shows = s || []; soon(); }).catch(() => {}); }
 // Pick what you like (the TV's cold start, home.js pickSheet): up to three genres seed the rows
 const PICKABLE = ['Comedy', 'Drama', 'Crime', 'Anime', 'Action', 'Sci-Fi', 'Thriller', 'Horror', 'Romance', 'Documentary', 'Fantasy', 'Mystery', 'Animation', 'Family', 'Adventure', 'History', 'War', 'Western'];
 export function pickSheet() {

@@ -20,6 +20,10 @@ const { pathToFileURL } = require('url');
     assert.deepStrictEqual(waits, [0, 60, 120, 240, 300, 300]);
     assert.strictEqual(a.due(170), true); a.asked(); assert.strictEqual(a.due(160), false);
     assert.strictEqual(a.noAnswer(), false); t += 30000; assert.strictEqual(a.noAnswer(), true); a.answered(); assert.strictEqual(a.due(100), false); }
+  // what is on now: asked when it isn't known or has ended, at most once a minute
+  { let t = 1e6; const meta = { b: { now: 'x', end: t + 90e3 }, c: {} }, asked = [], ask = K.metaAsker(meta, (ids) => asked.push(ids.join()), () => t);
+    ask(['a', 'b', 'c']); ask(['a', 'b']); t += 61e3; ask(['a', 'b']); t += 30e3; ask(['a', 'b']);
+    assert.deepStrictEqual(asked, ['a', 'a', 'b']); }
   // Sync's rows: newer clocks behind their own row
   const d = { seenAt: 5, list: [{ label: 'Q2 9:00', at: 3 }, { label: 'Q2 9:20', at: 2 }, { label: 'Q2 9:40', at: 1 }], current: 1 };
   assert.deepStrictEqual(K.clockRows(d).map((r) => r.v), ['newer', '2', '1']);
@@ -37,5 +41,25 @@ const { pathToFileURL } = require('url');
   assert.strictEqual(K.ownSubtitle({ ...P, mode: 'foreign' }, list, 'eng'), list[1]);
   assert.strictEqual(K.ownSubtitle({ ...P, mode: 'foreign' }, list, 'fra'), list[3]);
   assert.strictEqual(K.ownSubtitle(P, [t('fra')]), null);
+  // the file's own before any download (the owner's rule, 25 Dec 2026); the languages come as codes from player.js
+  const C = { mode: 'always', langs: ['en', 'is'], shown: ['en'], sounds: false };
+  const auto = { source: 'opensubtitles', id: '1', lang: 'English', auto: true }, his = { source: 'opensubtitles', id: '1', lang: 'English' };
+  const is = t('isl'), us = t('en-US'), und = t('und'), none = t('', 'Subtitles'), fr = t('fra'), frTitle = t('', 'Français'), forced = t('eng', '', true);
+  assert.strictEqual(K.insteadOf(auto, C, [is, us]), us);          // English first, whatever its region
+  assert.strictEqual(K.insteadOf(auto, C, [fr, is]), is);          // his other language in the file beats English online
+  assert.strictEqual(K.insteadOf(auto, C, [fr, und]), und);        // one that doesn't say its language
+  assert.strictEqual(K.insteadOf(auto, C, [none]), none);
+  assert.strictEqual(K.insteadOf(auto, C, [und, is]), is);
+  assert.strictEqual(K.insteadOf(auto, C, [fr, frTitle, forced]), null);   // nothing he reads: the download
+  assert.strictEqual(K.insteadOf(auto, C, []), null);
+  assert.strictEqual(K.insteadOf(his, C, [is, us]), us);           // he chose the language: that language's own
+  assert.strictEqual(K.insteadOf(his, C, [is, und]), null);
+  assert.strictEqual(K.insteadOf({ ...his, over: true }, C, [us]), null);  // he took the download over the file's own
+  assert.strictEqual(K.insteadOf({ source: 'off' }, C, [us]), null);
+  assert.strictEqual(K.pickedOwn({ source: 'file', id: 'track:und', lang: 'English' }, C, [fr, none]), none);
+  assert.strictEqual(K.pickedOwn({ source: 'file', id: 'track:is', lang: 'Icelandic' }, C, [us, is]), is);
+  assert.strictEqual(K.pickedOwn({ source: 'file', id: 'track:eng' }, C, [forced, us]), us);
+  assert.strictEqual(K.ownSubtitle(C, [is, fr]), is);
+  assert.strictEqual(K.ownSubtitle({ ...C, mode: 'foreign' }, [is, us], 'eng'), null);
   console.log('hostkit: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

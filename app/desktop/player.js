@@ -19,8 +19,8 @@ import { floatRoot, setMirror, setPictures, setCursor, onPointerMove, sizeRoot }
 import { providerTrouble } from '../tv/js/session.js';
 import { limitReached, handOff } from './streams.js';
 import { tip } from './keys.js';
-import { langName } from '../tv/js/subs/lang.js';
-import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, nextAsker } from '../tv/js/hostkit.js';
+import { langName, trackLang } from '../tv/js/subs/lang.js';
+import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, fileSub, insteadOf, pickedOwn, nextAsker, metaAsker } from '../tv/js/hostkit.js';
 import { isPlaceholder } from '../tv/js/copies.js';
 
 const T = window.tuner || null;
@@ -64,7 +64,8 @@ host.impl = {
     } else return { ok: false, error: 'The player plays live channels, films, episodes and replays.' };
     P.subPrefs = o.subs || null;
     if (!layout.mini) enterTheater();
-    const r = await ensureMpv();
+    const me = P, r = await ensureMpv();
+    if (P !== me) return { ok: true };   // (closed, or another play, while the player started)
     if (!r.ok) { P.err = r.error === 'missing' ? 'missing' : r.error || 'The player could not start.'; draw(); return { ok: true }; }
     if (P.rp) openAt(P.R.startAt || 0); else load();
     if (pending && Date.now() - pending.at < 15000) say(pending.say);
@@ -76,7 +77,7 @@ host.impl = {
     const j = () => { try { return typeof arg === 'string' ? (arg ? JSON.parse(arg) : null) : arg; } catch { return null; } };
     if (what === 'meta') { Object.assign(meta, j() || {}); draw(); }
     else if (what === 'game') { P.game = j(); draw(); drawDock(); }
-    else if (what === 'ring') { const r = j(); if (r?.entries) { P.ring = unpack(r); lastRing = P.ring; P.ringName = r.name; const i = r.tune ? P.ring.findIndex((c) => c.id === String(r.tune)) : -1; if (i >= 0) tune(i); else draw(); } }
+    else if (what === 'ring') { const r = j(); if (r?.entries) { P.ring = unpack(r); P.ringName = r.name; const i = r.tune ? P.ring.findIndex((c) => c.id === String(r.tune)) : -1; if (i >= 0) tune(i); else draw(); } }
     else if (what === 'tune') { const i = P.ring?.findIndex((c) => c.id === String(arg)); if (i >= 0) tune(i); }
     else if (what === 'show-text') say(String(arg || ''));
     else if (what === 'queue') { const q = j(); if (q?.entries && P.mode === 'vod') P.entries.push(...q.entries); draw(); }
@@ -110,12 +111,16 @@ function unpack(o) {
 }
 
 // ---------- mpv ----------
-async function ensureMpv() {
-  if (!MPV) return { ok: true };   // (a browser: the views' tests; no picture)
-  if (mid) return { ok: true };
+let making = null;
+function ensureMpv() {
+  if (!MPV || mid) return Promise.resolve({ ok: true });   // (no MPV: a browser, the views' tests; no picture)
+  return making ||= makeMpv().finally(() => { making = null; });
+}
+async function makeMpv() {
   const id = `pv${Date.now() % 1e6}`;
   const r = await MPV.create(id, { volume: +localStorage.getItem('tuner.dkVol') || 100, mute: false });
   if (!r?.ok) return r || { ok: false };
+  if (!P || mid) { MPV.quit(id); return { ok: !!mid }; }   // (closed meanwhile, or a picture was handed over)
   mid = id;
   M = { t: null, d: null, pause: false, mute: false, volume: +localStorage.getItem('tuner.dkVol') || 100, tracks: [], w: 0, h: 0 };
   place();
@@ -151,13 +156,25 @@ MPV?.onEvent((e) => {
     if (e.reason === 'error') fail(e.error || 'The stream stopped.');
     else if (e.reason === 'eof') onEnded();
   } else if (e.type === 'exit') {
-    if (mid === e.id) { mid = ''; M = null; if (P) { P.err = e.error || 'The player stopped.'; draw(); } }
+    if (mid === e.id) { mid = ''; M = null; MPV.quit(e.id); if (P) { P.err = e.error || 'The player stopped.'; draw(); } }
   }
 });
 const mset = (k, v) => (mid && MPV ? MPV.set(mid, k, v) : Promise.resolve());
 const mcmd = (args) => (mid && MPV ? MPV.command(mid, args) : Promise.resolve());
 
+// mpv itself stopped: a new one, then what was playing (Try again, another channel)
+function reviveMpv() {
+  const me = P;
+  P.playing = false; P.err = null; P.waiting = true;
+  draw();
+  ensureMpv().then((r) => {
+    if (P !== me) return;
+    if (r.ok && mid) { if (layout.mini) hostInMini(); return load(); }
+    P.waiting = false; P.err = r.error === 'missing' ? 'missing' : r.error || 'The player could not start.'; draw();
+  });
+}
 function load() {
+  if (MPV && !mid) return reviveMpv();
   P.playing = false; P.err = null; P.waiting = true; P.startedAt = Date.now(); P.stuckAt = 0; P.dropped = false; P.offline = null; P.ended = false;
   if (M) { M.eof = false; M.buffering = false; }
   P.subApplied = null; P.subOwn = false; P.lastT = 0;
@@ -403,12 +420,13 @@ const nextLine = () => { const n = P.entries?.[P.index + 1]; return n ? { title:
 function nextEpisode() {
   if (!P || !P.entries[P.index + 1]) return;
   sendProgress(true);
-  P.index++; P.upnext = null; P.ended = false; P.autoCopies = 0; P.done = {}; P.nextInfo = null; P.nextNone = null; P.asker = null; P.wantNext = false;
+  P.index++; freshEpisode();
   emitEvent({ type: 'track', session: P.s, index: P.index });
   if (P.segAhead) { P.seg[P.segAhead.id] = P.segAhead; P.segAhead = null; }
-  P.played = false; P.retried = 0; P.subPicked = false; P.subs = null;
   load();
 }
+// what was known about the episode before doesn't count for this one
+function freshEpisode() { Object.assign(P, { upnext: null, ended: false, autoCopies: 0, done: {}, nextInfo: null, nextNone: null, asker: null, wantNext: false, played: false, retried: 0, subPicked: false, subs: null }); }
 let progN = 0;
 function tick() {
   if (!P || !M) return;
@@ -419,6 +437,7 @@ function tick() {
   if (!P) return;
   if (P.mode === 'vod' && M.t > 0 && Date.now() - (P.lastProg || 0) > 5000) sendProgress(false);
   if (P.playing && !P.err) nextTick();
+  if (P.mode === 'live') askMeta([chNow().id]);
   segments();
   if (++progN % 2 === 0) drawTrack();
   if (P.waiting && P.playing === false && M.t > 0) { P.waiting = false; P.playing = true; draw(); }
@@ -907,13 +926,13 @@ function tune(i) {
 }
 function showBanner() { bannerUntil = Date.now() + 4000; clearTimeout(bannerT); bannerT = setTimeout(() => draw(), 4100); emitEvent({ type: 'need-meta', session: P.s, ids: [P.ring[P.index].id] }); }
 function groupsMenu(list) { radio('Channels', list.map((g) => ({ v: g.key, l: g.name, sub: `${g.count} channel${+g.count === 1 ? '' : 's'}` })), list.find((g) => g.name === P?.ringName)?.key, (k) => { if (P) emitEvent({ type: 'group', session: P.s, key: k }); }); }
+const askMeta = metaAsker(meta, (ids) => emitEvent({ type: 'need-meta', session: P.s, ids }));
 function channelList() {
   if (!P || P.mode !== 'live') return;
   const n = P.ring.length, i = P.index;
   const ids = []; for (let k = -3; k <= 12 && ids.length < Math.min(n, 16); k++) ids.push((i + k + n) % n);
   const uniq = [...new Set(ids)];
-  const want = uniq.map((x) => P.ring[x].id).filter((id) => !meta[id]);
-  if (want.length) emitEvent({ type: 'need-meta', session: P.s, ids: want });
+  askMeta(uniq.map((x) => P.ring[x].id));
   const rows = uniq.map((x) => { const c = P.ring[x], m = meta[c.id] || {}; return `<button class="lv-ch${x === i ? ' cur' : ''}" data-act="${x}"><span class="no">${c.num || ''}</span>${tileOf(c)}<span class="col"><b>${esc(cleanCh(c.name))}</b><small>${esc(m.now || 'No guide information')}</small></span>${m.live ? '<span class="a-live compact">Live</span>' : ''}</button>`; }).join('');
   sheet(`<h3>Channels</h3><div class="sub">${esc(P.ringName)} · ${i + 1} of ${n} <button class="ghost sm" data-act="groups">Groups · Shift L</button></div><div class="body">${rows}</div>`, { cls: 'left', onClick: (a, t, close) => { if (a === 'groups') { close(); emitEvent({ type: 'need', session: P.s, what: 'groups' }); return; } close(); tune(+a); } });
 }
@@ -939,7 +958,7 @@ export function key(id, e) {
     case 'p-mini': return toMini();
     case 'p-next': if (hasNext()) goNext(); return;
     case 'p-eps': return episodesSheet();
-    case 'p-skip': if (skipNow()) return doSkip('press'); if (P.upnext) return goNext(); return false;
+    case 'p-skip': if (skipNow()) return doSkip('press'); if (P.upnext && (!P.upnext.cancelled || P.upnext.endCard)) return goNext(); return false;   // (not after Stay here)
     case 'p-esc': return escape();
     case 'p-close': return end({});
     case 'l-zap': if (live) return tune(P.index + (/up/i.test(e.key) ? -1 : 1)); return false;
@@ -963,10 +982,13 @@ export function escape() {
   leave();
 }
 // leaving: a live game or channel goes to the mini player (Account › Playback), a film or an episode stops
+let leaving = null;   // (the play being left: asked twice, it steps aside once)
 export async function leave() {
-  if (!P) return;
-  const prefs = await T?.prefs?.get().catch(() => null);
-  if ((P.mode === 'live' || P.R?.live) && MPV && prefs?.miniOnLeave !== false) return toMini();
+  if (!P || leaving === P) return;
+  const me = leaving = P, prefs = await T?.prefs?.get().catch(() => null);
+  leaving = null;
+  if (P !== me || layout.mini) return;
+  if (mid && (P.mode === 'live' || P.R?.live) && MPV && prefs?.miniOnLeave !== false) return toMini();
   end({});
 }
 function reveal() {
@@ -1024,6 +1046,7 @@ function delayMenu() {
   radio('Set it by hand · how far behind live is the picture?', [0, 15, 30, 42, 60, 90, 120, 180].map((s) => ({ v: s, l: s ? `${s} s behind` : 'Live (no delay)', sub: s === cur ? 'now' : '' })), cur, (s) => { const now = Date.now(); emitEvent({ type: 'sync', session: P.s, at: now - (+s + 1) * 1000, seenAt: now, said: false }); });
 }
 const subTracks = () => (M?.tracks || []).filter((t) => t.type === 'sub');
+const ownTracks = () => subTracks().filter((t) => !t.external);
 const audioTracks = () => (M?.tracks || []).filter((t) => t.type === 'audio');
 const trackName = (t) => [t.title || langName(t.lang) || t.lang || `Track ${t.id}`, t.title && t.lang ? langName(t.lang) || t.lang : '', t.codec ? t.codec.toUpperCase() : '', t.channels ? `${t.channels >= 6 ? '5.1' : t.channels === 2 ? 'stereo' : `${t.channels} ch`}` : ''].filter(Boolean).join(' · ');
 function subLabel() { const s = subTracks().find((t) => t.selected); return s ? trackName(s) : P.subFile ? `${langName(P.subFile.lang) || P.subFile.lang} · found online` : 'Off'; }
@@ -1033,7 +1056,7 @@ function subsMenu() {
   if (!P.subs && P.mode === 'vod') emitEvent({ type: 'need', session: P.s, what: 'subs' });
   const files = P.subs?.files || [];
   const rows = [{ label: 'Subtitles off', icon: !subTracks().some((t) => t.selected) ? 'tick' : '', run: () => { mset('sid', 'no'); pickSet({ source: 'off' }); } }];
-  for (const t of subTracks().filter((x) => !x.external)) rows.push({ label: trackName(t), sub: 'In the copy', icon: t.selected ? 'tick' : '', run: () => { mset('sid', t.id); pickSet({ source: 'file', id: `track:${t.lang}`, lang: t.lang }); } });
+  for (const t of subTracks().filter((x) => !x.external)) rows.push({ label: trackName(t), sub: 'In the copy', icon: t.selected ? 'tick' : '', run: () => { mset('sid', t.id); pickSet({ source: 'file', id: `track:${t.lang}`, lang: trackLang(t.lang) || t.lang }); } });
   for (const f of files) rows.push({ label: langName(f.lang) || f.lang, sub: ['Found online', f.verdict === 'unchecked' ? 'timing not checked' : '', f.release || ''].filter(Boolean).join(' · '), icon: P.subFile?.id === f.id ? 'tick' : '', run: () => addSubFile(f, true) });
   if (P.subFile || subTracks().some((t) => t.selected)) rows.push({ sep: true }, { label: 'Early', sub: 'Subtitles 0.5 s sooner', icon: 'rew', run: () => nudge(-0.5) }, { label: 'Late', sub: 'Subtitles 0.5 s later', icon: 'fwd', run: () => nudge(0.5) });
   menu('Subtitles', rows, { sub: P.subs?.status === 'looking' ? 'Looking online for your languages…' : (P.subs?.others || []).length ? `Other languages · ${P.subs.others.length}` : '' });
@@ -1045,7 +1068,7 @@ async function addSubFile(f, picked) {
   await mcmd(['sub-add', `memory://${f.text}`, 'select', `Rapt ${f.lang}`, f.lang]);
   mset('sub-speed', f.speed || 1);
   mset('sub-delay', (f.autoOffset || 0) + (f.mine || 0));
-  if (picked) pickSet({ source: 'opensubtitles', id: f.id, lang: f.lang });
+  if (picked) pickSet({ source: 'opensubtitles', id: f.id, lang: f.lang, ...(fileSub(P.subPrefs, ownTracks(), f.lang) ? { over: true } : {}) });
   draw();
 }
 function nudge(d) {
@@ -1054,11 +1077,11 @@ function nudge(d) {
   else mcmd(['add', 'sub-delay', d]).then(() => say(`Subtitles ${d > 0 ? 'later' : 'sooner'} · 0.5 s`));
 }
 // what the app picked for this title (subs.js forPlayer): a file's own track, a file found online, or off
-// the file's own subtitles before the app has an answer: English first (hostkit.js ownSubtitle, the TV's Subs.java)
+// the file's own subtitles before the app has an answer: English first (hostkit.js ownSubtitle, the TV's OwnSub.java)
 function ownSubs() {
   if (P.mode !== 'vod' || P.R || P.subOwn || P.subPicked || P.subApplied || !P.playing || !M?.tracks?.length) return;
   P.subOwn = true;
-  const own = subTracks().filter((t) => !t.external), au = audioTracks().find((t) => t.selected);
+  const own = ownTracks(), au = audioTracks().find((t) => t.selected);
   const t = ownSubtitle(P.subPrefs, own, au?.lang);
   if (t && !t.selected) mset('sid', t.id); else if (!t && own.some((x) => x.selected)) mset('sid', 'no');
 }
@@ -1067,11 +1090,11 @@ function applySubPick() {
   if (!s || P.subApplied === s || !P.playing) return;
   const p = s.pick;
   if (!p) return;
-  // the copy's own English subtitles before an English file found online (the owner's rule)
-  const ownEn = p.source === 'opensubtitles' && langName(p.lang) === 'English' ? subTracks().find((x) => !x.external && !x.forced && langName(x.lang) === 'English') : null;
-  if (ownEn) { P.subApplied = s; mset('sid', ownEn.id); }
+  if (p.source !== 'off' && !M?.tracks?.length) return;   // (what the file has isn't known yet: asked again when it is)
+  // the file's own subtitles before one found online (the owner's rule: hostkit.js insteadOf)
+  const own = p.source === 'file' ? pickedOwn(p, P.subPrefs, ownTracks()) : insteadOf(p, P.subPrefs, ownTracks());
+  if (own) { P.subApplied = s; mset('sid', own.id); }
   else if (p.source === 'opensubtitles') { const f = (s.files || []).find((x) => x.id === p.id); if (f) { P.subApplied = s; addSubFile(f, false); } }
-  else if (p.source === 'file') { const lang = String(p.id || '').replace(/^track:/, ''); const own = subTracks().filter((x) => !x.external && (x.lang === lang || langName(x.lang) === langName(lang))), t = own.find((x) => !x.forced) || own[0]; if (t) { P.subApplied = s; mset('sid', t.id); } }
   else if (p.source === 'off' && M?.tracks?.length) { P.subApplied = s; mset('sid', 'no'); }
 }
 function audioMenu() {
@@ -1168,10 +1191,12 @@ function nextCopy() {
   const nx = P.versions?.next;
   return nx ? { line: nx.line || 'Another copy', go: () => pickVersion({ id: nx.id, name: nx.line }, true) } : null;
 }
+// (an episode left part-way: picked again in this list, it goes on from there)
+function keepPlace() { const e = P.entries[P.index], t = M?.t || 0, d = M?.d || 0; if (e && maySave() && d > 0) e.startAt = t > 30 && t < d * 0.94 ? t : 0; }
 function episodesSheet() {
   if (!P || P.mode !== 'vod' || P.entries.length < 2) return;
   sheet(`<h3>Episodes</h3><div class="sub">${P.entries.length - P.index - 1} after this one</div><div class="body">${P.entries.map((e, i) => `<button class="lr${i === P.index ? ' cur' : ''}" data-act="${i}">${i === P.index ? ic('play') : '<span class="ic-sp"></span>'}<span class="col">${esc(e.title || '')}<small>${esc(e.sub || '')}</small></span></button>`).join('')}</div>`, {
-    onClick: (a, t, close) => { const i = +a; close(); if (i === P.index) return; sendProgress(true); P.index = i; P.upnext = null; P.played = false; P.retried = 0; P.autoCopies = 0; P.subPicked = false; P.subs = null; emitEvent({ type: 'track', session: P.s, index: i }); load(); },
+    onClick: (a, t, close) => { const i = +a; close(); if (!P || i === P.index) return; sendProgress(true); keepPlace(); P.index = i; freshEpisode(); emitEvent({ type: 'track', session: P.s, index: i }); load(); },
   });
 }
 
@@ -1289,18 +1314,23 @@ void tabT;
 let miniSize = { width: 480, height: 270 }, miniUp = false, miniT = 0;
 export async function toMini() {
   if (!P || !MPV || !mid || layout.mini) return;
-  const b = await T.mini.open();
+  const me = P, b = await T.mini.open();
+  if (P !== me || !mid) { if (!P) T.mini.close(); return; }   // (it closed meanwhile)
   miniSize = { width: b.width, height: b.height };
   layout.mini = true;
   if (layout.fs) { T.win.fullscreen(false); layout.fs = false; }
-  await T.host.moveTo(mid, 'mini');
-  T.host.rect(mid, { x: 0, y: 0, w: miniSize.width, h: miniSize.height });
+  await hostInMini();
   exitTheater();
-  sizeRoot('mini', miniSize.width, miniSize.height);
-  setPictures('mini', [{ id: mid, x: 0, y: 0, w: miniSize.width, h: miniSize.height }], (ev) => miniPointer({ ...ev, win: 'mini' }));
   setMirror('mini', true);
   drawMini();
   emit('player-ui');
+}
+async function hostInMini() {
+  const box = { x: 0, y: 0, w: miniSize.width, h: miniSize.height };
+  await T.host.moveTo(mid, 'mini');
+  T.host.rect(mid, box);
+  sizeRoot('mini', box.w, box.h);
+  setPictures('mini', [{ id: mid, ...box }], (ev) => miniPointer({ ...ev, win: 'mini' }));
 }
 export async function fromMini() {
   if (!P || !layout.mini) return;

@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
 import androidx.media3.common.Player;
+import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.Util;
@@ -50,6 +51,7 @@ final class Subs {
     private final Map<String, SrtTrack> files = new LinkedHashMap<>();
     SrtTrack on;
     private boolean picked;          // he picked in the panel: the app's later lists don't change what's on
+    private boolean auto, over;      // the app's pick: the app chose it, not him / he took the download over the file's own
     private boolean pickDone;        // the app's pick was put in place (once per film)
     private boolean asked;           // need { what: 'subs' } sent
     private boolean chipDone;        // "Timing not checked", once per film
@@ -79,7 +81,7 @@ final class Subs {
             @Override public void onIsPlayingChanged(boolean playing) { drawer.update(); }
             @Override public void onPositionDiscontinuity(@NonNull Player.PositionInfo o, @NonNull Player.PositionInfo n, int reason) { drawer.update(); }
             @Override public void onPlaybackParametersChanged(@NonNull androidx.media3.common.PlaybackParameters pp) { drawer.update(); }
-            @Override public void onTracksChanged(@NonNull Tracks t) { foreign(t); fileFirst(); }
+            @Override public void onTracksChanged(@NonNull Tracks t) { foreign(t); fileFirst(t); }
         });
     }
     static String norm(String code) { String c = Util.normalizeLanguageCode(code == null ? "" : code.trim()); return c == null ? "" : c.toLowerCase(Locale.ROOT); }
@@ -89,6 +91,7 @@ final class Subs {
     TrackSelectionParameters.Builder prefer(TrackSelectionParameters.Builder b) {
         b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, "off".equals(mode) || dub);
         if (!langs.isEmpty()) b.setPreferredTextLanguages(langs.toArray(new String[0]));
+        b.clearOverridesOfType(C.TRACK_TYPE_TEXT);   // (the last episode's track)
         b.setPreferredTextRoleFlags(sounds ? C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND : 0);
         return b;
     }
@@ -98,7 +101,7 @@ final class Subs {
         String audio = "";
         for (Tracks.Group g : t.getGroups()) if (g.getType() == C.TRACK_TYPE_AUDIO) for (int i = 0; i < g.length; i++) if (g.isTrackSelected(i)) audio = norm(g.getTrackFormat(i).language);
         if (audio.isEmpty()) return;
-        boolean off = shown.contains(audio);
+        boolean off = shown.contains(OwnSub.base(audio));
         TrackSelectionParameters ps = p.getTrackSelectionParameters();
         if (ps.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT) != off) p.setTrackSelectionParameters(ps.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, off).build());
     }
@@ -138,12 +141,15 @@ final class Subs {
         if (!picked && pick != null && (!pickDone || !waitingFor.isEmpty())) {
             pickDone = true;
             String src = pick.optString("source");
+            auto = pick.optBoolean("auto");
+            over = pick.optBoolean("over");
             if ("opensubtitles".equals(src)) {
                 SrtTrack t = files.get(pick.optString("id"));
                 // (a language picked from Other languages: its first file, once the app has it)
                 if (t == null && waitingFor.startsWith("lang:")) for (SrtTrack o : files.values()) if (o.lang.equals(waitingFor.substring(5))) { t = o; break; }
                 if (t == null && !pick.optString("lang").isEmpty() && pick.optString("id").isEmpty()) for (SrtTrack o : files.values()) if (o.lang.equals(pick.optString("lang"))) { t = o; break; }
-                if (t != null && "en".equals(codeOf(t.lang)) && fileHasEnglish()) { waitingFor = ""; useFileEnglish(); }   // (the file's own English first)
+                OwnSub mine = t == null ? null : insteadOf(t);
+                if (mine != null) { waitingFor = ""; useOwn(mine); }   // (the file's own first)
                 else if (t != null) {
                     boolean late = !waitingFor.isEmpty();
                     useDownload(t);
@@ -153,7 +159,9 @@ final class Subs {
             } else if ("file".equals(src)) {
                 waitingFor = "";
                 String lang = pick.optString("id").replaceFirst("^track:", "");
-                if (!lang.isEmpty() && textWanted()) p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                OwnSub mine = !textWanted() ? null : "und".equals(lang) ? OwnSub.first(own(), langs, sounds) : OwnSub.in(own(), codeOf(lang), sounds);
+                if (mine != null) useOwn(mine);
+                else if (!lang.isEmpty() && !"und".equals(lang) && textWanted()) p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
                         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguages(codeOf(lang)).build());
             } else if ("off".equals(src)) {
                 waitingFor = "";
@@ -185,28 +193,39 @@ final class Subs {
         drawer.set(t);
         a.subsChanged();
     }
-    // ---------- the file's own English subtitles before a download (the owner's rule) ----------
-    /** The file has a full (not forced) English subtitle track. */
-    boolean fileHasEnglish() {
+    // ---------- the file's own subtitles before a download (the owner's rule; OwnSub) ----------
+    /** The file's own subtitle tracks that this device can show. */
+    private List<OwnSub> own() {
+        List<OwnSub> out = new ArrayList<>();
         for (Tracks.Group g : p.getCurrentTracks().getGroups()) {
             if (g.getType() != C.TRACK_TYPE_TEXT) continue;
             for (int i = 0; i < g.length; i++) {
+                if (!g.isTrackSupported(i)) continue;
                 Format f = g.getTrackFormat(i);
-                if (g.isTrackSupported(i) && "en".equals(norm(f.language)) && (f.selectionFlags & C.SELECTION_FLAG_FORCED) == 0) return true;
+                out.add(new OwnSub(norm(f.language), f.label, (f.selectionFlags & C.SELECTION_FLAG_FORCED) != 0, (f.roleFlags & C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND) != 0, g, i));
             }
         }
-        return false;
+        return out;
     }
-    /** The file's English track on, the download off. */
-    private void useFileEnglish() {
+    /** What the file has instead of this download: anything he reads when the app chose the download, that language when he
+     *  chose the language, nothing when he took the download over the file's own. */
+    private OwnSub insteadOf(SrtTrack t) {
+        return over ? null : auto ? OwnSub.first(own(), langs, sounds) : OwnSub.in(own(), codeOf(t.lang), sounds);
+    }
+    /** A track of the file's own on, the download off. */
+    private void useOwn(OwnSub o) {
         drop();
-        p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguages("en").build());
+        p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                .clearOverridesOfType(C.TRACK_TYPE_TEXT).setOverrideForType(new TrackSelectionOverride(((Tracks.Group) o.group).getMediaTrackGroup(), o.index)).build());
     }
-    /** The tracks became known after a download went on: the file's English wins unless he picked the download. */
-    private void fileFirst() {
-        if (picked || on == null || !textWanted() || !"en".equals(codeOf(on.lang))) return;
-        if (fileHasEnglish()) useFileEnglish();
+    /** The tracks became known: the file's own go before a download that is on already, and one that doesn't say its
+     *  language (ExoPlayer leaves it off) goes on when nothing else is. */
+    private void fileFirst(Tracks t) {
+        if (picked || !textWanted()) return;
+        if (on != null) { OwnSub o = insteadOf(on); if (o != null) useOwn(o); return; }
+        if (p.getTrackSelectionParameters().disabledTrackTypes.contains(C.TRACK_TYPE_TEXT) || !noneSelected(t)) return;
+        OwnSub o = OwnSub.first(own(), langs, sounds);
+        if (o != null) useOwn(o);
     }
     /** The download goes (a file track or Off was picked). */
     void drop() { if (on != null) { on = null; drawer.set(null); a.subsChanged(); } }
@@ -248,7 +267,7 @@ final class Subs {
     void reset() {
         gen++;
         data = null; files.clear(); drop();
-        picked = asked = chipDone = announced = pickDone = false; waitingFor = ""; bigChanges = 0;
+        auto = over = picked = asked = chipDone = announced = pickDone = false; waitingFor = ""; bigChanges = 0;
         if (a.isOpen(strip)) a.closeOverlay();
         restoreText();
     }
@@ -461,6 +480,8 @@ final class Subs {
         v.put("source", source);
         v.put("id", id);
         v.put("lang", lang);
+        // (he took the download although the file has that language: it stays on next time)
+        if ("opensubtitles".equals(source) && OwnSub.in(own(), codeOf(lang), sounds) != null) v.put("over", true);
         e.put("value", v);
         TunerPlayerPlugin.emit(e);
         if ("opensubtitles".equals(source)) {   // the language becomes the app's choice too, as a file track's does

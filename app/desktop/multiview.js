@@ -28,7 +28,7 @@ const chOf = (id) => catalog.live?.byId.get(String(id)) || catalog.live?.byId.ge
 export async function open() {
   if (openNow) { picker = true; draw(); return; }
   if (!S.acc) return;
-  if (player.open()) player.closePlayer();
+  if (player.open() || player.miniState()) player.closePlayer();   // (the mini player too: its sound and its stream)
   openNow = true;
   slots = [empty(), empty()];
   audio = 0; lay = 'auto'; picker = true;
@@ -71,49 +71,85 @@ export function close({ keepAudio = true } = {}) {
 export function escape() { if (picker && slots.some((s) => s.kind !== 'empty')) { picker = false; draw(); return; } close(); }
 
 // ---------- adding ----------
-const freeSlot = () => { let i = slots.findIndex((s) => s.kind === 'empty'); if (i < 0 && slots.length < cap) { slots.push(empty()); i = slots.length - 1; } return i; };
+// the slot asked for when it's empty, else the next free one; -1 when the provider's streams are all in use here
+const isFull = () => slots.filter((s) => s.kind !== 'empty').length >= cap;
+function freeSlot(at = -1) {
+  if (isFull()) return -1;
+  if (at >= 0 && slots[at]?.kind === 'empty') return at;
+  let i = slots.findIndex((s) => s.kind === 'empty');
+  if (i < 0 && slots.length < cap) { slots.push(empty()); i = slots.length - 1; }
+  return i;
+}
+const sayFull = () => toast(`Every slot is full · your provider allows ${cap} stream${cap === 1 ? '' : 's'}`);
+// already in a slot: its audio instead of a second stream
+function placed(is, name) {
+  const i = slots.findIndex(is);
+  if (i >= 0) { setAudio(i); toast(`${name} is in slot ${i + 1}`); }
+  return i >= 0;
+}
 export async function addGame(g, at = -1) {
   if (!openNow) await open();
-  const on0 = slots.findIndex((s) => s.g?.id === g.id);
-  if (on0 >= 0) { setAudio(on0); toast(`${gname(g)} is in slot ${on0 + 1}`); return; }
-  const i = at >= 0 ? at : freeSlot();
-  if (i < 0) { toast(`${slots.length} of ${slots.length} slots · your provider allows ${cap} stream${cap === 1 ? '' : 's'}`); return; }
+  const here = () => placed((s) => s.g?.id === g.id, gname(g));
+  if (here()) return;
+  let i = freeSlot(at);
+  if (i < 0) return sayFull();
   if (g.state === 'pre') { slots[i] = { kind: 'wait', g }; findFeeds(g); armWait(); draw(); return; }
   await findFeeds(g).catch(() => {});
+  // (meanwhile: he may have left, added it already, or filled the slot with something else)
+  if (!openNow || here()) return;
   const ch = bestChannel(g);
   if (!ch) { toast(`No channel found for ${gname(g)} yet`); return; }
+  i = freeSlot(at);
+  if (i < 0) return sayFull();
   await tuneSlot(i, ch, g);
 }
 export async function addChannel(ch, at = -1) {
   if (!openNow) await open();
-  const i = at >= 0 ? at : freeSlot();
-  if (i < 0) { toast(`Every slot is full · your provider allows ${cap} stream${cap === 1 ? '' : 's'}`); return; }
+  if (placed((s) => s.ch && String(s.ch.id) === String(ch.id), cleanCh(ch.name))) return;
+  const i = freeSlot(at);
+  if (i < 0) return sayFull();
   const g = gameOn(ch, guideNow(ch));
   await tuneSlot(i, ch, g || null);
 }
+// The slot is taken before mpv has started: until then it can be cleared, or Multiview left, and the mpv that comes up
+// for it is stopped again (else it would play on with nothing to stop it by).
 async function tuneSlot(i, ch, g) {
-  const s = slots[i] || empty();
+  const was = slots[i] || empty();
+  if (was.kind === 'ch' || was.kind === 'tuning') return;
   const url = ch.sources?.[0]?.url || '';
   if (!url) { toast('There is no link to play'); return; }
-  const first = !slots.some((x) => x.mid);
-  if (first) audio = i;
-  if (!s.mid && MPV) {
+  const s = slots[i] = { kind: 'tuning', ch, g, url };
+  const mine = () => openNow && slots[i] === s;
+  if (!slots.some((x) => x !== s && (x.kind === 'ch' || x.kind === 'tuning'))) audio = i;
+  if (isFull()) picker = false;
+  draw();
+  if (MPV) {
     const id = `mv${i}${Date.now() % 1e5}`;
     const r = await MPV.create(id, { mute: i !== audio, volume: 100 });
-    if (!r?.ok) { toast(r?.error === 'missing' ? 'The player is not installed' : 'The tile could not start'); return; }
+    if (!mine()) { if (r?.ok) MPV.quit(id); return; }
+    if (!r?.ok) {
+      slots[i] = was.kind === 'wait' ? { ...was, failedAt: Date.now() } : empty();
+      if (was.kind === 'wait') armWait();
+      audioOn(i);
+      toast(r?.error === 'missing' ? 'The player is not installed' : 'The tile could not start');
+      draw();
+      return;
+    }
     s.mid = id;
   }
-  Object.assign(s, { kind: 'ch', ch, g, url, at: Date.now() });
-  slots[i] = s;
-  if (MPV && s.mid) { await MPV.load(s.mid, { url }); MPV.set(s.mid, 'mute', i !== audio); }
-  if (slots.filter((x) => x.kind !== 'empty').length >= cap) picker = false;
+  Object.assign(s, { kind: 'ch', at: Date.now() });
+  if (s.mid) {
+    await MPV.load(s.mid, { url });
+    if (!mine()) return;   // (cleared while it loaded: clearSlot stopped it)
+    MPV.set(s.mid, 'mute', i !== audio);
+  }
   draw();
 }
 function armWait() {
   clearInterval(waitT);
   waitT = setInterval(() => {
     for (const [i, s] of slots.entries()) {
-      if (s.kind !== 'wait') continue;
+      if (s.kind !== 'wait' || Date.now() - (s.failedAt || 0) < 60e3) continue;
       const g = gameById(s.g.id) || s.g;
       if (g.state !== 'pre' || Date.now() >= g.date) { const ch = bestChannel(g); if (ch) tuneSlot(i, ch, g); }
     }
@@ -125,9 +161,11 @@ function clearSlot(i) {
   const s = slots[i];
   if (s?.mid) MPV?.quit(s.mid);
   slots[i] = empty();
-  if (audio === i) { const j = slots.findIndex((x) => x.kind === 'ch'); if (j >= 0) setAudio(j); }
+  audioOn(i);
   draw();
 }
+// slot i has gone: when it had the audio, the first tile that plays takes it
+function audioOn(i) { if (audio === i) { const j = slots.findIndex((x) => x.kind === 'ch'); if (j >= 0) setAudio(j); } }
 function setAudio(i) {
   if (!slots[i] || slots[i].kind !== 'ch') return;
   audio = i;
@@ -158,7 +196,7 @@ function draw() {
   const L = layoutNow();
   el.className = `mv-l${L.replace('+', 'p')}${picker ? ' picking' : ''}`;
   el.innerHTML = `<div class="mv-head"><b>Multiview</b><span>Your provider allows ${cap} stream${cap === 1 ? '' : 's'} · ${Math.min(cap, used + slots.filter((s) => s.mid).length)} in use</span>${n > 2 ? '<span>HD in multiview</span>' : ''}<span class="sp"></span>
-    <button class="ghost sm" data-act="layout" data-tip="Layout · Ctrl L">${ic('grid')}${esc({ 2: 'Two side by side', '1+2': 'One and two', '2x2': 'Two by two' }[L])}</button>${n >= Math.max(slots.length, cap) ? '' : `<button class="pill sm noicon" data-act="add" data-tip="Add a game or channel · Ctrl M">${ic('plus')}Add a game or channel</button>`}<button class="ghost sm" data-act="full" data-tip="Full screen · F11">${ic('full')}Full screen</button><button class="ib" data-act="leave" data-tip="Leave · Esc">${ic('close')}</button></div>
+    <button class="ghost sm" data-act="layout" data-tip="Layout · Ctrl L">${ic('grid')}${esc({ 2: 'Two side by side', '1+2': 'One and two', '2x2': 'Two by two' }[L])}</button>${n >= cap ? '' : `<button class="pill sm noicon" data-act="add" data-tip="Add a game or channel · Ctrl M">${ic('plus')}Add a game or channel</button>`}<button class="ghost sm" data-act="full" data-tip="Full screen · F11">${ic('full')}Full screen</button><button class="ib" data-act="leave" data-tip="Leave · Esc">${ic('close')}</button></div>
     <div class="mv-grid">${slots.map((s, i) => `<div class="mv-slot" data-slot="${i}"></div>`).join('')}</div>${picker ? `<aside class="mv-pick"></aside>` : ''}`;
   if (picker) drawPicker();
   requestAnimationFrame(placeTiles);
@@ -188,7 +226,7 @@ function drawLayer() {
   slots.forEach((s, i) => {
     const d = el.querySelector(`.mv-slot[data-slot="${i}"]`);
     if (!d) return;
-    const html = s.kind === 'empty' || s.kind === 'wait' ? slotHtml(s, i) : '';
+    const html = s.kind === 'ch' ? '' : slotHtml(s, i);
     if (d._html !== html) { d.innerHTML = html; d._html = html; }
   });
   const tiles = slots.map((s, i) => {
@@ -205,6 +243,7 @@ function drawLayer() {
 }
 function slotHtml(s, i) {
     if (s.kind === 'empty') return `<div class="mv-t empty" data-slot="${i}"><b>Empty slot</b><span>Drop a game or a channel here</span><button class="ghost sm" data-mv="choose" data-i="${i}">Choose…</button></div>`;
+    if (s.kind === 'tuning') return `<div class="mv-t wait"><b>${esc(s.g ? gname(s.g) : cleanCh(s.ch.name))}</b><span>Opening ${esc(cleanCh(s.ch.name))}…</span></div>`;
     if (s.kind === 'wait') {
       const g = gameById(s.g.id) || s.g, ch = bestChannel(g);
       const mins = Math.max(0, Math.round((g.date - Date.now()) / 60e3));
@@ -303,5 +342,7 @@ document.addEventListener('drop', (e) => {
   else { const ch = chOf(v.slice(2)); if (ch) addChannel(ch, i); }
   drawLayer();
 });
+// something played from elsewhere (a reminder's Watch, the tray, the palette): the player takes over, the tiles stop
+on('player-ui', () => { if (openNow && player.open()) close({ keepAudio: false }); });
 on('nba', () => { if (openNow) { drawLayer(); if (picker) drawPicker(); } });
 export const testState = () => (openNow ? { slots: slots.map((s) => ({ kind: s.kind, mid: s.mid || '', ch: s.ch?.name || '', g: s.g?.id || '' })), audio, layout: layoutNow(), picker, cap } : null);

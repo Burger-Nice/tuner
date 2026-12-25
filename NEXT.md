@@ -1,5 +1,32 @@
 # Rapt (was airglow): next round
 
+**25 Dec 2026: a bug hunt on all three apps, released 25 Dec with the subtitles change (the file's own first).** Each fault was made to happen in a browser first, then fixed.
+Tests: `tests/desktop/account-loss.js` (two PCs, one account) and `tests/hunt-fixes.js desktop|phone|tv <outdir>`.
+- **Accounts, the worst one:** a device signing in could empty Saved and Continue watching on every device. When the provider's
+  record was newer than the favourites (a changed password is enough), they came first, had no provider to go to, and were
+  then sent as deleted. Now everything is read first and providers go in before the rest (`sync.js` `pull`). Also: signing out
+  and in brought back what other devices had removed (`stateLeft`); so did a device that had been off for 90 days; and a
+  favourite removed and saved again after 90 days never reached the others.
+- **Wrong channel:** the TV after Saved was put in another order; Windows and iPhone after picking a group in the player.
+- **Multiview:** two quick adds, or leaving while a tile started, left a stream playing with sound that nothing could stop. More
+  tiles than the provider allows. A reminder's Watch, or the mini player, played on top of it.
+- **Windows player:** Try again after mpv itself stopped did nothing (it said playing). Enter after Stay here went to the next
+  episode. An episode picked in the list started from 0. A page opened from inside the player (Ctrl K, Search, Settings) stayed
+  hidden behind it: now a channel goes to the mini player, a film stops.
+- **iPhone player:** Next episode with no answer waited for ever and wasn't asked again; Subtitles off (or a language) carried
+  over to the next film; what is on froze when the programme ended (Windows' channel list too).
+- **Title pages, Windows and iPhone:** Start over on a series resumed; an episode could start after the page was left; a slow
+  title opened late over another page. Windows: Back lost the place in a list.
+- **Home and the TV:** the next episode in Continue watching didn't move on after watching; a title removed from it never came
+  back when played again; the final stayed on Home past its half hour; Watch again began with a Special; Search's Play took
+  another copy than the one part-way; a film only marked watched opened an empty player; two quick presses opened a title twice.
+- Sentry on the same day: only the TV has ever sent a report, and its two code errors were fixed already (0.4.135, 0.4.139).
+  Nothing from Windows: its reports were off and Account > About had no report rows (the owner's screenshot, 0.4.213).
+  Electron 45 took `Buffer` out of sandboxed preloads, `preload.js` used it to read the reports' settings and the error was
+  swallowed. Fixed; the built app's smoke test on CI now fails when the settings don't reach the page. The iPhone isn't
+  affected (0.4.201's file has them), but has sent nothing yet either.
+- Not tried on the owner's TV, PC or iPhone. mpv is a stand-in in these tests; CI's `windows-test` job runs the real one.
+
 **25 Dec 2026: finding the next episode, released 25 Dec with the browsing below.** The owner, on Windows: "a lot of issues for finding the next episode
 for play next". What was wrong, all reproduced with the fake provider (`tests/next-episode.js`):
 - Windows and iPhone, since 5 Dec: the title page lost the pressed episode's place in the list. A provider's episode started
@@ -210,7 +237,7 @@ Then the TV: Account › airglow account › Sign in on your phone (or the first
 
 ## Small things left from 7–8 Nov
 - The owner's TV: confirm the sync recovered (above). Windows: still no report from his laptop.
-- Subtitles: the "file's own English first" switch is untested against a real file with several text tracks; the
+- Subtitles: "the file's own first" (25 Dec: any of his languages, `en-US`, tracks with no language) is untested against a real file; the
   iPhone (HLS) rarely has in-stream text tracks and still uses OpenSubtitles.
 - Descriptions: an add-on title with neither an IMDb nor a TMDB id keeps no description rather than a foreign one.
 - Ideas offered on 7 Nov (his pick pending): the Google TV home screen row, reminders over other apps, skip intro

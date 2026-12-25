@@ -80,7 +80,7 @@ function seriesResume() {
   if (!latest) return { ep: first, label: `Play S${first.season} · E${first.ep}` };
   if (inProgress(latest.p)) return { ep: latest.e, label: `Resume S${latest.e.season} · E${latest.e.ep}`, p: latest.p };
   const next = justOpened(latest.p) ? latest.e : episodeAfter(eps, latest.e);
-  return next ? { ep: next, label: `Play S${next.season} · E${next.ep}` } : { ep: eps[0], label: 'Watch again from S1 · E1' };
+  return next ? { ep: next, label: `Play S${next.season} · E${next.ep}` } : { ep: first, label: `Watch again from S${first.season} · E${first.ep}` };
 }
 
 // More like this: the titles that share the most genres with this one (all of them, not only the first), the same series

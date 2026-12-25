@@ -235,9 +235,19 @@ const SKEY = () => `acct:${user()}:state`;
 async function loadState() {
   if (stFor === user()) return st;
   const v = await Core.cache.get(SKEY());
-  st = { cursor: 0, recs: {}, held: {}, wipe: {}, ...(v || {}) };
+  st = { cursor: 0, recs: {}, held: {}, wipe: {}, ...(v || await stateLeft() || {}) };
   stFor = user();
   return st;
+}
+// Signing out leaves a provider that was typed in here with its Saved and Continue watching. What the account knew of
+// them is kept (LKEY), so signing in again sees what was deleted on other devices meanwhile, not a device full of news.
+const LKEY = (id) => `acct:${id}:left`;
+async function stateLeft() {
+  const left = await Core.cache.get(LKEY(user())), recs = {};
+  if (!left) return null;
+  const here = new Set(accountsList().map((a) => a.id));
+  for (const [key, r] of Object.entries(left.recs)) if (here.has(left.pids[r.n.split('|')[1]])) recs[key] = r;
+  return Object.keys(recs).length ? { recs, again: true } : null;
 }
 function saveState() { clearTimeout(saveT); const u = user(); saveT = setTimeout(() => { if (u && u === user()) Core.cache.set(SKEY(), st); }, 500); }
 const ids = new Map();
@@ -263,38 +273,61 @@ export function problemText(y) {
 function setStatus(p) { status = { ...status, ...p }; emit('acct-sync', syncStatus()); }
 
 // ---------- pull ----------
+// Every page first, then the providers before the rest: a Saved channel or a place in a film belongs to a provider, and
+// one that came before its provider was written nowhere, then pushed as deleted (a new device emptied the account).
+const ORDER = ['providers', ...Object.keys(ADAPTERS).filter((c) => c !== 'providers')];
+const BY_PROVIDER = new Set(['favs', 'progress']);
 async function pull({ apply = true } = {}) {
-  const u = user(), keys = acct.keys();
-  let more = true, reset = null;
+  const u = user(), keys = acct.keys(), by = new Map();
+  let more = true, cur = st.cursor, reset = st.again ? new Set() : null;
   while (more) {
-    const r = await acct.authed('GET', `/v1/sync?since=${st.cursor}&limit=200`);
-    if (r.reset) { reset = new Set(); st.cursor = 0; continue; }
-    const by = new Map();
-    for (const rec of r.records) { if (!ADAPTERS[rec.col]) continue; if (!by.has(rec.col)) by.set(rec.col, []); by.get(rec.col).push(rec); }
-    for (const [col, list] of by) {
-      const a = ADAPTERS[col], local = apply ? await a.read() : new Map(), ch = new Map();
-      for (const rec of list) {
-        const key = `${col}/${rec.id}`, old = st.recs[key];
-        reset?.add(key);
-        if (old && rec.ver < old.ver) continue;   // a replayed older version is refused (SPEC 4.3)
-        let plain = null;
-        if (!rec.deleted) { try { plain = await K.decryptRecord(keys, u, rec); } catch { console.warn('airglow sync: a record failed to open', col); continue; } }
-        const n = plain?.n || old?.n;
-        if (!n) { st.recs[key] = { col, ver: rec.ver, deleted: true }; continue; }
-        const rv = plain ? plain.v : null, lv = local.get(n);
-        const dirty = old ? hash(lv) !== old.h : lv !== undefined;
-        const kept = !dirty ? rv : (a.merge || ((l, x, c) => R.lww(l, x, c.localAt, c.remoteAt)))(lv, rv, { n, localAt: localAt(a, n) || Date.now(), remoteAt: plain?.at || 0 });
-        if (apply && hash(kept) !== hash(lv)) { ch.set(n, kept === undefined ? null : kept); local.set(n, kept); }
-        st.recs[key] = { col, n, ver: rec.ver, h: hash(rv), v: col === 'snapshots' ? undefined : rv, at: plain?.at || 0, deleted: !!rec.deleted };
-      }
-      if (ch.size) await quiet(() => a.write(ch, { pulled: !!st.lastSync }));
+    const r = await acct.authed('GET', `/v1/sync?since=${cur}&limit=200`);
+    if (r.reset) { reset = new Set(); by.clear(); cur = 0; continue; }
+    for (const rec of r.records) { if (!ADAPTERS[rec.col]) continue; if (!by.has(rec.col)) by.set(rec.col, new Map()); by.get(rec.col).set(rec.id, rec); reset?.add(`${rec.col}/${rec.id}`); }
+    cur = r.seq; more = r.more;
+  }
+  for (const col of ORDER) {
+    // (records whose provider this device didn't have: applied once it does)
+    const late = apply && BY_PROVIDER.has(col) ? Object.values(st.recs).filter((r) => r.col === col && r.orphan && ADAPTERS[col].keyOf(r.n)) : [];
+    if (!by.has(col) && !late.length) continue;
+    const a = ADAPTERS[col], local = apply ? await a.read() : new Map(), ch = new Map();
+    for (const r of late) { delete r.orphan; if (!r.deleted && !local.has(r.n)) { ch.set(r.n, r.v); local.set(r.n, r.v); } }
+    for (const rec of by.get(col)?.values() || []) {
+      const key = `${col}/${rec.id}`, old = st.recs[key];
+      // a replayed older version is refused (SPEC 4.3). After a delete the server forgets the record in 90 days, and one
+      // added again starts from version 1: taken when it was written after the delete
+      const older = old && rec.ver < old.ver;
+      if (older && (!old.deleted || rec.deleted)) continue;
+      let plain = null;
+      if (!rec.deleted) { try { plain = await K.decryptRecord(keys, u, rec); } catch { console.warn('airglow sync: a record failed to open', col); continue; } }
+      if (older && !((plain?.at || 0) > (old.at || 0))) continue;
+      const n = plain?.n || old?.n;
+      if (!n) { st.recs[key] = { col, ver: rec.ver, deleted: true }; continue; }
+      const rv = plain ? plain.v : null, was = { col, n, ver: rec.ver, h: hash(rv), v: col === 'snapshots' ? undefined : rv, at: plain?.at || 0, deleted: !!rec.deleted };
+      if (apply && BY_PROVIDER.has(col) && !a.keyOf(n)) { st.recs[key] = rec.deleted ? was : { ...was, orphan: true }; continue; }   // (never read as deleted here)
+      const lv = local.get(n);
+      const dirty = old ? hash(lv) !== old.h && !(old.deleted && lv === undefined) : lv !== undefined;
+      const kept = !dirty ? rv : (a.merge || ((l, x, c) => R.lww(l, x, c.localAt, c.remoteAt)))(lv, rv, { n, localAt: localAt(a, n) || Date.now(), remoteAt: plain?.at || 0 });
+      if (apply && hash(kept) !== hash(lv)) { ch.set(n, kept === undefined ? null : kept); local.set(n, kept); }
+      st.recs[key] = was;
     }
-    st.cursor = r.seq; more = r.more;
+    if (ch.size) await quiet(() => a.write(ch, { pulled: !!st.lastSync }));
   }
   if (reset) {
-    // A cursor older than the tombstone horizon: the records the server no longer has go, unless changed here
-    for (const [key, rec] of Object.entries(st.recs)) if (!reset.has(key)) delete st.recs[key];
+    // A cursor older than the tombstone horizon: what the server no longer has was deleted elsewhere, so it goes here
+    // too, unless it changed here since (then it is sent as new). An empty answer deletes nothing.
+    const gone = Object.entries(st.recs).filter(([key]) => !reset.has(key));
+    for (const [key] of gone) delete st.recs[key];
+    if (apply && reset.size) for (const col of ORDER) {
+      const a = ADAPTERS[col], list = a.implicitDelete === false ? [] : gone.map(([, r]) => r).filter((r) => r.col === col && r.n && !r.deleted && !r.orphan);
+      if (!list.length) continue;
+      const local = await a.read(), ch = new Map();
+      for (const r of list) if (local.has(r.n) && hash(local.get(r.n)) === r.h) ch.set(r.n, null);
+      if (ch.size) await quiet(() => a.write(ch, { pulled: true }));
+    }
   }
+  st.cursor = cur;
+  if (st.again) { delete st.again; Core.cache.set(LKEY(u), null); }
   saveState();
 }
 let applying = false;
@@ -318,7 +351,7 @@ async function push() {
     const mode = st.wipe[col];
     if (mode === 'all') { for (const [key, rec] of Object.entries(st.recs)) if (rec.col === col && !rec.deleted) wipeOut.push({ col, id: key.slice(col.length + 1), n: rec.n, v: null, baseVer: rec.ver }); continue; }
     if (a.implicitDelete === false) continue;
-    for (const [key, rec] of Object.entries(st.recs)) if (rec.col === col && !rec.deleted && !seen.has(key) && !st.held[key]) (mode ? wipeOut : out).push({ col, id: key.slice(col.length + 1), n: rec.n, v: null, baseVer: rec.ver });
+    for (const [key, rec] of Object.entries(st.recs)) if (rec.col === col && !rec.deleted && !rec.orphan && !seen.has(key) && !st.held[key]) (mode ? wipeOut : out).push({ col, id: key.slice(col.length + 1), n: rec.n, v: null, baseVer: rec.ver });
   }
   for (const [key, h] of Object.entries(st.held)) if (h.release) wipeOut.push({ col: h.col, id: key.slice(h.col.length + 1), n: h.n, v: null, baseVer: h.ver });
   let conflict = false;
@@ -328,6 +361,7 @@ async function push() {
   const seal = async (o, ver, v) => ({ col: o.col, id: o.id, baseVer: o.baseVer, ver, ...(await K.encryptRecord(keys, u, o.col, o.id, ver, { n: o.n, at: R.clamp(Date.now(), acct.now()), v })) });
   const refused = (e) => e?.status === 400 || e?.status === 413;
   const apply = (r, batch) => {
+    for (const c of r.conflict) if (c.ver === 0) delete st.recs[`${c.col}/${c.id}`];   // (the server forgot it, 90 days after its delete: sent again as new)
     const bad = new Set(r.conflict.map((c) => `${c.col}/${c.id}`)), held = new Set(r.held.map((c) => `${c.col}/${c.id}`));
     if (bad.size) conflict = true;
     for (const [o, b] of batch) {
@@ -518,7 +552,7 @@ export async function readSnapshot(s) {
 }
 
 // ---------- signing out: the synced stores leave this device (SPEC 2.5) ----------
-acct.onWipe(async (m) => {
+acct.onWipe(async (m, reason) => {
   if (!m) return;
   clearTimeout(timer);
   const pre = `tuner.u:${m.id}:`;
@@ -526,6 +560,11 @@ acct.onWipe(async (m) => {
   await Core.cache.set(`u:${m.id}:plays`, null); await Core.cache.set(`u:${m.id}:homePage`, null); await Core.cache.set(`acct:${m.id}:state`, null);
   if (stFor === m.id && Object.values(st.recs).some((r) => r.n === 'key|tmdb' && !r.deleted)) { store.del('tmdbKey'); store.del('tmdbBad'); }
   const list = accountsList(), kept = [];
+  if (stFor === m.id && reason?.why !== 'deleted') {
+    const pids = Object.fromEntries(list.filter((a) => a.pid && !a.fromAccount).map((a) => [a.pid, a.id]));
+    const recs = Object.fromEntries(Object.entries(st.recs).filter(([, r]) => BY_PROVIDER.has(r.col) && r.n && !r.deleted && !r.orphan && pids[r.n.split('|')[1]]));
+    if (Object.keys(recs).length) await Core.cache.set(LKEY(m.id), { pids, recs });
+  }
   for (const a of list) { if (a.fromAccount) dropProvider(a); else { const { pid, ...x } = a; kept.push(x); } }
   store.set('accounts', kept); S.accounts = kept;
   if (S.acc && !kept.some((a) => a.id === S.acc.id)) { store.del('active'); emit('acct-provider-gone', S.acc); }

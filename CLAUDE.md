@@ -52,6 +52,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   - Shared by the Windows and iPhone players, so they do what the TV's native player does: `js/hostkit.js` (score lag, reconnect
     waits, Sync's clocks, own subtitles), `js/hostprefs.js` (Account settings), `js/guidecheck.js`. A change to the TV player's
     behaviour belongs there too. Test: `tests/players.js desktop|phone <outdir>`, `tests/hostkit-test.js`.
+  - `tests/hunt-fixes.js desktop|phone|tv <outdir>`: the 25 Dec 2026 bug hunt's faults, played through (NEXT.md has the list).
   - `js/conncheck.js` the playback diagnosis's connection check (`design/ui-v1/diagnosis/`).
   - `js/player.js` talks to the native player (commands and events). `js/sfx.js` UI sounds (Android SoundPool via the
     plugin for no delay).
@@ -112,7 +113,8 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   TV `screens/first.js` (door, code, typed), `screens/merge.js`, Account's first group; iPhone and Windows
   `acctui.js` (one file, copied). `worker/` the Cloudflare Worker + D1 (`npm test` there; `tests/mock-accounts.js` runs
   it on :8790 for the app tests, started by serve.sh); flows: `tests/tv/account-code.js`, `tests/phone/account.js`,
-  `tests/desktop/account.js`. Host `https://acct.airglow-tv.workers.dev`; never rename the `acct` Worker (its PEPPER).
+  `tests/desktop/account.js`; `tests/desktop/account-loss.js` (nothing is lost between two devices: `pull` reads every page, then
+  providers before what belongs to them). Host `https://acct.airglow-tv.workers.dev`; never rename the `acct` Worker (its PEPPER).
 - `app/core.js` providers (Xtream + M3U, with `catchup()` replay links), settings and storage. `app/nba.js` ESPN's public JSON. `app/titles.js` title matching.
 - `android/app/src/main/java/app/tuner/player/`: `PlayerActivity` (Media3 player and its overlays: channel list,
   game panel, options, quality, subtitles…), `TunerPlayerPlugin` (the JS bridge, updater, UI sounds), `ListPanel`,
@@ -209,6 +211,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
 
 - Error reports (released 0.4.127, 8 Nov). The TV's report arrived.
   - Still to try: "Send a report now" from the iPhone and Windows, and reading them back.
+  - `preload.js` runs sandboxed: no `Buffer` or Node modules there (Electron 45). It had turned Windows' reports off until PR 12.
   - Then add 'production' to the Sentry email alert's environment filter.
   - CI flakes: the iPhone simulator's "live HLS plays" check and the Windows real-input checks fail now and then (a rerun
     passes).
@@ -222,9 +225,13 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
 - Released in 0.4.125 (8 Nov): the file's own English subtitles first, the Copies lists' extra facts, English
   descriptions via TMDB. Next up: themes (Grizzlies, OLED black, mood ones). Unbuilt bits are in `NEXT.md`.
 - English first everywhere (the owner's rule, 7 Nov): `copies.js` `rank()` puts English first whatever Shown first
-  says; subtitles likewise (`subs/opensubs.js` `choose()`, `Subs.java`); descriptions in English (`addons.js`
+  says; subtitles likewise among the file's own, and among downloads; descriptions in English (`addons.js`
   `looksEnglish`, `englishText`, `tmdbOverview`; `tests/english-test.js`). A blanked description is looked up again
   (`englishPlot`: Cinemeta by IMDb id or exact name, then TMDB); metas kept before the 9 Nov check are fetched again (`EN_CHECK`).
+- Subtitles: the file's own always go before a download (the owner's rule, 25 Dec), whichever of his languages they're in, then
+  a track that doesn't say its language; a download only when the file has none he reads. A download he takes himself over
+  the file's own stays for that title (`over`). One rule in two places: `hostkit.js` `fileSub`/`insteadOf` (Windows, iPhone) and
+  `OwnSub.java` (TV); `subs/opensubs.js` `choose()` for the title page. Tests: `hostkit-test.js`, `OwnSubTest`, `players.js`.
 - Progress after the page dies behind the player (AIRGLOW-3): `player.js` keeps the play in `playingNow` and the page that
   comes back takes it over (`info().playing`), or saves the retained `exit` event's position.
 - Accounts sync (`account/sync.js`): a record the server refuses waits on the device (`waiting`), the rest syncs; the

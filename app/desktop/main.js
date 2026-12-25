@@ -130,6 +130,10 @@ on('player-ui', redraw);
 on('offline-state', drawBar);
 window.TUNER_NATIVE.updates.onStatus(drawBar);
 window.addEventListener('resize', drawBar);
+// a page opened while the player fills the window (the palette, Search, Settings, a reminder) would open behind it: the
+// player steps aside, a channel into the mini player
+let stayPlaying = false;
+onNav(() => { if (!stayPlaying && player.theater()) player.leave(); });
 
 // ---------- the keyboard ----------
 // the ring only after a key moved the focus, gone on the next mouse move (SPEC 3)
@@ -312,7 +316,7 @@ on('signed-out', (msg) => go('signin', { error: msg }));
 on('acct-out', (r) => { if (!S.acc) go('signin', { error: r?.line || '' }); });
 on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin'); });
 // (account/flow.js: a provider added or changed on another device is open here now)
-on('provider-switched', (a) => { go('home'); toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
+on('provider-switched', (a) => { stayPlaying = true; go('home'); stayPlaying = false; toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
 on('acct-sync', drawBar);
 on('acct', drawBar);
 on('nba', () => rem.trayNext());

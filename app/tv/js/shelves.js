@@ -10,6 +10,7 @@ import * as TM from './tmdb.js';
 import * as M from './moods.js';
 import { providerByImdb } from './imdb.js';
 import { openDetail } from './actions.js';
+import { current, nav } from './router.js';
 import { toast } from './ui.js';
 
 // ---------- the item ----------
@@ -252,10 +253,13 @@ export async function titleOf(it) {
   const prov = catalog[it.kind] ? (await providerByImdb(it.kind)).get(imdb) : null;
   return prov || asTitle(it, imdb);
 }
+let opening = 0;
 export async function openItem(it) {
+  const mine = ++opening, at = () => `${current()}:${nav.stack.length}`, from = at();
   let slow = setTimeout(() => toast(`Opening ${it.name}…`, 1500), 600);
   const t = await titleOf(it).catch(() => null);
   clearTimeout(slow);
+  if (mine !== opening || at() !== from) return null;   // (another one was pressed, or he left: it doesn't pop up late, or twice)
   if (!t) { toast(`Rapt couldn't find ${it.name}'s details right now`, 3500); return null; }
   openDetail(t);
   return t;

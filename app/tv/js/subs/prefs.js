@@ -50,7 +50,8 @@ export function rowValues(s) {
 }
 
 // ---------- per title ----------
-// subpick:<title key> -> { source: 'file'|'opensubtitles'|'off', id, lang } (SPEC v1.1 S21)
+// subpick:<title key> -> { source: 'file'|'opensubtitles'|'off', id, lang, over? } (SPEC v1.1 S21)
+//   over: he picked the download in the player although the file has that language itself, so it stays on
 // subtime:<title key>:<copy id>:<subtitle id> -> seconds, his own steps on top of the automatic fix (0.5 s steps, +-60 s)
 // subrel:<series key>:<release> -> seconds: the next episode starts from the last value when its file is from the
 //   same release (SPEC 7.3)
@@ -69,7 +70,7 @@ export function makeMemory(store, key = 'submem') {
   const put = (k, v) => { load(); if (v === undefined) delete m[k]; else m[k] = { v, at: Date.now() }; save(); };
   return {
     pick: (title) => get(`subpick:${title}`) || null,
-    setPick: (title, p) => put(`subpick:${title}`, p ? { source: p.source, id: p.id || '', lang: p.lang || '' } : undefined),
+    setPick: (title, p) => put(`subpick:${title}`, p ? { source: p.source, id: p.id || '', lang: p.lang || '', ...(p.over ? { over: true } : {}) } : undefined),
     // Early or late
     offset: (title, copy, sub) => get(`subtime:${title}:${copy}:${sub}`) || 0,
     setOffset(title, copy, sub, secs, { series, release } = {}) {

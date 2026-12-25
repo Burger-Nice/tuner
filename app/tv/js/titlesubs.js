@@ -123,7 +123,7 @@ export function titleSubs(t, tc, { playEp = () => null, onChange } = {}) {
     const avail = st.langs.filter((l) => l.source);
     let sel;
     if (pk?.source === 'off') sel = { off: true, why: 'picked' };
-    else if (pk?.lang) sel = { lang: pk.lang, source: pk.source || 'opensubtitles' };
+    else if (pk?.lang) sel = { lang: pk.lang, source: !pk.over && avail.some((l) => l.lang === pk.lang && l.source === 'file') ? 'file' : pk.source || 'opensubtitles' };   // (the file's own first, as the player does)
     else if (st.on) sel = { lang: st.on.lang, source: st.on.source };
     else sel = { off: true, why: st.offReason || '' };
     const s = st.status, unsure = (s === 'unsure' || s === 'wrong-film') && !none;

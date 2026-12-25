@@ -3,7 +3,7 @@
 // (what is new in his shows, the film for tonight) kept for the next start. Any look's Home draws from these.
 // (Moved here unchanged from screens/home.js.)
 import { hm } from './util.js';
-import { S, store, scoped, settings, favList, continueRows, progressOf, inProgress } from './state.js';
+import { S, on, store, scoped, settings, favList, continueRows, progressOf, inProgress } from './state.js';
 import { catalog } from './catalog.js';
 import { nba, myGame, heldLive } from './games.js';
 import { morningGame, WINDOW } from './catchup.js';
@@ -25,19 +25,22 @@ export function watchingNow(shows) {
   return [...cont, ...shows.filter((f) => f.next && f.count && !have.has(f.imdb)).map((f) => ({ show: f }))].slice(0, 16);
 }
 export function removeFromHome(it) { const s = homeHidden(); s.add(`${it.kind}:${it.id}`); store.set(scoped('homeHidden'), [...s].slice(-200)); }
+// played again: back on Home, from where it stopped
+on('vod-play', (it) => { const s = homeHidden(), k = `${it?.kind}:${it?.id}`; if (s.delete(k)) store.set(scoped('homeHidden'), [...s]); });
 export const late = () => new Date().getHours() >= 23 || new Date().getHours() < 4;
 export const imdbOfItem = (it) => (it.kind === 'episode' ? it.imdbSeries || (/^tt/.test(it.id) ? String(it.id).split(':')[0] : '') : /^tt\d+$/.test(it.id) ? it.id : '');
 
 // ---------- the game (home-v2 3.2; catch-up 5.1) ----------
 // Your team's game leads from 3 h before tip-off to 30 min after the final; then the morning after (a hidden game with
 // a replay). Earlier on a game day it is the lineup's last line.
+const finalAt = new Map();   // game id: when its final was first seen (the game's object is a new one at every refresh)
 export function heroGame() {
   if (settings().heroGame === false) return null;
   const g = myGame();
   if (g) {
     if (g.state === 'in' || heldLive(g)) return g;
     if (g.state === 'pre' && g.date - Date.now() < 3 * 3600e3) return g;
-    if (g.state === 'post' && Date.now() - g.date < WINDOW + 3600e3 && (!g._finalAt || Date.now() - g._finalAt < 30 * 60e3)) { g._finalAt = g._finalAt || Date.now(); return g; }
+    if (g.state === 'post' && Date.now() - g.date < WINDOW + 3600e3 && Date.now() - (finalAt.get(g.id) || Date.now()) < 30 * 60e3) { if (!finalAt.has(g.id)) finalAt.set(g.id, Date.now()); return g; }
   }
   return morningGame();
 }

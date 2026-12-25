@@ -127,6 +127,8 @@ const { t, done } = runner('subs-probes');
   t('nominal sound rates: AAC 0.2, AC3 0.64, E-AC3 0.77, DTS 1.5, DTS-HD and TrueHD 4', [['audio/mp4a-latm', 0.2], ['audio/ac3', 0.64], ['audio/eac3', 0.77], ['audio/vnd.dts', 1.5], ['audio/vnd.dts.hd', 4], ['audio/true-hd', 4]].every(([m, r]) => P.soundRate({ mime: m }) === r));
   const sub = P.checkedOf({ ...e, formats: { ...e.formats, text: [{ lang: 'eng', tagged: false }, { lang: 'spa', tagged: true }, { lang: 'ice', forced: true, tagged: true }] } });
   t('subtitles in the file: an untagged track is "probably English", forced ones don\'t count', sub.subsInFile.join() === 'English,Spanish' && sub.inFile[0].tagged === false);
+  const says = (lang, label) => P.checkedOf({ ...e, formats: { ...e.formats, text: [{ mime: 'text/x-ssa', lang, tagged: false, label }] } }).inFile[0].lang;
+  t('a track with no language: its title\'s, else probably English', says('und', '') === 'English' && says('', 'Français') === 'French' && says('und', 'English SDH') === 'English');
   const untagged = P.checkedOf({ ...e, formats: { ...e.formats, audio: [{ mime: 'audio/ac3', ch: 6, lang: 'eng', tagged: false }] } });
   t('an untagged sound track: language English for ranking, but no tagged sound (never a dub by it)', untagged.lang === 'English' && untagged.taggedSound === '');
   t('Dolby Vision profile 8 on a PQ base: DV and HDR10', (() => { const x = P.checkedOf({ ...e, formats: { ...e.formats, video: { w: 3840, h: 2160, transfer: 'pq', dv: { profile: 8 } } } }); return x.dv && x.dvProfile === 8 && x.hdr === 'HDR10'; })());

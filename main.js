@@ -562,13 +562,17 @@ async function smokeTest() {
   let page = null;
   for (let i = 0; i < 40 && !page?.ready; i++) { await new Promise((r) => setTimeout(r, 250)); page = await win.webContents.executeJavaScript('({ ready: !!window.__desktopReady, core: !!window.Core, screen: document.body.dataset.screen || "" })').catch(() => null); }
   if (!page?.ready || !page.core) return fail('page did not load: ' + JSON.stringify(page) + ' ' + errors.join('; '));
+  // (error reports: their settings must reach the page, and a release must have its address; a smoke test itself sends nothing)
+  const rep = await win.webContents.executeJavaScript('({ got: window.tuner?.reports || null, app: window.AirglowReports?.state.app })').catch(() => null);
+  if (rep?.got?.app !== 'windows' || rep.got.packaged !== app.isPackaged || rep.app !== 'windows') return fail('error reports: no settings in the page: ' + JSON.stringify(rep));
+  if (rep.got.env === 'production' && !rep.got.realDsn) return fail('error reports: a release without its address');
   if (!mpvBin()) return fail('mpv not found');
   const v = require('child_process').spawnSync(mpvBin(), ['--no-config', '--version'], { encoding: 'utf8' });
   if (v.status !== 0) return fail('mpv did not run: ' + (v.stderr || v.error));
   let koffi = 'n/a';
   if (W32.IS_WIN) { try { koffi = W32.available() ? 'ok' : 'missing'; } catch (e) { koffi = 'error ' + e.message; } if (koffi !== 'ok') return fail('koffi: ' + koffi); }
   clearTimeout(timer);
-  console.log('SMOKE OK: ' + v.stdout.split('\n')[0] + ' | koffi ' + koffi + ' | screen ' + page.screen + (errors.length ? ' | console errors: ' + errors.join('; ') : ''));
+  console.log('SMOKE OK: ' + v.stdout.split('\n')[0] + ' | koffi ' + koffi + ' | screen ' + page.screen + ' | reports ' + rep.got.env + (errors.length ? ' | console errors: ' + errors.join('; ') : ''));
   app.exit(0);
 }
 

@@ -994,6 +994,10 @@ export default {
     on('catalog', (k) => { if (k === 'live') { redraw(); warmRows(); } });
     on('league', (k) => { if (k.startsWith('schedule:') || k === 'standings') redraw(); });
     on('player-closed', () => { if (behind) { behind = false; draw(); } });
+    // (an episode watched or marked: the next one in Continue watching moves on without leaving Home)
+    let showsT = 0;
+    const showsSoon = () => { clearTimeout(showsT); showsT = setTimeout(() => { if (current() === 'home') loadLineData(softRedraw).catch(() => {}); }, 1500); };
+    on('watched-item', showsSoon); on('player-closed', showsSoon);
     // (a page drawn from the rows come so far, on a first start: the next one goes in at once, focus kept by row)
     on('rows', (p) => { if (!el) return; if (el.hidden || mode !== 'rows' || !page || page.preview) applyPage(p); else pendingPage = p; });
     on('rows-stale', () => { if (current() !== 'home') refreshRows(); });
