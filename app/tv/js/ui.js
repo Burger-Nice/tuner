@@ -73,10 +73,10 @@ export function radioMenu({ title, rows, value, onPick, extra = '', style = 'rig
 // Context menu for hold OK on a card: Save to Saved first and focused, so hold then OK saves.
 // rows: [{ icon, lead (markup in place of the icon: a crest), label, run, dis }]; opts.cls: 'cu-w' (the 292 px menu of
 // catch-up 5.4, whose first row is Watch from tip-off), and with it the placement rule of 5.4.
-export function contextMenu(anchor, rows, { cls = '', title = '' } = {}) {
+export function contextMenu(anchor, rows, { cls = '', title = '', scrim = false } = {}) {
   const r = anchor.getBoundingClientRect();
   const ov = openOverlay(`<div class="ctxmenu${cls ? ' ' + cls : ''}" style="left:${Math.max(48, r.left + 12)}px;top:${Math.max(27, r.top + 24)}px" data-col>${title ? `<div class="t-label t-2 ctxhead">${esc(title)}</div>` : ''}${rows.map((row, i) => `<div class="lr fx${row.dis ? ' dis' : ''}" tabindex="-1" data-act="${i}">${row.lead || ic(row.icon || 'chevR', 'sm')}${esc(row.label)}</div>`).join('')}</div>`, {
-    scrim: false,
+    scrim,
     focusSel: rows.focus != null ? `[data-act="${rows.focus}"]` : null,
     onClick: (act) => { ov.close(); rows[+act]?.run(); },
   });

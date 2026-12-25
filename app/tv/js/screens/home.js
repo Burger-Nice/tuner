@@ -269,7 +269,7 @@ function lineView(l) {
       v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : hasHighlights(g) ? 'Highlights' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
-    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', v.meta[2]]; } v.verb = 'Highlights on YouTube'; v.play = true; v.right = highlightsOpened(g) ? 'Reveal' : 'Game page'; v.hold = 'More'; }   // (no room for a longer hint)
+    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', v.meta[2]]; } v.verb = 'Highlights on YouTube'; v.play = true; v.right = highlightsOpened(g) ? 'Reveal score' : 'Game page'; v.hold = 'More'; }   // (no room for a longer hint)
     const ra = recLine(g.away, g), rh = recLine(g.home, g);
     // the morning after: where the replay is and until when ("US: ESPN HD · replays until Thu 29 · late")
     if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
@@ -308,9 +308,9 @@ function compactHtml(v) {
 function cardHtml(v) {
   const title = okLogo(v.logo) ? logoHtml(v.logo, v.big, 56, 340, 'hf-lg') : `<div class="big${String(v.big).length > 18 ? ' long' : ''}">${esc(v.big)}</div>`;
   const hints = [pill(v.verb, v.play)];
-  if (v.right && (v.right === 'Reveal' || R.hintShown(v.kind, 'right')))   // (Reveal took Game page's place: always said)
+  if (v.right && (v.right === 'Reveal score' || R.hintShown(v.kind, 'right')))   // (Reveal took Game page's place: always said)
     hints.push(`<span>${K.right}${esc(v.right)}</span>`);
-  if (v.hold && R.hintShown(v.kind, 'hold')) hints.push(`<span>${K.hold}${esc(v.hold)}</span>`);
+  if (v.hold && v.right !== 'Reveal score' && R.hintShown(v.kind, 'hold')) hints.push(`<span>${K.hold}${esc(v.hold)}</span>`);
   const off = S.offline ? '<div class="off">Needs a connection to play</div>' : '';
   return `<div class="ey">${esc(v.ey)}${v.live ? '<span class="a-live compact">Live</span>' : ''}</div>${title}
     <div class="meta" data-fit>${v.metaHtml || facts(v.meta || [])}</div>${v.line ? `<div class="line">${esc(fitWords(v.line, 434))}</div>` : ''}${v.bar != null ? `<div class="bar"><i style="width:${v.bar}%"></i></div>` : ''}${off}
@@ -760,7 +760,7 @@ function gameAct(g, v, act) {
   // Right: the line's "more"
   const r = v.right;
   if (r === 'From tip-off' || r === 'Watch again') return watchFromTipoff(g);
-  if (r === 'Reveal') return askReveal(g);
+  if (r === 'Reveal score') return askReveal(g);
   if (r === 'Highlights') return highlightsFrom(document.activeElement, g);
   if (r === 'Back to live') return heroAct(g, kind, 'golive');
   if (r === 'Guide') return go('live', bestChannel(g) ? { ch: bestChannel(g).id } : undefined);

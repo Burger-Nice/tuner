@@ -389,7 +389,7 @@ function openTitleOf(it) {
   return openTitle({ kind: 'movie', id: it.id, imdb: /^tt/.test(it.id) ? it.id : '', name: it._title || it.name, poster: it.poster, _prov: !it.copy || it.copy.source === 'provider' ? it.id : null });
 }
 function lineMenu(l) {
-  if (l.kind === 'game') { const g = l.g; return menu(`${g.away.name} at ${g.home.name}`, [hlRow(g), { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }, g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, { label: 'NBA', icon: 'ball', run: () => go('nba') }]); }
+  if (l.kind === 'game') { const g = l.g; return menu(`${g.away.name} at ${g.home.name}`, [hlRow(g), { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }, g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, show(g).hidden && g.state !== 'pre' ? { label: 'Reveal score', icon: 'eye', run: () => revealIds([g.id], draw) } : null, { label: 'NBA', icon: 'ball', run: () => go('nba') }]); }
   if (l.kind === 'cont') return contMenu(l.p.item);
   if (l.kind === 'ch') return menu(cleanCh(l.ch.name), [{ label: isFav(l.ch) ? 'Remove from Saved' : 'Save', icon: 'star', run: () => toggleFav(l.ch) }, { label: 'Open the guide', icon: 'chevR', run: () => go('live') }]);
   if (l.kind === 'film') return menu(l.it.name, [{ label: 'Details', icon: 'chevR', run: () => openTitle(l.it) }, { label: 'Save', icon: 'heart', run: () => toggleFav(SH.asTitle(l.it, l.it.imdb || l.it.id)) }]);

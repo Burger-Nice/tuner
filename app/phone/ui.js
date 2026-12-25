@@ -109,6 +109,7 @@ document.addEventListener('touchend', (e) => { if (!edge) return; const t = e.ch
 // ---------- sheets (ui.js openOverlay, drawn as bottom sheets: medium and full) ----------
 const sheets = [];
 export function sheet(html, { full = false, onClick, onClose, cls = '' } = {}) {
+  const say = document.getElementById('toast'); if (say) say.hidden = true;   // (a message never lies over a question)
   const ov = document.createElement('div');
   ov.className = 'sh-ov';
   ov.innerHTML = `<div class="scrim"></div><div class="sheet${full ? ' full' : ''} ${cls}"><div class="grab"></div>${html}</div>`;

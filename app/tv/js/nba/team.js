@@ -180,7 +180,7 @@ export function teamPage({ pushed = false } = {}) {
     if (nx) { const ns = sideOf(nx, abbr); next = `<div class="nb-next"><span class="t-label">Next${dot}${esc(whenWord(nx.date))} ${hm(nx.date)}</span><div class="mu">${tc(ns.op, 's28')}<span>${ns.word} ${esc(ns.op.name)}</span></div><div class="tv">${esc(nx.tv[0] || '')}</div></div>`; }
     else if (data) next = '<div class="nb-next"><span class="t-label">Next</span><div class="tv">Schedule out in August</div></div>';   // (the status row says Off-season)
     const parts = heroParts(hero);
-    const btns = parts.btns.map(([act, label], i) => `<span class="${i ? 'btn2' : 'btn'} fx${act === 'highlights' && !i ? ' hl-main' : ''}" tabindex="-1" data-act="${act}"${act === 'reveal' ? ` data-confirm data-g="${esc(hero.id)}"` : ''}${/^rp:(tipoff|resume|again)$/.test(act) || (act === 'highlights' && !i) ? ' data-hold' : ''}>${label}</span>`).join('');
+    const btns = parts.btns.map(([act, label], i) => `<span class="${i ? 'btn2' : 'btn'} fx${act === 'highlights' && !i ? ' hl-main' : ''}" tabindex="-1" data-act="${act}"${act === 'reveal' ? ` data-confirm data-g="${esc(hero.id)}"` : ''}${/^rp:(tipoff|resume|again)$/.test(act) || (act === 'highlights' && !i) || (act === 'reveal' && highlightsLead(hero)) ? ' data-hold' : ''}>${label}</span>`).join('');
     return `<div class="nb-head tp-b" data-area="top">
   <div class="st">${status}</div>
   <div class="nb-plate" style="${teamVars(abbr)}">${tc(abbr, 'xl')}<div><div class="loc">${esc(n.city)}</div><div class="nk">${esc(n.name)}</div></div></div>
@@ -523,7 +523,7 @@ export function teamPage({ pushed = false } = {}) {
       root.addEventListener('tvhold', (e) => {
         const hb = e.target.closest('.nb-btns [data-act^="rp:"]');
         if (hb) { const g = heroOf(list()); if (g) sourcesSheet(g); return; }
-        const hl = e.target.closest('.nb-btns [data-act="highlights"]');
+        const hl = e.target.closest('.nb-btns [data-act="highlights"],.nb-btns [data-act="reveal"]');
         if (hl) { const g = heroOf(list()); if (g) gameMenu(hl, g); return; }   // (its page is there once Reveal has taken the button's place)
         const tile = e.target.closest('.nb-gt.fx');
         if (tile) return tileMenu(tile);

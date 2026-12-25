@@ -91,26 +91,37 @@ async function openLink(url) {
 
 const mins = (x) => `${Math.round(x.seconds / 60)} min`;
 let busy = false;
+// The button he pressed says that Rapt is looking; from a menu or a card there is none, and a short message does. Back: puts its words back.
+let pressed = null;
+window.addEventListener('click', (e) => { pressed = e.target.closest?.('button, .btn, .btn2') || null; }, true);
+function sayFinding() {
+  const b = pressed?.isConnected && !pressed.matches('.lr') ? pressed : null;
+  const t = b && [...b.childNodes].reverse().find((n) => n.nodeType === 3 && /^Highlights/.test(n.data));
+  if (!t) { toast('Finding the highlights…', 6000); return () => toast('', 0); }
+  const was = t.data, w = b.style.width, j = b.style.justifyContent;
+  b.style.width = `${b.offsetWidth}px`; b.style.justifyContent = 'center'; t.data = 'Finding…';
+  return () => { t.data = was; b.style.width = w; b.style.justifyContent = j; if (!b.getAttribute('style')) b.removeAttribute('style'); };
+}
 // ui, each app's own: menu(rows) asks which of the two cuts; ask({ title, text, yes, no, onYes, alt, onAlt, yesFirst, risky }) a question; here() is he
 // still where he pressed it (nothing opens over another page)
 export async function openHighlights(g, ui) {
   const { menu, ask, here = () => true } = ui;
   if (!g || busy) return;
   busy = true;
-  let slow = 0, told = false, moved = false;
+  let slow = 0, told = null, moved = false;
   // he has gone on to something else meanwhile: moved the focus, went back, or pressed another button. A second press on
   // the same one (impatient, or a held OK) isn't that.
   const act = (e) => {
     if (e.type === 'keydown') { if (/^(Arrow|Escape|Backspace|GoBack)/.test(e.key)) moved = true; return; }
     const b = e.target.closest?.('button, a, .fx, [data-act]');
-    if (b && !/Highlights/.test(b.textContent)) moved = true;
+    if (b && !/Highlights|Finding…/.test(b.textContent)) moved = true;
   };
   for (const k of ['keydown', 'click']) window.addEventListener(k, act, true);
   try {
-    slow = setTimeout(() => { told = true; toast('Finding the highlights…', 6000); }, 700);
+    slow = setTimeout(() => { told = sayFinding(); }, 700);
     const { cut, longer, failed } = await find(g);
     clearTimeout(slow);
-    if (told) toast('', 0);
+    told?.();
     if (moved || !here()) return;
     const hid = show(g).hidden;
     if (!cut && !longer) {
@@ -122,14 +133,14 @@ export async function openHighlights(g, ui) {
       if (failed) return ask({ ...s, title: 'Couldn’t look for the highlights', text: 'Rapt couldn’t reach its list of videos. A YouTube search may show the score.', yes: 'Try again', yesFirst: true, risky: false, onYes: () => openHighlights(g, ui), alt: 'Search YouTube', onAlt: search });
       if (Date.now() - g.date > KEPT) return ask({ ...s, title: 'This game is over 30 days old', text: 'Rapt only knows the videos of the last 30 days. A YouTube search may show the score.' });
       if (Date.now() - g.date > TO) return ask({ ...s, title: 'No highlights found', text: 'Rapt has no NBA video of this game. A YouTube search may show the score.' });   // (none will come any more)
-      if (Date.now() - g.date > 8 * H) return ask({ ...s, title: 'No highlights so far', text: 'The NBA hasn’t put up a video of this game that Rapt knows of. A YouTube search may show the score.' });
+      if (Date.now() - g.date > 8 * H) return ask({ ...s, title: 'No highlights so far', text: 'Rapt hasn’t found the NBA’s video yet. Try again later. A YouTube search may show the score.' });
       return ask({ ...s, title: 'No highlights yet', text: 'They’re usually up a few hours after the game. A YouTube search may show the score.' });
     }
     const start = async (x) => { if (await openLink(videoUrl(x.id))) opened(g); };
     // (YouTube's own page is out of Rapt's hands: said once, the first time)
     const play = (x) => {
       if (!hid || store.get('hlTold')) return start(x);
-      ask({ title: 'YouTube isn’t covered by your shield', text: 'Its page shows the video’s length, and other videos there may show scores.', no: 'Not now', yes: 'Open YouTube', yesFirst: true, onYes: () => { store.set('hlTold', true); start(x); } });
+      ask({ title: 'YouTube isn’t covered by your shield', text: 'Its page shows the video’s length (a long one can mean overtime), and other videos there may show scores.', no: 'Not now', yes: 'Open YouTube', yesFirst: true, onYes: () => { store.set('hlTold', true); start(x); } });
     };
     if (!cut || !longer) return await play(cut || longer);
     menu([

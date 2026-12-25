@@ -158,7 +158,7 @@ export function gameHero(g0, { channel, feeds = 0, top, hub = false, focusPrimar
   return `<div class="hero-plate"${top ? ` style="top:${top}px"` : ''}>
   <div class="abs row-flex" style="left:24px;top:12px;gap:12px;height:24px">${hub ? '<span class="t-label" style="color:var(--a-pink-text)">Your team</span>' : ''}${status}</div>
   <div class="mt">${side(g.away)}<div class="sc">${score}</div>${side(g.home, 1)}</div>
-  <div class="abs row-flex hero-btns" data-row style="left:24px;top:132px;gap:20px;width:572px"><span class="btn fx${lead ? ' hl-main' : ''}" tabindex="-1" data-act="primary"${(channel && !pre) || (hub && lead) ? ' data-hold' : ''}>${primary}</span>${secondary ? `<span class="btn2 fx" tabindex="-1" data-act="${secondary[0]}">${secondary[1]}</span>` : ''}${hasHighlights(g0) ? (lead ? '' : HL) : hub && !shield && !pre ? '<span class="btn2 fx" tabindex="-1" data-act="plays">Plays</span>' : ''}<span class="t-cap clamp2" style="margin-left:4px;line-height:18px;flex:1;min-width:0">${cap}</span></div>
+  <div class="abs row-flex hero-btns" data-row style="left:24px;top:132px;gap:20px;width:572px"><span class="btn fx${lead ? ' hl-main' : ''}" tabindex="-1" data-act="primary"${(channel && !pre) || (hub && lead) ? ' data-hold' : ''}>${primary}</span>${secondary ? `<span class="btn2 fx" tabindex="-1" data-act="${secondary[0]}"${hub && lead && secondary[0] === 'reveal' ? ' data-hold' : ''}>${secondary[1]}</span>` : ''}${hasHighlights(g0) ? (lead ? '' : HL) : hub && !shield && !pre ? '<span class="btn2 fx" tabindex="-1" data-act="plays">Plays</span>' : ''}<span class="t-cap clamp2" style="margin-left:4px;line-height:18px;flex:1;min-width:0">${cap}</span></div>
   <div class="slabbox" style="left:619px;width:243px;${clockVars(g)}">${slab}<div class="slabedge"></div></div>
 </div>`;
 }
@@ -198,7 +198,7 @@ export function replayHero(g0, row, { channel, top, hub = false } = {}) {
     big = ['REPLAY', '']; small = 'Score hidden';
   } else if (k === 'looking') {
     status = `${mine}${day}`;
-    btns = highlightsLead(g0) ? [['primary', HLMAIN, true], highlightsOpened(g0) ? ['reveal', 'Reveal score'] : ['game', 'Game page']] : row.busy ? [['primary', 'Game page']] : [['primary', 'Game page'], ['pickch', `${ic('live')}Pick the channel`]];   // (none found: he can say which channel showed it)
+    btns = highlightsLead(g0) ? [['primary', HLMAIN, true], highlightsOpened(g0) ? ['reveal', 'Reveal score', true] : ['game', 'Game page']] : row.busy ? [['primary', 'Game page']] : [['primary', 'Game page'], ['pickch', `${ic('live')}Pick the channel`]];   // (none found: he can say which channel showed it)
     cap = row.busy ? 'Looking for a replay…' : 'No replay found<br>Rapt keeps looking';
     big = ['ENDED', '']; small = 'Score hidden';
   } else {   // seen

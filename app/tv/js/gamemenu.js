@@ -16,7 +16,7 @@ import { tc, gameName, reveal as revealIt } from './nba/common.js';
 export function highlightsFrom(node, g) {
   const at = current();
   const now = () => (node?.isConnected ? node : screenEl()?.querySelector('[data-act="highlights"], .fx:focus') || document.body);
-  return openHighlights(g, { menu: (rows) => contextMenu(now(), rows, { cls: 'cu-w', title: gameName(g) }), ask: confirmMenu, here: () => current() === at && !overlayOpen() });
+  return openHighlights(g, { menu: (rows) => contextMenu(now(), rows, { cls: 'cu-w yt', title: `${gameName(g)} · on YouTube`, scrim: true }), ask: confirmMenu, here: () => current() === at && !overlayOpen() });
 }
 
 export function gameMenu(card, g) {
