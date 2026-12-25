@@ -243,6 +243,28 @@ window.TUNER_TEST = true;
         check('subtitles: the cue inside the video\'s picture and the window', shown && ok, JSON.stringify({ inband, sp: sp && [sp.left, sp.top, sp.right, sp.bottom].map(Math.round), pic: [pic.l, pic.t, pic.r, pic.b].map(Math.round), video: [vr.left, vr.top, vr.right, vr.bottom].map(Math.round), win: [innerWidth, innerHeight], text: $('.pv-subs')?.textContent, modes, none }));
         check('subtitles: WebKit\'s own drawing is off inline (the track hidden, its cues ours)', !/showing/.test(modes), modes);
         await shot('player-subs');
+        // TEMPORARY: how often do the stream's own subtitles come, and what brings them back
+        for (let n = 0; n < 25; n++) {
+          document.querySelectorAll('#ph-sheets .sh-ov').forEach((x) => x.remove());
+          window.__phonePlayer.close(); await wait(3200);
+          T().push('detail', { title: C.catalog.movie.titles.find((x) => x.name === 'The Long Night') });
+          await until(() => $('.dt-head [data-act="play"]') && /Kestrel|plays here/.test($('.dt-head')?.innerText || ''), 10000); await wait(700);
+          $('.dt-head [data-act="play"]')?.click();
+          if (!(await until(() => player()?.playing, 15000)) || !$('#ph-player video')) { check(`again ${n}`, true, `not playing: ${JSON.stringify(player())} ${JSON.stringify(T().state())} toast=${document.querySelector('.toast, #toast, .ph-toast')?.innerText || ''} heads=${document.querySelectorAll('.dt-head').length} btn=${[...document.querySelectorAll('.dt-head [data-act="play"]')].map((b) => b.innerText + (b.getClientRects().length ? '+' : '-')).join('/')} sheet=${document.querySelector('#ph-sheets')?.innerText?.slice(0, 200) || ''}`); continue; }
+          const vv = $('#ph-player video'), t0 = Date.now(), log = [];
+          const st = () => [...(vv?.textTracks || [])].map((t) => `${t.kind[0]}/${t.language}/${t.mode}/${t.cues?.length ?? '-'}`).join(',');
+          const seen = await until(() => $('.pv-subs:not([hidden]) span'), 5000);
+          log.push(`${seen ? 'ok' : 'NONE'} ${Date.now() - t0}ms at ${player()?.t?.toFixed(1)} ${st()}`);
+          if (!seen) {
+            const tr = [...vv.textTracks].find(kinds);
+            if (!tr) { check(`again ${n}`, true, `no track ${log.join(' ; ')}`); continue; }
+            const tryIt = async (name, f) => { f(); await wait(200); log.push(`${name}: ${(await until(() => $('.pv-subs:not([hidden]) span'), 4000)) ? 'BACK' : 'no'} ${st()}`); };
+            await tryIt('seek', () => { vv.currentTime = vv.currentTime + 0.1; });
+            if (!$('.pv-subs:not([hidden]) span')) { tr.mode = 'disabled'; await wait(200); await tryIt('offon', () => { tr.mode = 'hidden'; }); }
+            if (!$('.pv-subs:not([hidden]) span')) { tr.mode = 'showing'; await wait(200); await tryIt('showing', () => { tr.mode = 'hidden'; }); }
+          }
+          check(`again ${n}`, true, log.join(' ; '));
+        }
         window.__phonePlayer.copies();
         await wait(800);
         const rows = [...document.querySelectorAll('#ph-sheets .sh-ov:last-child .lr')].map((x) => x.innerText.replace(/\s+/g, ' '));
