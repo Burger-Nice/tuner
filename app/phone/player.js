@@ -23,7 +23,7 @@ import { hlsOf, tsOf, vlcUrl, infuseUrl, handOff, playsHere, limitReached } from
 import { subSettings } from '../tv/js/subs.js';
 import { langName, trackLang, NAME_ISO1 } from '../tv/js/subs/lang.js';
 import { parse } from '../tv/js/subs/parse.js';
-import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle } from '../tv/js/hostkit.js';
+import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, fileSub, insteadOf, pickedOwn } from '../tv/js/hostkit.js';
 
 const $p = () => document.getElementById('ph-player');
 const MIN = 60e3;
@@ -800,7 +800,7 @@ function subsSheet() {
   rows.push({ label: 'Subtitles off', icon: cur ? '' : 'tick', run: () => { subWant = { off: true }; keepPick({ source: 'off' }); syncSubs(); } });
   tt.forEach((t) => {
     const f = online.get(t);
-    rows.push(f ? { label: f.lang, sub: ['Found online', f.verdict === 'unchecked' ? 'timing not checked' : ''].filter(Boolean).join(' · '), icon: t === cur ? 'tick' : '', run: () => { subWant = { file: f.id }; keepPick({ source: 'opensubtitles', id: f.id, lang: f.lang }); syncSubs(); } }
+    rows.push(f ? { label: f.lang, sub: ['Found online', f.verdict === 'unchecked' ? 'timing not checked' : ''].filter(Boolean).join(' · '), icon: t === cur ? 'tick' : '', run: () => { subWant = { file: f.id }; keepPick({ source: 'opensubtitles', id: f.id, lang: f.lang, ...(fileSub(P.subPrefs, ownRows(), f.lang) ? { over: true } : {}) }); syncSubs(); } }
       : { label: t.label || langName(t.language) || t.language || 'Subtitles', sub: t.label ? langName(t.language) || t.language || '' : '', icon: t === cur ? 'tick' : '', run: () => { subWant = { lang: t.language, label: t.label }; keepPick({ source: 'file', id: `track:${t.language}`, lang: trackLang(t.language) }); syncSubs(); } });
   });
   if (online.get(cur)) rows.push({ label: 'Early', sub: 'Subtitles 0.5 s sooner', icon: 'rew', run: () => nudge(-0.5) }, { label: 'Late', sub: 'Subtitles 0.5 s later', icon: 'fwd', run: () => nudge(0.5) });
@@ -837,21 +837,20 @@ function nudge(d) {
   emitEvent({ type: 'setting', session: P.s, key: 'subtime', title: P.subs?.title, copy: P.subs?.copy, sub: f.id, value: f.mine, release: f.release });
   say(`Subtitles ${f.mine > 0 ? `${f.mine} s later` : f.mine < 0 ? `${-f.mine} s sooner` : 'on time'}`);
 }
+// the stream's own tracks, as hostkit.js reads them
+const ownRows = () => textTracks().filter((t) => !online.has(t)).map((t) => ({ lang: t.language, title: t.label, t }));
 // what is on when he hasn't picked: the app's answer for this title, else the file's own (English first), as on the TV
 function autoSubs() {
   if (P?.mode !== 'vod' || P.R || !P.subPrefs || (subWant && !subWant.auto)) return;
-  const own = textTracks().filter((t) => !online.has(t)), rowOf = (t) => ({ lang: t.language, title: t.label, t });
-  const wantOf = (t) => ({ lang: t.language, label: t.label, auto: true }), p = P.subs?.pick;
-  const inFile = (name) => own.find((t) => trackLang(t.language) === name && !/forced/i.test(t.label || ''));
+  const own = ownRows(), wantOf = ({ t }) => ({ lang: t.language, label: t.label, auto: true }), p = P.subs?.pick;
   if (p?.source === 'off') { subWant = { off: true, auto: true }; return; }
-  if (p?.source === 'opensubtitles') {   // (the copy's own English before an English file found online: the owner's rule)
-    const en = p.lang === 'English' ? inFile('English') : null;
-    if (en) { subWant = wantOf(en); return; }
-    if ([...online.values()].some((f) => f.id === p.id)) { subWant = { file: p.id, auto: true }; return; }
-  } else if (p?.source === 'file') { const t = inFile(p.lang) || inFile(trackLang(String(p.id || '').replace(/^track:/, ''))); if (t) { subWant = wantOf(t); return; } }
+  // the stream's own subtitles before one found online (the owner's rule: hostkit.js insteadOf)
+  const mine = p?.source === 'file' ? pickedOwn(p, P.subPrefs, own) : insteadOf(p, P.subPrefs, own);
+  if (mine) { subWant = wantOf(mine); return; }
+  if (p?.source === 'opensubtitles' && [...online.values()].some((f) => f.id === p.id)) { subWant = { file: p.id, auto: true }; return; }
   if (!own.length) { subWant = null; return; }
-  const au = [...(video.audioTracks || [])].find((t) => t.enabled), hit = ownSubtitle(P.subPrefs, own.map(rowOf), au?.language || '');
-  subWant = hit ? wantOf(hit.t) : { off: true, auto: true };
+  const au = [...(video.audioTracks || [])].find((t) => t.enabled), hit = ownSubtitle(P.subPrefs, own, au?.language || '');
+  subWant = hit ? wantOf(hit) : { off: true, auto: true };
 }
 
 // ---------- subtitles: the app draws them over the picture ----------

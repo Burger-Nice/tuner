@@ -38,6 +38,8 @@ const { t, done } = runner('subs-prefs');
   t('... and an episode\'s own value wins', (mem.setOffset('episode:102', 'episode:102', 'f2', 0.5), mem.offsetFor('episode:102', 'episode:102', 'f2', { series: 'series:9', release: 'severance.s01e01.tepes' }) === 0.5));
   mem.setOffset('movie:1', 'movie:11', '10465720', 0);
   t('back to "As downloaded" forgets it', !Object.keys(store.get('submem', {})).includes('subtime:movie:1:movie:11:10465720'));
+  mem.setPick('movie:9', { source: 'opensubtitles', id: '1', lang: 'English', over: true });
+  t('a download taken over the file\'s own is remembered as that', mem.pick('movie:9').over === true);
   mem.setPick('movie:1', { source: 'opensubtitles', id: '10465720', lang: 'Icelandic' });
   t('the per-title pick: subpick:<title key>', mem.pick('movie:1').id === '10465720' && store.get('submem')['subpick:movie:1'].v.lang === 'Icelandic');
   t('"Still off?" after two big changes', mem.noteBigChange('movie:1') === false && mem.noteBigChange('movie:1') === true);

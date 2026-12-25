@@ -187,7 +187,7 @@ Then the TV: Account › airglow account › Sign in on your phone (or the first
 
 ## Small things left from 7–8 Nov
 - The owner's TV: confirm the sync recovered (above). Windows: still no report from his laptop.
-- Subtitles: the "file's own English first" switch is untested against a real file with several text tracks; the
+- Subtitles: "the file's own first" (25 Dec: any of his languages, `en-US`, tracks with no language) is untested against a real file; the
   iPhone (HLS) rarely has in-stream text tracks and still uses OpenSubtitles.
 - Descriptions: an add-on title with neither an IMDb nor a TMDB id keeps no description rather than a foreign one.
 - Ideas offered on 7 Nov (his pick pending): the Google TV home screen row, reminders over other apps, skip intro

@@ -2,7 +2,7 @@
 // how far a paused or stalled live picture has fallen behind, how long to wait before a dropped channel is asked for
 // again, the game clocks to match for Sync, and which of a file's own subtitles is on at the start. Plain functions,
 // no screen: tested in node by tests/hostkit-test.js.
-import { trackLang } from './subs/lang.js';
+import { trackLang, langName, titleLang, noLang, NAME_ISO1 } from './subs/lang.js';
 
 // Live: whenever the picture isn't moving (a pause, a stall, a reconnect) it falls behind by that long, and every score
 // waits for it. send(seconds) is called when the whole seconds change. set(moving) once a second or on a change.
@@ -33,19 +33,37 @@ export function clockRows(d, all = false) {
 }
 export const syncEvent = (d, at) => ({ type: 'sync', at: +at, seenAt: d.seenAt, ...(d.replay ? { played: d.played } : {}), said: false });
 
-// The file's own subtitles at the start: English first, then his languages in order, never a forced-only track (signs and
-// foreign lines) while a full one is there. prefs: player.js subsSettings() { mode, langs, shown, sounds, dub }.
-// -> the track to turn on, or null for none.
+// The file's own subtitles go before anything found online (the owner's rule, 25 Dec 2026; the TV's OwnSub.java is the
+// same): they were made for its sound. English first, then his languages in order, then a track that doesn't say its
+// language; never a forced-only track (signs and foreign lines) while a full one is there.
+// prefs: player.js subsSettings() { mode, langs, shown, sounds, dub }; tracks: [{ lang, title, forced }].
 const isForced = (t) => !!t.forced || /\bforced\b/i.test(t.title || '');
 const withSounds = (t) => /\b(sdh|hi|cc)\b|hearing/i.test(t.title || '');
+const nameOf = (code) => trackLang(code) || langName(code) || (NAMES.has(code) ? code : '');   // (a code, or the app's own name)
+const NAMES = new Set(Object.keys(NAME_ISO1));
+const ownLang = (t) => (noLang(t.lang) ? titleLang(t.title) : nameOf(t.lang));
+const wantsOf = (prefs) => [...new Set(['English', ...(prefs?.langs || []).map((l) => nameOf(l) || l)])];
+// The full track to show, or null. only: just that language (a code or a name).
+export function fileSub(prefs, tracks, only = '') {
+  const full = tracks.filter((t) => !isForced(t));
+  const best = (l) => l.find((t) => withSounds(t) === !!prefs?.sounds) || l[0] || null;
+  for (const l of only ? [nameOf(only) || only] : wantsOf(prefs)) { const hit = best(full.filter((t) => ownLang(t) === l)); if (hit) return hit; }
+  return only ? null : best(full.filter((t) => noLang(t.lang) && !titleLang(t.title)));
+}
+// Instead of a download the app or he picked: any of the file's own when the app chose it (pick.auto), that language's
+// own when he chose the language, nothing when he took the download over the file's own (pick.over).
+export const insteadOf = (pick, prefs, tracks) => (pick?.source !== 'opensubtitles' || pick.over ? null : pick.auto ? fileSub(prefs, tracks) : pick.lang ? fileSub(prefs, tracks, pick.lang) : null);
+// A pick of the file's own: { id: 'track:<code>', lang }
+export function pickedOwn(pick, prefs, tracks) {
+  const code = String(pick?.id || '').replace(/^track:/, '');
+  if (noLang(code)) return tracks.find((t) => noLang(t.lang) && !isForced(t)) || fileSub(prefs, tracks);
+  const exact = tracks.filter((t) => t.lang === code);
+  return exact.find((t) => !isForced(t)) || fileSub(prefs, tracks, code) || exact[0] || null;
+}
+// What is on at the start, before the app has an answer -> the track, or null for none.
 export function ownSubtitle(prefs, tracks, audioLang = '') {
   if (!prefs || prefs.mode === 'off' || prefs.dub) return null;
-  const nm = (t) => trackLang(t.lang), sound = trackLang(audioLang);
-  if (prefs.mode === 'foreign' && sound && (prefs.shown || []).includes(sound)) return tracks.find((t) => isForced(t) && nm(t) === sound) || null;
-  const wants = [...new Set(['English', ...(prefs.langs || [])])];
-  for (const l of wants) {
-    const full = tracks.filter((t) => nm(t) === l && !isForced(t));
-    if (full.length) return full.find((t) => withSounds(t) === !!prefs.sounds) || full[0];
-  }
-  return tracks.find((t) => isForced(t) && wants.includes(nm(t))) || null;
+  const sound = nameOf(audioLang);
+  if (prefs.mode === 'foreign' && sound && (prefs.shown || []).some((l) => (nameOf(l) || l) === sound)) return tracks.find((t) => isForced(t) && ownLang(t) === sound) || null;
+  return fileSub(prefs, tracks) || tracks.find((t) => isForced(t) && wantsOf(prefs).includes(ownLang(t))) || null;
 }

@@ -137,6 +137,27 @@ const X = which === 'phone' ? 'm3u8' : 'ts';
     await shot('subs');
   } else ok('the file\'s own are on by default', await ev(() => window.__stub.log.some((x) => x[0] === 'set' && x[2] === 'sid')));
   await stop();
+  // the file's own go before a download (the owner's rule), and a download he took himself stays
+  const online = (pick) => cmd('subs', { title: 'movie:tt1', copy: 'a', files: [{ id: 'os1', lang: 'English', text: srt, speed: 1, autoOffset: 0, mine: 0 }], pick: { source: 'opensubtitles', id: 'os1', lang: 'English', ...pick } });
+  const both = { mode: 'always', langs: ['en', 'is'], shown: ['en'], sounds: false };
+  for (const [name, tracks, pick, own] of [
+    ['none in the file: online', [], { auto: true }, false],
+    ['only French in the file: online', [['fr', '']], { auto: true }, false],
+    ['a track that doesn\'t say its language', [['', '']], { auto: true }, true],
+    ['the file\'s Icelandic, not English online', [['is', '']], { auto: true }, true],
+    ['the file\'s "en-US"', [['en-US', '']], { auto: true }, true],
+    ['a download he took over the file\'s own stays', [['en', '']], { over: true }, false],
+  ]) {
+    await ev((l) => { window.__stubSubs = l; if (window.__stub) window.__stub.log.length = 0; }, tracks);
+    await play({ mode: 'vod', index: 0, entries: [film({ copies: [] })], subs: both });
+    await until((s) => s.playing, 12000);
+    if (which === 'phone') await ev((l) => { for (const [lang, label] of l) { const x = document.querySelector('video').addTextTrack('subtitles', label, lang); x.addCue(new VTTCue(0, 90, 'The file\'s own')); } }, tracks);
+    await online(pick);
+    if (which === 'phone') await until((s) => s.subs, 4000); else await p.waitForTimeout(900);   // (the online file's line starts at 1 s)
+    const got = which === 'phone' ? (await st()).subs || '' : await ev(() => JSON.stringify(window.__stub.log.filter((x) => x[2] === 'sid' || JSON.stringify(x).includes('sub-add'))));
+    ok(name, which === 'phone' ? (own ? /The file's own/ : /Hello from the file/).test(got) : own ? !/sub-add/.test(got) && /"sid",\d/.test(got) : /sub-add/.test(got), got.slice(0, 160));
+    await stop();
+  }
   ok('no page errors', !errs.length, errs.join(' | '));
   await b.close();
   console.log(bad ? `${bad} failed` : 'all ok');

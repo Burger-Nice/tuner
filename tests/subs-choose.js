@@ -31,7 +31,8 @@ const { t, done } = runner('subs-choose');
   const inFile = O.choose(owner, { soundLang: 'English', inFile: [{ lang: 'English', forced: false }, { lang: 'Spanish', forced: false }] }, files);
   t('the file\'s own English wins over every download (the owner\'s rule)', inFile.on.lang === 'English' && inFile.on.source === 'file' && inFile.perLang[0].source === 'file');
   const icelandicInFile = O.choose(owner, { inFile: [{ lang: 'Icelandic', forced: false }] }, files);
-  t('no English in the file: English from OpenSubtitles first, the file\'s Icelandic ready too', icelandicInFile.on.source === 'opensubtitles' && icelandicInFile.on.lang === 'English' && icelandicInFile.perLang[1].source === 'file');
+  t('no English in the file but Icelandic: the file\'s own Icelandic wins over a download (the owner\'s rule, 25 Dec)', icelandicInFile.on.source === 'file' && icelandicInFile.on.lang === 'Icelandic' && icelandicInFile.ready[0] === 'English');
+  t('only languages he doesn\'t read in the file: the download', O.choose(owner, { inFile: [{ lang: 'French', forced: false }] }, files).on.source === 'opensubtitles');
   t('a forced-only track doesn\'t count', O.choose(owner, { inFile: [{ lang: 'Icelandic', forced: true }] }, files).on.source === 'opensubtitles');
   // the settings
   t('Off: nothing on, still listed', O.choose({ ...owner, mode: 'off' }, {}, files).on === null && O.choose({ ...owner, mode: 'off' }, {}, files).perLang[0].source === 'opensubtitles');

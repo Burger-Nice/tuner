@@ -29,7 +29,7 @@
         const s = inst.get(id); if (!s) return { ok: false };
         Object.assign(s, { url: o.url, loaded: false, t: o.start || 0, d: /\/live\//.test(o.url) ? 0 : /\/short\.mp4$/.test(o.url) ? 20 : 1321, pause: false });
         log.push(['load', id, o.url]);
-        setTimeout(() => { s.loaded = true; if (!s.d) s.d = 0; ev(id, { type: 'file-loaded' }); ev(id, { type: 'prop', name: 'track-list', value: tracks }); ev(id, { type: 'prop', name: 'height', value: 1080 }); ev(id, { type: 'prop', name: 'hwdec-current', value: 'd3d11va' }); }, 150);
+        setTimeout(() => { s.loaded = true; if (!s.d) s.d = 0; ev(id, { type: 'file-loaded' }); ev(id, { type: 'prop', name: 'track-list', value: window.__stubSubs ? [...tracks.filter((t) => t.type !== 'sub'), ...window.__stubSubs.map(([lang, title], i) => ({ id: i + 1, type: 'sub', lang, title, codec: 'subrip', selected: false }))] : tracks }); ev(id, { type: 'prop', name: 'height', value: 1080 }); ev(id, { type: 'prop', name: 'hwdec-current', value: 'd3d11va' }); }, 150);
         return { ok: true };
       },
       command: async (id, args) => { const s = inst.get(id); log.push(['cmd', id, ...args]); if (s && args[0] === 'seek') s.t = +args[1]; if (s && args[0] === 'stop') s.loaded = false; return { error: 'success' }; },

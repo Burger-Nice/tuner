@@ -31,5 +31,25 @@ const { pathToFileURL } = require('url');
   assert.strictEqual(K.ownSubtitle({ ...P, mode: 'foreign' }, list, 'eng'), list[1]);
   assert.strictEqual(K.ownSubtitle({ ...P, mode: 'foreign' }, list, 'fra'), list[3]);
   assert.strictEqual(K.ownSubtitle(P, [t('fra')]), null);
+  // the file's own before any download (the owner's rule, 25 Dec 2026); the languages come as codes from player.js
+  const C = { mode: 'always', langs: ['en', 'is'], shown: ['en'], sounds: false };
+  const auto = { source: 'opensubtitles', id: '1', lang: 'English', auto: true }, his = { source: 'opensubtitles', id: '1', lang: 'English' };
+  const is = t('isl'), us = t('en-US'), und = t('und'), none = t('', 'Subtitles'), fr = t('fra'), frTitle = t('', 'Français'), forced = t('eng', '', true);
+  assert.strictEqual(K.insteadOf(auto, C, [is, us]), us);          // English first, whatever its region
+  assert.strictEqual(K.insteadOf(auto, C, [fr, is]), is);          // his other language in the file beats English online
+  assert.strictEqual(K.insteadOf(auto, C, [fr, und]), und);        // one that doesn't say its language
+  assert.strictEqual(K.insteadOf(auto, C, [none]), none);
+  assert.strictEqual(K.insteadOf(auto, C, [und, is]), is);
+  assert.strictEqual(K.insteadOf(auto, C, [fr, frTitle, forced]), null);   // nothing he reads: the download
+  assert.strictEqual(K.insteadOf(auto, C, []), null);
+  assert.strictEqual(K.insteadOf(his, C, [is, us]), us);           // he chose the language: that language's own
+  assert.strictEqual(K.insteadOf(his, C, [is, und]), null);
+  assert.strictEqual(K.insteadOf({ ...his, over: true }, C, [us]), null);  // he took the download over the file's own
+  assert.strictEqual(K.insteadOf({ source: 'off' }, C, [us]), null);
+  assert.strictEqual(K.pickedOwn({ source: 'file', id: 'track:und', lang: 'English' }, C, [fr, none]), none);
+  assert.strictEqual(K.pickedOwn({ source: 'file', id: 'track:is', lang: 'Icelandic' }, C, [us, is]), is);
+  assert.strictEqual(K.pickedOwn({ source: 'file', id: 'track:eng' }, C, [forced, us]), us);
+  assert.strictEqual(K.ownSubtitle(C, [is, fr]), is);
+  assert.strictEqual(K.ownSubtitle({ ...C, mode: 'foreign' }, [is, us], 'eng'), null);
   console.log('hostkit: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

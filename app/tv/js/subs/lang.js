@@ -23,6 +23,18 @@ export const NAME_ISO1 = { English: 'en', Spanish: 'es', French: 'fr', German: '
 const ISO = { en: 'English', eng: 'English', es: 'Spanish', spa: 'Spanish', fr: 'French', fra: 'French', fre: 'French', de: 'German', deu: 'German', ger: 'German', it: 'Italian', ita: 'Italian', pt: 'Portuguese', por: 'Portuguese', nl: 'Dutch', nld: 'Dutch', dut: 'Dutch', sv: 'Swedish', swe: 'Swedish', no: 'Norwegian', nb: 'Norwegian', nn: 'Norwegian', nor: 'Norwegian', nob: 'Norwegian', da: 'Danish', dan: 'Danish', is: 'Icelandic', isl: 'Icelandic', ice: 'Icelandic', pl: 'Polish', pol: 'Polish', tr: 'Turkish', tur: 'Turkish', ar: 'Arabic', ara: 'Arabic', hi: 'Hindi', hin: 'Hindi', fi: 'Finnish', fin: 'Finnish', zh: 'Chinese', zho: 'Chinese', chi: 'Chinese', ja: 'Japanese', jpn: 'Japanese', ko: 'Korean', kor: 'Korean', ru: 'Russian', rus: 'Russian' };
 export const trackLang = (code) => ISO[String(code || '').toLowerCase().split(/[-_]/)[0]] || '';
 
+// A track with no language of its own ("und", or nothing at all), and the language its title names ("Français", "English
+// SDH"): '' when it names none.
+export const noLang = (code) => /^(und|unk|mis|null|undefined)?$/i.test(String(code ?? '').trim());
+const NATIVE = { 'íslenska': 'Icelandic', 'español': 'Spanish', 'castellano': 'Spanish', 'português': 'Portuguese', 'nederlands': 'Dutch', 'deutsch': 'German', 'français': 'French', 'italiano': 'Italian', 'svenska': 'Swedish', 'norsk': 'Norwegian', 'dansk': 'Danish', 'suomi': 'Finnish', 'polski': 'Polish', 'türkçe': 'Turkish' };
+const TITLES = new Map([...new Set(Object.values(CODE_NAME))].map((n) => [n.toLowerCase(), n]).concat(Object.entries(NATIVE)));
+export function titleLang(title) {
+  const words = String(title || '').normalize('NFC').toLowerCase().split(/[^\p{L}]+/u);
+  if (words.includes('english') || words.includes('eng')) return 'English';
+  for (const w of words) if (TITLES.has(w)) return TITLES.get(w);
+  return '';
+}
+
 // ---------- the stopword sniff (SPEC 3.3: "first 50 cues") ----------
 // Short, common words that are rarely shared between these languages. A file whose words fit another language much
 // better than its label is re-labelled (when that language is one of yours) or dropped.
