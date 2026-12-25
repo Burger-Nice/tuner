@@ -32,7 +32,7 @@ export function revealIds(ids, then) {
   confirm({ title: `Reveal ${list.length} results?`, text: all ? 'Every score, record and story up to now shows.' : revealText(true), no: 'Keep hidden', yes: 'Reveal', risky: true, onYes: () => { if (all) revealAll(); else markSeenMany(list); then?.(); } });
 }
 // A Reveal button naming its game (never the first button of a card).
-export const revealBtn = (games, cls = 'ghost sm') => (games?.length ? `<button class="${cls} nb-rv" data-reveal="${esc(games.map((g) => g.id).join(','))}">${ic('eye')}<span class="ellipsis">${games.length === 1 ? `Reveal ${esc(gameName(games[0]))}` : `Reveal ${games.length} results`}</span></button>` : '');
+export const revealBtn = (games, cls = 'ghost sm') => (games?.length ? `<button class="${cls} nb-rv" data-reveal="${esc(games.map((g) => g.id).join(','))}"><span class="ellipsis">${games.length === 1 ? `Reveal ${esc(gameName(games[0]))}` : `Reveal ${games.length} results`}</span></button>` : '');
 // Taps on [data-reveal] inside root: the confirm, then redraw.
 export function onReveal(root, redraw) {
   root.addEventListener('click', (e) => {

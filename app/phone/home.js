@@ -149,6 +149,7 @@ function lineView(l) {
     if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', hidHtml()]; } v.verb = 'Highlights on YouTube'; v.noplay = false; v.right = null; if (highlightsOpened(g)) { v.verb = 'Highlights'; v.right = ['reveal', 'Reveal score']; } }   // (the game page is in the … menu: no room for both)
     const ra = recordFor(g.away).text, rh = recordFor(g.home).text;
     v.line = ra || rh ? `${g.home.name === g.home.name ? '' : ''}${g.away.name} ${ra || '–'} · ${g.home.name} ${rh || '–'}${g.state !== 'pre' && (hid || live) ? ' · as of tip-off' : ''}` : '';
+    if (g.state === 'post') { v.line = ''; v.meta = [hid ? 'Ended' : 'Final']; }   // (the picture right above has the score and the records)
     v.pic = { kind: 'game', g };
     return v;
   }
@@ -331,7 +332,7 @@ function rowMenu(r, x) {
   if (x.cont) return contMenu(x.cont.item);
   if (r.live === 'nba' || r.type === 'game') {
     const g = x;
-    return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, hlRow(g), g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) }]);
+    return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, hlRow(g), g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }]);
   }
   if (r.live === 'channels' || r.type === 'channel') return menu(cleanCh(x.name), [{ label: 'Tune', icon: 'play', run: () => tune(x) }, { label: isFav(x) ? 'Remove from Saved' : 'Save', icon: 'star', run: () => toggleFav(x) }]);
   const t = SH.asTitle(x, x.imdb || x.id);

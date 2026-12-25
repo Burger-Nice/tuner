@@ -15,6 +15,7 @@ const pct = (p) => (p && p.d ? Math.min(100, (p.t / p.d) * 100) : 0);
 
 // 2:3 poster: tag 4K top-left, +N versions (or a language) top-right, resume bar flush; the caption below is the real title.
 // mine: an add-on catalog's title the provider has too (design/ui-v1/addons/SPEC.md 4.2): the [tv] mark
+const HOLDK = '<span class="k">Hold</span> More';   // (the same key cap as on Home)
 export function poster(t, i, { sm = false, mine = false } = {}) {
   const mk = videoMask(t);
   if (mk) return maskedPoster(t, i, mk, sm);
@@ -147,7 +148,7 @@ export function gameHero(g0, { channel, feeds = 0, top, hub = false, focusPrimar
   const cap = choose ? (searching ? 'Looking for the channel…' : 'No channel found yet<br>Your pick is remembered')
     : pre ? `${esc(tipsIn(g.date))}${channel || g.tv[0] ? `<br>${esc(channel ? chName(channel) : g.tv[0])}` : ''}`
     : hub && !shield ? leaders()
-    : lead && hub ? 'Hold OK: more'
+    : lead && hub ? HOLDK
     : channel ? `On ${esc(chName(channel))}${feeds > 1 ? `<br>Hold OK for ${feeds - 1} more channel${feeds > 2 ? 's' : ''}` : ''}` : '';
   let slab;
   const d = Math.round((g.date - Date.now()) / 60000);
@@ -207,7 +208,7 @@ export function replayHero(g0, row, { channel, top, hub = false } = {}) {
     cap = me ? `Final${dot}${+me.score > +op.score ? 'W' : 'L'} ${esc(me.score)}–${esc(op.score)}` : `Final${dot}${esc(g.away.score)}–${esc(g.home.score)}`;
     big = ['FINAL', '']; small = g.period > 4 ? 'After overtime' : 'Full time';
   }
-  if (k === 'looking' && highlightsLead(g0)) cap = highlightsOpened(g0) ? 'Hold OK: more' : '';
+  if (k === 'looking' && highlightsLead(g0)) cap = highlightsOpened(g0) ? HOLDK : '';
   else if (hasHighlights(g0) && k !== 'behind') { btns.splice(k === 'looking' ? 1 : 2, 0, ['highlights', `${ic('play')}Highlights`]); if (btns.length > 2) cap = ''; }   // (three buttons leave the caption no room)
   const score = shield || k === 'behind' ? `<span class="shield" style="height:44px;padding:0 12px;font-size:16px;gap:8px">${ic('eyeOff')}<span>Score hidden</span></span>`
     : `<span class="score">${esc(g.away.score)}</span><span class="t-3" style="font:700 22px var(--a-font-display)">–</span><span class="score">${esc(g.home.score)}</span>`;

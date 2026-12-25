@@ -57,7 +57,9 @@ async function lookUp(g) {
   try {
     const r = await fetch(`${host()}/v1/highlights?from=${g.date + FROM}&to=${g.date + TO}`, { signal: ctl.signal, cache: 'no-store' });
     if (!r.ok) return { ...none, failed: true };
-    const v = pickVideos((await r.json()).list, g);
+    const d = await r.json(), v = pickVideos(d.list, g);
+    // (nothing there, and the list hasn't been read for hours: that says nothing about this game)
+    if (!v.cut && !v.longer && d.read != null && Date.now() - d.read > 2 * H) return { ...none, failed: true };
     if (v.cut || v.longer) known.set(g.id, { ...v, until: (v.cut && v.longer) || Date.now() - g.date > TO ? Infinity : Date.now() + 10 * MIN });   // (the other cut can come later)
     return v;
   } catch { return { ...none, failed: true }; } finally { clearTimeout(t); }
@@ -120,6 +122,7 @@ export async function openHighlights(g, ui) {
       if (failed) return ask({ ...s, title: 'Couldn’t look for the highlights', text: 'Rapt couldn’t reach its list of videos. A YouTube search may show the score.', yes: 'Try again', yesFirst: true, risky: false, onYes: () => openHighlights(g, ui), alt: 'Search YouTube', onAlt: search });
       if (Date.now() - g.date > KEPT) return ask({ ...s, title: 'This game is over 30 days old', text: 'Rapt only knows the videos of the last 30 days. A YouTube search may show the score.' });
       if (Date.now() - g.date > TO) return ask({ ...s, title: 'No highlights found', text: 'Rapt has no NBA video of this game. A YouTube search may show the score.' });   // (none will come any more)
+      if (Date.now() - g.date > 8 * H) return ask({ ...s, title: 'No highlights so far', text: 'The NBA hasn’t put up a video of this game that Rapt knows of. A YouTube search may show the score.' });
       return ask({ ...s, title: 'No highlights yet', text: 'They’re usually up a few hours after the game. A YouTube search may show the score.' });
     }
     const start = async (x) => { if (await openLink(videoUrl(x.id))) opened(g); };

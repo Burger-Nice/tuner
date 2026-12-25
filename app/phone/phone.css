@@ -919,3 +919,5 @@ body.playing::before { display: none; }
 .gm-hero .crest { background: none; }
 .gm-hero .gm-act { justify-content: center; }
 .gm-hero .ph-back { color: var(--a-text-1); }
+button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16px; height: 16px; flex: none; color: var(--a-text-3); }
+.sheet .lr > .crest { margin: 0 -4px; }   /* (as wide as the icons: the labels line up) */

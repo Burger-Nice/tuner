@@ -308,7 +308,8 @@ function compactHtml(v) {
 function cardHtml(v) {
   const title = okLogo(v.logo) ? logoHtml(v.logo, v.big, 56, 340, 'hf-lg') : `<div class="big${String(v.big).length > 18 ? ' long' : ''}">${esc(v.big)}</div>`;
   const hints = [pill(v.verb, v.play)];
-  if (v.right && R.hintShown(v.kind, 'right')) hints.push(`<span>${K.right}${esc(v.right)}</span>`);
+  if (v.right && (v.right === 'Reveal' || R.hintShown(v.kind, 'right')))   // (Reveal took Game page's place: always said)
+    hints.push(`<span>${K.right}${esc(v.right)}</span>`);
   if (v.hold && R.hintShown(v.kind, 'hold')) hints.push(`<span>${K.hold}${esc(v.hold)}</span>`);
   const off = S.offline ? '<div class="off">Needs a connection to play</div>' : '';
   return `<div class="ey">${esc(v.ey)}${v.live ? '<span class="a-live compact">Live</span>' : ''}</div>${title}
@@ -801,8 +802,8 @@ function lineHold(l, node) {
     if (g.state === 'in') rowsM.push({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'live', label: 'Other channels', run: () => otherFeeds(g) });
     if (g.state === 'pre' && ch) rowsM.push({ icon: 'play', label: 'Watch pre-game', run: () => playGame(g) });
     if (hasHighlights(g)) rowsM.push({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(node, g) });
-    if (hid) rowsM.push({ icon: 'eye', label: 'Reveal score', run: () => askReveal(g) });
     rowsM.push({ icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) }, { icon: 'chevR', label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) }, { icon: 'chevR', label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) });
+    if (hid) rowsM.push({ icon: 'eye', label: 'Reveal score', run: () => askReveal(g) });
     return contextMenu(node, rowsM);
   }
   if (l.kind === 'ch') return chMenu(node, l.ch);

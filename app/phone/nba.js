@@ -222,7 +222,7 @@ export default {
         g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
         { label: `${g.away.name} page`, lead: crestImg(team(g.away), 28), run: () => push('team', { abbr: g.away.abbr }) },
         { label: `${g.home.name} page`, lead: crestImg(team(g.home), 28), run: () => push('team', { abbr: g.home.abbr }) },
-        { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) },
+        { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) },
         hidden(g) ? { label: 'Reveal score', icon: 'eye', run: () => revealIds([g.id], draw) } : null,
       ]);
     });

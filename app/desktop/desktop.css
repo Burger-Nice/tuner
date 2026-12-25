@@ -1615,3 +1615,7 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .tp-head > .tp-rec { grid-column: 2; margin-top: 12px; }
 .gm-cov p small { display: block; margin-top: 4px; font: 500 14px/20px var(--a-font-text); color: var(--a-text-3); }
 html.pv-up #toast { bottom: 150px; }   /* (over the player's bar; on the root element, so the overlay window has it too) */
+button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16px; height: 16px; flex: none; color: var(--a-text-3); }
+.menu .lr > .crest { margin: 0 -5px; }   /* (as wide as the icons: the labels line up) */
+.gm-hero + .gm-body > .gm-cov { max-width: 720px; margin-left: auto; margin-right: auto; text-align: center; }
+.gm-hero + .gm-body > .gm-cov .h, .gm-hero + .gm-body > .gm-cov .act { justify-content: center; }

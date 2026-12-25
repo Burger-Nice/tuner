@@ -23,9 +23,9 @@ export function gameMenu(card, g) {
   if (!g) return;
   const rp = g.state !== 'pre' && replaysOf(g)?.length;
   const rows = [
+    { icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) },
     { lead: tc(g.away, 's24'), label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) },
     { lead: tc(g.home, 's24'), label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) },
-    { icon: 'score', label: 'Open the game', run: () => push('game', { id: g.id }) },
   ];
   if (hasHighlights(g)) rows.unshift({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(card, g) });
   if (!rp) {

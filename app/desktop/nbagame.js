@@ -128,7 +128,7 @@ function gameHtml() {
   }
   if (g.state !== 'post') acts.push(['mv', `${ic('grid')}Multiview`]);
   if (hasHighlights(g0)) { const hl = ['highlights', `${ic('play')}Highlights${highlightsLead(g0) ? ' on YouTube' : ''}`, best ? 0 : 1]; if (best) acts.push(hl); else { acts.forEach((x) => { x[2] = 0; }); acts.unshift(hl); } }
-  if (hid && g.state !== 'pre') acts.push(['reveal', `${ic('eye')}Reveal score`]);
+  if (hid && g.state !== 'pre') acts.push(['reveal', `Reveal score`]);
   const actHtml = acts.length ? `<div class="nb-act nbz gm-act">${acts.map(([a, l, p]) => `<button class="${p ? 'pill' : 'ghost'}" data-gact="${a}">${l}</button>`).join('')}</div>` : '';
   const tabs = TABS.filter(([k]) => !(hid && k === 'plays') && !(k === 'replays' && g.state === 'post' && !canReplay(g0)));
   if (!tabs.some(([k]) => k === gTab)) gTab = 'sum';
@@ -208,7 +208,7 @@ export const gamePage = {
       if (act === 'reveal') revealIds([g.id], drawGame);
       if (act === 'pickch') pickChannel(g);
       if (act === 'choose') chooseVideo(g);
-      if (act === 'look') { lookAgain(g).then(drawGame); drawGame(); }
+      if (act === 'look') { lookAgain(g).then(() => { drawGame(); if (isShown('game') && gId === g.id && !replaysOf(g)?.length) toast('The full game isn’t there yet'); }); drawGame(); }
     });
     // a long-press on a From tip-off button: the other sources (the Replays tab)
     longPress(root, '[data-gact="tipoff"],[data-gact="again"],[data-gact="resume"]', () => { gTab = 'replays'; drawGame(); });

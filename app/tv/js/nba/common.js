@@ -62,7 +62,7 @@ export function sideOf(g, abbr) {
 export function revealBtn(games, cls = 'pillbtn', { confirm = false } = {}) {
   if (!games?.length) return '';
   const one = games.length === 1;
-  return `<span class="${cls} fx nb-reveal" tabindex="-1" data-act="reveal"${confirm ? ' data-confirm' : ''} data-g="${esc(games.map((g) => g.id).join(','))}">${ic('eye', 'sm')}${one ? `Reveal ${esc(gameName(games[0]))}` : `Reveal ${games.length} results`}</span>`;
+  return `<span class="${cls} fx nb-reveal" tabindex="-1" data-act="reveal"${confirm ? ' data-confirm' : ''} data-g="${esc(games.map((g) => g.id).join(','))}">${one ? `Reveal ${esc(gameName(games[0]))}` : `Reveal ${games.length} results`}</span>`;
 }
 // OK on a Reveal button (from a click handler: reveal(el) when el.dataset.act === 'reveal'). then: after it's seen.
 // data-g: the game ids the button names (comma-separated); '*' every unseen game.

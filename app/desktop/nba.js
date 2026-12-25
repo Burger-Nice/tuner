@@ -250,7 +250,7 @@ function cardMenu(g) {
         g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g).then(draw) } : null,
         { label: `${g.away.name} page`, lead: crestImg(team(g.away), 28), run: () => push('team', { abbr: g.away.abbr }) },
         { label: `${g.home.name} page`, lead: crestImg(team(g.home), 28), run: () => push('team', { abbr: g.home.abbr }) },
-        { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) },
+        { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) },
         hidden(g) ? { label: 'Reveal score', icon: 'eye', run: () => revealIds([g.id], draw) } : null,
       ]);
 }

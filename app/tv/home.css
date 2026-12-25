@@ -3,7 +3,7 @@
    1 px border. */
 .hf{position:absolute;inset:0;overflow:hidden;background:var(--a-bg-0)}
 .hf .dot{color:var(--a-text-3);margin:0 2px}
-.hf .k{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;box-sizing:border-box;border:1.5px solid var(--a-border-strong);border-radius:6px;font:700 11px/1 var(--a-font-text);color:var(--a-text-2);margin-right:6px;letter-spacing:.04em}
+.hf .k,.hero-plate .k,.nb-btns .k{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;box-sizing:border-box;border:1.5px solid var(--a-border-strong);border-radius:6px;font:700 11px/1 var(--a-font-text);color:var(--a-text-2);margin-right:6px;letter-spacing:.04em}
 .hf .k svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .hf .hint{display:flex;gap:18px;font:500 14px/18px var(--a-font-text);color:var(--a-text-3);white-space:nowrap;align-items:center}
 .hf .hint>span{display:inline-flex;align-items:center;white-space:nowrap}
