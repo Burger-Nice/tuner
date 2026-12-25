@@ -3,6 +3,9 @@ package app.tuner.player;
 import android.app.Service;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
@@ -11,6 +14,8 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.Messenger;
 import android.os.RemoteException;
+import android.os.SystemClock;
+import android.util.Log;
 
 import com.google.mlkit.common.MlKit;
 import com.google.mlkit.vision.common.InputImage;
@@ -28,20 +33,36 @@ import java.util.List;
  * lines ("words") and their places ("boxes": left, top, right, bottom each), or what went wrong ("trouble").
  */
 public class ClockReader extends Service {
+    static final int WARM = -1;   // get ready: read a small picture of its own, so the first real one isn't the slow one
+    private static final String TAG = "ClockReader";
     private TextRecognizer reader;
     private final Messenger in = new Messenger(new Handler(Looper.getMainLooper(), (m) -> { read(m.what, m.getData(), m.replyTo); return true; }));
 
     @Override public IBinder onBind(Intent i) { return in.getBinder(); }
     @Override public void onDestroy() { if (reader != null) reader.close(); super.onDestroy(); }
 
+    private static Bitmap own() {
+        Bitmap b = Bitmap.createBitmap(640, 160, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawColor(Color.BLACK);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.WHITE);
+        p.setTextSize(64);
+        c.drawText("1ST 12:00", 40, 100, p);
+        return b;
+    }
+
     private void read(int id, Bundle d, Messenger to) {
+        final long t0 = SystemClock.elapsedRealtime();
         try {
             // (its own start-up provider is taken out in the manifest: nothing of ML Kit runs until a test does)
             if (reader == null) { MlKit.initialize(getApplicationContext()); reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS); }
             d.setClassLoader(Bitmap.class.getClassLoader());
-            Bitmap pic = d.getParcelable("pic");
+            Bitmap pic = id == WARM ? own() : d.getParcelable("pic");
             if (pic == null) { tell(id, to, "no picture"); return; }
+            Log.i(TAG, id + ": to the reader after " + (SystemClock.elapsedRealtime() - t0) + " ms");
             reader.process(InputImage.fromBitmap(pic, 0)).addOnCompleteListener((task) -> {
+                Log.i(TAG, id + ": answered after " + (SystemClock.elapsedRealtime() - t0) + " ms");
                 if (!task.isSuccessful()) { tell(id, to, task.getException() == null ? "" : task.getException().getClass().getSimpleName()); return; }
                 List<String> words = new ArrayList<>();
                 List<Rect> at = new ArrayList<>();

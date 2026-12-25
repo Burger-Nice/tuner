@@ -32,12 +32,13 @@ final class ClockTest {
         int looks, wanted, seen, black, refused, unread, read, code;   // seen: pictures that came; code: the last refusal's
         int w, h;
         long grabMs, readMs;         // summed over the pictures seen
+        long startMs = -1;           // how long the reader took to get ready (-1: it didn't)
         String last = "", words = "", trouble = "";
         final List<ClockRead.Look> list = new ArrayList<>();
     }
 
     private static final int W = 1920, H = 1080;
-    private static final long EVERY = 2000;
+    private static final long EVERY = 2000, READY = 60000, SLOW = 15000;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Context app;
     private final SurfaceView view;
@@ -47,12 +48,17 @@ final class ClockTest {
     private boolean gone;       // it crashed, never came or can't start: the looks go on, to tell whether the picture can be seen
     private Bitmap pic;
     private boolean over, busy;
+    private boolean ready, looking;
+    private long from;
     private int asked;          // the look waiting for its words (0: none)
+    private int owed;           // the look the reader is still busy with: `asked`, or one the test went on without
     private long askedAt, askedFrom, askedT0;
-    private final Runnable late = () -> { if (asked > 0) lost("no answer"); };
+    // Too slow: the test goes on, and the words still count when they come. No new picture is sent until then. (One late
+    // answer used to end the reading for the whole test.)
+    private final Runnable late = () -> { if (asked > 0) { asked = 0; res.unread++; res.trouble = "no answer"; next(askedAt, null, askedT0); } };
     private final Messenger answers = new Messenger(new Handler(Looper.getMainLooper(), (m) -> { answer(m); return true; }));
     private final ServiceConnection link = new ServiceConnection() {
-        @Override public void onServiceConnected(ComponentName n, IBinder b) { if (!over && !gone) reader = new Messenger(b); }
+        @Override public void onServiceConnected(ComponentName n, IBinder b) { if (!over && !gone) { reader = new Messenger(b); warm(); } }
         @Override public void onServiceDisconnected(ComponentName n) { lost("it crashed on this TV"); }
     };
 
@@ -65,16 +71,28 @@ final class ClockTest {
     }
 
     void start() {
+        from = SystemClock.elapsedRealtime();
         if (!app.bindService(new Intent(app, ClockReader.class), link, Context.BIND_AUTO_CREATE)) lost("it can't start");
-        main.postDelayed(this::look, 1500);   // (the reader's process starts meanwhile)
+        else main.postDelayed(this::begin, READY);
     }
+    /** The first picture costs the reader far more than the rest (its library and models are loaded: 16 s on the slow test
+     *  emulator, then 5 s a picture; a 15 s limit passed or failed by luck), so it reads one of its
+     *  own first, and the looks start when it has. Without an answer they start anyway: the picture is half of the test. */
+    private void warm() {
+        Message m = Message.obtain(null, ClockReader.WARM);
+        m.replyTo = answers;
+        try { reader.send(m); } catch (android.os.RemoteException e) { lost("it crashed on this TV"); }
+    }
+    private void begin() { if (over || looking) return; looking = true; look(); }
     /** The reader is gone: the look that waited for it ends without a clock, and no more are read. */
     private void lost(String why) {
         if (over || gone) return;
         gone = true; reader = null;
         res.trouble = why;
         main.removeCallbacks(late);
-        if (asked > 0) { asked = 0; res.unread++; next(askedAt, null, askedT0); }
+        owed = 0;
+        if (!looking) main.post(this::begin);
+        else if (asked > 0) { asked = 0; res.unread++; next(askedAt, null, askedT0); }
     }
 
     /** Stops without a result. */
@@ -113,21 +131,32 @@ final class ClockTest {
 
     private void read(long at, long t0) {
         busy = false;
-        if (reader == null) { res.unread++; if (!gone) res.trouble = "still starting"; next(at, null, t0); return; }
-        asked = res.looks + 1; askedAt = at; askedT0 = t0; askedFrom = SystemClock.elapsedRealtime();
+        if (reader == null || !ready || owed > 0) { res.unread++; if (!gone && owed == 0) res.trouble = "still starting"; next(at, null, t0); return; }
+        asked = owed = res.looks + 1; askedAt = at; askedT0 = t0; askedFrom = SystemClock.elapsedRealtime();
         Message m = Message.obtain(null, asked);
         Bundle d = new Bundle();
         d.putParcelable("pic", pic);   // (a picture this size travels as shared memory)
         m.setData(d);
         m.replyTo = answers;
-        main.postDelayed(late, 15000);
+        main.postDelayed(late, SLOW);
         try { reader.send(m); } catch (android.os.RemoteException e) { lost("it crashed on this TV"); }
     }
     private void answer(Message m) {
-        if (over || m.what != asked) return;
-        main.removeCallbacks(late);
-        asked = 0;
+        if (over || gone) return;
         Bundle d = m.getData();
+        if (m.what == ClockReader.WARM) {
+            ready = true;
+            res.startMs = SystemClock.elapsedRealtime() - from;
+            res.trouble = d.getString("trouble", "");
+            begin();
+            return;
+        }
+        if (m.what != owed) return;
+        boolean waited = asked == owed;
+        int which = owed - 1;
+        main.removeCallbacks(late);
+        asked = owed = 0;
+        res.trouble = "";
         ClockRead.Clock c = null;
         String[] words = d.getStringArray("words");
         int[] boxes = d.getIntArray("boxes");
@@ -143,7 +172,10 @@ final class ClockTest {
             res.words = all.toString();
             try { c = ClockRead.find(ps); } catch (Throwable e) { res.trouble = e.getClass().getSimpleName(); }   // (a test never takes the player down)
         } else { res.unread++; res.trouble = d.getString("trouble", ""); }
-        next(askedAt, c, askedT0);
+        if (waited) { next(askedAt, c, askedT0); return; }
+        // (the look it belongs to is over: its clock goes where it was seen)
+        if (words != null) res.unread--;
+        if (c != null) { res.list.set(which, new ClockRead.Look(askedAt, c)); res.last = c.label(); }
     }
 
     private void next(long at, ClockRead.Clock c, long t0) {

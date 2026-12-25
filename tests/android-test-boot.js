@@ -169,7 +169,7 @@ window.TUNER_TEST = true;
       // The clock test: the player copies its own picture and reads the score bug's clock off it (tests/make-media.sh draws it)
       window.__clock = null;
       (await import('./tv/js/player.js')).playerCommand('clock-test', '8');
-      await until(() => window.__clock, 60000);
+      await until(() => window.__clock, 140000);
       await shot('player-clock-test');
       check('clock test: the player sees its own picture', window.__clock?.state === 'done' && window.__clock?.seen > 0, { clock: JSON.stringify(window.__clock) });
       check('clock test: the clock is read off the picture', window.__clock?.found >= 4 && /^Q3 4:[123]\d$/.test(window.__clock?.last || ''), { clock: JSON.stringify(window.__clock) });
