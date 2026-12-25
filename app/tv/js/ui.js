@@ -10,6 +10,7 @@ let toastT;
 export function toast(msg, ms = 2800) {
   const t = $('#toast');
   if (!t) return;
+  if (!msg) { t.hidden = true; return; }   // ('' takes it away)
   t.innerHTML = `<span class="toast">${esc(msg)}</span>`;
   t.hidden = false;
   clearTimeout(toastT);
@@ -72,9 +73,9 @@ export function radioMenu({ title, rows, value, onPick, extra = '', style = 'rig
 // Context menu for hold OK on a card: Save to Saved first and focused, so hold then OK saves.
 // rows: [{ icon, lead (markup in place of the icon: a crest), label, run, dis }]; opts.cls: 'cu-w' (the 292 px menu of
 // catch-up 5.4, whose first row is Watch from tip-off), and with it the placement rule of 5.4.
-export function contextMenu(anchor, rows, { cls = '' } = {}) {
+export function contextMenu(anchor, rows, { cls = '', title = '' } = {}) {
   const r = anchor.getBoundingClientRect();
-  const ov = openOverlay(`<div class="ctxmenu${cls ? ' ' + cls : ''}" style="left:${Math.max(48, r.left + 12)}px;top:${Math.max(27, r.top + 24)}px" data-col>${rows.map((row, i) => `<div class="lr fx${row.dis ? ' dis' : ''}" tabindex="-1" data-act="${i}">${row.lead || ic(row.icon || 'chevR', 'sm')}${esc(row.label)}</div>`).join('')}</div>`, {
+  const ov = openOverlay(`<div class="ctxmenu${cls ? ' ' + cls : ''}" style="left:${Math.max(48, r.left + 12)}px;top:${Math.max(27, r.top + 24)}px" data-col>${title ? `<div class="t-label t-2 ctxhead">${esc(title)}</div>` : ''}${rows.map((row, i) => `<div class="lr fx${row.dis ? ' dis' : ''}" tabindex="-1" data-act="${i}">${row.lead || ic(row.icon || 'chevR', 'sm')}${esc(row.label)}</div>`).join('')}</div>`, {
     scrim: false,
     focusSel: rows.focus != null ? `[data-act="${rows.focus}"]` : null,
     onClick: (act) => { ov.close(); rows[+act]?.run(); },
@@ -171,6 +172,7 @@ export function readSheet(title, facts, body) {
     const inner = ov.el.querySelector('.inner'), box = inner.parentElement, y = inner._y || 0;
     const more = inner.scrollHeight - box.clientHeight + 16 - y > 4;
     ov.el.querySelector('[data-more]').textContent = more ? '▼ More' : y > 0 ? '▲ Back to the top' : '';
+    box.classList.toggle('more', more); box.classList.toggle('less', y > 0);   // (the text fades where it goes on)
   };
   hint();
   return ov;

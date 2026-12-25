@@ -18,7 +18,7 @@ import { ic, esc, push, back, current, isShown, menu, longPress, facts } from '.
 import { playsHere, handOff, infuseUrl, vlcUrl } from './streams.js';
 import { posterCard } from './cards.js';
 import { moreLike } from '../tv/js/morelike.js';
-import { castOf } from '../tv/js/people.js';
+import { castOf, castTitle } from '../tv/js/people.js';
 import { openPerson, personCard } from './person.js';
 
 // The version line in words (the design's: `4K · Dolby Vision · 5.1`): the best copy's quality, never its add-on or count
@@ -33,7 +33,7 @@ function friendly(c) {
 function creditsHtml() {
   const d = info || {}, mine = my;
   who = castOf(t.kind, { imdb: tc?.match?.id || (/^tt\d+$/.test(String(t.id)) ? String(t.id) : ''), tmdb: +info?.tmdb || 0 }, d.error ? null : info, () => { if (mine === my) soon(); });
-  if (who.length) return `<div class="row dt-who"><div class="sec-h">Cast and ${t.kind === 'movie' ? 'director' : 'creators'}</div><div class="cards pp-row">${who.map(personCard).join('')}</div></div>`;
+  if (who.length) return `<div class="row dt-who"><div class="sec-h">${castTitle(who)}</div><div class="cards pp-row">${who.map(personCard).join('')}</div></div>`;
   const rows = [d.director ? `<div><b>Directed by</b> ${esc(d.director)}</div>` : '', d.cast ? `<div><b>Cast</b> ${esc(String(d.cast).split(/,\s*/).slice(0, 6).join(', '))}</div>` : ''].filter(Boolean);
   return rows.length ? `<div class="credits">${rows.join('')}</div>` : '';
 }
@@ -175,7 +175,7 @@ function draw() {
   const y = el.scrollTop;
   const sx = ['.dt-who', '.dt-more-h'].map((c) => [`${c} .cards`, el.querySelector(`${c} .cards`)?.scrollLeft || 0]);   // (a row he has moved stays there)
   el.innerHTML = `<div class="dt-pic">${bg ? `<img src="${esc(sized(bg, 1280))}" alt="">` : ''}<div class="cap"></div><div class="st"></div><div class="sb"></div></div>
-    <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button><button class="disc r" data-act="more" aria-label="More">${ic('more')}</button>
+    <div class="pn-bar" aria-hidden="true">${esc(t.name)}</div><button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button><button class="disc r" data-act="more" aria-label="More">${ic('more')}</button>
     <div class="dt-head"><div class="ey">${esc([movie ? 'Film' : 'Series', ...genres].join(' · '))}</div>${logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(t.name)}" onerror="this.outerHTML='<h1>${esc(t.name).replace(/'/g, '')}</h1>'">` : `<h1>${esc(t.name)}</h1>`}
     <div class="facts">${facts(fs)}</div>${info?.plot ? `<div class="plot${open ? ' open' : ''}" data-act="plot">${esc(info.plot)}</div>` : info?.error ? `<div class="note" style="margin:8px 0 0">${esc(info.error)}</div>` : ''}
     <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in Infuse</button>` : `<button class="pill" data-act="play">${ic(dl ? 'download' : 'play')}${esc(verb)}</button>`}<button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${noHere ? '<button class="ghost" data-act="vlc">VLC</button>' : ''}</div>${copy}</div>${seasonsHtml}${loadingSeries}${creditsHtml()}${moreHtml()}`;
@@ -214,6 +214,7 @@ export default {
   name: 'detail',
   mount(root) {
     el = root;
+    root.addEventListener('scroll', () => { const h = root.querySelector('.dt-head h1, .dt-head .logo'); if (h) root.classList.toggle('past', h.getBoundingClientRect().bottom < 90); }, { passive: true });   // (the name in a bar once it has left the screen, so nothing runs under the buttons)
     root.addEventListener('click', (e) => {
       const s = e.target.closest('[data-season]');
       if (s) { season = s.dataset.season; draw(); return; }

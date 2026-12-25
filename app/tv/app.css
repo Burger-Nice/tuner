@@ -169,8 +169,10 @@ input.field[readonly]{caret-color:transparent}
 .state.big.cu-state{width:680px}   /* v1.1: .state.big (ui.css) won over .cu-state at 560 */
 .cu-state .row-flex{justify-content:center;gap:20px}
 .cu-state .t-cap{margin-top:14px}
+.state.big.cu-state.hl-lead{margin:28px auto 0;padding:28px 24px}
 
 .ctxmenu.cu-w{width:292px}
+.ctxhead{padding:8px 12px 6px}
 .ctxmenu .lr .team.s24{flex:none}
 /* the app's focus (SPEC 2.4): the watched bar inside the inset ring; an outlined past cell reads chalk when focused */
 .g-cell.fx:focus .cu-wp{left:3px;right:3px;bottom:3px}

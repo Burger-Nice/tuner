@@ -301,12 +301,20 @@ function ends(row) { const c = row.querySelector('.cards'); if (!c) return; row.
 document.addEventListener('scroll', (e) => { const row = e.target.classList?.contains('cards') && e.target.closest('.row'); if (row) ends(row); }, { capture: true, passive: true });
 // a shelf's arrows sit at the middle of its pictures, whatever their shape
 document.addEventListener('mouseover', (e) => {
-  const row = e.target.closest?.('.row'), ra = row?.querySelector('.ra'), c = row?.querySelector('.cards > *');
+  const row = e.target.closest?.('.row'), c = row?.querySelector('.cards > *');
+  if (c && !row.querySelector('.ra') && row.closest('.pg-detail, .pg-person')) row.insertAdjacentHTML('beforeend', `<button class="ra l" data-ra="-1" tabindex="-1" aria-label="Scroll back">${ic('chevL')}</button><button class="ra r" data-ra="1" tabindex="-1" aria-label="Scroll on">${ic('chevR')}</button>`);
+  const ra = row?.querySelector('.ra');
   if (!ra || !c) return;
-  const b = c.querySelector('.box') || c;
+  const b = c.querySelector('.box, .ph') || c;
   ends(row);
   row.style.setProperty('--at', `${Math.round(b.offsetHeight / 2 + c.offsetTop - ra.offsetHeight / 2)}px`);
 }, { passive: true });
+
+// (Home's arrows have their own click; these are a title's and a person's page)
+document.addEventListener('click', (e) => {
+  const ra = e.target.closest?.('.pg-detail .ra, .pg-person .ra'), c = ra?.closest('.row').querySelector('.cards');
+  if (c) c.scrollBy({ left: +ra.dataset.ra * (c.clientWidth - 120), behavior: 'smooth' });
+});
 
 // ---------- the account, offline ----------
 busy.showing = (k) => current() === (k === 'live' ? 'live' : 'lib');

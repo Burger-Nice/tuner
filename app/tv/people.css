@@ -6,6 +6,7 @@
 .pp b,.pp small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp b{font:650 14px/18px var(--a-font-text)}
 .pp small{font:500 14px/18px var(--a-font-text);color:var(--a-text-3)}
+.pp small.ld{color:var(--a-text-2)}
 .pn-ph{position:relative;display:grid;place-items:center;overflow:hidden;flex:none;background:var(--a-surface-2)}
 .pn-ph i{font-size:40px}
 .pn-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
@@ -13,8 +14,30 @@
 .d-page{position:absolute;inset:0;transition:transform 200ms var(--a-ease)}
 html.rep .d-page{transition:none}
 .pp-tr{gap:12px}
+.pp-tr .ph{width:80px;height:80px;margin-bottom:12px;transform-origin:0 100%}
+.pp-tr .ph i{font-size:24px}
+.pp-s .pp-tr .ph{width:64px;height:64px;margin-bottom:10px}
 .pp.fx:focus .ph{box-shadow:var(--a-focus-ring);transform:scale(var(--a-focus-scale))}
-.d-page>.pn-ph{position:absolute;left:48px;top:32px;width:124px;height:186px;border-radius:12px}
-.d-page>.pn-h{position:absolute;left:196px;top:32px;width:640px}
+.d-cue{top:495px}
+.d-back{transition:opacity 200ms var(--a-ease)}
+.d-slid .d-back{opacity:.3}
+.d-slid .d-cue{visibility:hidden}
+.d-page>.pn-ph{position:absolute;left:48px;top:27px;width:108px;height:162px;border-radius:12px}
+.d-page>.pn-h{position:absolute;left:180px;top:27px;width:732px}
+.pn-b{display:flex;align-items:flex-end;gap:16px;margin-top:12px}
+.pn-b .t-body{width:660px;flex:none}
+.pn-more{font:600 14px/24px var(--a-font-text);color:var(--a-text-1)}
+.d-col>*{transition:opacity 200ms var(--a-ease)}
+.d-col>.gone{opacity:0}
+.pn-stick{position:absolute;left:48px;top:32px;width:640px;z-index:2;font:500 15px/20px var(--a-font-text);color:var(--a-text-2);opacity:0;transition:opacity 200ms var(--a-ease)}
+.pn-low .pn-stick{opacity:1}
+.d-page [data-n]{transition:opacity 200ms var(--a-ease)}
+.d-page [data-n].gone{opacity:0}
+.pn-now{flex:1;min-width:0;font:500 14px/20px var(--a-font-text);color:var(--a-text-2)}
+.pn-wait{left:48px;display:flex;gap:24px}
+.pn-wait i{flex:none;width:124px;height:186px;border-radius:12px;background:var(--a-surface-1)}
+.pn-lines{display:grid;gap:12px;margin-top:12px}
+.pn-lines i{height:12px;border-radius:6px;background:var(--a-surface-1);width:100%}
+.pn-lines i:first-child{width:46%}.pn-lines i:last-child{width:72%}
 [data-screen="person"] .pn-back{opacity:.4}
 .pn-st{left:48px;width:640px}

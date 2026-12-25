@@ -158,6 +158,11 @@ jobs:
       - name: Test the copy ranking (English first) and the English check for descriptions
         working-directory: .
         run: node tests/copies-test.js && node tests/english-test.js && node tests/titles-test.js && node tests/hostkit-test.js && node tests/feedrank-test.js && node tests/nextep-test.js && node tests/moods-test.js && node tests/who/engine-test.js
+      - name: The highlights' finder against the real YouTube (never holds up a release)
+        continue-on-error: true
+        env:
+          YT_KEY: ${{ secrets.YT_KEY }}
+        run: node --no-warnings scripts/check-highlights.js
       - name: The database
         if: env.DEPLOY == 'true'
         run: |
@@ -199,6 +204,7 @@ jobs:
         if: env.DEPLOY == 'true'
         env:
           AIRGLOW_OWNER_CODE: ${{ secrets.AIRGLOW_OWNER_CODE }}
+          YT_KEY: ${{ secrets.YT_KEY }}
         run: bash scripts/secrets.sh
       - name: Health
         if: env.DEPLOY == 'true'
@@ -208,6 +214,13 @@ jobs:
             sleep 10
           done
           cat health.json || true; echo "::error::$HOST/v1/health is not ready"; exit 1
+      - name: The highlights the apps are given (never holds up a release)
+        if: env.DEPLOY == 'true'
+        continue-on-error: true
+        run: |
+          to=$(date +%s)000; from=$(( to - 2 * 86400000 ))
+          n=$(curl -fsS "$HOST/v1/highlights?from=$from&to=$to" | jq '.list | length')
+          echo "::notice title=Highlights::$HOST has $n videos from the last two days"
 
   test-media:
     runs-on: ubuntu-latest

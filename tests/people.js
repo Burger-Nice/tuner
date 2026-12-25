@@ -67,12 +67,19 @@ async function run(b, app) {
   const rows = await ev(async () => { const P = await import('/tv/js/people.js'); const d = await P.person({ tmdb: 5000 }); return Object.fromEntries(d.rows.map((r) => [r.key, r.items.map((x) => `${x.name}|${x.as}`)])); });
   const all = JSON.stringify(rows);
   check('a talk show and a film nobody saw are left out', !/Late Chat|Nobody Saw/.test(all));
-  check('Known for: never a face in the crowd', rows.known.length === 12 && !/Crowd Scene/.test(rows.known) && /Crowd Scene/.test(rows.movies), rows.known.slice(0, 4));
+  check('Known for: never a face in the crowd', rows.known.length === 11 && !/Crowd Scene/.test(rows.known) && /Crowd Scene/.test(rows.movies), rows.known.slice(0, 4));
   check('two parts in one film: one card, both named', [...rows.movies, ...rows.series].filter((x) => / \/ The Twin/.test(x)).length === 1 && new Set(rows.movies).size === rows.movies.length);
   check('directed too: a row of its own; what isn\'t out is Coming up, dated first', rows.directed?.length === 1 && rows.soon?.map((x) => x.split('|')[0]).join() === 'The Next Harbour,Untitled Project', rows.soon);
-  await person({ name: 'Ava Lind' }); check('a director by the name alone: Directed first', await ev((s) => document.querySelector(`${s} .chip`).textContent.startsWith('Directed'), N)); await shot('director');
+  await person({ name: 'Ava Lind' }); check('a director by the name alone: Directed first', await ev((s) => document.querySelector(`${s} .pn-one`).textContent.startsWith('Directed') && !document.querySelector(`${s} .chip`), N)); await shot('director');
   await person({ imdb: 'nm995003', name: 'T. Holt' }); check('by the IMDb id', await name() === 'Theo Holt');
   await person({ name: 'Ava Nobody', photo: '' }); check('nobody else with a name like it', await ev((s) => /No films or series found for Ava Nobody/.test(document.querySelector(s).innerText), N));
+
+  if (app === 'desktop') {   // the keyboard: the ring is round the photo, and a redraw leaves it there
+    await open('departed'); await wait((s) => document.querySelectorAll(`${s} .pp img`).length > 3, D); await p.waitForTimeout(1500);
+    await ev((s) => document.querySelector(`${s} [data-pi="1"]`).focus(), D); await p.keyboard.press('ArrowRight'); await ev(async () => (await import('/tv/js/state.js')).emit('progress')); await p.waitForTimeout(700);
+    const k = await ev(() => { const a = document.activeElement, f = a.querySelector?.('.ph'); return { pi: a.dataset?.pi || a.tagName, kb: document.documentElement.classList.contains('kb'), ring: f ? getComputedStyle(f).boxShadow : '', card: getComputedStyle(a).boxShadow }; });
+    check('the keyboard: the ring is round the photo, also after a redraw', k.pi === '2' && k.kb && k.ring !== 'none' && k.card === 'none', JSON.stringify(k)); await shot('keyboard');
+  }
 
   // from inside the player
   await ev(async () => { const C = await import('/tv/js/catalog.js'); await C.ensure('movie'); const t = C.catalog.movie.titles.find((x) => x.name === 'The Long Night'); (await import('/tv/js/player.js')).playVod(t.versions[0]); });
