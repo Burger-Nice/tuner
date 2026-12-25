@@ -1093,6 +1093,7 @@ body.playing #dk-pages, body.mv #dk-pages { display: none; }
 body.fs #dk-tbar { display: none; }
 body.fs #dk-player { top: 0; }
 .pv-stage { position: relative; background: #000; grid-row: 1; grid-column: 1; }
+body.who-side .pv-stage { margin-right: 440px; }
 .pv-black { position: absolute; inset: 0; background: #000; }
 .pv-band { display: none; }
 .pv-dock { grid-row: 1 / span 2; grid-column: 2; width: var(--dock); background: rgba(30,27,40,.98); border-left: 1px solid var(--a-border); overflow: hidden; display: flex; flex-direction: column; }

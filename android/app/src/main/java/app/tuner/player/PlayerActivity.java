@@ -1323,6 +1323,15 @@ public class PlayerActivity extends AppCompatActivity {
     void closeWho(boolean button) { closeOverlay(); if (vod != null) { vod.show(); if (button) vod.focusWho(); } }
     void subtitles(boolean on) { if (view.getSubtitleView() != null) view.getSubtitleView().setVisibility(on ? View.VISIBLE : View.INVISIBLE); }
     void openWho() { if (who != null) who.open(true); }
+    /** The whole picture beside the cast while that is up (left: where the list ends, px), so that nobody in it is behind the
+     *  list; 0: the picture fills the screen again. */
+    void whoSide(int left) {
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
+        int end = left > 0 ? Ui.dp(48) : 0;
+        if (lp.leftMargin == left && lp.rightMargin == end) return;
+        lp.setMargins(left, 0, end, 0);
+        view.setLayoutParams(lp);
+    }
     void whoButton(String label) { if (vod != null) vod.setWho(label); }
     /** Opened while it plays: it stands still first (the picture is the question). True when it was playing. */
     boolean pauseForWho() { if (player == null || !player.getPlayWhenReady()) return false; player.pause(); return true; }

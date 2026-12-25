@@ -57,6 +57,7 @@ final class Who {
     private String step = "";
     private boolean bare;   // there is no cast list for this one
     private boolean guests, noPicture, auto = true, byHand;   // byHand: the setting is off, but the cast was opened on a paused picture
+    private final View.OnLayoutChangeListener moved;   // the picture went beside the list, or back: the names go with it
     private String state = "";           // for the emulator test
 
     private final Messenger answers = new Messenger(new Handler(Looper.getMainLooper(), (m) -> { answer(m); return true; }));
@@ -70,6 +71,7 @@ final class Who {
         this.a = a;
         tags = new FrameLayout(a);
         tags.setVisibility(View.GONE);
+        moved = (v, l, t, r, b, ol, ot, or, ob) -> { if (l != ol || t != ot || r != or || b != ob) main.post(this::draw); };
         root.addView(tags, a.overlayBase() + 3, new FrameLayout.LayoutParams(-1, -1));   // (over the dim and the scrims, under the controls)
     }
 
@@ -200,19 +202,19 @@ final class Who {
         tags.setVisibility(on ? View.VISIBLE : View.GONE);
         if (list) { tags.animate().cancel(); tags.setAlpha(1); }
         int left = Ui.dp(list ? 48 + WIDE + 16 : 48);
-        if (on && !place(true, left)) { tags.removeAllViews(); place(false, left); }
+        if (on && !place(true, list, left)) { tags.removeAllViews(); place(false, list, left); }
     }
     private static boolean hits(int x, int y, int w, int h, int[] o, int g) { return x < o[0] + o[2] + g && o[0] < x + w + g && y < o[1] + o[3] + g && o[1] < y + h + g; }
     /** A face's place on the screen: x, y, w, h. */
     private static int[] at(JSONArray b, View v, int[] at, int[] base) {
         return new int[] { (int) (at[0] - base[0] + b.optDouble(0) * v.getWidth()), (int) (at[1] - base[1] + b.optDouble(1) * v.getHeight()), (int) (b.optDouble(2) * v.getWidth()), (int) (b.optDouble(3) * v.getHeight()) };
     }
-    private boolean place(boolean parts, int left) {
+    private boolean place(boolean parts, boolean list, int left) {
         View v = a.pictureView();
         int[] at = new int[2], base = new int[2];
         v.getLocationInWindow(at);
         tags.getLocationInWindow(base);
-        int th = Ui.dp(parts ? 46 : 30), gap = Ui.dp(16), top = Ui.dp(120), bottom = Ui.dp(342), right = Ui.dp(912), n = named.length();
+        int th = Ui.dp(parts ? 46 : 30), gap = Ui.dp(16), top = Ui.dp(list ? 27 : 120), bottom = Ui.dp(list ? 480 : 342), right = Ui.dp(912), n = named.length();
         int[][] faces = new int[n][];
         for (int i = 0; i < n; i++) {
             JSONArray b = named.optJSONObject(i) == null ? null : named.optJSONObject(i).optJSONArray("box");
@@ -313,10 +315,14 @@ final class Who {
         panel = new ListPanel(a, "Who is that?", true, WIDE);
         panel.countMore = true;
         panel.backTo = () -> a.closeWho(button);
-        panel.onClosed = () -> { panel = null; a.subtitles(true); draw(); };
+        panel.onClosed = () -> { panel = null; a.whoSide(0); a.subtitles(true); draw(); };
         panel.onMove = (i) -> { foot(); again(); draw(); };
         fillRows();
         a.show(panel);
+        View pic = a.pictureView();
+        pic.removeOnLayoutChangeListener(moved);
+        pic.addOnLayoutChangeListener(moved);
+        a.whoSide(Ui.dp(48 + WIDE + 16));
         a.subtitles(false);   // (the hint bar stands where they do)
         draw();
         again();
@@ -387,10 +393,9 @@ final class Who {
         ListPanel.Item it = p.total() > 0 && p.sel < p.total() ? p.itemAt(p.sel) : null;
         String from = cast == null ? "" : cast.optString("credit"), by = it == null || it.by == null ? "" : it.by;
         boolean someone = it != null && it.face;
-        p.hintKeys = someone ? new String[][] { { "OK", "Open their page" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
+        p.hintKeys = someone ? new String[][] { { "OK", "Their page (the film waits)" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
         a.hintsChanged();
-        p.foot.setMinLines(someone ? 2 : 1);
-        p.setFoot((someone ? "Back from their page returns to the player.\n" : "") + (by.isEmpty() ? from : "Photo: " + by + ", Wikimedia Commons"));
+        p.setFoot(by.isEmpty() ? from : "Photo: " + by + ", Commons");
     }
     private ListPanel.Item person(JSONObject o, boolean maybe) {
         ListPanel.Item it = new ListPanel.Item(o.optString("name"));

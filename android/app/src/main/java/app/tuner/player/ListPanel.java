@@ -167,6 +167,7 @@ class ListPanel extends Overlay {
             if (i < shown && idx < n) { r.setVisibility(View.VISIBLE); r.bind(src.get(idx), li == idx && !(src.get(idx).info && src.get(idx).disabled)); }   // (a line to read is never lit)
             else r.setVisibility(View.GONE);
         }
+        if (countMore && shown > 1 && top + shown < n && top + shown - 1 > li && src.get(top + shown - 1).head) pool.get(--shown).setVisibility(View.GONE);   // (no heading with nothing under it)
         int left = 0;
         for (int i = top + shown; countMore && i < n; i++) if (!src.get(i).head) left++;
         more.setText(left + " more  ▾");

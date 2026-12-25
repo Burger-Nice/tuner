@@ -463,7 +463,14 @@ function whoHtml() {
   return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, w: st.w }) : '';
 }
 const personPage = (p) => openPerson({ film: holdFilm(), tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
-function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage); }
+function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide); }
+// the picture beside the cast instead of under it, where the window has the room
+function whoSide(on) {
+  const side = on && innerWidth >= 1100;
+  document.body.classList.toggle('who-side', side);
+  if (P && !layout.mini) place();
+  return side;
+}
 function sendProgress(final) {
   if (!P || P.mode !== 'vod' || !M || !maySave()) return;
   P.lastProg = Date.now();
@@ -540,7 +547,7 @@ function enterTheater() {
   showUi();
 }
 function exitTheater() {
-  document.body.classList.remove('playing', 'docked', 'fs');
+  document.body.classList.remove('playing', 'docked', 'fs', 'who-side');
   document.documentElement.classList.remove('theater');
   layout.docked = false;
   if (layout.fs) { T?.win?.fullscreen(false); layout.fs = false; }

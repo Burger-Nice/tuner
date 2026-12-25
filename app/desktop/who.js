@@ -81,7 +81,7 @@ let pen = null;
 const wide = (t, font) => { pen ||= new OffscreenCanvas(1, 1).getContext('2d'); pen.font = `${font} Inter, sans-serif`; return pen.measureText(t).width; };
 export function tags(r, box) {
   if (!at?.list.length || !r) return '';
-  const b = sheetUp ? { ...box, w: box.w - SHEET } : box, a = places(r, b, true);
+  const b = sheetUp && !room ? { ...box, w: box.w - SHEET } : box, a = places(r, b, true);
   return (a.clear ? a : places(r, b, false)).html;
 }
 function places(r, box, parts) {
@@ -116,10 +116,11 @@ export const state = () => at && { state: at.state, faces: at.faces.length, name
 
 // ---------- the cast sheet ----------
 /** onPerson(person): he picked someone */
-let lit = '', sheetUp = false;   // (the names stay by their faces beside the list)
-export function castSheet(onPerson) {
-  sheetUp = true; redraw();
-  return openCast({ onClose: () => { sheetUp = false; lit = ''; redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
+let lit = '', sheetUp = false, room = false;   // (the names stay by their faces beside the list)
+/** beside(on): the player makes the picture narrower while the list is up, so nobody is behind it; false: there is no room. */
+export function castSheet(onPerson, beside) {
+  sheetUp = true; room = beside(true); redraw();
+  return openCast({ onClose: () => { sheetUp = room = false; lit = ''; beside(false); redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
     onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, picture: () => at && { list: at.list, say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
 }
 const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'No faces found in this picture.', some: 'Nobody in this picture could be named for sure.', none: 'The picture could not be read, so here is the cast.' };

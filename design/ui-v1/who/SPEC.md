@@ -14,7 +14,8 @@ not been tried on a real TV or PC.
 - **The cast sheet**: the button or ▼ Options > Who is that? on the TV (opened while it plays, it pauses first), W or the button
   on Windows, the cast under the buttons of the paused player (upright), a Cast button (sideways) or Options > Cast on the iPhone. Who is in the picture first, then the cast. When nobody is named it says why:
   still looking, no faces in this picture, nobody could be named for sure, the TV doesn't share its picture, or faces can't be
-  read on this TV. The picture isn't dimmed beside it, and the names stay by the faces that the sheet doesn't cover.
+  read on this TV. While it is up the whole picture moves beside it, smaller (TV, and Windows from 1100 px), so nobody in it is
+  behind the list; it isn't dimmed, and the names go with the faces.
 - **Where a name stands**: under its face with a line to it, else over it, else beside it, and for a face that fills the
   picture low on it. On the TV the focused person's name is outlined. Not on somebody else's face where that can be helped. When names would still land on each other, the
   parts are left out. "Possibly" is quieter than the name, and its edge is dashed.
@@ -85,7 +86,7 @@ anything was run). `SURE` 0.45, `MAYBE` 0.363, `GAP` 0.06:
 - `tests/who/engine-test.js` and `FaceMathTest`: the sums and the rule for a name.
 - `tests/who/app.js desktop|phone|tv <outdir>`: the app's part, with the sites and the engine played by the test.
 - `tests/make-media.sh` with `PEOPLE=1` (CI): NASA's portrait of the Apollo 11 crew as a film, played on the emulator and on Windows
-  against the real cast and photos. Who was named is reported, not checked: the sites can refuse.
+  as the film whose real cast has most of them (`tests/who/people-film.js`: For All Mankind). 25 Dec 2026: all three named on the TV. Who was named is reported, not checked: the sites can refuse.
 - The emulator: a photo with a face, a paused film copied and looked at, the names drawn and taken away.
 - `tests/who/measure.js` (workflow `who-measure`): real photos and film frames, section 5.
 

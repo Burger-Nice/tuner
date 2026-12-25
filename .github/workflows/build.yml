@@ -121,6 +121,9 @@ jobs:
             console.log(checks.length + ' checks, ' + bad.length + ' failed' + (r.some((x) => x.step === 'done') ? '' : ', the test did not finish'));
             if (!checks.length || bad.length || !r.some((x) => x.step === 'done')) process.exit(1);
           "
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.tests != 'pointer'
+        with: { name: windows-shots, path: windows-shots, if-no-files-found: ignore, retention-days: 14 }
       - name: Share the test screenshots
         if: always() && inputs.tests != 'pointer'
         continue-on-error: true
