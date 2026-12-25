@@ -9,3 +9,4 @@ tests/media/
 worker/.wrangler/
 worker/.dev.vars
 app/build-info.json
+__pycache__/

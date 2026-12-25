@@ -1,0 +1,2962 @@
+# Answers checked by hand while teaching the moods (design/ui-v1/browse/SPEC.md, "How Rapt knows a mood"): + belongs, - doesn't.
+# scripts/moods/make.py learns from them, and they are final: a - never gets in, a + always does (when it's rated well enough).
+# To correct a list, add a line here. Only the IMDb id counts; the name is for reading.
+
+## movie laugh
++ tt0053291 Some Like It Hot 59
++ tt0057193 It's a Mad, Mad, Mad, Mad World 63
++ tt0068555 Everything You Always Wanted to Know About Sex* 72
++ tt0073629 The Rocky Horror Picture Show 75
++ tt0076257 The Kentucky Fried Movie 77
++ tt0076729 Smokey and the Bandit 77
++ tt0077975 Animal House 78
++ tt0078446 Up in Smoke 78
++ tt0079336 The In-Laws 79
++ tt0079367 The Jerk 79
++ tt0079540 Meatballs 79
++ tt0079813 Rock 'n' Roll High School 79
++ tt0080319 9 to 5 80
++ tt0081562 Stir Crazy 80
++ tt0082136 The Cannonball Run 81
++ tt0083511 48 Hrs. 82
++ tt0083929 Fast Times at Ridgemont High 82
++ tt0086200 Risky Business 83
++ tt0086927 Bachelor Party 84
++ tt0087928 Police Academy 84
++ tt0088000 Revenge of the Nerds 84
++ tt0088128 Sixteen Candles 84
++ tt0088258 This Is Spinal Tap 84
++ tt0088794 Better Off Dead 85
++ tt0089155 Fletch 85
++ tt0089670 National Lampoon's European Vacation 85
++ tt0090056 Spies Like Us 85
++ tt0090685 Back to School 86
++ tt0092644 Beverly Hills Cop II 87
++ tt0094739 Big Business 88
++ tt0096438 Who Framed Roger Rabbit 88
++ tt0097428 Ghostbusters II 89
++ tt0097493 Heathers 88
++ tt0097815 Major League 89
++ tt0097958 National Lampoon's Christmas Vacation 89
++ tt0098554 Uncle Buck 89
++ tt0098627 Weekend at Bernie's 89
++ tt0099611 Frankenhooker 90
++ tt0106611 Cool Runnings 93
++ tt0106677 Dazed and Confused 93
++ tt0107144 Hot Shots! Part Deux 93
++ tt0107977 Robin Hood: Men in Tights 93
++ tt0109068 Airheads 94
++ tt0109445 Clerks 94
++ tt0110066 Houseguest 95
++ tt0110622 Naked Gun 33 1/3: The Final Insult 94
++ tt0112572 The Brady Bunch Movie 95
++ tt0113198 A Goofy Movie 95
++ tt0114694 Tommy Boy 95
++ tt0115641 Beavis and Butt-Head Do America 96
++ tt0115697 Black Sheep 96
++ tt0116126 Don't Be a Menace to South Central While Drinking Your Juice in the Hood 96
++ tt0116778 Kingpin 96
++ tt0117705 Space Jam 96
++ tt0119695 Money Talks 97
++ tt0119807 Nothing to Lose 97
++ tt0120032 Romy and Michele's High School Reunion 97
++ tt0120654 Dirty Work 98
++ tt0120693 Half Baked 98
++ tt0120770 A Night at the Roxbury 98
++ tt0120888 The Wedding Singer 98
++ tt0129387 There's Something About Mary 98
++ tt0131857 BASEketball 98
++ tt0144168 Dick 99
++ tt0158983 South Park: Bigger, Longer & Uncut 99
++ tt0163651 American Pie 99
++ tt0172156 Bad Boys II 03
++ tt0175142 Scary Movie 00
++ tt0181316 Blue Streak 99
++ tt0183505 Me, Myself & Irene 00
++ tt0195945 Next Friday 00
++ tt0204946 Bring It On 00
++ tt0215129 Road Trip 00
++ tt0218839 Best in Show 00
++ tt0240772 Ocean's Eleven 01
++ tt0243655 Wet Hot American Summer 01
++ tt0250494 Legally Blonde 01
++ tt0250687 Rat Race 01
++ tt0252866 American Pie 2 01
++ tt0278488 How High 01
++ tt0290002 Meet the Fockers 04
++ tt0293564 Rush Hour 3 07
++ tt0322802 Jackass: The Movie 02
++ tt0328828 American Wedding 03
++ tt0335438 Starsky & Hutch 04
++ tt0369441 Fun with Dick and Jane 05
++ tt0372588 Team America: World Police 04
++ tt0381707 White Chicks 04
++ tt0384793 Accepted 06
++ tt0387808 Idiocracy 06
++ tt0389790 Bee Movie 07
++ tt0424345 Clerks II 06
++ tt0433400 Just Friends 05
++ tt0436078 The Aristocrats 05
++ tt0446029 Scott Pilgrim vs. the World 10
++ tt0462538 The Simpsons Movie 07
++ tt0471042 Tower Heist 11
++ tt0481536 Harold & Kumar Escape from Guantanamo Bay 08
++ tt0490086 Big Stan 07
++ tt0492956 The Game Plan 07
++ tt0493405 CHiPs 17
++ tt0493430 Jackass Number Two 06
++ tt0884732 The Wedding Ringer 15
++ tt1068680 Yes Man 08
++ tt1083456 Fired Up! 09
++ tt1092026 Paul 11
++ tt1135985 Sex Drive 08
++ tt1190536 Black Dynamite 09
++ tt1226229 Get Him to the Greek 10
++ tt1229340 Anchorman 2: The Legend Continues 13
++ tt1231586 A Good Old Fashioned Orgy 11
++ tt1237838 Mystery Team 09
++ tt1279935 Date Night 10
++ tt13357520 Heads of State 25
++ tt13405810 Quiz Lady 23
++ tt1408253 Ride Along 14
++ tt1411697 The Hangover Part II 11
++ tt1453405 Monsters University 13
++ tt15268244 Joy Ride 23
++ tt15352542 The Day the Earth Blew Up 24
++ tt1564367 Just Go with It 11
++ tt1605630 American Reunion 12
++ tt1622547 30 Minutes or Less 11
++ tt1636826 Project X 12
++ tt16431870 The Family Plan 23
++ tt1648179 Here Comes the Boom 12
++ tt1660648 Ricky Stanicky 24
++ tt1716772 The Inbetweeners Movie 11
++ tt18394190 Old Dads 23
++ tt1981677 Pitch Perfect 12
++ tt2004420 Neighbors 14
++ tt20222166 Spinal Tap II: The End Continues 25
++ tt21194868 Dhoom Dhaam 25
++ tt21335356 Please Don't Destroy: The Treasure of Foggy Mountain 23
++ tt2170439 Horrible Bosses 2 14
++ tt22004344 Snack Shack 24
++ tt2234155 The Internship 13
++ tt23778968 Thelma 24
++ tt24169886 The Instigators 24
++ tt2463288 Walk of Shame 14
++ tt2637276 Ted 2 15
++ tt27543578 Good Fortune 25
++ tt27613895 Goat 26
++ tt2848292 Pitch Perfect 2 15
++ tt2937696 Everybody Wants Some!! 16
++ tt3083016 Beverly Hills Cop: Axel F 24
++ tt31868189 Happy Gilmore 2 25
++ tt32306991 Solo Mio 26
++ tt32331377 The Luckiest Man in America 24
++ tt33053440 Champagne Problems 25
++ tt33247023 Splitsville 25
++ tt33292655 Oh, Hi! 25
++ tt34966140 Focker In-Law 26
++ tt35522483 Nirvanna the Band the Show the Movie 25
++ tt3626476 Vacation Friends 21
++ tt36408401 The Further Mis-Adventures of Cliff Booth 26
++ tt3850214 Dope 15
++ tt39316472 Jackass: Best and Last 26
++ tt4225622 The Babysitter 17
++ tt5566790 A Futile and Stupid Gesture 18
++ tt6263850 Deadpool & Wolverine 24
++ tt6663582 The Spy Who Dumped Me 18
++ tt6977338 Good Boys 19
++ tt7734218 Stuber 19
++ tt9731598 Bros 22
+- tt0057012 Dr. Strangelove 64
+- tt0085794 The King of Comedy 82
+- tt0098206 Road House 89
+- tt0112442 Bad Boys 95
+- tt0114594 Swimming with Sharks 94
+- tt0115645 Before and After 96
+- tt0117603 Set It Off 96
+- tt0120382 The Truman Show 98
+- tt0139239 Go 99
+- tt0233841 Baran 01
+- tt0327850 The Rundown 03
+- tt0337692 On the Road 12
+- tt0366840 Okkadu 03
+- tt0367188 Modigliani 04
+- tt0993846 The Wolf of Wall Street 13
+- tt10172266 Red, White & Royal Blue 23
+- tt10366206 John Wick: Chapter 4 23
+- tt11286314 Don't Look Up 21
+- tt12299608 Mickey 17 25
+- tt1242460 We Need to Talk About Kevin 11
+- tt1341338 Good Luck, Have Fun, Don't Die 25
+- tt1409024 Men in Black 3 12
+- tt1493274 Caught Stealing 25
+- tt14948432 Red One 24
+- tt1517268 Barbie 23
+- tt1524137 Contraband 12
+- tt16426418 Challengers 24
+- tt1684562 The Fall Guy 24
+- tt18259086 Sonic the Hedgehog 3 24
+- tt18559464 My Old Ass 24
+- tt20215968 Hit Man 23
+- tt2049403 Beetlejuice Beetlejuice 24
+- tt21823606 A Real Pain 24
+- tt22022452 Inside Out 2 24
+- tt26443597 Zootopia 2 25
+- tt27657135 Saturday Night 24
+- tt28014327 Mayday 26
+- tt29603959 Novocaine 25
+- tt31193180 Sinners 25
+- tt31450459 Digger 26
+- tt32916440 Marty Supreme 25
+- tt33034103 Am I Racist? 24
+- tt37281055 Buddy 26
+- tt6791350 Guardians of the Galaxy Vol. 3 23
+- tt7985704 Operation Fortune: Ruse de Guerre 23
+- tt9873892 They Cloned Tyrone 23
+
+## movie edge
++ tt0055824 Cape Fear 62
++ tt0058083 Fail Safe 64
++ tt0067927 Vanishing Point 71
++ tt0068473 Deliverance 72
++ tt0068611 Frenzy 72
++ tt0068638 The Getaway 72
++ tt0071970 The Parallax View 74
++ tt0072251 The Taking of Pelham One Two Three 74
++ tt0074156 Assault on Precinct 13 76
++ tt0078748 Alien 79
++ tt0082085 Blow Out 81
++ tt0082817 Nighthawks 81
++ tt0086979 Blood Simple 84
++ tt0091209 The Hitcher 86
++ tt0093773 Predator 87
++ tt0099423 Die Hard 2 90
++ tt0100224 Narrow Margin 90
++ tt0100318 Pacific Heights 90
++ tt0106856 Falling Down 93
++ tt0107076 Hard Target 93
++ tt0107302 Kalifornia 93
++ tt0110997 The River Wild 94
++ tt0112864 Die Hard with a Vengeance 95
++ tt0116253 Executive Decision 96
++ tt0116287 Fear 96
++ tt0117060 Mission: Impossible 96
++ tt0117500 The Rock 96
++ tt0118771 Breakdown 97
++ tt0118880 Con Air 97
++ tt0119081 Event Horizon 97
++ tt0119395 The Jackal 97
++ tt0120324 A Simple Plan 98
++ tt0120768 The Negotiator 98
++ tt0122690 Ronin 98
++ tt0133952 The Siege 98
++ tt0139654 Training Day 01
++ tt0159273 Behind Enemy Lines 01
++ tt0165623 Angst 83
++ tt0195714 Final Destination 00
++ tt0260991 Joint Security Area 00
++ tt0292506 The Recruit 03
++ tt0313542 Runaway Jury 03
++ tt0317919 Mission: Impossible III 06
++ tt0337921 Cellular 04
++ tt0337978 Live Free or Die Hard 07
++ tt0340163 Hostage 05
++ tt0361862 The Machinist 04
++ tt0372183 The Bourne Supremacy 04
++ tt0387564 Saw 04
++ tt0388482 Transporter 2 05
++ tt0424136 Hard Candy 05
++ tt0427470 The Lookout 07
++ tt0431197 The Kingdom 07
++ tt0435625 The Descent 05
++ tt0443274 Vantage Point 08
++ tt0450232 16 Blocks 06
++ tt0452608 Death Race 08
++ tt0452623 Gone Baby Gone 07
++ tt0453467 Déjà Vu 06
++ tt0455944 The Equalizer 14
++ tt0475276 United 93 06
++ tt0479537 Seraphim Falls 06
++ tt0758774 Body of Lies 08
++ tt0790724 Jack Reacher 12
++ tt0816711 World War Z 13
++ tt0822854 Shooter 07
++ tt0914863 Unthinkable 10
++ tt0945513 Source Code 11
++ tt1059786 Eagle Eye 08
++ tt1091191 Lone Survivor 13
++ tt11083552 Wrath of Man 21
++ tt1111422 The Taking of Pelham 123 09
++ tt11674730 The Last Stop in Yuma County 23
++ tt11897478 The Stranger 22
++ tt1194173 The Bourne Legacy 12
++ tt12263384 Extraction 2 23
++ tt1229238 Mission: Impossible – Ghost Protocol 11
++ tt12584954 Twisters 24
++ tt13274016 Reptile 23
++ tt1401152 Unknown 11
++ tt14403504 Last Breath 25
++ tt1488606 Triple Frontier 19
++ tt15314262 The Beekeeper 24
++ tt1547234 Premium Rush 12
++ tt1549920 The Last Stand 13
++ tt1592525 Lockout 12
++ tt1599348 Safe House 12
++ tt1656190 Safe 12
++ tt1684233 Welcome to the Punch 13
++ tt1734493 Unlocked 17
++ tt18412256 Alien: Romulus 24
++ tt1846589 Hunter Killer 18
++ tt1855199 End of Watch 12
++ tt1860357 Deepwater Horizon 16
++ tt19864802 Land of Bad 24
++ tt2057392 Eye in the Sky 15
++ tt21103218 The Lost Bus 25
++ tt21382296 Carry-On 24
++ tt2302755 Olympus Has Fallen 13
++ tt2312718 Homefront 13
++ tt2334879 White House Down 13
++ tt2379713 Spectre 15
++ tt2381249 Mission: Impossible – Rogue Nation 15
++ tt2406566 Atomic Blonde 17
++ tt26581740 Weapons 25
++ tt2713180 Fury 14
++ tt27534307 Speak No Evil 24
++ tt27986457 She Rides Shotgun 25
++ tt2798920 Annihilation 18
++ tt28535715 Whalefall 26
++ tt29028515 Wasteman 25
++ tt30144839 One Battle After Another 25
++ tt31189814 Fuze 25
++ tt31450182 Amber Alert 24
++ tt32149847 Drop 25
++ tt32299316 Dangerous Animals 25
++ tt33296751 Tuner 25
++ tt33311069 The Furious 25
++ tt33452974 Bullet Train Explosion 25
++ tt34515768 O.M: Operation Mole 26
++ tt3616916 The Wave 15
++ tt36482679 The Only Living Pickpocket in New York 26
++ tt36943034 The Voice of Hind Rajab 25
++ tt37287335 Obsession 25
++ tt4425200 John Wick: Chapter 2 17
++ tt4530422 Overlord 18
++ tt4560436 Mile 22 18
++ tt4572514 Patriots Day 16
++ tt4633690 Shot Caller 17
++ tt4781612 Imperium 16
++ tt4873118 Guy Ritchie's The Covenant 23
++ tt5700672 Train to Busan 16
++ tt5761544 Kandahar 23
++ tt5884796 Plane 23
++ tt5910280 Tunnel 16
++ tt6116856 The Night Comes for Us 18
++ tt6269368 The Clovehitch Killer 18
++ tt6436726 7500 19
++ tt7125774 Balloon 18
++ tt7550014 No Exit 22
++ tt7574556 Dead of Winter 25
++ tt7737786 Greenland 20
++ tt8008948 Den of Thieves 2: Pantera 25
++ tt8364368 Crawl 19
++ tt8579674 1917 19
++ tt8936646 Extraction 20
++ tt9421570 The Guilty 21
++ tt9603208 Mission: Impossible – The Final Reckoning 25
++ tt9603212 Mission: Impossible – Dead Reckoning Part One 23
++ tt9619824 Final Destination Bloodlines 25
+- tt0074119 All the President's Men 76
+- tt0078788 Apocalypse Now 79
+- tt0081505 The Shining 80
+- tt0093058 Full Metal Jacket 87
+- tt0096754 The Abyss 89
+- tt0104257 A Few Good Men 92
+- tt0111161 The Shawshank Redemption 94
+- tt0112682 The City of Lost Children 95
+- tt0119396 Jackie Brown 97
+- tt0120347 Tomorrow Never Dies 97
+- tt0120815 Saving Private Ryan 98
+- tt0137523 Fight Club 99
+- tt0144201 Girl on the Bridge 99
+- tt0164184 The Sum of All Fears 02
+- tt0240772 Ocean's Eleven 01
+- tt0375679 Crash 04
+- tt0375912 Layer Cake 04
+- tt0465538 Michael Clayton 07
+- tt10366206 John Wick: Chapter 4 23
+- tt15799564 Wild Horse Nine 26
+- tt17009710 Anatomy of a Fall 23
+- tt17663992 Scream VI 23
+- tt1895587 Spotlight 15
+- tt2084970 The Imitation Game 14
+- tt20969586 Thunderbolts* 25
+- tt22041854 Priscilla 23
+- tt23289160 Godzilla Minus One 23
+- tt2382320 No Time to Die 21
+- tt26443616 Hoppers 26
+- tt27681354 In the Grey 26
+- tt27847051 The Secret Agent 25
+- tt30970235 Article 370 24
+- tt3170832 Room 15
+- tt3682448 Bridge of Spies 15
+- tt3774114 Snowden 16
+- tt5117670 Peter Rabbit 18
+- tt5537002 Killers of the Flower Moon 23
+- tt6294822 The Post 17
+- tt7160372 The Zone of Interest 23
+- tt7738784 Peranbu 18
+
+## movie mind
++ tt0041719 Orpheus 50
++ tt0056801 8½ 63
++ tt0060827 Persona 66
++ tt0060955 Seconds 66
++ tt0061065 The Face of Another 66
++ tt0071360 The Conversation 74
++ tt0072443 Mirror 75
++ tt0074486 Eraserhead 77
++ tt0074811 The Tenant 76
++ tt0075612 3 Women 77
++ tt0086543 The Fourth Man 83
++ tt0087280 The Element of Crime 84
++ tt0089869 The Quiet Earth 85
++ tt0099582 Flatliners 90
++ tt0100998 Dreams 90
++ tt0102181 Kafka 91
++ tt0102511 Naked Lunch 91
++ tt0102900 Shattered 91
++ tt0114558 Strange Days 95
++ tt0114814 The Usual Suspects 95
++ tt0120184 Sphere 98
++ tt0123948 Cure 97
++ tt0154506 Following 98
++ tt0160399 Impostor 01
++ tt0165078 After Life 98
++ tt0169858 The End of Evangelion 97
++ tt0212712 2046 04
++ tt0242527 The Hole 01
++ tt0284978 Cypher 02
++ tt0291350 Millennium Actress 01
++ tt0307479 Solaris 02
++ tt0325596 The I Inside 04
++ tt0337876 Birth 04
++ tt0354899 The Science of Sleep 06
++ tt0364343 The Final Cut 04
++ tt0366627 The Jacket 05
++ tt0443543 The Illusionist 06
++ tt0449951 Ghajini 05
++ tt0450385 1408 07
++ tt0452039 Mind Game 04
++ tt0460829 Inland Empire 06
++ tt10365998 Infinity Pool 23
++ tt1191111 Enter the Void 09
++ tt1258197 Exam 09
++ tt13229894 God's Crooked Lines 22
++ tt14577874 It's What's Inside 24
++ tt1512685 Julia's Eyes 10
++ tt15552142 Caddo Lake 24
++ tt1572781 The Disappearance of Haruhi Suzumiya 10
++ tt1715336 Mindscape 13
++ tt1748179 Red Lights 12
++ tt1757746 Extracted 12
++ tt18270542 Ray Gunn 26
++ tt1924429 Trance 13
++ tt1937149 The Body 12
++ tt2085910 Room 237 12
++ tt21097228 A Different Man 24
++ tt21942866 Dream Scenario 23
++ tt2331047 Rememory 17
++ tt2333804 The Zero Theorem 13
++ tt2388715 Oculus 13
++ tt2414766 Frequencies 13
++ tt2436386 Project Almanac 15
++ tt2669336 Time Lapse 14
++ tt26915336 Mars Express 23
++ tt28679253 Eleven 25
++ tt2884206 I Origins 14
++ tt2910814 The Signal 14
++ tt2924472 Mumbai Police 13
++ tt2967286 Steins;Gate: The Movie − Load Region of Déjà Vu 13
++ tt3118452 Circle 15
++ tt32261958 Verity 26
++ tt32284154 Rekhachithram 25
++ tt32495687 Sookshmadarshini 24
++ tt35222590 Exit 8 25
++ tt3631112 The Girl on the Train 16
++ tt3839880 Infinity Chamber 16
++ tt4693358 OtherLife 17
++ tt4981966 24 16
++ tt5155780 The Discovery 17
++ tt6265828 A Ghost Story 17
++ tt6628394 Bad Times at the El Royale 18
++ tt6720802 Trance 20
++ tt6908274 Mirage 18
++ tt7063210 The Place 17
++ tt7153766 Unsane 18
++ tt8185182 Long Day's Journey into Night 18
++ tt9495224 Black Mirror: Bandersnatch 18
++ tt9639470 Last Night in Soho 21
+- tt0047396 Rear Window 54
+- tt0054215 Psycho 60
+- tt0054407 The Hole 60
+- tt0055499 Through a Glass Darkly 61
+- tt0064030 Anne of the Thousand Days 69
+- tt0066921 A Clockwork Orange 71
+- tt0075860 Close Encounters of the Third Kind 77
+- tt0078748 Alien 79
+- tt0081505 The Shining 80
+- tt0082334 The Entity 82
+- tt0088172 Starman 84
+- tt0088763 Back to the Future 85
+- tt0091064 The Fly 86
+- tt0095647 Mississippi Burning 88
+- tt0096754 The Abyss 89
+- tt0099077 Awakenings 90
+- tt0099365 Darkman 90
+- tt0103064 Terminator 2: Judgment Day 91
+- tt0107290 Jurassic Park 93
+- tt0108394 Three Colours: Blue 93
+- tt0110759 PCU 94
+- tt0112471 Before Sunrise 95
+- tt0115438 2 Days in the Valley 96
+- tt0115751 Breaking the Waves 96
+- tt0120689 The Green Mile 99
+- tt0177858 In July 00
+- tt0206634 Children of Men 06
+- tt0250258 Das Experiment 01
+- tt0287467 Talk to Her 02
+- tt0333766 Garden State 04
+- tt0343818 I, Robot 04
+- tt0377107 Proof 05
+- tt0387564 Saw 04
+- tt0427340 Masters of the Universe 26
+- tt0844457 North Face 08
+- tt0910970 WALL-E 08
+- tt0983213 5 Centimeters per Second 07
+- tt1051906 The Invisible Man 20
+- tt10954984 Nope 22
+- tt1160419 Dune 21
+- tt12042730 Project Hail Mary 26
+- tt12747748 Leave the World Behind 23
+- tt1312221 Frankenstein 25
+- tt13238346 Past Lives 23
+- tt1341338 Good Luck, Have Fun, Don't Die 25
+- tt1343097 The Girl Who Kicked the Hornets' Nest 09
+- tt1355644 Passengers 16
+- tt14509110 No One Will Save You 23
+- tt1454468 Gravity 13
+- tt14966898 Late Night with the Devil 23
+- tt15047880 Disclosure Day 26
+- tt1517268 Barbie 23
+- tt15239678 Dune: Part Two 24
+- tt1527793 No Other Choice 25
+- tt1677720 Ready Player One 18
+- tt17009710 Anatomy of a Fall 23
+- tt1790864 The Maze Runner 14
+- tt18559464 My Old Ass 24
+- tt1877830 The Batman 22
+- tt2051879 Europa Report 13
+- tt21308888 Paradise 23
+- tt21807222 Saw X 23
+- tt2194499 About Time 13
+- tt22084616 Spider-Man: Brand New Day 26
+- tt2209764 Transcendence 14
+- tt2316204 Alien: Covenant 17
+- tt2321549 The Babadook 14
+- tt23289160 Godzilla Minus One 23
+- tt23561236 American Fiction 23
+- tt23736044 Monster 23
+- tt26160190 Unlocked 23
+- tt26470109 Oddity 24
+- tt2649554 Midnight Special 16
+- tt26581740 Weapons 25
+- tt27543632 The Housemaid 25
+- tt29268110 Smile 2 24
+- tt2935510 Ad Astra 19
+- tt29623480 The Wild Robot 24
+- tt29768334 Train Dreams 25
+- tt2980516 The Theory of Everything 14
+- tt31378509 Dune: Part Three 26
+- tt31956415 Freakier Friday 25
+- tt32149847 Drop 25
+- tt3235888 It Follows 14
+- tt34890576 Clayface 26
+- tt36408401 The Further Mis-Adventures of Cliff Booth 26
+- tt3659388 The Martian 15
+- tt37287335 Obsession 25
+- tt39792948 Louis Theroux: Inside the Manosphere 26
+- tt4110568 Dil Dhadakne Do 15
+- tt4266638 Krisha 15
+- tt5040012 Nosferatu 24
+- tt5442430 Life 17
+- tt5607714 On Body and Soul 17
+- tt6290798 UFO 18
+- tt6587046 The Boy and the Heron 23
+- tt6604188 Tron: Ares 25
+- tt6644200 A Quiet Place 18
+- tt6751668 Parasite 19
+- tt6868216 Psych: The Movie 17
+- tt7160372 The Zone of Interest 23
+- tt8633464 After Yang 21
+
+## movie epic
++ tt0042646 King Solomon's Mines 50
++ tt0046672 20,000 Leagues Under the Sea 54
++ tt0049223 Forbidden Planet 56
++ tt0049730 The Searchers 56
++ tt0049833 The Ten Commandments 56
++ tt0051808 The Hidden Fortress 58
++ tt0052365 The Vikings 58
++ tt0052948 Journey to the Center of the Earth 59
++ tt0054047 The Magnificent Seven 60
++ tt0054953 The Guns of Navarone 61
++ tt0076752 The Spy Who Loved Me 77
++ tt0077869 The Lord of the Rings 78
++ tt0082186 Clash of the Titans 81
++ tt0082288 Dragonslayer 81
++ tt0084726 Star Trek II: The Wrath of Khan 82
++ tt0085811 Krull 83
++ tt0086993 The Bounty 84
++ tt0087182 Dune 84
++ tt0088170 Star Trek III: The Search for Spock 84
++ tt0089092 Enemy Mine 85
++ tt0102975 Star Trek VI: The Undiscovered Country 91
++ tt0111280 Star Trek Generations 94
++ tt0116136 Dragonheart 96
++ tt0117731 Star Trek: First Contact 96
++ tt0119116 The Fifth Element 97
++ tt0119282 Hercules 97
++ tt0119567 The Lost World: Jurassic Park 97
++ tt0120762 Mulan 98
++ tt0120903 X-Men 00
++ tt0120915 Star Wars: Episode I – The Phantom Menace 99
++ tt0121765 Star Wars: Episode II – Attack of the Clones 02
++ tt0121766 Star Wars: Episode III – Revenge of the Sith 05
++ tt0163025 Jurassic Park III 01
++ tt0187393 The Patriot 00
++ tt0209163 The Mummy Returns 01
++ tt0241527 Harry Potter and the Philosopher's Stone 01
++ tt0296572 The Chronicles of Riddick 04
++ tt0349683 King Arthur 04
++ tt0367882 Indiana Jones and the Kingdom of the Crystal Skull 08
++ tt0369610 Jurassic World 15
++ tt0371724 The Hitchhiker's Guide to the Galaxy 05
++ tt0373889 Harry Potter and the Order of the Phoenix 07
++ tt0379786 Serenity 05
++ tt0401729 John Carter 12
++ tt0406375 Zathura: A Space Adventure 05
++ tt0407304 War of the Worlds 05
++ tt0416044 Mongol 07
++ tt0417741 Harry Potter and the Half-Blood Prince 09
++ tt0427340 Masters of the Universe 26
++ tt0429078 Seven Swords 05
++ tt0437086 Alita: Battle Angel 19
++ tt0449088 Pirates of the Caribbean: At World's End 07
++ tt0465234 National Treasure: Book of Secrets 07
++ tt0473075 Prince of Persia: The Sands of Time 10
++ tt0499448 The Chronicles of Narnia: Prince Caspian 08
++ tt0770828 Man of Steel 13
++ tt0800369 Thor 11
++ tt0803096 Warcraft 16
++ tt0816692 Interstellar 14
++ tt0831387 Godzilla 14
++ tt0848228 The Avengers 12
++ tt0870154 Jungle Cruise 21
++ tt0892769 How to Train Your Dragon 10
++ tt0918940 The Legend of Tarzan 16
++ tt0926084 Harry Potter and the Deathly Hallows – Part 1 10
++ tt0955308 Robin Hood 10
++ tt10648342 Thor: Love and Thunder 22
++ tt10676052 The Fantastic Four: First Steps 25
++ tt10794054 The Weight 26
++ tt10872600 Spider-Man: No Way Home 21
++ tt11389872 Kingdom of the Planet of the Apes 24
++ tt11821912 Devara: Part 1 24
++ tt1186830 Agora 09
++ tt12042730 Project Hail Mary 26
++ tt12361974 Zack Snyder's Justice League 21
++ tt1253863 300: Rise of an Empire 14
++ tt1267297 Hercules 14
++ tt12735488 Kalki 2898 AD 24
++ tt1298650 Pirates of the Caribbean: On Stranger Tides 11
++ tt13186482 Mufasa: The Lion King 24
++ tt13320622 The Lost City 22
++ tt1335975 47 Ronin 13
++ tt1345836 The Dark Knight Rises 12
++ tt13622970 Moana 2 24
++ tt1365519 Tomb Raider 18
++ tt1392170 The Hunger Games 12
++ tt1408101 Star Trek Into Darkness 13
++ tt1446192 Rise of the Guardians 12
++ tt14539740 Godzilla x Kong: The New Empire 24
++ tt1462764 Indiana Jones and the Dial of Destiny 23
++ tt1477834 Aquaman 18
++ tt14824600 The Lord of the Rings: The War of the Rohirrim 24
++ tt1483013 Oblivion 13
++ tt1490017 The Lego Movie 14
++ tt1528100 Exodus: Gods and Kings 14
++ tt1571234 Mortal Engines 18
++ tt1677720 Ready Player One 18
++ tt17490712 Mortal Kombat II 26
++ tt1757678 Avatar: Fire and Ash 25
++ tt1790809 Pirates of the Caribbean: Dead Men Tell No Tales 17
++ tt18259086 Sonic the Hedgehog 3 24
++ tt1877832 X-Men: Days of Future Past 14
++ tt1951264 The Hunger Games: Catching Fire 13
++ tt1951265 The Hunger Games: Mockingjay – Part 1 14
++ tt1951266 The Hunger Games: Mockingjay – Part 2 15
++ tt1964418 Tomorrowland 15
++ tt1972591 King Arthur: Legend of the Sword 17
++ tt1981115 Thor: The Dark World 13
++ tt19861162 The Return 24
++ tt20168564 Alienoid 22
++ tt2056785 Wildwood 26
++ tt20969586 Thunderbolts* 25
++ tt21357150 Avengers: Doomsday 26
++ tt22084616 Spider-Man: Brand New Day 26
++ tt2239822 Valerian and the City of a Thousand Planets 17
++ tt22444570 Ponniyin Selvan: II 23
++ tt2310332 The Hobbit: The Battle of the Five Armies 14
++ tt2404435 The Magnificent Seven 16
++ tt2463208 The Adam Project 22
++ tt2488496 Star Wars: The Force Awakens 15
++ tt2527336 Star Wars: The Last Jedi 17
++ tt2527338 Star Wars: The Rise of Skywalker 19
++ tt2567026 Alice Through the Looking Glass 16
++ tt2631186 Baahubali: The Beginning 15
++ tt26439764 Kantara: Chapter 1 25
++ tt2660888 Star Trek Beyond 16
++ tt26743210 How to Train Your Dragon 25
++ tt27165187 The End of Oak Street 26
++ tt27922706 Chhaava 25
++ tt27988879 Ramayana 26
++ tt28650488 The Super Mario Galaxy Movie 26
++ tt30254719 Omniscient Reader: The Prophecy 25
++ tt3029556 Rurouni Kenshin: The Legend Ends 14
++ tt3029558 Rurouni Kenshin: Kyoto Inferno 14
++ tt3040964 The Jungle Book 16
++ tt30825738 The Mandalorian and Grogu 26
++ tt30858568 Mirai 25
++ tt31227572 Predator: Badlands 25
++ tt31378509 Dune: Part Three 26
++ tt3183660 Fantastic Beasts and Where to Find Them 16
++ tt32104007 Young Washington 26
++ tt32558705 The Hunger Games: Sunrise on the Reaping 26
++ tt32820897 Demon Slayer: Kimetsu no Yaiba – The Movie: Infinity Castle 25
++ tt33764258 The Odyssey 26
++ tt34384661 Godzilla Minus Zero 26
++ tt34956443 Ne Zha 2 25
++ tt3498820 Captain America: Civil War 16
++ tt3778644 Solo: A Star Wars Story 18
++ tt3896198 Guardians of the Galaxy Vol. 2 17
++ tt4123430 Fantastic Beasts: The Crimes of Grindelwald 18
++ tt4881806 Jurassic World: Fallen Kingdom 18
++ tt5013056 Dunkirk 17
++ tt5034838 Godzilla vs. Kong 21
++ tt5950044 Superman 25
++ tt6105098 The Lion King 19
++ tt6604188 Tron: Ares 25
++ tt6791350 Guardians of the Galaxy Vol. 3 23
++ tt8864596 Transformers One 24
++ tt9032400 Eternals 21
++ tt9218128 Gladiator II 24
++ tt9777666 The Tomorrow War 21
+- tt0087928 Police Academy 84
+- tt0114148 Pocahontas 95
+- tt0120693 Half Baked 98
+- tt0129167 The Iron Giant 99
+- tt0195945 Next Friday 00
+- tt0364385 Ju-On: The Grudge 02
+- tt0489281 Stop-Loss 08
+- tt11301886 Rebel Ridge 24
+- tt1148204 Orphan 09
+- tt12299608 Mickey 17 25
+- tt12300742 Bugonia 25
+- tt1355631 The Infiltrator 16
+- tt14225838 Io capitano 23
+- tt1517268 Barbie 23
+- tt1748122 Moonrise Kingdom 12
+- tt1764234 Killing Them Softly 12
+- tt1801051 Eyyvah Eyvah 2 11
+- tt19500164 Nimona 23
+- tt21692408 Kung Fu Panda 4 24
+- tt29623480 The Wild Robot 24
+- tt32298285 Sirāt 25
+- tt4495098 Gran Turismo 23
+- tt5971474 The Little Mermaid 23
+- tt6587046 The Boy and the Heron 23
+
+## movie date
++ tt0035423 Kate & Leopold 01
++ tt0047437 Sabrina 54
++ tt0050307 Desk Set 57
++ tt0051773 Indiscreet 58
++ tt0054698 Breakfast at Tiffany's 61
++ tt0061385 Barefoot in the Park 67
++ tt0062407 Two for the Road 67
++ tt0066011 Love Story 70
++ tt0075686 Annie Hall 77
++ tt0088161 Splash 84
++ tt0090103 The Sure Thing 85
++ tt0091790 Pretty in Pink 86
++ tt0092718 Can't Buy Me Love 87
++ tt0093493 Mannequin 87
++ tt0094606 The Accidental Tourist 88
++ tt0094898 Coming to America 88
++ tt0101912 Frankie & Johnny 91
++ tt0105415 Singles 92
++ tt0106941 For Love or Money 93
++ tt0107616 Much Ado About Nothing 93
++ tt0115940 A Summer's Tale 96
++ tt0116242 Everyone Says I Love You 96
++ tt0117104 Mrs. Winterbourne 96
++ tt0118556 Addicted to Love 97
++ tt0119738 My Best Friend's Wedding 97
++ tt0120772 The Object of My Affection 98
++ tt0151738 Never Been Kissed 99
++ tt0168501 The Best Man 99
++ tt0171433 Keeping the Faith 00
++ tt0207201 What Women Want 00
++ tt0230838 Sweet November 01
++ tt0272338 Punch-Drunk Love 02
++ tt0281358 A Walk to Remember 02
++ tt0309530 Down with Love 03
++ tt0317198 Bridget Jones: The Edge of Reason 04
++ tt0328589 Under the Tuscan Sun 03
++ tt0332280 The Notebook 04
++ tt0337741 Something's Gotta Give 03
++ tt0360201 Wimbledon 04
++ tt0372532 The Wedding Date 05
++ tt0384504 Saving Face 04
++ tt0391304 A Lot like Love 05
++ tt0396269 Wedding Crashers 05
++ tt0401445 A Good Year 06
++ tt0405422 The 40-Year-Old Virgin 05
++ tt0412922 Little Manhattan 05
++ tt0416508 Becoming Jane 07
++ tt0417001 Must Love Dogs 05
++ tt0421994 Imagine Me & You 05
++ tt0431308 P.S. I Love You 07
++ tt0433400 Just Friends 05
++ tt0435623 Conversations with Other Women 05
++ tt0478311 Knocked Up 07
++ tt0481141 No Reservations 07
++ tt0482088 Priceless 06
++ tt0758752 Love & Other Drugs 10
++ tt0765120 My Blueberry Nights 07
++ tt0795421 Mamma Mia! 08
++ tt0815236 She's Out of My League 10
++ tt0866437 The Jane Austen Book Club 07
++ tt0988595 27 Dresses 08
++ tt1001508 He's Just Not That into You 09
++ tt10172266 Red, White & Royal Blue 23
++ tt10223460 Marry Me 22
++ tt1022603 500 Days of Summer 09
++ tt1033643 What Happens in Vegas 08
++ tt10375624 Voicemails for Isabelle 26
++ tt1055292 Life as We Know It 10
++ tt10752004 Love Hard 21
++ tt1086772 Blended 14
++ tt1142988 The Ugly Truth 09
++ tt1195478 The Five-Year Engagement 12
++ tt1230414 It's Complicated 09
++ tt1275863 Love Aaj Kal 09
++ tt1292566 How to Be Single 16
++ tt1322312 Going the Distance 10
++ tt13609648 Sense and Sensibility 26
++ tt13650700 A Big Bold Beautiful Journey 25
++ tt1473832 Bridget Jones's Baby 16
++ tt1483324 At Middleton 13
++ tt1535438 Hope Springs 12
++ tt1564367 Just Go with It 11
++ tt15671028 No Hard Feelings 23
++ tt1596350 This Means War 12
++ tt1657299 The Decoy Bride 11
++ tt1714206 The Spectacular Now 13
++ tt1714210 Weekend 11
++ tt1715873 10 Years 11
++ tt1742336 Your Sister's Sister 11
++ tt1800246 That Awkward Moment 14
++ tt1854236 Love Is All You Need 12
++ tt1893273 The Last Letter from Your Lover 21
++ tt1896747 Fly Me to the Moon 24
++ tt19862722 Find Me Falling 24
++ tt2015349 The Greatest Hits 24
++ tt21027780 Fallen Leaves 23
++ tt2172954 The Life List 25
++ tt2183014 Love at First Sight 23
++ tt2205697 Stuck in Love 12
++ tt2209418 Before Midnight 13
++ tt22526100 The Love Hypothesis 26
++ tt22740896 People We Meet on Vacation 26
++ tt2390361 Enough Said 13
++ tt2486678 5 to 7 14
++ tt24950660 Eternity 25
++ tt27131358 We Live in Time 24
++ tt2756032 The One I Love 14
++ tt2823054 Mike and Dave Need Wedding Dates 16
++ tt30253473 Materialists 25
++ tt3064298 Man Up 15
++ tt31519456 La Dolce Villa 25
++ tt3152624 Trainwreck 15
++ tt32063050 Bridget Jones: Mad About the Boy 25
++ tt32267691 Power Ballad 26
++ tt32306991 Solo Mio 26
++ tt32499466 Finding Emily 26
++ tt32897959 Wuthering Heights 26
++ tt33039440 The Wrong Paris 25
++ tt33053440 Champagne Problems 25
++ tt33549478 The Map That Leads to You 25
++ tt34384900 Love of Your Life 26
++ tt35064672 Cocktail 2 26
++ tt36619926 Heartstopper Forever 26
++ tt3760922 My Big Fat Greek Wedding 2 16
++ tt3766394 Hello, My Name Is Doris 15
++ tt37803364 Possible Love 26
++ tt3783958 La La Land 16
++ tt37853455 One Night Only 26
++ tt4513674 Café Society 16
++ tt5783956 When We First Met 18
++ tt6462958 I Want You Back 22
++ tt6611324 Guarding Stars 26
++ tt6911608 Mamma Mia! Here We Go Again 18
++ tt6987770 Destination Wedding 18
++ tt7139936 A Rainy Day in New York 19
++ tt8075260 Someone Great 19
++ tt8079248 Yesterday 19
++ tt8760280 Finding You 20
++ tt9354842 To All the Boys: P.S. I Still Love You 20
++ tt9731598 Bros 22
++ tt9866072 Holidate 20
+- tt0052311 Touch of Evil 58
+- tt0059797 Those Magnificent Men in Their Flying Machines 65
+- tt0080684 The Empire Strikes Back 80
+- tt0112818 Dead Man Walking 95
+- tt0120784 Payback 99
+- tt0322330 Freaky Friday 03
+- tt0377092 Mean Girls 04
+- tt0388482 Transporter 2 05
+- tt0427309 The Great Debaters 07
+- tt10168670 Bones and All 22
+- tt13651794 May December 23
+- tt14230458 Poor Things 23
+- tt14849194 The Holdovers 23
+- tt1517268 Barbie 23
+- tt17527468 Bottoms 23
+- tt1996264 For a Good Time, Call... 12
+- tt21823606 A Real Pain 24
+- tt21942866 Dream Scenario 23
+- tt22890246 How to Have Sex 23
+- tt26744289 Infested 23
+- tt27489557 Abigail 24
+- tt28607951 Anora 24
+- tt2906216 Dungeons & Dragons: Honor Among Thieves 23
+- tt30446847 Jay Kelly 25
+- tt30505698 Friendship 24
+- tt31184028 Together 25
+- tt31868189 Happy Gilmore 2 25
+- tt31956415 Freakier Friday 25
+- tt4925292 Lady Bird 17
+- tt5177114 Young Woman and the Sea 24
+- tt6718170 The Super Mario Bros. Movie 23
+- tt7131622 Once Upon a Time in Hollywood 19
+- tt7653254 Marriage Story 19
+- tt9185206 Are You There God? It's Me, Margaret. 23
+- tt9362722 Spider-Man: Across the Spider-Verse 23
+
+## movie feel
++ tt0044008 Scrooge 51
++ tt0047673 White Christmas 54
++ tt0058331 Mary Poppins 64
++ tt0058385 My Fair Lady 64
++ tt0059026 A Charlie Brown Christmas 65
++ tt0060345 How the Grinch Stole Christmas! 66
++ tt0062803 Chitty Chitty Bang Bang 68
++ tt0066327 Santa Claus Is Comin' to Town 70
++ tt0067992 Willy Wonka & the Chocolate Factory 71
++ tt0074174 The Bad News Bears 76
++ tt0077631 Grease 78
++ tt0079588 The Muppet Movie 79
++ tt0080455 The Blues Brothers 80
++ tt0085334 A Christmas Story 83
++ tt0088763 Back to the Future 85
++ tt0089218 The Goonies 85
++ tt0091042 Ferris Bueller's Day Off 86
++ tt0093748 Planes, Trains and Automobiles 87
++ tt0095776 Oliver & Company 88
++ tt0097239 Driving Miss Daisy 89
++ tt0097757 The Little Mermaid 89
++ tt0097815 Major League 89
++ tt0099785 Home Alone 90
++ tt0101329 An American Tail: Fievel Goes West 91
++ tt0101414 Beauty and the Beast 91
++ tt0101605 The Commitments 91
++ tt0104431 Home Alone 2: Lost in New York 92
++ tt0104868 The Mighty Ducks 92
++ tt0104926 Mr. Baseball 92
++ tt0107131 Homeward Bound: The Incredible Journey 93
++ tt0107985 Rookie of the Year 93
++ tt0108037 The Sandlot 93
++ tt0108526 We're Back! A Dinosaur's Story 93
++ tt0109127 Angels in the Outfield 94
++ tt0110006 Heavyweights 95
++ tt0110357 The Lion King 94
++ tt0111070 The Santa Clause 94
++ tt0113198 A Goofy Movie 95
++ tt0114709 Toy Story 95
++ tt0116695 Jerry Maguire 96
++ tt0118617 Anastasia 97
++ tt0120363 Toy Story 2 99
++ tt0120630 Chicken Run 00
++ tt0120888 The Wedding Singer 98
++ tt0156812 My Dog Skip 00
++ tt0162710 Trick 99
++ tt0170016 How the Grinch Stole Christmas 00
++ tt0191397 The Replacements 00
++ tt0198781 Monsters, Inc. 01
++ tt0247638 The Princess Diaries 01
++ tt0314331 Love Actually 03
++ tt0317219 Cars 06
++ tt0319343 Elf 03
++ tt0332047 Fever Pitch 05
++ tt0338348 The Polar Express 04
++ tt0345950 The SpongeBob SquarePants Movie 04
++ tt0349825 Miracle 04
++ tt0351283 Madagascar 05
++ tt0366548 Happy Feet 06
++ tt0374900 Napoleon Dynamite 04
++ tt0380389 Goal! 05
++ tt0384793 Accepted 06
++ tt0396555 Meet the Robinsons 07
++ tt0396652 Ice Princess 05
++ tt0396752 Nanny McPhee 05
++ tt0398286 Tangled 10
++ tt0400717 Open Season 06
++ tt0403455 Roll Bounce 05
++ tt0435761 Toy Story 3 10
++ tt0437800 Akeelah and the Bee 06
++ tt0445990 Invincible 06
++ tt0451079 Horton Hears a Who! 08
++ tt0453451 Mr. Bean's Holiday 07
++ tt0453562 42 13
++ tt0492956 The Game Plan 07
++ tt0787475 Hot Rod 07
++ tt0844471 Cloudy with a Chance of Meatballs 09
++ tt0876563 Ponyo 08
++ tt1028576 Secretariat 10
++ tt1045670 Happy-Go-Lucky 08
++ tt1067106 A Christmas Carol 09
++ tt11152168 IF 24
++ tt11242162 Rise 22
++ tt11681250 Godmothered 20
++ tt11995650 I Play Rocky 26
++ tt12042730 Project Hail Mary 26
++ tt1204342 The Muppets 11
++ tt12412888 Sonic the Hedgehog 2 22
++ tt12572040 The Phantom of the Open 21
++ tt1262426 Wicked 24
++ tt12801262 Luca 21
++ tt1321510 In the Heights 21
++ tt1323594 Despicable Me 10
++ tt13622970 Moana 2 24
++ tt1389137 We Bought a Zoo 11
++ tt1396218 Mr. Popper's Penguins 11
++ tt14142060 Rental Family 25
++ tt1430607 Arthur Christmas 11
++ tt14308636 Bank of Dave 23
++ tt1449283 Winnie the Pooh 11
++ tt1456635 Goon 11
++ tt1478839 The Art of Racing in the Rain 19
++ tt14855468 That Christmas 24
++ tt1488589 Guillermo del Toro's Pinocchio 22
++ tt1564349 Dolphin Tale 11
++ tt15789038 Elemental 23
++ tt1648204 Lemonade Mouth 11
++ tt1679335 Trolls 16
++ tt17163970 Wallace & Gromit: Vengeance Most Fowl 24
++ tt17220704 A Christmas Story Christmas 22
++ tt1727824 Bohemian Rhapsody 18
++ tt1772288 Danny Collins 15
++ tt1798188 From Up on Poppy Hill 11
++ tt1828976 Good Luck Charlie, It's Christmas! 11
++ tt1856080 The Boys in the Boat 23
++ tt1860353 Turbo 13
++ tt1979376 Toy Story 4 19
++ tt2066051 Rocketman 19
++ tt2097298 McFarland, USA 15
++ tt21232992 Theater Camp 23
++ tt2140373 Saving Mr. Banks 13
++ tt2181931 English Vinglish 12
++ tt21940010 A Million Miles Away 23
++ tt22022452 Inside Out 2 24
++ tt2247476 When the Game Stands Tall 14
++ tt2262227 The Book of Life 14
++ tt2347285 The Best Christmas Pageant Ever 24
++ tt2452042 The Peanuts Movie 15
++ tt26443597 Zootopia 2 25
++ tt26443616 Hoppers 26
++ tt26677014 The Penguin Lessons 24
++ tt26743210 How to Train Your Dragon 25
++ tt2709692 The Grinch 18
++ tt27235410 Sitaare Zameen Par 25
++ tt27613895 Goat 26
++ tt2848292 Pitch Perfect 2 15
++ tt29355505 Toy Story 5 26
++ tt2953050 Encanto 21
++ tt29552248 Swapped 26
++ tt30343021 Song Sung Blue 25
++ tt3104988 Crazy Rich Asians 18
++ tt31064841 Piece by Piece 24
++ tt31514146 I Swear 25
++ tt31868189 Happy Gilmore 2 25
++ tt31956415 Freakier Friday 25
++ tt32565993 The Sheep Detectives 26
++ tt33612209 The Devil Wears Prada 2 26
++ tt3470600 Sing 16
++ tt34915705 Tourist Family 25
++ tt3513498 The Lego Movie 2: The Second Part 19
++ tt3521164 Moana 16
++ tt38773219 Ebenezer 26
++ tt4366830 Grease Live! 16
++ tt4481414 Gifted 17
++ tt4575576 Christopher Robin 18
++ tt4900148 Elio 25
++ tt4996328 Ordinary Angels 24
++ tt5028340 Mary Poppins Returns 18
++ tt5113010 The Beautiful Game 24
++ tt5177114 Young Woman and the Sea 24
++ tt5206260 The Willoughbys 20
++ tt5439796 Logan Lucky 17
++ tt5822536 Paddington in Peru 24
++ tt5971474 The Little Mermaid 23
++ tt6095472 The Angry Birds Movie 2 19
++ tt6166392 Wonka 23
++ tt6338498 Vivo 21
++ tt6467266 Sing 2 21
++ tt6495056 Migration 23
++ tt6911608 Mamma Mia! Here We Go Again 18
++ tt7616798 A Dog's Way Home 19
++ tt7979580 The Mitchells vs. the Machines 21
++ tt8503618 Hamilton 20
++ tt8522006 Happiest Season 20
++ tt8721424 Tick, Tick... Boom! 21
++ tt9185206 Are You There God? It's Me, Margaret. 23
++ tt9620288 King Richard 21
+- tt0049456 Lust for Life 56
+- tt0054997 The Hustler 61
+- tt0073440 Nashville 75
+- tt0090863 The Color of Money 86
+- tt0097322 The Fabulous Baker Boys 89
+- tt0107290 Jurassic Park 93
+- tt0118842 Chasing Amy 97
+- tt0162661 Sleepy Hollow 99
+- tt0293416 Metropolis 01
+- tt0327597 Coraline 09
+- tt0364517 Love Me If You Dare 03
+- tt0405159 Million Dollar Baby 04
+- tt0488905 The Banishment 07
+- tt0993846 The Wolf of Wall Street 13
+- tt1100089 Foxcatcher 14
+- tt1193138 Up in the Air 09
+- tt13651794 May December 23
+- tt13957560 Dumb Money 23
+- tt14176542 Bardo, False Chronicle of a Handful of Truths 22
+- tt14961016 I'm Still Here 24
+- tt1517451 A Star Is Born 18
+- tt1530983 Red Hill 10
+- tt1596363 The Big Short 15
+- tt1615147 Margin Call 11
+- tt16426418 Challengers 24
+- tt2042568 Inside Llewyn Davis 13
+- tt21823606 A Real Pain 24
+- tt21867434 BlackBerry 23
+- tt23561236 American Fiction 23
+- tt2582802 Whiplash 14
+- tt27657135 Saturday Night 24
+- tt28607951 Anora 24
+- tt31189315 Father Mother Sister Brother 25
+- tt31923069 Springsteen: Deliver Me from Nowhere 25
+- tt32536315 Blue Moon 25
+- tt32916440 Marty Supreme 25
+- tt33764258 The Odyssey 26
+- tt3581652 West Side Story 21
+- tt3704428 Elvis 22
+- tt9731386 Rogue Agent 22
+- tt9770150 Nomadland 20
+
+## movie scary
++ tt0050766 Night of the Demon 57
++ tt0053559 13 Ghosts 60
++ tt0053719 The City of the Dead 60
++ tt0054215 Psycho 60
++ tt0056869 The Birds 63
++ tt0059127 Dracula: Prince of Darkness 66
++ tt0063759 Hour of the Wolf 68
++ tt0067341 Let's Scare Jessica to Death 71
++ tt0069341 Tales from the Crypt 72
++ tt0070294 The Legend of Hell House 73
++ tt0070917 The Wicker Man 73
++ tt0071222 Black Christmas 74
++ tt0071396 Messiah of Evil 74
++ tt0073582 Deep Red 75
++ tt0073820 Trilogy of Terror 75
++ tt0074258 Burnt Offerings 76
++ tt0077745 Invasion of the Body Snatchers 78
++ tt0078767 The Amityville Horror 79
++ tt0079714 Phantasm 79
++ tt0080040 Tourist Trap 79
++ tt0080057 Zombi 2 79
++ tt0080749 The Fog 80
++ tt0080761 Friday the 13th 80
++ tt0080923 Inferno 80
++ tt0081114 Maniac 80
++ tt0081455 Scanners 81
++ tt0081738 The Watcher in the Woods 80
++ tt0082010 An American Werewolf in London 81
++ tt0082307 The Beyond 81
++ tt0082334 The Entity 82
++ tt0082418 Friday the 13th Part 2 81
++ tt0082495 Halloween II 81
++ tt0082533 The Howling 81
++ tt0082592 Just Before Dawn 81
++ tt0082782 My Bloody Valentine 81
++ tt0084777 Tenebrae 82
++ tt0087909 Phenomena 85
++ tt0089175 Fright Night 85
++ tt0091080 Friday the 13th Part VI: Jason Lives 86
++ tt0093777 Prince of Darkness 87
++ tt0095488 The Lair of the White Worm 88
++ tt0100258 Night of the Living Dead 90
++ tt0111686 Wes Craven's New Nightmare 94
++ tt0111742 Wolf 94
++ tt0120082 Scream 2 97
++ tt0161081 What Lies Beneath 00
++ tt0164181 Stir of Echoes 99
++ tt0167404 The Sixth Sense 99
++ tt0200659 Ghostwatch 92
++ tt0251736 House of 1000 Corpses 03
++ tt0261983 Session 9 01
++ tt0265349 The Mothman Prophecies 02
++ tt0309698 Identity 03
++ tt0318627 Resident Evil: Apocalypse 04
++ tt0324216 The Texas Chainsaw Massacre 03
++ tt0338095 High Tension 03
++ tt0353489 Ginger Snaps 2: Unleashed 04
++ tt0363547 Dawn of the Dead 04
++ tt0368447 The Village 04
++ tt0373883 Halloween 07
++ tt0382077 Hide and Seek 05
++ tt0384537 Silent Hill 06
++ tt0395584 The Devil's Rejects 05
++ tt0404032 The Exorcism of Emily Rose 05
++ tt0455760 Dead Silence 07
++ tt0470705 Bug 06
++ tt0478988 The Call of Cthulhu 05
++ tt0795351 Case 39 09
++ tt0930083 Noroi: The Curse 05
++ tt1001520 The Last Voyage of the Demeter 23
++ tt10229558 The Dark and the Wicked 20
++ tt1034415 Suspiria 18
++ tt10403420 Terrifier 2 22
++ tt10548174 28 Years Later 25
++ tt1060277 Cloverfield 08
++ tt1082868 Quarantine 08
++ tt11245972 Scream 22
++ tt1127180 Drag Me to Hell 09
++ tt1139797 Let the Right One In 08
++ tt1148204 Orphan 09
++ tt11718516 Huesera: The Bone Woman 22
++ tt1172994 The House of the Devil 09
++ tt11750282 Don't Listen 20
++ tt1245112 Rec 2 09
++ tt13375076 The Pope's Exorcist 23
++ tt13433802 A Quiet Place: Day One 24
++ tt13446168 The Medium 21
++ tt14509110 No One Will Save You 23
++ tt14557188 Soft & Quiet 22
++ tt1502407 Halloween 18
++ tt1512685 Julia's Eyes 10
++ tt1687901 The Awakening 11
++ tt1703199 Grave Encounters 11
++ tt17663992 Scream VI 23
++ tt18412256 Alien: Romulus 24
++ tt19403516 Hallow Road 25
++ tt1959332 American Mary 12
++ tt1974419 The Neon Demon 16
++ tt2023587 Mama 13
++ tt21188080 Lisa Frankenstein 24
++ tt22898462 The Conjuring: Last Rites 25
++ tt2420756 Late Phases 14
++ tt2428170 Creep 14
++ tt26657236 Backrooms 26
++ tt27431598 Bramayugam 24
++ tt27510174 Stree 2 24
++ tt27534307 Speak No Evil 24
++ tt27744786 Shaitaan 24
++ tt27802490 Exhuma 24
++ tt28249919 Presence 24
++ tt28821371 Mads 24
++ tt29247040 Baramulla 25
++ tt29644189 Black Phone 2 25
++ tt3086442 Goodnight Mommy 14
++ tt31170389 Evil Dead Burn 26
++ tt31184028 Together 25
++ tt32141377 28 Years Later: The Bone Temple 26
++ tt32358390 The Cycle 26
++ tt32393988 Insidious: Out of the Further 26
++ tt32558992 Heart Eyes 25
++ tt32612507 Lee Cronin's The Mummy 26
++ tt33400719 Strange Harvest 24
++ tt3387520 Scary Stories to Tell in the Dark 19
++ tt34379307 Is God Is 26
++ tt34508974 Silent Night, Deadly Night 25
++ tt35222590 Exit 8 25
++ tt35298123 Teenage Sex and Death at Camp Miasma 26
++ tt35521922 Good Boy 25
++ tt35538033 Resident Evil 26
++ tt35672862 Hokum 26
++ tt3567288 The Visit 15
++ tt36616410 Eko 25
++ tt37287335 Obsession 25
++ tt3748172 Gerald's Game 17
++ tt3882082 The Boy 16
++ tt39143902 Leviticus 26
++ tt4160708 Don't Breathe 16
++ tt4267026 Hell House LLC 15
++ tt4361050 Ouija: Origin of Evil 16
++ tt4695012 It Comes at Night 17
++ tt4786282 Lights Out 16
++ tt5225338 The Eyes of My Mother 16
++ tt5516328 Ghost Stories 17
++ tt5862312 Verónica 17
++ tt5867314 The Empty Man 20
++ tt6535880 Haunt 19
++ tt6566576 Fear Street Part One: 1994 21
++ tt6874690 The Rule of Jenny Pen 24
++ tt7069210 The Conjuring: The Devil Made Me Do It 21
++ tt7557108 Saint Maud 19
++ tt7917178 Caveat 20
++ tt8110652 Bodies Bodies Bodies 22
++ tt8119752 Gonjiam: Haunted Asylum 18
++ tt8272064 Knock at the Cabin 23
++ tt8332922 A Quiet Place Part II 20
++ tt8359848 Climax 18
++ tt9000302 Impetigore 19
++ tt9213874 Breeder 26
++ tt9619824 Final Destination Bloodlines 25
++ tt9701940 Fear Street Part Two: 1978 21
++ tt9701942 Fear Street Part Three: 1666 21
++ tt9731534 The Night House 20
+- tt0043313 Early Summer 51
+- tt0083702 Burden of Dreams 82
+- tt0101787 Dying Young 91
+- tt0112585 The Brothers McMullen 95
+- tt0116583 The Hunchback of Notre Dame 96
+- tt0175142 Scary Movie 00
+- tt0209144 Memento 00
+- tt0365748 Shaun of the Dead 04
+- tt12300742 Bugonia 25
+- tt1262426 Wicked 24
+- tt1312221 Frankenstein 25
+- tt1333667 When You're Strange 09
+- tt13521006 Beau Is Afraid 23
+- tt17351924 Saltburn 23
+- tt20201748 Greedy People 24
+- tt2049403 Beetlejuice Beetlejuice 24
+- tt2056785 Wildwood 26
+- tt22687790 A Haunting in Venice 23
+- tt23736044 Monster 23
+- tt27403986 Juror No. 2 24
+- tt27543632 The Housemaid 25
+- tt29623480 The Wild Robot 24
+- tt31450182 Amber Alert 24
+- tt34384661 Godzilla Minus Zero 26
+- tt4669264 Beirut 18
+- tt6587046 The Boy and the Heron 23
+- tt6751668 Parasite 19
+- tt7160372 The Zone of Interest 23
+
+## movie family
++ tt0042332 Cinderella 50
++ tt0043274 Alice in Wonderland 51
++ tt0046183 Peter Pan 53
++ tt0048280 Lady and the Tramp 55
++ tt0053285 Sleeping Beauty 59
++ tt0055254 One Hundred and One Dalmatians 61
++ tt0057546 The Sword in the Stone 63
++ tt0059026 A Charlie Brown Christmas 65
++ tt0060345 How the Grinch Stole Christmas! 66
++ tt0060550 It's the Great Pumpkin, Charlie Brown 66
++ tt0062803 Chitty Chitty Bang Bang 68
++ tt0065421 The Aristocats 70
++ tt0066817 Bedknobs and Broomsticks 71
++ tt0070016 Charlotte's Web 73
++ tt0070608 Robin Hood 73
++ tt0076538 Pete's Dragon 77
++ tt0076618 The Rescuers 77
++ tt0079588 The Muppet Movie 79
++ tt0082406 The Fox and the Hound 81
++ tt0090633 An American Tail 86
++ tt0091149 The Great Mouse Detective 86
++ tt0091369 Labyrinth 86
++ tt0092067 Castle in the Sky 86
++ tt0092695 The Brave Little Toaster 87
++ tt0095489 The Land Before Time 88
++ tt0095776 Oliver & Company 88
++ tt0096438 Who Framed Roger Rabbit 88
++ tt0096866 The BFG 89
++ tt0096874 Back to the Future Part II 89
++ tt0100477 The Rescuers Down Under 90
++ tt0100944 The Witches 90
++ tt0101329 An American Tail: Fievel Goes West 91
++ tt0102802 Rock-a-Doodle 91
++ tt0107688 The Nightmare Before Christmas 93
++ tt0108526 We're Back! A Dinosaur's Story 93
++ tt0111333 The Swan Princess 94
++ tt0113198 A Goofy Movie 95
++ tt0113824 Whisper of the Heart 95
++ tt0114148 Pocahontas 95
++ tt0116583 The Hunchback of Notre Dame 96
++ tt0118829 Cats Don't Dance 97
++ tt0119715 Mouse Hunt 97
++ tt0120587 Antz 98
++ tt0120623 A Bug's Life 98
++ tt0120855 Tarzan 99
++ tt0120910 Fantasia 2000 99
++ tt0120917 The Emperor's New Groove 00
++ tt0121164 Corpse Bride 05
++ tt0130623 Dinosaur 00
++ tt0133240 Treasure Planet 02
++ tt0158811 Muppets from Space 99
++ tt0164993 Alice in Wonderland 99
++ tt0170016 How the Grinch Stole Christmas 00
++ tt0274761 Halloweentown II: Kalabar's Revenge 01
++ tt0327084 Over the Hedge 06
++ tt0328880 Brother Bear 03
++ tt0330373 Harry Potter and the Goblet of Fire 05
++ tt0339291 Lemony Snicket's A Series of Unfortunate Events 04
++ tt0345950 The SpongeBob SquarePants Movie 04
++ tt0347149 Howl's Moving Castle 04
++ tt0358082 Robots 05
++ tt0366548 Happy Feet 06
++ tt0381971 Curious George 06
++ tt0385880 Monster House 06
++ tt0396555 Meet the Robinsons 07
++ tt0397892 Bolt 08
++ tt0407121 Pooh's Heffalump Movie 05
++ tt0413267 Shrek the Third 07
++ tt0416236 The Spiderwick Chronicles 08
++ tt0417741 Harry Potter and the Half-Blood Prince 09
++ tt0443536 Hoodwinked! 05
++ tt0448694 Puss in Boots 11
++ tt0451079 Horton Hears a Who! 08
++ tt0479952 Madagascar: Escape 2 Africa 08
++ tt0481499 The Croods 13
++ tt0485601 The Secret of Kells 09
++ tt0760329 The Water Horse: Legend of the Deep 07
++ tt0780521 The Princess and the Frog 09
++ tt0787474 The Boxtrolls 14
++ tt0892782 Monsters vs. Aliens 09
++ tt0892791 Shrek Forever After 10
++ tt0983193 The Adventures of Tintin 11
++ tt1014759 Alice in Wonderland 10
++ tt1080016 Ice Age: Dawn of the Dinosaurs 09
++ tt10954718 Dog Man 25
++ tt11152168 IF 24
++ tt1142977 Frankenweenie 12
++ tt11655566 Lilo & Stitch 25
++ tt1185834 Star Wars: The Clone Wars 08
++ tt11909878 Hocus Pocus 2 22
++ tt1192628 Rango 11
++ tt1204342 The Muppets 11
++ tt1217209 Brave 12
++ tt1262426 Wicked 24
++ tt13186482 Mufasa: The Lion King 24
++ tt13622970 Moana 2 24
++ tt1415283 Nanny McPhee and the Big Bang 10
++ tt1436562 Rio 11
++ tt14413964 Steps 26
++ tt1446192 Rise of the Guardians 12
++ tt1449283 Winnie the Pooh 11
++ tt1453405 Monsters University 13
++ tt14855468 That Christmas 24
++ tt14883538 Arco 25
++ tt15352542 The Day the Earth Blew Up 24
++ tt1568921 Arrietty 10
++ tt15789038 Elemental 23
++ tt1646971 How to Train Your Dragon 2 14
++ tt1661199 Cinderella 15
++ tt1679335 Trolls 16
++ tt1690953 Despicable Me 2 13
++ tt1756855 Coyote vs. Acme 26
++ tt1798188 From Up on Poppy Hill 11
++ tt1816518 Ernest & Celestine 12
++ tt1825918 Phineas and Ferb the Movie: Across the 2nd Dimension 11
++ tt18259538 Avatar Aang: The Last Airbender 26
++ tt19500164 Nimona 23
++ tt1964418 Tomorrowland 15
++ tt1979376 Toy Story 4 19
++ tt1979388 The Good Dinosaur 15
++ tt19847976 Wicked: For Good 25
++ tt1985966 Cloudy with a Chance of Meatballs 2 13
++ tt2023453 Diary of a Wimpy Kid: Dog Days 12
++ tt2056785 Wildwood 26
++ tt20917338 Scrooge: A Christmas Carol 22
++ tt21235248 Ghostbusters: Frozen Empire 24
++ tt2140373 Saving Mr. Banks 13
++ tt21692408 Kung Fu Panda 4 24
++ tt2224026 Home 15
++ tt2267968 Kung Fu Panda 3 16
++ tt2277860 Finding Dory 16
++ tt2281587 Muppets Most Wanted 14
++ tt2293640 Minions 15
++ tt2357291 Rio 2 14
++ tt2398241 Smurfs: The Lost Village 17
++ tt2452042 The Peanuts Movie 15
++ tt2510894 Hotel Transylvania 2 15
++ tt2576852 The Tale of the Princess Kaguya 13
++ tt26443616 Hoppers 26
++ tt2709692 The Grinch 18
++ tt2709768 The Secret Life of Pets 16
++ tt27604215 In Your Dreams 25
++ tt27613895 Goat 26
++ tt2771200 Beauty and the Beast 17
++ tt28066777 Orion and the Dark 24
++ tt2850386 The Croods: A New Age 20
++ tt28650488 The Super Mario Galaxy Movie 26
++ tt29355505 Toy Story 5 26
++ tt29552248 Swapped 26
++ tt30017619 The Bad Guys 2 25
++ tt3014284 The Lego Ninjago Movie 17
++ tt30825738 The Mandalorian and Grogu 26
++ tt31064841 Piece by Piece 24
++ tt3183630 Boy and the World 13
++ tt3183660 Fantastic Beasts and Where to Find Them 16
++ tt31956415 Freakier Friday 25
++ tt32565993 The Sheep Detectives 26
++ tt32890033 Minions & Monsters 26
++ tt3398268 When Marnie Was There 14
++ tt3411444 Ferdinand 17
++ tt3470600 Sing 16
++ tt3513498 The Lego Movie 2: The Second Part 19
++ tt35521922 Good Boy 25
++ tt36583977 Forgotten Island 26
++ tt37281055 Buddy 26
++ tt3794354 Sonic the Hedgehog 20
++ tt3874544 The Boss Baby 17
++ tt38773219 Ebenezer 26
++ tt4131800 My Little Pony: The Movie 17
++ tt4520988 Frozen 2 19
++ tt4575576 Christopher Robin 18
++ tt4772188 Flow 24
++ tt4900148 Elio 25
++ tt5028340 Mary Poppins Returns 18
++ tt5109280 Raya and the Last Dragon 21
++ tt5113040 The Secret Life of Pets 2 19
++ tt5113044 Minions: The Rise of Gru 22
++ tt5116302 Togo 19
++ tt5117670 Peter Rabbit 18
++ tt5755238 Leo 23
++ tt5822536 Paddington in Peru 24
++ tt5848272 Ralph Breaks the Internet 18
++ tt5884052 Detective Pikachu 19
++ tt5971474 The Little Mermaid 23
++ tt6095472 The Angry Birds Movie 2 19
++ tt6105098 The Lion King 19
++ tt6139732 Aladdin 19
++ tt6182908 Smallfoot 18
++ tt6338498 Vivo 21
++ tt6495056 Migration 23
++ tt7146812 Onward 20
++ tt7214954 Luck 22
++ tt7510222 Despicable Me 4 24
++ tt7547410 Dora and the Lost City of Gold 19
++ tt7734244 The Magic Faraway Tree 26
++ tt8337264 Chicken Run: Dawn of the Nugget 23
++ tt8376234 Peter Rabbit 2: The Runaway 21
++ tt8589698 Teenage Mutant Ninja Turtles: Mutant Mayhem 23
++ tt8864596 Transformers One 24
+- tt0055304 The Pit and the Pendulum 61
+- tt0066808 Bananas 71
+- tt0071853 Monty Python and the Holy Grail 75
+- tt0083169 Taps 81
+- tt12037194 Furiosa: A Mad Max Saga 24
+- tt12299608 Mickey 17 25
+- tt1312221 Frankenstein 25
+- tt14849194 The Holdovers 23
+- tt1517268 Barbie 23
+- tt1606389 The Vow 12
+- tt1714210 Weekend 11
+- tt1989475 Chained 12
+- tt2315596 Galveston 18
+- tt30472557 Chainsaw Man – The Movie: Reze Arc 25
+- tt31392609 How to Make Millions Before Grandma Dies 24
+- tt32558705 The Hunger Games: Sunrise on the Reaping 26
+- tt32916440 Marty Supreme 25
+- tt33764258 The Odyssey 26
+- tt3715320 Irrational Man 15
+- tt5742374 You Were Never Really Here 17
+- tt6263850 Deadpool & Wolverine 24
+- tt6791350 Guardians of the Galaxy Vol. 3 23
+- tt7304802 The Legacy of the Bones 19
+
+## series laugh
++ tt0042114 The Honeymooners 55
++ tt0053479 The Andy Griffith Show 60
++ tt0055683 The Jetsons 62
++ tt0057752 Gomer Pyle – USMC 64
++ tt0060010 The Monkees 65
++ tt0062552 Dad's Army 68
++ tt0063929 Monty Python's Flying Circus 69
++ tt0065314 The Mary Tyler Moore Show 70
++ tt0068040 Are You Being Served? 72
++ tt0068103 Maude 72
++ tt0070992 Happy Days 74
++ tt0071036 Porridge 74
++ tt0072562 Saturday Night Live 75
++ tt0075584 Soap 77
++ tt0075596 Three's Company 76
++ tt0083455 Newhart 82
++ tt0084988 Blackadder 83
++ tt0086831 Yes, Prime Minister 86
++ tt0092324 Blackadder the Third 87
++ tt0092400 Married... with Children 87
++ tt0094580 Whose Line Is It Anyway? 88
++ tt0096626 The Kids in the Hall 88
++ tt0098837 Keeping Up Appearances 90
++ tt0101143 Men Behaving Badly 92
++ tt0101178 The Ren & Stimpy Show 91
++ tt0103376 Bottom 91
++ tt0103466 The Larry Sanders Show 92
++ tt0105929 Absolutely Fabulous 92
++ tt0105950 Beavis and Butt-Head 93
++ tt0106056 Living Single 93
++ tt0108740 The Day Today 94
++ tt0108771 The Fast Show 94
++ tt0108828 Knowing Me Knowing You with Alan Partridge 94
++ tt0108981 The Vicar of Dibley 94
++ tt0111942 Dr. Katz, Professional Therapist 95
++ tt0112056 Mad TV 95
++ tt0112084 Mr. Show with Bob and David 95
++ tt0115231 Kenan & Kel 96
++ tt0115286 Never Mind the Buzzcocks 96
++ tt0124218 You Rang, M'Lord? 88
++ tt0157246 Will & Grace 98
++ tt0163507 Whose Line Is It Anyway? 98
++ tt0165581 The King of Queens 98
++ tt0174378 Becker 98
++ tt0184135 The League of Gentlemen 99
++ tt0194624 Strangers with Candy 99
++ tt0210413 Clerks: The Animated Series 00
++ tt0237123 Coupling 00
++ tt0257315 My Family 00
++ tt0281491 Still Game 02
++ tt0358856 Little Britain 03
++ tt0373732 The Boondocks 05
++ tt0416394 The Mighty Boosh 03
++ tt0423661 Green Wing 04
++ tt0426654 Nathan Barley 05
++ tt0434672 The Comeback 05
++ tt0463827 Mock the Week 05
++ tt0499410 That Mitchell and Webb Look 06
++ tt0862614 Not Going Out 06
++ tt0912343 Tim and Eric Awesome Show, Great Job! 07
++ tt0983983 Shaun the Sheep 07
++ tt10611608 The Cuphead Show! 22
++ tt10801534 How To with John Wilson 20
++ tt1086191 Outnumbered 07
++ tt10986410 Ted Lasso 20
++ tt12027034 Middleditch and Schwartz 20
++ tt12074628 Smiling Friends 20
++ tt1235547 Better Off Ted 09
++ tt12369754 Staged 20
++ tt1270367 How Not to Live Your Life 07
++ tt13366604 Platonic 23
++ tt13683866 Big Boys 22
++ tt1430587 Tosh.0 09
++ tt1442464 The Middle 09
++ tt14440068 This Fool 22
++ tt14824792 Ted 24
++ tt1493923 Him & Her 10
++ tt1533435 Miranda 09
++ tt15677150 Shrinking 23
++ tt1582350 Episodes 11
++ tt1587678 Happy Endings 11
++ tt1615919 Raising Hope 10
++ tt1698441 The Trip 10
++ tt1702042 An Idiot Abroad 10
++ tt1703925 Wilfred 11
++ tt1828327 Last Man Standing 11
++ tt19516036 The Completely Made-Up Adventures of Dick Turpin 24
++ tt19734104 Exploding Kittens 24
++ tt1981538 Kroll Show 13
++ tt19853604 Bupkis 23
++ tt19891306 No Good Deed 24
++ tt2022713 Brickleberry 12
++ tt2058303 Fresh Meat 11
++ tt2086606 Spy 11
++ tt2100976 Impractical Jokers 11
++ tt21114548 Laid 24
++ tt2141913 Review 14
++ tt21433690 St. Denis Medical 24
++ tt2182229 The Neighbors 12
++ tt22074164 Jury Duty 23
++ tt2319283 Moone Boy 12
++ tt2337840 Bad Education 12
++ tt2342652 Getting On 13
++ tt2546866 Uncle 12
++ tt2578560 Broad City 14
++ tt2582590 Vicious 13
++ tt26451138 División Palermo 23
++ tt2710104 The Crazy Ones 13
++ tt2712740 The Goldbergs 13
++ tt27135274 Doctor Slump 24
++ tt2731624 Plebs 13
++ tt27497393 Stuart Fails to Save the Universe 26
++ tt27557289 The Boroughs 26
++ tt27790101 Conan O'Brien Must Go 24
++ tt29420686 1670 23
++ tt29940008 Douglas Is Cancelled 24
++ tt31449991 Chad Powers 25
++ tt31491435 Tires 24
++ tt31589662 Georgie & Mandy's First Marriage 24
++ tt31987295 The Chair Company 25
++ tt32159809 The Paper 25
++ tt32213668 Leanne 25
++ tt3228420 You're the Worst 14
++ tt32409123 Death Valley 25
++ tt33049767 Adults 25
++ tt33094114 India's Got Latent 24
++ tt33305711 Amandaland 25
++ tt3398228 BoJack Horseman 14
++ tt35050741 LOL: Last One Laughing UK 25
++ tt3530232 Last Week Tonight with John Oliver 14
++ tt35466672 Malcolm in the Middle: Life's Still Unfair 26
++ tt3697842 The Late Show with Stephen Colbert 15
++ tt36985473 The Wonderfully Weird World of Gumball 25
++ tt37062070 Single Papa 25
++ tt3762198 People Just Do Nothing 14
++ tt3766376 Vice Principals 16
++ tt37692332 President Curtis 26
++ tt37788031 Ann Droid 26
++ tt38264832 Alley Cats 26
++ tt40197357 Scrubs 26
++ tt4051832 Lovesick 14
++ tt4197508 Blunt Talk 15
++ tt4481322 The Grinder 15
++ tt4635922 Peter Kay's Car Share 15
++ tt4651824 The Muppets 15
++ tt5648202 Corporate 18
++ tt5676590 Back 17
++ tt5720168 Marlon 17
++ tt5987254 I'm Sorry 17
++ tt6006350 Motherland 16
++ tt6583806 This Country 17
++ tt6951546 Animaniacs 20
++ tt7011370 This Time with Alan Partridge 19
++ tt8129006 Central Park 20
++ tt8199790 Joe Pera Talks with You 18
++ tt8232636 Cunk on Britain 16
++ tt8304498 Turn Up Charlie 19
++ tt8310612 The Other Two 19
++ tt8531222 Dave 20
++ tt9860664 The Goes Wrong Show 19
+- tt0206512 SpongeBob SquarePants 99
+- tt0248654 Six Feet Under 01
+- tt0314979 Battlestar Galactica 03
+- tt0362359 The O.C. 03
+- tt0412175 Medium 05
+- tt0862593 The Kill Point 07
+- tt0904208 Californication 07
+- tt0944947 Game of Thrones 11
+- tt1190634 The Boys 19
+- tt12759778 Crime 21
+- tt13062500 The Walking Dead: Daryl Dixon 23
+- tt13623608 The Curse 23
+- tt13649112 Baby Reindeer 24
+- tt14403178 Beef 23
+- tt14452776 The Bear 22
+- tt14524712 Beckham 23
+- tt1520211 The Walking Dead 10
+- tt15358446 Dead Boy Detectives 24
+- tt15384586 Fellow Travelers 23
+- tt19244304 It – Welcome to Derry 25
+- tt2085059 Black Mirror 11
+- tt21906238 Rivals 24
+- tt27446493 Twinkling Watermelon 23
+- tt27867155 Mr Bates vs The Post Office 24
+- tt3032476 Better Call Saul 15
+- tt31289994 The Lowdown 25
+- tt31938062 The Pitt 25
+- tt4699982 Rebellion 16
+- tt6157190 Dr. Romantic 16
+- tt7660850 Succession 18
+- tt7948998 God Friended Me 18
+- tt8134470 The Undoing 20
+
+## series feel
++ tt0042114 The Honeymooners 55
++ tt0053479 The Andy Griffith Show 60
++ tt0054557 Mister Ed 61
++ tt0055662 The Beverly Hillbillies 62
++ tt0055683 The Jetsons 62
++ tt0061240 The Carol Burnett Show 67
++ tt0065314 The Mary Tyler Moore Show 70
++ tt0068103 Maude 72
++ tt0070992 Happy Days 74
++ tt0074016 Laverne & Shirley 76
++ tt0074036 Open All Hours 76
++ tt0075596 Three's Company 76
++ tt0078610 The Facts of Life 79
++ tt0081912 Only Fools and Horses 81
++ tt0085050 Mama's Family 83
++ tt0088470 227 85
++ tt0088526 The Golden Girls 85
++ tt0090500 Pee-wee's Playhouse 86
++ tt0094540 Roseanne 88
++ tt0098837 Keeping Up Appearances 90
++ tt0101188 Rugrats 91
++ tt0105958 Boy Meets World 93
++ tt0106080 The Nanny 93
++ tt0108756 Due South 94
++ tt0108981 The Vicar of Dibley 94
++ tt0112130 Pride and Prejudice 95
++ tt0118375 King of the Hill 97
++ tt0124218 You Rang, M'Lord? 88
++ tt0157246 Will & Grace 98
++ tt0165598 That '70s Show 98
++ tt0212671 Malcolm in the Middle 00
++ tt0237123 Coupling 00
++ tt0281491 Still Game 02
++ tt0284722 Reba 01
++ tt0344651 Good Eats 99
++ tt0368530 One Tree Hill 03
++ tt0405576 Ned's Declassified School Survival Guide 04
++ tt0460649 How I Met Your Mother 05
++ tt0462128 The New Adventures of Old Christine 06
++ tt0799922 Wizards of Waverly Place 07
++ tt0898266 The Big Bang Theory 07
++ tt0925266 Pushing Daisies 07
++ tt10069398 Home for Christmas 19
++ tt10166602 Love, Victor 20
++ tt10975574 Julia 22
++ tt12369754 Staged 20
++ tt13274038 True Beauty 20
++ tt13353168 Fisk 21
++ tt1415889 Good Luck Charlie 10
++ tt1439629 Community 09
++ tt1441109 Cougar Town 09
++ tt1442464 The Middle 09
++ tt14819828 Business Proposal 22
++ tt15140592 Forecasting Love and Weather 22
++ tt1533435 Miranda 09
++ tt1587678 Happy Endings 11
++ tt1615919 Raising Hope 10
++ tt17513352 Twenty-Five Twenty-One 22
++ tt18072556 Smiley 22
++ tt18228732 Colin from Accounts 22
++ tt1841321 Secret Garden 10
++ tt1844923 Friday Night Dinner 11
++ tt1865718 Gravity Falls 12
++ tt19037550 Love on the Spectrum 22
++ tt2084712 Young & Hungry 14
++ tt2087571 The New Normal 12
++ tt21064598 Sullivan's Crossing 23
++ tt21348558 In the Soop: Friendcation 22
++ tt22074164 Jury Duty 23
++ tt2211129 The Mindy Project 12
++ tt2216156 Last Tango in Halifax 12
++ tt2314952 Comedians in Cars Getting Coffee 12
++ tt24578016 Crash Course in Romance 23
++ tt2660806 Mom 13
++ tt26653824 Welcome to Samdal-ri 23
++ tt2710104 The Crazy Ones 13
++ tt2712740 The Goldbergs 13
++ tt27446493 Twinkling Watermelon 23
++ tt30293074 Can This Love Be Translated? 26
++ tt30446769 Love Next Door 24
++ tt31171500 Resident Playbook 25
++ tt31589662 Georgie & Mandy's First Marriage 24
++ tt31887832 The First Frost 25
++ tt32159809 The Paper 25
++ tt32409123 Death Valley 25
++ tt32641461 Mid-Century Modern 25
++ tt33040785 Culinary Class Wars 24
++ tt33305711 Amandaland 25
++ tt3469052 My Love from the Star 13
++ tt35050741 LOL: Last One Laughing UK 25
++ tt35466672 Malcolm in the Middle: Life's Still Unfair 26
++ tt3549044 Selfie 14
++ tt3551096 Fresh Off the Boat 15
++ tt35823838 Not Suitable for Work 26
++ tt35848827 Boyfriend on Demand 26
++ tt3609352 Grace and Frankie 15
++ tt36724865 Our Unwritten Seoul 25
++ tt36885662 Best Medicine 26
++ tt37022512 The Other Bennet Sister 26
++ tt37062070 Single Papa 25
++ tt37788031 Ann Droid 26
++ tt38504111 Small Prophets 26
++ tt39201866 100 Days of Deception 26
++ tt39333617 Perfect Crown 26
++ tt40197357 Scrubs 26
++ tt4384086 Life in Pieces 15
++ tt4635922 Peter Kay's Car Share 15
++ tt4839610 We Bare Bears 14
++ tt5339440 One Day at a Time 17
++ tt5435008 Gilmore Girls: A Year in the Life 16
++ tt5575678 Love in the Moonlight 16
++ tt5592146 Speechless 16
++ tt5687446 Mum 16
++ tt5766194 The Legend of the Blue Sea 16
++ tt6128254 Lodge 49 18
++ tt6315640 Atypical 17
++ tt6522580 Little Things 16
++ tt7713450 Craig of the Creek 17
++ tt8199972 100 Days My Prince 18
++ tt8543390 Modern Love 19
++ tt8690518 The Baby-Sitters Club 20
++ tt9214684 Home Economics 21
+- tt0078638 Knots Landing 79
+- tt0092400 Married... with Children 87
+- tt0121955 South Park 97
+- tt0129690 I'm Alan Partridge 97
+- tt0182576 Family Guy 99
+- tt0264235 Curb Your Enthusiasm 00
+- tt0290978 The Office 01
+- tt0387199 Entourage 04
+- tt0387764 Peep Show 03
+- tt0412142 House 04
+- tt0434672 The Comeback 05
+- tt0472954 It's Always Sunny in Philadelphia 05
+- tt0476922 Moral Orel 05
+- tt0936453 House of Saddam 08
+- tt10050772 I Think You Should Leave with Tim Robinson 19
+- tt10098620 Feel Good 20
+- tt10801534 How To with John Wilson 20
+- tt1190689 Nurse Jackie 09
+- tt1229413 Hung 09
+- tt13062500 The Walking Dead: Daryl Dixon 23
+- tt13064634 Glória 21
+- tt13443470 Wednesday 22
+- tt14403178 Beef 23
+- tt14452776 The Bear 22
+- tt14466018 Blue Lights 23
+- tt1475582 Sherlock 10
+- tt14824792 Ted 24
+- tt15054962 Heartbreak High 22
+- tt1515193 The Big C 10
+- tt15392100 The Billion Dollar Code 21
+- tt1586680 Shameless 11
+- tt1703925 Wilfred 11
+- tt1723816 Girls 12
+- tt17491088 The Diplomat 23
+- tt20782190 English Teacher 24
+- tt21906238 Rivals 24
+- tt22202452 Pluribus 25
+- tt2297757 Nathan for You 13
+- tt24640580 Moving 23
+- tt2581458 Looking 14
+- tt2674806 Inside No. 9 14
+- tt27867155 Mr Bates vs The Post Office 24
+- tt27987047 Boots 25
+- tt2861424 Rick and Morty 13
+- tt3032476 Better Call Saul 15
+- tt30459041 Your Friends & Neighbors 25
+- tt30955673 House of David 25
+- tt31038430 The Hunting Wives 25
+- tt31193442 Quiet on Set: The Dark Side of Kids TV 24
+- tt31449991 Chad Powers 25
+- tt31709373 How to Get to Heaven from Belfast 26
+- tt31938062 The Pitt 25
+- tt31987295 The Chair Company 25
+- tt3228420 You're the Worst 14
+- tt33049767 Adults 25
+- tt33546863 Off Campus 26
+- tt35495073 Heated Rivalry 25
+- tt35618070 Sterling Point 26
+- tt3581920 The Last of Us 23
+- tt4236770 Yellowstone 18
+- tt4370596 Better Things 16
+- tt4574334 Stranger Things 16
+- tt4647692 Letterkenny 16
+- tt4905554 Jack Irish 16
+- tt5024912 Insecure 16
+- tt5580540 Santa Clarita Diet 17
+- tt5687612 Fleabag 16
+- tt6078096 High Maintenance 16
+- tt6524350 Big Mouth 17
+- tt7660850 Succession 18
+- tt8036272 Tuca & Bertie 19
+- tt8681148 This Is Going to Hurt 22
+- tt9059760 Normal People 20
+- tt9307990 Lincoln Rhyme: Hunt for the Bone Collector 20
+
+## series dark
++ tt0111880 American Gothic 95
++ tt0362192 State of Play 03
++ tt0457229 Brotherhood 06
++ tt0477507 Spiral 05
++ tt10834220 The Chestnut Man 21
++ tt11324406 The Staircase 22
++ tt11403434 Showtrial 21
++ tt11611698 Trial by Fire 23
++ tt1178618 Wallander 08
++ tt11794812 Cross 24
++ tt11816814 Painkiller 23
++ tt11912196 Asur 20
++ tt12405230 Breathe: Into the Shadows 20
++ tt12448030 Aarya 20
++ tt12987728 Bicchoo Ka Khel 20
++ tt1299368 Southland 09
++ tt13024974 D.P. 21
++ tt13138834 Time 21
++ tt13207736 Monster 22
++ tt1366321 The Take 09
++ tt13994572 Sherwood 22
++ tt14063678 The Gold 23
++ tt14164730 Dexter: New Blood 21
++ tt14167344 Aranyak 21
++ tt14168162 Bosch: Legacy 22
++ tt14263564 Justified: City Primeval 23
++ tt14466018 Blue Lights 23
++ tt1532495 American Rust 21
++ tt15340954 Dabba Cartel 25
++ tt1534360 Ezel 09
++ tt15404324 Tabbar 21
++ tt15477488 Farzi 23
++ tt15574312 The Patient 22
++ tt15716624 Vilangu 22
++ tt15837600 Griselda 24
++ tt1625724 Love/Hate 10
++ tt1640719 Under the Bridge 24
++ tt1701920 The Shadow Line 11
++ tt17677860 Presumed Innocent 24
++ tt1856010 House of Cards 13
++ tt19853270 Murdaugh: Death in the Family 25
++ tt19868314 Dahaad 23
++ tt2071645 The Following 13
++ tt20873118 Suzhal: The Vortex 22
++ tt21088136 Criminal Record 24
++ tt21638826 Dope Thief 25
++ tt2176609 Mob City 13
++ tt2183641 Ripper Street 12
++ tt2188671 Bates Motel 13
++ tt21955290 Payback 23
++ tt22188654 Raising Voices 24
++ tt22297178 Scoop 23
++ tt22297578 Cat 22
++ tt2249007 Ray Donovan 13
++ tt2304589 Defending Jacob 20
++ tt23055142 Black Rabbit 25
++ tt23221806 The Breakthrough 25
++ tt2402061 Murder in the First 14
++ tt24053860 The Day of the Jackal 24
++ tt2406376 The Bridge 13
++ tt26598805 Nocturne 26
++ tt26738706 Until I Kill You 24
++ tt26767508 The Frog 24
++ tt2711738 The Tunnel 13
++ tt27788849 The Asunta Case 24
++ tt2788432 American Crime Story 16
++ tt27898511 Trigger 25
++ tt28118211 A Good Girl's Guide to Murder 24
++ tt28642796 A Killer Paradox 24
++ tt29921070 Karma 25
++ tt31314751 All Her Fault 25
++ tt31438328 This City Is Ours 25
++ tt31510819 MobLand 25
++ tt31710822 Untamed 25
++ tt31810018 Jo Nesbo's Detective Hole 26
++ tt31974367 The Beast in Me 25
++ tt32252772 Dexter: Original Sin 24
++ tt32499731 Steal 26
++ tt33035373 His & Hers 26
++ tt33043892 Dexter: Resurrection 25
++ tt33265765 Legends 26
++ tt33293130 The Asset 25
++ tt33550045 As You Stood By 25
++ tt3488298 American Crime 15
++ tt3498622 Fortitude 15
++ tt35064818 Black Warrant 25
++ tt35149250 The Art of Sarah 26
++ tt3543082 Hotel Beau Séjour 16
++ tt35870921 Raakh 26
++ tt36188448 The Manipulated 25
++ tt36303968 Furious 26
++ tt37218592 The Price of Confession 25
++ tt37365626 The Hunt: The Rajiv Gandhi Assassination Case 25
++ tt3749900 Gotham 14
++ tt3877200 The Missing 14
++ tt3920596 Big Little Lies 17
++ tt4258440 River 15
++ tt4269716 Umbre 14
++ tt4354880 Mr. Mercedes 17
++ tt4370528 The Five 16
++ tt4524056 Locked Up 15
++ tt4604612 The Alienist 18
++ tt4792480 The Break 16
++ tt4998350 The Deuce 17
++ tt5099020 Aranyélet 15
++ tt5269594 Marcella 16
++ tt5583512 Cardinal 17
++ tt5675620 The Punisher 17
++ tt5729304 In the Dark 17
++ tt6037988 Last Seen 26
++ tt6077448 Sacred Games 18
++ tt6108262 Balkan Shadows 17
++ tt6151526 The Rainmaker 25
++ tt6297682 Seven Seconds 18
++ tt6423364 Bad Blood 17
++ tt6461346 Stranger 17
++ tt6473300 Mirzapur 18
++ tt6517320 Too Old to Die Young 19
++ tt6616260 Deadwind 18
++ tt6873658 The Mechanism 18
++ tt6905756 Der Pass 18
++ tt7217374 Hidden 18
++ tt7263154 Undercover 19
++ tt7450814 Koombiyo 17
++ tt7718110 Hightown 20
++ tt7736572 Temple 19
++ tt7801964 Manhunt 19
++ tt7920978 Şahsiyet 18
++ tt7949212 Accused 23
++ tt7985576 The Serpent 21
++ tt8001106 Giri/Haji 19
++ tt8066878 The Truth Will Out 18
++ tt8134470 The Undoing 20
++ tt8178650 The Victim 19
++ tt8201186 The Capture 19
++ tt8332798 Long Bright River 25
++ tt9095260 Criminal Justice 19
++ tt9348692 Criminal: UK 19
++ tt9398466 Delhi Crime 19
++ tt9466596 Those Who Kill 19
++ tt9644058 Guilt 19
++ tt9680440 Paatal Lok 20
++ tt9788012 Traces 19
+- tt0050051 Perry Mason 57
+- tt0059978 Dark Shadows 66
+- tt0123338 60 Minutes 68
+- tt0364774 Lilo & Stitch: The Series 03
+- tt0364845 NCIS 03
+- tt0412142 House 04
+- tt0475784 Westworld 16
+- tt1103987 Leverage 08
+- tt11546860 TharnType 19
+- tt11691774 Only Murders in the Building 21
+- tt1358522 White Collar 09
+- tt1492030 Mildred Pierce 11
+- tt1586680 Shameless 11
+- tt1592254 The Defenders 10
+- tt1606375 Downton Abbey 10
+- tt16288804 Berlin 23
+- tt1888075 Death in Paradise 11
+- tt22202452 Pluribus 25
+- tt26591147 Matlock 24
+- tt27497448 A Knight of the Seven Kingdoms 26
+- tt3006802 Outlander 14
+- tt31938062 The Pitt 25
+- tt3230854 The Expanse 15
+- tt35495073 Heated Rivalry 25
+- tt3581920 The Last of Us 23
+- tt3640276 The Brokenwood Mysteries 14
+- tt4574334 Stranger Things 16
+- tt4786824 The Crown 16
+- tt5189670 Making a Murderer 15
+- tt6877772 American Vandal 17
+
+## series who
++ tt0050051 Perry Mason 57
++ tt0061266 Ironside 67
++ tt0062568 Hawaii Five-O 68
++ tt0071042 The Rockford Files 74
++ tt0074042 Quincy, M.E. 76
++ tt0079902 Sherlock Holmes and Dr. Watson 80
++ tt0083395 Cagney & Lacey 81
++ tt0086661 Sherlock Holmes 84
++ tt0094484 In the Heat of the Night 88
++ tt0098844 Law & Order 90
++ tt0105986 Diagnosis: Murder 93
++ tt0106028 Homicide: Life on the Street 93
++ tt0115355 Silent Witness 96
++ tt0203259 Law & Order: Special Victims Unit 99
++ tt0247082 CSI: Crime Scene Investigation 00
++ tt0259733 Waking the Dead 00
++ tt0275140 Law & Order: Criminal Intent 01
++ tt0321021 Without a Trace 02
++ tt0337792 Wire in the Blood 02
++ tt0368479 Cold Case 03
++ tt0377253 Rosemary & Thyme 03
++ tt0452046 Criminal Minds 05
++ tt0458253 The Closer 05
++ tt0477507 Spiral 05
++ tt0874936 Life 07
++ tt0988820 The Inspector Lynley Mysteries 01
++ tt10834220 The Chestnut Man 21
++ tt1091909 Murdoch Mysteries 08
++ tt11558684 The Thaw 22
++ tt11639300 Grace 21
++ tt11725900 Karen Pirie 22
++ tt11794812 Cross 24
++ tt11846996 Vigil 21
++ tt11950864 Astrid et Raphaëlle 19
++ tt11981644 Professor T. 21
++ tt12408718 Murder in a Small Town 24
++ tt1247637 Above Suspicion 09
++ tt12759778 Crime 21
++ tt13259878 Whitstable Pearl 21
++ tt13643704 Annika 21
++ tt13994572 Sherwood 22
++ tt14168162 Bosch: Legacy 22
++ tt14321914 The Chelsea Detective 22
++ tt14772170 Ridley 22
++ tt15193160 Signora Volpe 22
++ tt15264192 Murderville 22
++ tt15499118 The Madame Blanc Mysteries 21
++ tt1551632 Rizzoli & Isles 10
++ tt15536118 DI Ray 22
++ tt15548144 The Suspect 22
++ tt1637727 The Killing 11
++ tt1652216 DCI Banks 10
++ tt1748888 Case Histories 11
++ tt1842530 Unforgettable 11
++ tt1843678 Scott & Bailey 11
++ tt1846197 The Sandhamn Murders 10
++ tt19853270 Murdaugh: Death in the Family 25
++ tt19868314 Dahaad 23
++ tt21088136 Criminal Record 24
++ tt21161156 Beyond Paradise 23
++ tt21263178 Black Snow 22
++ tt2183641 Ripper Street 12
++ tt2304589 Defending Jacob 20
++ tt23221806 The Breakthrough 25
++ tt2375720 The Doctor Blake Mysteries 13
++ tt2402061 Murder in the First 14
++ tt2406376 The Bridge 13
++ tt2443340 Motive 13
++ tt2575968 Hinterland 13
++ tt26314987 Moonflower Murders 24
++ tt26591147 Matlock 24
++ tt26598805 Nocturne 26
++ tt26676904 Ballard 25
++ tt26767508 The Frog 24
++ tt27411674 Shekhar Home 24
++ tt27788849 The Asunta Case 24
++ tt27853283 Kohrra 23
++ tt27950663 The Marlow Murder Club 24
++ tt28118211 A Good Girl's Guide to Murder 24
++ tt2951788 Death Comes to Pemberley 13
++ tt29780951 Wild Cards 24
++ tt29927351 Nine Puzzles 25
++ tt30063915 The Crow Girl 25
++ tt30249123 Code of Silence 25
++ tt30802702 Ellis 24
++ tt31314751 All Her Fault 25
++ tt31322085 Sherlock & Daughter 25
++ tt31495377 Patience 25
++ tt31710822 Untamed 25
++ tt31810018 Jo Nesbo's Detective Hole 26
++ tt31842126 The Good Daughter 26
++ tt3187578 The Mysteries of Laura 14
++ tt3205802 How to Get Away with Murder 14
++ tt32066226 Bookish 25
++ tt32258354 Murder in Mahim 24
++ tt32378211 Mistletoe Murders 24
++ tt32409123 Death Valley 25
++ tt33022310 Lynley 25
++ tt33035373 His & Hers 26
++ tt34771210 I Will Find You 26
++ tt35149250 The Art of Sarah 26
++ tt3516878 Secrets and Lies 15
++ tt35870921 Raakh 26
++ tt3640276 The Brokenwood Mysteries 14
++ tt37218592 The Price of Confession 25
++ tt39019156 Gone 26
++ tt3922704 No Offence 15
++ tt4258440 River 15
++ tt4370528 The Five 16
++ tt4604612 The Alienist 18
++ tt4937942 Bordertown 16
++ tt5159916 Thirteen 16
++ tt5194410 Spring Tide 16
++ tt5269594 Marcella 16
++ tt5290382 Mindhunter 17
++ tt5583512 Cardinal 17
++ tt5611024 Fool Me Once 24
++ tt5963958 Innocent 18
++ tt6037988 Last Seen 26
++ tt6053512 Home Before Dark 20
++ tt6118426 Ordeal by Innocence 18
++ tt6616260 Deadwind 18
++ tt6712476 Bancroft 17
++ tt6729080 Collateral 18
++ tt6734482 The Loch 17
++ tt6792200 The Keepers 17
++ tt6905756 Der Pass 18
++ tt7217374 Hidden 18
++ tt7242816 Harrow 18
++ tt7526498 Shakespeare & Hathaway: Private Investigators 18
++ tt7718110 Hightown 20
++ tt7801964 Manhunt 19
++ tt7821582 Truth Be Told 19
++ tt7902072 Safe 18
++ tt8066878 The Truth Will Out 18
++ tt8178650 The Victim 19
++ tt8270592 Miss Scarlet and The Duke 20
++ tt8332798 Long Bright River 25
++ tt8354062 One of Us Is Lying 21
++ tt8425404 The Bay 19
++ tt8571906 London Kills 19
++ tt8593252 Coroner 19
++ tt8599532 Young Sherlock 26
++ tt8974594 Queens of Mystery 19
++ tt9095260 Criminal Justice 19
++ tt9111220 Hudson & Rex 19
++ tt9112152 The Investigation 20
++ tt9169516 Run Away 26
++ tt9204128 The Mallorca Files 19
++ tt9348692 Criminal: UK 19
++ tt9359220 Young Wallander 20
++ tt9398466 Delhi Crime 19
++ tt9466596 Those Who Kill 19
++ tt9698480 The Stranger 20
++ tt9788012 Traces 19
+- tt0047708 Alfred Hitchcock Presents 55
+- tt0058812 Hogan's Heroes 65
+- tt0294097 Harvey Birdman, Attorney at Law 00
+- tt0379632 Hustle 04
+- tt0773262 Dexter 06
+- tt10399902 Boy Swallows Universe 24
+- tt11899030 The Responder 22
+- tt13210838 The Gentlemen 24
+- tt1399664 The Night Manager 16
+- tt14063678 The Gold 23
+- tt14164730 Dexter: New Blood 21
+- tt14466018 Blue Lights 23
+- tt15180134 Reboot 22
+- tt1533010 Lip Service 10
+- tt15435876 The Penguin 24
+- tt1796960 Homeland 11
+- tt1856010 House of Cards 13
+- tt2085059 Black Mirror 11
+- tt21955290 Payback 23
+- tt23055142 Black Rabbit 25
+- tt24053860 The Day of the Jackal 24
+- tt24640580 Moving 23
+- tt27497448 A Knight of the Seven Kingdoms 26
+- tt30217222 Murder Mindfully 24
+- tt30459041 Your Friends & Neighbors 25
+- tt31438328 This City Is Ours 25
+- tt31510819 MobLand 25
+- tt32252772 Dexter: Original Sin 24
+- tt33043892 Dexter: Resurrection 25
+- tt33265765 Legends 26
+- tt3830558 Versailles 15
+- tt4798814 Son of Zorn 16
+
+## series world
++ tt0056777 The Outer Limits 63
++ tt0057790 Thunderbirds 65
++ tt0059978 Dark Shadows 66
++ tt0063962 UFO 70
++ tt0069637 Star Trek: The Animated Series 73
++ tt0076984 Battlestar Galactica 78
++ tt0076987 Blake's 7 78
++ tt0085106 V 83
++ tt0086822 V 84
++ tt0088595 Robotech 85
++ tt0103442 Highlander: The Series 92
++ tt0108758 Earth 2 94
++ tt0108941 The Stand 94
++ tt0112159 Neon Genesis Evangelion 95
++ tt0112167 Sliders 95
++ tt0112173 Space: Above and Beyond 95
++ tt0115108 Beast Wars: Transformers 96
++ tt0115243 Lexx 96
++ tt0138919 The Vision of Escaflowne 96
++ tt0158552 Charmed 98
++ tt0204993 Dark Angel 00
++ tt0244365 Star Trek: Enterprise 01
++ tt0247827 X-Men: Evolution 00
++ tt0279600 Smallville 01
++ tt0287839 Frank Herbert's Children of Dune 03
++ tt0289830 Taken 02
++ tt0314979 Battlestar Galactica 03
++ tt0343314 Teen Titans 03
++ tt0387736 Farscape: The Peacekeeper Wars 04
++ tt0414762 Power Rangers S.P.D. 05
++ tt0458290 Star Wars: The Clone Wars 08
++ tt0485301 Torchwood 06
++ tt0796264 Eureka 06
++ tt0799862 Caprica 09
++ tt0830361 The Lost Room 06
++ tt0844441 True Blood 08
++ tt0844653 Legend of the Seeker 08
++ tt0851851 Terminator: The Sarah Connor Chronicles 08
++ tt0862620 The Sarah Jane Adventures 07
++ tt0910812 Tin Man 07
++ tt0965394 Sanctuary 08
++ tt10009170 Blood of Zeus 20
++ tt10168312 What If...? 21
++ tt10234724 Moon Knight 22
++ tt10332508 Primal 19
++ tt1043813 Titans 18
++ tt1051220 The Shannara Chronicles 16
++ tt10625492 Twilight of the Gods 24
++ tt1079959 Terry Pratchett's The Colour of Magic 08
++ tt10970762 The Testaments 26
++ tt11247158 The Legend of Vox Machina 22
++ tt1132290 Warehouse 13 09
++ tt11639414 The Midnight Gospel 20
++ tt11685912 Outer Range 22
++ tt1183865 Alphas 11
++ tt1192169 Ben 10: Alien Force 08
++ tt1236246 Runaways 17
++ tt12708542 Star Wars: The Bad Batch 21
++ tt1286039 Stargate Universe 09
++ tt1307824 V 09
++ tt13146488 Peacemaker 22
++ tt13159924 Gen V 23
++ tt1349938 Being Human 08
++ tt13622776 Star Wars: Ahsoka 23
++ tt13622982 Star Wars: Visions 21
++ tt13668894 The Book of Boba Fett 21
++ tt13714610 Steven Universe Future 19
++ tt13802576 Lockwood & Co. 23
++ tt14153236 Terminator Zero 24
++ tt1429449 Lost Girl 10
++ tt1441135 FlashForward 09
++ tt14531842 Extraordinary 23
++ tt1462059 Falling Skies 11
++ tt15286302 Nautilus 24
++ tt15358446 Dead Boy Detectives 24
++ tt15571732 Agatha All Along 24
++ tt15716776 Devil May Cry 25
++ tt16027014 Marvel Zombies 25
++ tt1626038 The Avengers: Earth's Mightiest Heroes 10
++ tt16283758 Supacell 24
++ tt1641384 Young Justice 10
++ tt1666278 ThunderCats 11
++ tt17220216 Monarch: Legacy of Monsters 23
++ tt1724587 Green Lantern: The Animated Series 11
++ tt18332852 Outlander: Blood of My Blood 25
++ tt1837654 The Secret Circle 11
++ tt20600980 Star Wars: Skeleton Crew 24
++ tt21066182 Wonder Man 26
++ tt2136138 Sofia the First 12
++ tt2177461 A Discovery of Witches 18
++ tt21874396 Parasyte: The Grey 24
++ tt2189221 Defiance 13
++ tt2193021 Arrow 12
++ tt23112594 VisionQuest 26
++ tt2325846 DreamWorks Dragons 12
++ tt2364582 Agents of S.H.I.E.L.D. 13
++ tt2455546 Avengers Assemble 13
++ tt24640580 Moving 23
++ tt26453092 The Mighty Nein 25
++ tt26545355 Creature Commandos 24
++ tt26545992 Lanterns 26
++ tt27052533 Masters of the Universe: Revolution 24
++ tt27497393 Stuart Fails to Save the Universe 26
++ tt27497448 A Knight of the Seven Kingdoms 26
++ tt27557289 The Boroughs 26
++ tt27740241 The Eternaut 25
++ tt2802008 Once Upon a Time in Wonderland 13
++ tt2934286 Halo 22
++ tt29899148 Jurassic World: Chaos Theory 24
++ tt30217403 Dandadan 24
++ tt3107288 The Flash 14
++ tt32019314 Star Wars: Tales of the Empire 24
++ tt3322312 Daredevil 15
++ tt3322314 Luke Cage 16
++ tt33484460 Robin Hood 25
++ tt34440854 The Wonderfools 26
++ tt3475734 Agent Carter 15
++ tt35051401 The East Palace 26
++ tt37532356 Daemons of the Shadow Realm 26
++ tt4176370 Guardians of the Galaxy 15
++ tt4276624 Krypton 18
++ tt4396630 The Gifted 17
++ tt4939064 Mars 16
++ tt4975856 Future Man 17
++ tt5079788 Class 16
++ tt5171438 Star Trek: Discovery 17
++ tt5174766 Beyond 16
++ tt5232792 Lost in Space 18
++ tt5511582 Timeless 16
++ tt5691552 The Orville 17
++ tt5834204 The Handmaid's Tale 17
++ tt5932548 Britannia 17
++ tt6156584 Snowpiercer 20
++ tt6905542 The Dark Crystal: Age of Resistance 19
++ tt6905686 Lovecraft Country 20
++ tt7569592 Chilling Adventures of Sabrina 18
++ tt7736558 Wizards: Tales of Arcadia 20
++ tt7745956 She-Ra and the Princesses of Power 18
++ tt7949218 See 19
++ tt8103070 Legacies 18
++ tt8179402 Fate: The Winx Saga 21
++ tt8466564 Obi-Wan Kenobi 22
++ tt8550732 Kaos 24
++ tt8697870 The Nevers 21
++ tt8788458 The Promised Neverland 19
++ tt8806524 Star Trek: Picard 20
++ tt9018736 Avatar: The Last Airbender 24
++ tt9184820 Star Trek: Lower Decks 20
++ tt9208876 The Falcon and the Winter Soldier 21
++ tt9813792 From 22
+- tt0409572 Into the West 05
+- tt0412253 Veronica Mars 04
+- tt11016042 Ripley 24
+- tt13018148 Tell Me Lies 22
+- tt13918776 The Night Agent 23
+- tt1475582 Sherlock 10
+- tt15435876 The Penguin 24
+- tt1796960 Homeland 11
+- tt18482892 Alpha Males 22
+- tt19854762 Hijack 23
+- tt2306299 Vikings 13
+- tt2372220 The White Queen 13
+- tt2375692 Black Sails 14
+- tt2543312 Halt and Catch Fire 14
+- tt2647420 Fleming: The Man Who Would Be Bond 14
+- tt2788316 Shōgun 24
+- tt30955673 House of David 25
+- tt31314791 The Copenhagen Test 25
+- tt31938062 The Pitt 25
+- tt32514856 The Legend of Zang Hai 25
+- tt4031224 It's Okay, That's Love 14
+- tt4158110 Mr. Robot 15
+- tt4955642 The Good Place 16
+- tt5151816 Chesapeake Shores 16
+- tt5290382 Mindhunter 17
+- tt7660850 Succession 18
+- tt8910922 Solar Opposites 20
+- tt9012876 Firefly Lane 21
+
+## series anime
++ tt0070968 Heidi, Girl of the Alps 74
++ tt0077013 Future Boy Conan 78
++ tt0103369 Sailor Moon 92
++ tt0107061 Battle Angel (OVA) 93
++ tt0110426 Macross Plus 94
++ tt0114327 Sailor Moon 95
++ tt0131179 Case Closed 96
++ tt0138919 The Vision of Escaflowne 96
++ tt0139774 Dragon Ball GT 96
++ tt0159193 Mobile Suit Gundam Wing 95
++ tt0161952 Saint Seiya 86
++ tt0168366 Pokémon 97
++ tt0203082 Rurouni Kenshin: Trust & Betrayal 99
++ tt0210418 Digimon 99
++ tt0214341 Dragon Ball Z 96
++ tt0266171 Outlaw Star 98
++ tt0279077 FLCL 00
++ tt0285368 Ghost Stories 00
++ tt0290223 Inuyasha 00
++ tt0316975 Digimon Frontier 02
++ tt0325547 Hellsing 01
++ tt0367439 Wolf's Rain 03
++ tt0380113 Haibane Renmei 02
++ tt0390733 Last Exile 03
++ tt0421357 Fullmetal Alchemist 03
++ tt0426719 Hunter × Hunter 99
++ tt0433722 Paranoia Agent 04
++ tt0434685 Gantz 04
++ tt0435961 Gungrave 03
++ tt0482855 Blood+ 05
++ tt0500092 Serial Experiments Lain 98
++ tt0774809 Fate/Stay Night 06
++ tt0791205 Ergo Proxy 06
++ tt0816407 The Melancholy of Haruhi Suzumiya 06
++ tt0856348 Basilisk: The Kōga Ninja Scrolls 05
++ tt0899258 D.Gray-man 06
++ tt0995941 Darker than Black 07
++ tt1048049 Devil May Cry: The Animated Series 07
++ tt11680468 Great Pretender 20
++ tt12013558 BNA: Brand New Animal 20
++ tt1202625 Kaiji 07
++ tt1214085 Soul Eater 08
++ tt12331342 Akudama Drive 20
++ tt1316554 Black Butler 08
++ tt13248076 Wonder Egg Priority 21
++ tt1409055 Dragon Ball Z Kai 09
++ tt1410218 K-On! 09
++ tt1415054 Eden of the East 09
++ tt14153236 Terminator Zero 24
++ tt15765670 My Dress-Up Darling 22
++ tt15975122 Call of the Night 22
++ tt16755706 Lycoris Recoil 22
++ tt1727444 Panty & Stocking with Garterbelt 10
++ tt1773185 Puella Magi Madoka Magica 11
++ tt1799631 Blue Exorcist 11
++ tt1992935 Mononoke 07
++ tt21209804 Mashle 23
++ tt2122656 Guilty Crown 11
++ tt21423786 The Dangers in My Heart: The Movie 23
++ tt22817632 Heavenly Delusion 23
++ tt22986710 Buddy Daddies 23
++ tt23139038 To Be Hero X 25
++ tt2321542 Love, Chunibyo & Other Delusions 12
++ tt2340841 Hyouka 12
++ tt28261206 Horimiya: The Missing Pieces 23
++ tt28454008 Lazarus 25
++ tt28480255 Ninja Kamui 24
++ tt28919914 The 100 Girlfriends Who Really, Really, Really, Really, Really Love You 23
++ tt2904418 Free! 13
++ tt29485149 Dragon Ball Daima 24
++ tt3114390 Kill la Kill 13
++ tt32766897 Ranma ½ 24
++ tt36034547 You and I Are Polar Opposites 26
++ tt3613454 Terror in Resonance 14
++ tt3621796 Fate/Stay Night: Unlimited Blade Works 14
++ tt37532356 Daemons of the Shadow Realm 26
++ tt38268282 Steel Ball Run: JoJo's Bizarre Adventure 26
++ tt39395275 Dragon Ball Super: Beerus 26
++ tt4083422 Doraemon 05
++ tt43613803 Fool Night 26
++ tt4574736 Charlotte 15
++ tt4603222 Plastic Memories 15
++ tt4644488 Dragon Ball Super 15
++ tt5497534 Tokyo Ghoul √A 15
++ tt5514358 Steins;Gate 0 18
++ tt5556656 Kabaneri of the Iron Fortress 16
++ tt5679720 Bungo Stray Dogs 16
++ tt5839706 91 Days 16
++ tt6112556 Yuri on Ice 16
++ tt6660498 Devilman Crybaby 18
++ tt7131720 Kakegurui 17
++ tt7263328 Classroom of the Elite 17
++ tt7865090 Darling in the Franxx 18
++ tt8019444 Aggretsuko 18
+- tt0063950 Scooby-Doo, Where Are You! 69
+- tt0081871 The Greatest American Hero 81
+- tt0098929 Tiny Toon Adventures 90
+- tt0103484 Mad About You 92
+- tt0106115 Rocko's Modern Life 93
+- tt0112196 The Tick 94
+- tt0115108 Beast Wars: Transformers 96
+- tt0126158 He-Man and the Masters of the Universe 83
+- tt0175058 The Powerpuff Girls 98
+- tt0184111 Ed, Edd n Eddy 99
+- tt0234355 Well, Just You Wait! 69
+- tt0239195 Survivor 00
+- tt0278238 Samurai Jack 01
+- tt0283226 Totally Spies! 01
+- tt0294097 Harvey Birdman, Attorney at Law 00
+- tt0306274 What's New, Scooby-Doo? 02
+- tt0361201 Megas XLR 04
+- tt0361243 Star Wars: Clone Wars 03
+- tt0364774 Lilo & Stitch: The Series 03
+- tt0386993 Xiaolin Showdown 03
+- tt0458290 Star Wars: The Clone Wars 08
+- tt0799922 Wizards of Waverly Place 07
+- tt0877105 Galactik Football 06
+- tt10009170 Blood of Zeus 20
+- tt10482560 Kipo and the Age of Wonderbeasts 20
+- tt10551256 Age of Samurai: Battle for Japan 21
+- tt10554898 The Untamed 19
+- tt10625492 Twilight of the Gods 24
+- tt10691770 Helluva Boss 19
+- tt10795658 Alice in Borderland 20
+- tt10919420 Squid Game 21
+- tt11126994 Arcane 21
+- tt11165358 Adventure Time: Distant Lands 20
+- tt11247158 The Legend of Vox Machina 22
+- tt1140100 Chowder 07
+- tt11737520 One Piece 23
+- tt1230180 Angry Video Game Nerd 04
+- tt12708542 Star Wars: The Bad Batch 21
+- tt13664452 YuYu Hakusho 23
+- tt13714610 Steven Universe Future 19
+- tt13924304 Sandokan 25
+- tt14164922 Asterix and Obelix: The Big Fight 25
+- tt14819828 Business Proposal 22
+- tt14833612 Castlevania: Nocturne 23
+- tt15248880 Adventure Time: Fionna and Cake 23
+- tt15471900 Rana Naidu 23
+- tt15599734 Murder Drones 21
+- tt15614372 Tear Along the Dotted Line 21
+- tt15875168 Mo 22
+- tt16027014 Marvel Zombies 25
+- tt1695360 The Legend of Korra 12
+- tt16970638 Sanctuary 23
+- tt1734135 Trollhunters: Tales of Arcadia 16
+- tt1842127 Mortal Kombat: Legacy 11
+- tt1871731 Ninjago 11
+- tt20234568 Weak Hero 22
+- tt21056886 Scavengers Reign 23
+- tt21874396 Parasyte: The Grey 24
+- tt22012992 House of Ninjas 24
+- tt22352854 Gyeongseong Creature 23
+- tt2314792 Low Winter Sun 13
+- tt23743442 The Traitors 22
+- tt24640580 Moving 23
+- tt26225038 Death's Game 23
+- tt26450613 A Shop for Killers 24
+- tt26453092 The Mighty Nein 25
+- tt26471411 When Life Gives You Tangerines 25
+- tt26915338 Gyaarah Gyaarah 24
+- tt27446493 Twinkling Watermelon 23
+- tt27539317 Mr. Plankton 24
+- tt27610198 The Amazing Digital Circus 23
+- tt2788316 Shōgun 24
+- tt28106779 Kaalkoot 23
+- tt2887954 Tokyo Vice 22
+- tt29569035 My Demon 23
+- tt30274061 The Runarounds 25
+- tt30293074 Can This Love Be Translated? 26
+- tt3061046 Steven Universe 13
+- tt3066242 RWBY 12
+- tt31324295 Lovely Runner 24
+- tt31790849 The Loyal Pin 24
+- tt31887832 The First Frost 25
+- tt31898201 Khauf 25
+- tt32019314 Star Wars: Tales of the Empire 24
+- tt32237534 Last Samurai Standing 25
+- tt32499579 Haunted Hotel 25
+- tt32514856 The Legend of Zang Hai 25
+- tt33040785 Culinary Class Wars 24
+- tt33088401 Dream Productions 24
+- tt34440854 The Wonderfools 26
+- tt34809853 Teach You a Lesson 26
+- tt35089718 Ang Mutya ng Section E 25
+- tt35149250 The Art of Sarah 26
+- tt35316225 Pursuit of Jade 26
+- tt35664835 Physical: Asia 25
+- tt35674465 Made In India: A Titan Story 26
+- tt35674970 Bhay: The Gaurav Tiwari Mystery 25
+- tt35854736 Avatar: Seven Havens 26
+- tt36414431 Star Wars: Tales of the Underworld 25
+- tt36594331 Star Wars: Maul – Shadow Lord 26
+- tt36985473 The Wonderfully Weird World of Gumball 25
+- tt38235589 Kurukshetra: The Great War of Mahabharata 25
+- tt39201866 100 Days of Deception 26
+- tt42127457 Agent Kim Reactivated 26
+- tt4925000 Descendants of the Sun 16
+- tt5079788 Class 16
+- tt5182866 Reply 1988 15
+- tt5580664 Voltron: Legendary Defender 16
+- tt5722214 Stan Against Evil 16
+- tt6055498 Love O2O 16
+- tt6468322 Money Heist 17
+- tt6517102 Castlevania 17
+- tt6741278 Invincible 21
+- tt6867482 Drops of God 23
+- tt7094780 Mr. Sunshine 18
+- tt7221388 Cobra Kai 18
+- tt7450814 Koombiyo 17
+- tt7745956 She-Ra and the Princesses of Power 18
+- tt8050756 The Owl House 20
+- tt8111088 The Mandalorian 19
+- tt8146754 Infinity Train 19
+- tt8466564 Obi-Wan Kenobi 22
+- tt8688814 The Dragon Prince 18
+- tt9018736 Avatar: The Last Airbender 24
+- tt9145758 Senna 24
+- tt9561862 Love, Death & Robots 19
+
+## series family
++ tt0052507 The Adventures of Rocky and Bullwinkle and Friends 59
++ tt0053488 The Bugs Bunny Show 60
++ tt0053502 The Flintstones 60
++ tt0054557 Mister Ed 61
++ tt0055683 The Jetsons 62
++ tt0057729 The Addams Family 64
++ tt0057733 Bewitched 64
++ tt0057790 Thunderbirds 65
++ tt0059968 Batman 66
++ tt0061301 Spider-Man 67
++ tt0062588 Mister Rogers' Neighborhood 68
++ tt0063889 Dastardly and Muttley in Their Flying Machines 69
++ tt0068112 The New Scooby-Doo Movies 72
++ tt0069627 Schoolhouse Rock! 73
++ tt0069637 Star Trek: The Animated Series 73
++ tt0069641 Super Friends 73
++ tt0070992 Happy Days 74
++ tt0074053 The Scooby-Doo Show 76
++ tt0081848 Danger Mouse 81
++ tt0083481 Spider-Man and His Amazing Friends 81
++ tt0085033 Inspector Gadget 83
++ tt0086764 Muppet Babies 84
++ tt0086824 Voltron 84
++ tt0088500 Count Duckula 88
++ tt0088509 Dragon Ball 86
++ tt0088528 Adventures of the Gummi Bears 85
++ tt0088631 ThunderCats 85
++ tt0090500 Pee-wee's Playhouse 86
++ tt0092383 The Storyteller 87
++ tt0094469 Garfield and Friends 88
++ tt0094500 The Lion, the Witch and the Wardrobe (1988 TV serial) 88
++ tt0096543 Beetlejuice 89
++ tt0096557 Chip 'n Dale: Rescue Rangers 89
++ tt0098929 Tiny Toon Adventures 90
++ tt0100366 Pingu 80
++ tt0101076 Darkwing Duck 91
++ tt0101081 Dinosaurs 91
++ tt0101084 Doug 91
++ tt0103428 Goof Troop 92
++ tt0103477 The Little Mermaid 92
++ tt0105928 2 Stupid Dogs 93
++ tt0105941 Animaniacs 93
++ tt0106115 Rocko's Modern Life 93
++ tt0106140 Sonic the Hedgehog 93
++ tt0108684 Aaahh!!! Real Monsters 94
++ tt0108783 Gargoyles 94
++ tt0111875 All That 94
++ tt0111970 Freakazoid! 95
++ tt0112123 Pinky and the Brain 95
++ tt0112186 The Sylvester & Tweety Mysteries 95
++ tt0112197 Timon & Pumbaa 95
++ tt0115108 Beast Wars: Transformers 96
++ tt0115157 Dexter's Laboratory 96
++ tt0115378 Superman: The Animated Series 96
++ tt0118266 The New Batman Adventures 97
++ tt0118360 Johnny Bravo 97
++ tt0122365 Wacky Races 68
++ tt0126158 He-Man and the Masters of the Universe 83
++ tt0126170 Recess 97
++ tt0126173 SWAT Kats: The Radical Squadron 93
++ tt0130417 The Tom & Jerry Show 75
++ tt0131613 Teenage Mutant Ninja Turtles 87
++ tt0163929 Blue's Clues 96
++ tt0165052 The New Adventures of Winnie the Pooh 88
++ tt0173664 Bear in the Big Blue House 97
++ tt0175058 The Powerpuff Girls 98
++ tt0184111 Ed, Edd n Eddy 99
++ tt0213363 Oggy and the Cockroaches 98
++ tt0220880 Courage the Cowardly Dog 99
++ tt0235911 As Told by Ginger 00
++ tt0235918 The Fairly OddParents 01
++ tt0235923 Invader Zim 01
++ tt0244926 Rocket Power 99
++ tt0247729 Static Shock 00
++ tt0247827 X-Men: Evolution 00
++ tt0272388 House of Mouse 01
++ tt0278238 Samurai Jack 01
++ tt0280277 Mr. Bean: The Animated Series 02
++ tt0289036 What's with Andy? 01
++ tt0292800 The Grim Adventures of Billy & Mandy 01
++ tt0306274 What's New, Scooby-Doo? 02
++ tt0310482 Legends of the Hidden Temple 93
++ tt0312109 Codename: Kids Next Door 02
++ tt0318233 My Life as a Teenage Robot 02
++ tt0318913 Teenage Mutant Ninja Turtles 03
++ tt0331744 He-Man and the Masters of the Universe 02
++ tt0340281 Phil of the Future 04
++ tt0344651 Good Eats 99
++ tt0361201 Megas XLR 04
++ tt0361243 Star Wars: Clone Wars 03
++ tt0364774 Lilo & Stitch: The Series 03
++ tt0373587 Power Rangers Dino Thunder 04
++ tt0383718 W.I.T.C.H. 04
++ tt0383795 The Joy of Painting 83
++ tt0386993 Xiaolin Showdown 03
++ tt0398417 The Batman 04
++ tt0419326 Foster's Home for Imaginary Friends 04
++ tt0439349 The Backyardigans 04
++ tt0491603 H2O: Just Add Water 06
++ tt0760437 Ben 10 05
++ tt0799922 Wizards of Waverly Place 07
++ tt0892700 The Penguins of Madagascar 08
++ tt10436228 Jurassic World Camp Cretaceous 20
++ tt1178180 The Marvelous Misadventures of Flapjack 08
++ tt1192169 Ben 10: Alien Force 08
++ tt1213218 Batman: The Brave and the Bold 08
++ tt13624052 Win or Lose 25
++ tt13624054 Dug Days 21
++ tt13714610 Steven Universe Future 19
++ tt13961348 Sonic Prime 22
++ tt1415889 Good Luck Charlie 10
++ tt14164922 Asterix and Obelix: The Big Fight 25
++ tt15475608 Olaf Presents 21
++ tt1622696 Ben 10: Ultimate Alien 10
++ tt1626038 The Avengers: Earth's Mightiest Heroes 10
++ tt1636691 Generator Rex 10
++ tt1638319 House of Anubis 11
++ tt1659175 Transformers: Prime 10
++ tt1660055 Scooby-Doo! Mystery Incorporated 10
++ tt1710308 Regular Show 10
++ tt1722512 Ultimate Spider-Man 12
++ tt1724587 Green Lantern: The Animated Series 11
++ tt1726839 The Looney Tunes Show 11
++ tt1751105 My Little Pony: Friendship Is Magic 10
++ tt1871731 Ninjago 11
++ tt1877889 Teenage Mutant Ninja Turtles 12
++ tt2136138 Sofia the First 12
++ tt2252938 Wander Over Yonder 13
++ tt2325846 DreamWorks Dragons 12
++ tt2455546 Avengers Assemble 13
++ tt27052533 Masters of the Universe: Revolution 24
++ tt2758770 Star vs. the Forces of Evil 15
++ tt2802008 Once Upon a Time in Wonderland 13
++ tt29899148 Jurassic World: Chaos Theory 24
++ tt3061050 Clarence 13
++ tt3232262 Sonic Boom 14
++ tt32493765 The Dinosaurs 26
++ tt33088401 Dream Productions 24
++ tt36985473 The Wonderfully Weird World of Gumball 25
++ tt37788031 Ann Droid 26
++ tt3952746 Just Add Magic 15
++ tt4083422 Doraemon 05
++ tt4176370 Guardians of the Galaxy 15
++ tt4859164 The Loud House 15
++ tt4902964 Rapunzel's Tangled Adventure 17
++ tt5439480 Milo Murphy's Law 16
++ tt5580664 Voltron: Legendary Defender 16
++ tt5721172 The Worst Witch 17
++ tt6311972 Raven's Home 17
++ tt6951546 Animaniacs 20
++ tt6965802 OK K.O.! Let's Be Heroes 17
++ tt7165904 Big City Greens 18
++ tt7736558 Wizards: Tales of Arcadia 20
++ tt8146754 Infinity Train 19
++ tt8610082 Monsters at Work 21
++ tt9174578 Around the World in 80 Days 21
++ tt9253866 Our Planet 19
+- tt0096626 The Kids in the Hall 88
+- tt0118276 Buffy the Vampire Slayer 97
+- tt0121955 South Park 97
+- tt0182576 Family Guy 99
+- tt0193676 Freaks and Geeks 99
+- tt0287839 Frank Herbert's Children of Dune 03
+- tt0303461 Firefly 02
+- tt0353049 Chappelle's Show 03
+- tt0358856 Little Britain 03
+- tt0397306 American Dad! 05
+- tt0417373 The Venture Bros. 03
+- tt0437745 Robot Chicken 05
+- tt10801534 How To with John Wilson 20
+- tt11247158 The Legend of Vox Machina 22
+- tt12327578 Star Trek: Strange New Worlds 22
+- tt13248076 Wonder Egg Priority 21
+- tt1439629 Community 09
+- tt1826940 New Girl 11
+- tt18923754 Daredevil: Born Again 25
+- tt19244304 It – Welcome to Derry 25
+- tt23112594 VisionQuest 26
+- tt26545355 Creature Commandos 24
+- tt2761630 Klondike 14
+- tt2861424 Rick and Morty 13
+- tt3066242 RWBY 12
+- tt32499579 Haunted Hotel 25
+- tt33049767 Adults 25
+- tt33094114 India's Got Latent 24
+- tt33204697 Secret Level 24
+- tt33484460 Robin Hood 25
+- tt35050741 LOL: Last One Laughing UK 25
+- tt3530232 Last Week Tonight with John Oliver 14
+- tt38235589 Kurukshetra: The Great War of Mahabharata 25
+- tt5691552 The Orville 17
+- tt6625730 Patria 20
+- tt6741278 Invincible 21
+- tt7608238 Wanderlust 18
+- tt7660850 Succession 18
+- tt8179162 BH90210 19
+- tt8788458 The Promised Neverland 19
+- tt8910922 Solar Opposites 20
+- tt9561862 Love, Death & Robots 19
+- tt9811316 Hit-Monkey 21

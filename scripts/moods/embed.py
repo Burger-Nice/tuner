@@ -42,8 +42,30 @@ def save(path, v):
     np.savez(path, keys=np.array(list(v)), vecs=np.stack(list(v.values())).astype(np.float16))
 
 
+def share(d):
+    """python embed.py <dir> share: how many machines the new pieces need, as the workflow's list of them ('[]': nothing new)"""
+    _, text = pieces(d)
+    have = vectors(d)
+    n = sum(1 for k in text if k not in have)
+    print(json.dumps(list(range(min(16, -(-n // 6000))))))
+
+
+def tidy(d):
+    """python embed.py <dir> tidy: one vectors.npz with what is still in use"""
+    _, text = pieces(d)
+    v = {k: x for k, x in vectors(d).items() if k in text}
+    for f in glob.glob(os.path.join(d, "vectors*.npz")):
+        os.remove(f)
+    save(os.path.join(d, "vectors.npz"), v)
+    print(len(v), "of", len(text), "pieces have their fingerprint")
+    if len(v) < 0.98 * len(text):
+        raise SystemExit("too many are missing")
+
+
 def main():
     """python embed.py <dir> [this part, of how many]: a first run shares the work between machines (each keeps its own vectors-*.npz)"""
+    if sys.argv[2:] in (["share"], ["tidy"]):
+        return {"share": share, "tidy": tidy}[sys.argv[2]](sys.argv[1])
     d, me, of = sys.argv[1], int((sys.argv + [0, 0])[2]), int((sys.argv + [0, 0])[3]) or 1
     _, text = pieces(d)
     have, new = vectors(d), {}
