@@ -68,6 +68,7 @@ jobs:
     needs: moods-fingerprint
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -80,7 +81,11 @@ jobs:
         with: { pattern: moods-part-*, path: moods-data, merge-multiple: true }
       - uses: actions/cache/save@v4
         with: { path: moods-data, key: 'moods-${{ github.run_id }}-${{ github.run_attempt }}' }
-      - run: pip install -q numpy scikit-learn && node scripts/moods/picks.js picks.json
-      - run: curl -sSfL https://files.grouplens.org/datasets/movielens/ml-25m.zip -o /tmp/g.zip && unzip -q -j /tmp/g.zip '*/links.csv' '*/genome-scores.csv' -d /tmp/genome
+      - run: pip install -q numpy && python scripts/moods/pack.py moods-data moods-pack.npz
+      - run: bash scripts/moods/genome.sh
         continue-on-error: true   # (only to compare with; never published)
-      - run: python scripts/moods/try.py moods-data picks.json $([ -f /tmp/genome/links.csv ] && echo /tmp/genome)
+      - name: Keep them where only the owner sees them (a draft)
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          gh release view moods-work >/dev/null 2>&1 || gh release create moods-work --draft --prerelease --latest=false --title "Moods (work files)" --notes "Work files for the moods. Not an app release."
+          gh release upload moods-work moods-pack.npz $(ls genome.npz 2>/dev/null) --clobber
