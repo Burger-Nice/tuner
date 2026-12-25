@@ -11,13 +11,14 @@ import { poster } from '../cards.js';
 import * as P from '../people.js';
 import * as SH from '../shelves.js';
 
-let el, who = null, d = null, fail = false, my = 0;
+let el, who = null, d = null, fail = false, my = 0, order = 'new';   // (a long row: the newest first, or the top rated)
 export const personCard = (p, i) => P.cardHtml(p, i, true);
 export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '' } }); };
 
 const TOP = 188, STEP = 298, NEXT = 308, UP = 71;   // the first row, the second under it, the others under that (a line more), and where a lower row stands when he is on it
 const topOf = (i) => TOP + (i ? STEP + (i - 1) * NEXT : 0);
-const rowsOf = () => d?.rows || [];
+const long = (r) => r.items.length > 24 && !['known', 'soon'].includes(r.key) && r.items.some((x) => x.top);
+const rowsOf = () => (d?.rows || []).map((r) => (order === 'top' && long(r) ? (r.best ||= { ...r, top: true, items: [...r.items].sort((a, b) => (b.top || 0) - (a.top || 0)) }) : r));
 const asPoster = (it) => ({ ...SH.asTitle(it), id: it.id, key: it.id });
 const watched = (it) => it.kind === 'movie' && isSeen(it);   // (a series he has begun isn't one he has seen)
 function draw() {
@@ -28,8 +29,8 @@ function draw() {
   const name = d?.name || who.name, photo = d?.photo || who.photo, facts = [d?.job, ...(d?.facts || [])].filter(Boolean).map(esc).join(dot);
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
-    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 ? '<span class="pn-keys"><i>P+</i>Newer<i>P−</i>Older</span>' : ''}</div>
-      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(it, r.key) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
+    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? '<span class="pn-keys"><i>P+</i><b></b><i>P−</i><b></b></span>' : ''}</div>
+      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(r.top ? P.withRating(it) : it, r.key) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
   }).join('');
   const state = fail ? `<div class="abs pn-st" style="top:${TOP + 20}px"><div class="t-body"><b>Couldn't get ${esc(name)}'s movies.</b> TMDB didn't answer.</div><div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div></div>`
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`
@@ -66,11 +67,31 @@ function place() {
   const c = a.closest('.pc'), it = c && rowsOf()[+c.dataset.i.split(':')[0]]?.items[+c.dataset.i.split(':')[1]];
   const now = el.querySelector(`.rowtitle[data-n="${rail.dataset.n}"] .pn-now`);
   const n = now?.previousElementSibling;
-  if (n?.dataset.of > 12) n.textContent = `${[...tr.children].indexOf(c) + 1} of ${n.dataset.of}`;
+  const at = [...tr.children].indexOf(c), row = rowsOf()[+rail.dataset.n];
+  if (n?.dataset.of > 12) n.textContent = `${row?.top ? 'Top rated · ' : ''}${at + 1} of ${n.dataset.of}`;
+  now?.nextElementSibling?.querySelectorAll('b').forEach((x, k) => {   // (the decade a press goes to)
+    const y = +row.items[jump(row, at, k ? 1 : -1)]?.year;
+    x.textContent = row.top ? (k ? 'Lower' : 'Higher') : y ? `${Math.floor(y / 10)}0s` : k ? 'Older' : 'Newer';
+  });
   if (it && now) now.textContent = [...([...a.querySelectorAll('.cap, .cm')].some(tooLong) ? [it.name, it.as] : []), ...(tr.dataset.r === 'known' ? [it.kind === 'movie' ? 'Movie' : 'Series', +it.rating ? `★ ${(+it.rating).toFixed(1)}` : ''] : [])].filter(Boolean).join(' · ');
   el.querySelectorAll('.rowtitle').forEach((x) => x.classList.toggle('on', x.dataset.n === rail.dataset.n));
   const i = Math.min([...tr.children].indexOf(a.closest('.pc')), Math.max(2, tr.children.length - 4));
   tr.style.transform = i > 2 ? `translateX(${-(i - 2) * 148}px)` : '';
+}
+// Where P- (1) and P+ (-1) go in a long row: to the next decade back or on, six cards where the row isn't by date or stays in one
+function jump(r, i, by) {
+  const n = r.items.length, dec = (x) => Math.floor((+r.items[x]?.year || 0) / 10);
+  let to = i + 6 * by;
+  if (!r.top && !['known', 'soon'].includes(r.key) && n > 12) {
+    let j = i; while (r.items[j + by] && dec(j + by) === dec(i)) j += by;
+    if (by > 0) { if (r.items[j + 1]) to = j + 1; } else if (j < i) to = j; else { let m = i - 1; while (r.items[m - 1] && dec(m - 1) === dec(m)) m--; if (m >= 0) to = m; }   // (back: this decade's start first)
+  }
+  return Math.max(0, Math.min(n - 1, to));
+}
+function setOrder(k, key) {
+  order = k; draw();
+  const tr = el.querySelector(`.track[data-r="${key}"]`);
+  if (tr) { tr.style.transform = ''; focus(tr.firstElementChild); }
 }
 async function load() {
   const mine = ++my, p = who;
@@ -105,26 +126,20 @@ export default {
       const c = e.target.closest('.pc'), [r, k] = c?.dataset.i.split(':') || [], it = rowsOf()[+r]?.items[+k];
       if (!it) return;
       await Promise.race([SH.imdbOfItem(it).catch(() => ''), new Promise((ok) => setTimeout(ok, 800))]);   // (Saved knows it by its IMDb id)
-      if (document.activeElement === c && !el.hidden) (await import('./home.js')).posterMenu(c, it, null);
+      if (document.activeElement === c && !el.hidden) (await import('./home.js')).posterMenu(c, it, null, long(rowsOf()[+r]) ? [{ icon: 'sort', label: order === 'top' ? 'Newest first' : 'Top rated first', run: () => setOrder(order === 'top' ? 'new' : 'top', d.rows[+r].key) }] : []);
     });
     root.addEventListener('tvfocus', place);
     on('progress', () => { if (!el.hidden && d) draw(); });
   },
   enter(root, params) {
-    if (params.p && params.p !== who) { who = params.p; root._last = null; load(); } else if (!d && !fail) load(); else draw();
+    if (params.p && params.p !== who) { who = params.p; order = 'new'; root._last = null; load(); } else if (!d && !fail) load(); else draw();
   },
   entry,
-  key(k) {   // P- and P+ in a long row: to the next decade back or on, six cards where the row isn't by date or stays in one
+  key(k) {   // P- and P+ (jump)
     const c = document.activeElement?.closest?.('.pc'), tr = c?.parentElement;
     if ((k !== 'chup' && k !== 'chdown') || !tr || !el.contains(tr)) return false;
-    const l = [...tr.children], i = l.indexOf(c), by = k === 'chdown' ? 1 : -1, its = rowsOf()[+c.dataset.i.split(':')[0]].items;
-    let to = i + 6 * by;
-    if (!['known', 'soon'].includes(tr.dataset.r) && l.length > 12) {
-      const dec = (x) => Math.floor((+its[x]?.year || 0) / 10);
-      let j = i; while (its[j + by] && dec(j + by) === dec(i)) j += by;
-      if (by > 0) { if (its[j + 1]) to = j + 1; } else if (j < i) to = j; else { let m = i - 1; while (its[m - 1] && dec(m - 1) === dec(m)) m--; if (m >= 0) to = m; }   // (back: this decade's start first)
-    }
-    focus(l[Math.max(0, Math.min(l.length - 1, to))]);
+    const [r, i] = c.dataset.i.split(':');
+    focus(tr.children[jump(rowsOf()[+r], +i, k === 'chdown' ? 1 : -1)]);
     return true;
   },
 };

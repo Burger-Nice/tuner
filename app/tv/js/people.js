@@ -164,8 +164,15 @@ on('tmdb', () => { casts.clear(); people.clear(); });
 // The line under a poster on a person's page: the year, and who they played
 export const underPoster = (it, row) => [when(it, row), it.as].filter(Boolean).join(' · ');
 const when = (it, row) => it.year || (row === 'soon' ? 'No date yet' : '');
+// In Top rated: the rating it is sorted by, after the year
+export const withRating = (it) => (+it.rating ? { ...it, year: [it.year, `★ ${(+it.rating).toFixed(1)}`].filter(Boolean).join(' · ') } : it);
 // … on the TV and the iPhone, whose posters are narrow: the part has a line of its own
 export const underNarrow = (it, row) => [it.as, when(it, row)].filter(Boolean).join('\n');
+// A title's people in one line, for a page where their row is far down: "Creator Ava Lind · Ida Holt, Theo Vance"
+export function castLine(list) {
+  const lead = list.filter((p) => LEAD.test(p.role)), cast = list.filter((p) => !lead.includes(p)).slice(0, 3).map((p) => p.name).join(', ');
+  return [lead.length ? `${lead[0].role.match(LEAD)[0]}${lead.length > 1 ? 's' : ''} ${lead.map((p) => p.name).join(', ')}` : '', cast].filter(Boolean).join(' · ');
+}
 // Why a page has only names, in words
 export const whyPlain = () => (TM.hasKey() ? '' : 'Add your free TMDB key in Account > Provider to see photos and a biography here.');
 // The row's heading says who is in it: "Director and cast", "Creators and cast", "Cast"

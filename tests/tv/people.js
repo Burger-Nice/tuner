@@ -74,8 +74,13 @@ module.exports = async (ctx) => {
   const yr = () => ev(() => +document.activeElement.querySelector('.cm').textContent.split('\n').pop());
   const y0 = await yr(); await key('PageDown', 1, 300); const y1 = await yr(); await key('PageDown', 1, 300); const y2 = await yr();
   check('P- goes to the decade before', Math.floor(y0 / 10) - Math.floor(y1 / 10) === 1 && Math.floor(y1 / 10) - Math.floor(y2 / 10) === 1 && await inView(), `${y0} ${y1} ${y2}`);
-  check('… and the row says where he is, and the keys', await ev(() => /\d+ of \d+/.test(document.querySelector('.rowtitle.on small').textContent) && /Older/.test(document.querySelector('.rowtitle.on').innerText)));
+  check('… and the row says where he is, and the keys', await ev(() => /\d+ of \d+/.test(document.querySelector('.rowtitle.on small').textContent) && /P−/.test(document.querySelector('.rowtitle.on').innerText)));
   await key('PageUp', 1, 300); check('P+ goes back', await yr() === y1, await yr());
+  check('… and the keys say which decade', await ev(() => /^P\+\s*\d{3}0s\s*P−\s*\d{3}0s$/.test(document.querySelector('.rowtitle.on .pn-keys').innerText.trim())), await ev(() => document.querySelector('.rowtitle.on .pn-keys').innerText));
+  await ev(() => document.activeElement.dispatchEvent(new CustomEvent('tvhold', { bubbles: true }))); await wait(() => /Top rated first/.test(document.body.innerText), 0, 4000);
+  await ev(() => [...document.querySelectorAll('.ctxmenu .fx')].find((x) => /Top rated first/.test(x.textContent)).click()); await p.waitForTimeout(600);
+  const tops = await ev(() => [...document.activeElement.closest('.track').children].slice(0, 12).map((x) => +(/★ ([\d.]+)/.exec(x.querySelector('.cm').textContent) || [])[1]));
+  check('the hold menu: Top rated first, from the first card', tops.every((v, i) => v && (!i || v <= tops[i - 1])) && await ev(() => /Top rated · 1 of/.test(document.querySelector('.rowtitle.on small').textContent)), tops.join()); await shot('top-rated');
   check('a film he has watched has a check', await ev(() => [...document.querySelectorAll('[data-screen="person"] .pn-seen')].some((x) => x.closest('.pc').querySelector('.cap').textContent === 'Heat')));
   await person({ imdb: 'nm995003' }); check('by the IMDb id alone', await ev(() => document.querySelector('[data-screen="person"] [data-ttl]').textContent === 'Theo Holt'));
   await person({ name: 'Ava Nobody' }); check('never somebody else with a name like it, and a way back', await ev(() => document.activeElement.dataset.act === 'back') && await ev(() => /No movies or series found for Ava Nobody/.test(document.querySelector('[data-screen="person"]').innerText)));

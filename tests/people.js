@@ -68,6 +68,10 @@ async function run(b, app) {
   await ev(async (app) => (await import(`/${app}/ui.js`)).back(), app); await p.waitForTimeout(500);
   check('Back: the film', await ev((s) => !!document.querySelector(`${s} .dt-who`), D));
 
+  // a series: its people are under the episodes, a line at the top says who and goes there
+  await open('severance'); const cl = await wait((s) => /^Creator .+ · .+, .+/.test(document.querySelector(`${s} .dt-cl .tx`)?.textContent || ''), D);
+  await tap(`${D} .dt-cl`, 1200); check('a series: a line at the top goes to its people', cl && await ev((s) => { const r = document.querySelector(`${s} .dt-who`).getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; }, D)); await ev((s) => document.querySelector(s).scrollTo(0, 0), D); await shot('series');
+
   // which credits count
   const rows = await ev(async () => { const P = await import('/tv/js/people.js'); const d = await P.person({ tmdb: 5000 }); return Object.fromEntries(d.rows.map((r) => [r.key, r.items.map((x) => `${x.name}|${x.as}`)])); });
   const all = JSON.stringify(rows);
@@ -99,7 +103,7 @@ async function run(b, app) {
   await ev((s) => document.querySelector(`${s} .lb-grid .poster:nth-child(2) .cap`).click(), N);
   check('… and the poster opens its own film', await wait(({ s, n }) => document.querySelector(s)?.innerText.includes(n) || document.querySelector(`${s} img.logo`)?.alt === n, { s: D, n: c1.split(',')[1] }, 5000), c1.split(',')[1]);
   await person({ imdb: 'nm995003', name: 'T. Holt' }); check('by the IMDb id', await name() === 'Theo Holt');
-  await person({ name: 'Ava Nobody', photo: '' }); check('nobody else with a name like it', await ev((s) => /No movies or series found for Ava Nobody/.test(document.querySelector(s).innerText), N));
+  await person({ name: 'Ava Nobody', photo: '' }); check('nobody else with a name like it', await ev((s) => /No movies or series found for Ava\sNobody/.test(document.querySelector(s).innerText), N));
 
   if (app === 'desktop') {   // the keyboard: the ring is round the photo, and a redraw leaves it there
     await open('departed'); await wait((s) => document.querySelectorAll(`${s} .pp img`).length > 3, D); await p.waitForTimeout(1500);

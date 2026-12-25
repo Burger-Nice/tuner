@@ -11,13 +11,13 @@ then like be able to see movies they starr in". The same on the TV, Windows and 
    - TV: a film's row stands under the buttons (88 px faces), More like this under it; a series' under the episodes. A small line
      at the bottom says what is under the edge. The page slides up when the remote goes there: the picture dims, and what would
      stand half over the safe edge fades out. A long title takes that line first, then the size of the faces.
-   - Windows and iPhone: over More like this.
+   - Windows and iPhone: over More like this. A series' row comes under its episodes there, so a line under Play says who is in it and goes to the row.
 2. **A person's page**: the photo, the job, born (and died), where from, a biography of three or four lines (when there is
    more, it says so and a press opens it), then what they made. Known for (12, at most half of them) first over 10 titles, then Movies, Series, Directed, Wrote, newest
    first, and Coming up. A director's page has Directed first. Each poster says the year and who they played.
    - TV: a row each. A lower row stands under the person's name. Beside the row's heading: a title or part the focused card had
      to cut, and in Known for whether it is a film or a series, and its rating. A row over 12 says where in it he is, and P- / P+
-     jump a decade (six cards in Known for and Coming up).
+     jump a decade, which the row names. Over 24, the hold menu has Top rated first (P- and P+ then move six).
    - Windows and iPhone: Known for as a row, the rest as a grid behind chips (a plain heading when there is only one kind). Over 24
      titles there is an order: Newest, or Top rated (by the rating the card shows; those under 200 ratings come last). Not "best known": that is
      what Known for shows. Scrolled down, the name, the chips and the order stand in a bar on top.
