@@ -10,7 +10,7 @@ import { on, settings, saveSettings } from '../tv/js/state.js';
 import { ensure } from '../tv/js/catalog.js';
 import { nba, startNba, myGame, favTeam, isMine, clockVars, show, bestChannel, findFeeds, feedsNow, dayGames, dayLabel, recordFor, hidden, shielded, behindReplay, heldLive, retryScores, gameById, ordinal, liveByClock, setShield, shieldMode } from '../tv/js/games.js';
 import { peek, want, failed, fetchedAt } from '../tv/js/league.js';
-import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote } from '../tv/js/highlights.js';
+import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote, highlightsMain } from '../tv/js/highlights.js';
 import { heroRow, findReplays, replaysOf, sourceCaption, nightLabel, canReplay } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playGame } from '../tv/js/player.js';
@@ -82,15 +82,15 @@ function heroModel(g0) {
 }
 function heroHtml(g0) {
   const m = heroModel(g0), g = show(g0).g;
-  if (highlightsLead(g0)) { if (highlightsOpened(g0)) m.acts = [['reveal', 'Reveal score', false]]; m.acts.unshift(['highlights', 'Highlights on YouTube', true]); if (m.slab[1] === 'Score hidden') m.cap = highlightsNote(g0)?.line || ''; }   // (nothing else to watch)
+  if (highlightsLead(g0)) { if (highlightsOpened(g0)) m.acts = [['reveal', 'Reveal score', false]]; m.acts.unshift(['highlights', highlightsMain(g0).label, highlightsMain(g0).icon]); m.say = highlightsNote(g0)?.line || ''; if (m.slab[1] === 'Score hidden') m.cap = ''; }   // (nothing else to watch)
   else if (hasHighlights(g0)) m.acts.splice(1, 0, ['highlights', 'Highlights', false]);
   const trow = (t) => `<div class="tr${t.abbr === favTeam() ? ' mine' : ''}"><span class="tedge" style="--te:${teamPalette(t).p}"></span>${crestImg(team(t), 40)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="rc">${m.shield ? `${esc(recordFor(t).text || '')}${recordFor(t).text ? ' · as of tip-off' : ''}` : recText(t)}</div></div>${!m.shield && g.state !== 'pre' ? `<b class="sc">${esc(t.score ?? '')}</b>` : ''}</div>`;
   const score = !m.shield && g.state !== 'pre' ? ` · ${esc(g.away.score)}–${esc(g.home.score)}` : '';
   const slab = m.shield && m.slab[1] === 'Score hidden' ? `<div><b>${esc(m.slab[0])}</b><span>${ic('eyeOff')}Score hidden</span></div>` : `<div><b>${esc(m.slab[0])}</b><span>${esc(m.slab[1])}</span></div>`;
-  const acts = m.acts.map(([a, l, play], i) => (i === 0 ? `<button class="pill${play ? '' : ' noicon'}" data-hero="${a}">${play ? ic('play') : ''}${esc(l)}</button>` : `<button class="ghost" data-hero="${a}">${esc(l)}</button>`)).join('');
+  const acts = m.acts.map(([a, l, play], i) => (i === 0 ? `<button class="pill${play ? '' : ' noicon'}" data-hero="${a}">${play ? ic(play === true ? 'play' : play) : ''}${esc(l)}</button>` : `<button class="ghost" data-hero="${a}">${esc(l)}</button>`)).join('');
   return `<div class="nb-hero" data-g="${esc(g0.id)}"><div class="ey" data-hero="game">${esc(`${m.ey[0]} · ${m.ey[1]}`)}${ic('chevR')}${m.liveTag ? '<span class="live sm">Live</span>' : ''}</div>
     <div class="mt" data-hero="game">${trow(g.away)}<div class="at">AT</div>${trow(g.home)}</div><div class="slab" style="${clockVars(g)}">${slab}</div>
-    <div class="act">${acts}</div>${m.cap ? `<div class="cap">${esc(m.cap)}</div>` : ''}</div>`;
+    <div class="act">${acts}${m.say ? `<span class="say">${m.say}</span>` : ''}</div>${m.cap ? `<div class="cap">${esc(m.cap)}</div>` : ''}</div>`;
 }
 function heroAct(a, g) {
   if (a === 'live') return playGame(g);

@@ -17,8 +17,12 @@ or iPhone** (section 5). Reviewed independently: `REVIEW-independent-1.md`, `REV
   with their lengths, or for a hidden game "the main plays" and "more plays".
 - When the video isn't known, YouTube opens on a search for the game. For a hidden game Rapt asks first ("Not now" has the focus):
   a search's titles, pictures and lengths can give the result away.
-- When Rapt has looked and a hidden game's video isn't there, the page says so before he presses ("Highlights not up yet"; its own page adds
-  when it checked) and looks again every 10 minutes while it is open. After 30 hours it says that none was found.
+- When Rapt has looked and the video isn't there, no button promises it. For a hidden game the main button is "Check again" beside
+  "Highlights not up yet" (its own page has when it checked, and Search YouTube, which asks first); the page looks again every 10 minutes while
+  it is open, and the button is Highlights again once the video is up. With the score showing, or 30 hours after tip-off ("No highlights found"),
+  the main button is "Search YouTube".
+- "Check provider" looks for the full game; when nothing is found, it lists the provider's videos that name one of the teams, if there are any.
+- A question takes no answer in its first 400 ms (the second half of a double press).
 - The hidden game's page puts what to do (watch first, then reveal) right by those two buttons. The provider's full game is a quiet row of its own.
 - A double-click is one press (800 ms), and doesn't close the question that the first one opened.
 - The video is looked up as soon as its button leads on a page, so the press opens it at once. A press that comes first joins

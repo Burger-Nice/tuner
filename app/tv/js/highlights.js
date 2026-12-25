@@ -39,15 +39,24 @@ function noted(g, none) {
   if (Date.now() - g.date < TO) setTimeout(() => { if (missed.has(g.id)) emit('replays', g.id); }, 10 * MIN + 1000);
 }
 export function highlightsNote(g) {
-  const at = g && show(g).hidden ? missed.get(g.id) : 0;
+  const at = g && missed.get(g.id);
   if (!at) return null;
-  return Date.now() - g.date > TO ? { short: 'No video found', line: 'No NBA highlights found' }
-    : { short: 'No video yet', line: 'Highlights not up yet', at: new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) };
+  return Date.now() - g.date > TO ? { line: 'No highlights found' }
+    : { line: 'Highlights not up yet', at: new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) };
 }
-// What the hidden game's page says beside its Highlights and Reveal buttons: a title and a sentence.
+// The main button of a game with nothing but its highlights to watch: it never promises a video that Rapt knows isn't there.
+// does: what openHighlights then does ('open' the video, 'check' whether it's up, 'search' YouTube).
+const OPEN = { does: 'open', label: 'Highlights on YouTube', icon: 'play' }, SEARCH = { does: 'search', label: 'Search YouTube', icon: 'search' };
+let checking = null;   // the game whose Check again is under way
+export function highlightsMain(g) {
+  const n = highlightsNote(g);
+  return !n || !onlyHighlights(g) ? OPEN : n.at && show(g).hidden ? { does: 'check', label: checking === g.id ? 'Checking…' : 'Check again', icon: 'refresh' } : SEARCH;
+}
+export const highlightsRow = (g) => (highlightsNote(g) ? SEARCH : OPEN);   // (the same in a menu)
+// What the hidden game's page says beside its buttons: a title and a sentence.
 export function highlightsWords(g) {
   const n = highlightsNote(g);
-  if (n) return n.at ? ['The highlights aren’t up yet', `Checked at ${n.at}. Rapt looks again every 10 minutes.`] : ['No NBA highlights found', 'A YouTube search may show the score.'];
+  if (n) return n.at ? [n.line, `Checked at ${n.at}. Rapt looks again every 10 minutes.`, `Checked at ${n.at}`] : [n.line, 'A YouTube search may show the score.'];
   return highlightsOpened(g) ? ['Seen the highlights?', 'Reveal the score when you’re ready.'] : ['Watch the highlights first', 'Rapt shows the score when you say so.'];
 }
 // He has opened this hidden game's highlights (its own video, or a search for it): from then on Reveal is offered beside them (it still asks, and nothing
@@ -130,7 +139,8 @@ function sayFinding() {
 }
 // ui, each app's own: menu(rows) asks which of the two cuts; ask({ title, text, yes, no, onYes, alt, onAlt, yesFirst, risky }) a question; here() is he
 // still where he pressed it (nothing opens over another page)
-export async function openHighlights(g, ui) {
+// does: as highlightsMain says; 'open' looks the video up first, and asks when there is none.
+export async function openHighlights(g, ui, does = 'open') {
   const { menu, ask, here = () => true } = ui;
   if (!g || busy || (done.id === g.id && Date.now() - done.at < 800)) return;
   busy = true;
@@ -141,28 +151,32 @@ export async function openHighlights(g, ui) {
     if (e.type === 'keydown') { if (/^(Arrow|Escape|Backspace|GoBack)/.test(e.key)) moved = true; return; }
     if (mine?.contains(e.target)) return;
     const b = e.target.closest?.('button, a, .fx, [data-act]');
-    if (b && !/Highlights|Finding…/.test(b.textContent)) moved = true;
+    if (b && !/Highlights|Finding…|Checking…|Check again|Search YouTube/.test(b.textContent)) moved = true;
   };
   const mine = pressed;
   for (const k of ['keydown', 'click']) window.addEventListener(k, act, true);
   try {
-    slow = setTimeout(() => { told = sayFinding(); }, 700);
-    const { cut, longer, failed } = await find(g);
+    if (does === 'check') { checking = g.id; emit('replays', g.id); }
+    else slow = setTimeout(() => { told = sayFinding(); }, 700);
+    const [{ cut, longer, failed }] = does === 'search' ? [{}] : await Promise.all([find(g), does === 'check' ? new Promise((ok) => { setTimeout(ok, 600); }) : 0]);   // (a check too quick to see looks like nothing happened)
     clearTimeout(slow);
     told?.();
+    if (does === 'check') { checking = null; emit('replays', g.id); }
     if (moved || !here()) return;
     const hid = show(g).hidden;
+    // (the page has the answer: the new time, or its button is Highlights again)
+    if (does === 'check' && !failed) { if (cut || longer) toast('The highlights are up', 3000); return; }
     if (!cut && !longer) {
       const go = () => openLink(searchUrl(g));
       // (a search's titles, pictures and lengths can give the result away)
-      if (!hid) { if (!failed) toast('No NBA video of it yet: searching YouTube', 3500); return await go(); }
+      if (!hid) { if (!failed && does !== 'search') toast('No NBA video of it yet: searching YouTube', 3500); return await go(); }
       const search = async () => { if (await go()) opened(g); };
       const s = { no: 'Not now', yes: 'Search YouTube', onYes: search, risky: true };
       if (failed) return ask({ ...s, title: 'Couldn’t look for the highlights', text: 'Rapt couldn’t reach its list of videos. A YouTube search may show the score.', yes: 'Try again', yesFirst: true, risky: false, onYes: () => { done.id = null; openHighlights(g, ui); }, alt: 'Search YouTube', onAlt: search });
       if (Date.now() - g.date > KEPT) return ask({ ...s, title: 'This game is over 30 days old', text: 'Rapt only knows the videos of the last 30 days. A YouTube search may show the score.' });
       if (Date.now() - g.date > TO) return ask({ ...s, title: 'No highlights found', text: 'Rapt has no NBA video of this game. A YouTube search may show the score.' });   // (none will come any more)
-      if (Date.now() - g.date > 8 * H) return ask({ ...s, title: 'No highlights so far', text: 'Rapt hasn’t found the NBA’s video yet. Try again later. A YouTube search may show the score.' });
-      return ask({ ...s, title: 'No highlights yet', text: 'They’re usually up a few hours after the game. A YouTube search may show the score.' });
+      if (does === 'search') return ask({ ...s, title: 'Search YouTube?', text: 'The results may show the score.' });
+      return ask({ ...s, title: 'Highlights not up yet', text: `${Date.now() - g.date > 8 * H ? 'Rapt hasn’t found the NBA’s video of it.' : 'They’re usually up a few hours after the game.'} A YouTube search may show the score.` });
     }
     const start = async (x) => { if (await openLink(videoUrl(x.id))) opened(g); };
     // (YouTube's own page is out of Rapt's hands: said once, the first time)
@@ -176,7 +190,7 @@ export async function openHighlights(g, ui) {
       { icon: 'play', label: `Extended · ${hid ? 'more plays' : mins(longer)}`, run: () => play(longer) },
     ]);
   } finally {
-    clearTimeout(slow); busy = false; if (!moved) done = { id: g.id, at: Date.now() };
+    clearTimeout(slow); busy = false; if (!moved && does !== 'check') done = { id: g.id, at: Date.now() };
     for (const k of ['keydown', 'click']) window.removeEventListener(k, act, true);
   }
 }

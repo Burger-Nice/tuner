@@ -9,15 +9,17 @@ import { push, current, screenEl } from './router.js';
 import { contextMenu, confirmMenu, overlayOpen } from './ui.js';
 import { replaysOf } from './catchup.js';
 import { watchFromTipoff } from './replay.js';
-import { hasHighlights, openHighlights } from './highlights.js';
+import { hasHighlights, highlightsMain, highlightsRow, openHighlights } from './highlights.js';
 import { tc, gameName, reveal as revealIt } from './nba/common.js';
 
 // Highlights from a button or a card: the two cuts' menu opens under it (drawn again meanwhile: under its new self)
-export function highlightsFrom(node, g) {
+export function highlightsFrom(node, g, does = highlightsMain(g).does) {
   const at = current();
   const now = () => (node?.isConnected ? node : screenEl()?.querySelector('[data-act="highlights"], .fx:focus') || document.body);
-  return openHighlights(g, { menu: (rows) => contextMenu(now(), rows, { cls: 'cu-w', title: 'Highlights on YouTube', scrim: true }), ask: confirmMenu, here: () => current() === at && !overlayOpen() });
+  return openHighlights(g, { menu: (rows) => contextMenu(now(), rows, { cls: 'cu-w', title: 'Highlights on YouTube', scrim: true }), ask: confirmMenu, here: () => current() === at && !overlayOpen() }, does);
 }
+
+export const highlightsItem = (node, g) => { const m = highlightsRow(g); return { icon: m.icon, label: m.label, run: () => highlightsFrom(node, g, m.does) }; };   // (its row in a menu)
 
 export function gameMenu(card, g) {
   if (!g) return;
@@ -27,7 +29,7 @@ export function gameMenu(card, g) {
     { lead: tc(g.away, 's24'), label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) },
     { lead: tc(g.home, 's24'), label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) },
   ];
-  if (hasHighlights(g)) rows.unshift({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(card, g) });
+  if (hasHighlights(g)) rows.unshift(highlightsItem(card, g));
   if (!rp) {
     if (show(g).hidden) rows.push({ icon: 'eye', label: 'Reveal score', run: () => revealIt({ dataset: { g: g.id }, hasAttribute: () => true }) });
     return contextMenu(card, rows.map((r) => ({ ...r, lead: undefined, icon: r.icon || 'chevR' })), { title: gameName(g), scrim: true });

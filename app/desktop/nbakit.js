@@ -4,17 +4,17 @@
 import { esc, ic, crestImg, confirm, menu, current } from './ui.js';
 import { unseenFor, markSeen, markSeenMany, revealAll, gameById, knownGames } from '../tv/js/games.js';
 import { gameName } from '../tv/js/nba/common.js';
-import { hasHighlights, openHighlights, pressedNode, revealText } from '../tv/js/highlights.js';
+import { hasHighlights, highlightsMain, highlightsRow, openHighlights, pressedNode, revealText } from '../tv/js/highlights.js';
 
 const { NBA } = window;
 // A crest in its disc: a team ({ abbr, logo }) or an abbreviation.
 export const crest = (t, size = 26) => crestImg(typeof t === 'string' ? { abbr: t, logo: NBA.logoFor(t) } : { ...t, logo: t.logo || NBA.logoFor(t.abbr) }, size);
 // A finished game's highlights, and their row in a menu (null when it has none)
-export function highlights(g) {
+export function highlights(g, does = highlightsMain(g).does) {
   const at = current(), b = pressedNode()?.getBoundingClientRect();   // (the two cuts open under the button, however long the lookup took)
-  return openHighlights(g, { menu: (rows) => menu('Highlights on YouTube', rows, b?.width ? { at: { x: b.left, y: b.bottom + 8 } } : {}), ask: confirm, here: () => current() === at });
+  return openHighlights(g, { menu: (rows) => menu('Highlights on YouTube', rows, b?.width ? { at: { x: b.left, y: b.bottom + 8 } } : {}), ask: confirm, here: () => current() === at }, does);
 }
-export const hlRow = (g) => (hasHighlights(g) ? { label: 'Highlights on YouTube', icon: 'play', run: () => highlights(g) } : null);
+export const hlRow = (g) => { if (!hasHighlights(g)) return null; const m = highlightsRow(g); return { label: m.label, icon: m.icon, run: () => highlights(g, m.does) }; };
 // 'Sun 25 Oct' for the evening a game belongs to (the night rule: before 06:00 is the evening before).
 export const dayDate = (t) => new Date(t - 6 * 3600e3).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
 const gameOf = (id) => gameById(id) || unseenFor().find((g) => g.id === id) || knownGames().find((g) => g.id === id);
@@ -47,7 +47,7 @@ export const pinNote = (v) => `<div class="nb-pin nbz">${ic('eyeOff')}<span clas
 // No copy from before the unseen game: the table is covered. keep: the first button (Keep it hidden, Show the East).
 export function coverHtml(title, v, keep = '<button class="ghost sm" data-act="keep">Keep it hidden</button>') {
   const more = v.games.length > 1 ? ` and ${v.games.length - 1} more result${v.games.length > 2 ? 's' : ''}` : '';
-  return `<div class="cover nb-cov"><div class="h">${ic('eyeOff')}<span>${esc(title)}</span></div><p>They include ${esc(gameName(v.game))} (${esc(dayDate(v.game.date))})${more}, which you haven't seen on this iPhone. Rapt had no copy from before that tip-off.</p><div class="act nbz">${keep}${revealBtn(v.games)}</div></div>`;
+  return `<div class="cover nb-cov"><div class="h">${ic('eyeOff')}<span>${esc(title)}</span></div><p>They include ${esc(gameName(v.game))} (${esc(dayDate(v.game.date))})${more}, which you haven't seen on this PC. Rapt had no copy from before that tip-off.</p><div class="act nbz">${keep}${revealBtn(v.games)}</div></div>`;
 }
 // Flat blocks where rows will be.
 export const blocks = (n, h = 44, top = 12) => `<div class="nb-sks" style="margin-top:${top}px">${Array.from({ length: n }, () => `<div class="sk" style="height:${h}px"></div>`).join('')}</div>`;

@@ -118,7 +118,8 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   await shot('hidden-ask');
   check('hidden, no video yet: the page\'s note has it, with the time', await ev((id) => { const n = HL.highlightsNote(GM.gameById(id)); return n?.line === 'Highlights not up yet' && /^\d\d:\d\d$/.test(n.at); }, G));
   await ev(() => [...document.querySelectorAll('[data-act="no"]')].filter((x) => x.offsetParent).pop().click()); await p.waitForTimeout(500);
-  check('Not now: nothing opens', !opened.length); list = two;
+  check('Not now: nothing opens', !opened.length);
+  list = two;
   await openOn(); await p.waitForTimeout(700);
   r = await rows();
   check('hidden: no lengths', r.length === 2 && !r.some((x) => /min/.test(x)), r);
@@ -159,6 +160,19 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   const heroText = await ev((s) => { const b = [...document.querySelectorAll(s)].find((x) => x.offsetParent); return [b?.textContent, b?.parentElement.textContent]; }, lead);
   check('no recordings: Highlights leads, no channel to pick', /Highlights on YouTube/.test(heroText[0]) && !/Pick the channel|Watch from tip-off/.test(heroText[1]), heroText);
   await shot('no-recordings');
+  // the main button doesn't promise a video that isn't there: it checks again, and is Highlights once the video is up
+  const label = () => ev((x) => [...document.querySelectorAll(x)].filter((n) => n.offsetParent).pop()?.textContent.trim(), btn);
+  await ev(() => { localStorage.setItem('tuner.nbaSeen', JSON.stringify({ upTo: Date.now() - 48 * 3600e3, ids: [] })); });
+  await p.reload(); await until(() => ev(async (id) => { window.GM = await import('/tv/js/games.js'); window.HL = await import('/tv/js/highlights.js'); return window.__tunerTest?.state().acc && !!GM.gameById(id); }, G));
+  await ev((id) => { GM.setShield('all'); const g = GM.gameById(id); g.date = Date.now() - 12 * 3600e3; GM.holdGame(g); }, G); list = []; await ev(() => HL.forget()); await goGame(G);
+  check('no video: the main button is Check again', await until(async () => await label() === 'Check again', 9000), await label());
+  await press(btn); await p.waitForTimeout(250); check('it says that it is checking', await label() === 'Checking…', await label());
+  await p.waitForTimeout(900); check('still none: no question, nothing opens', !opened.length && await label() === 'Check again', await label());
+  await press('[data-act="hlsearch"], [data-gact="hlsearch"]'); await p.waitForTimeout(200); await ev(() => [...document.querySelectorAll('[data-act="yes"]')].filter((x) => x.offsetParent).pop()?.click()); await p.waitForTimeout(300);
+  check('Search YouTube asks first, and a second quick press is no answer', !opened.length && await ev(() => [...document.querySelectorAll('[data-act="yes"]')].some((x) => x.offsetParent)));
+  await p.waitForTimeout(300); await ev(() => [...document.querySelectorAll('[data-act="no"]')].filter((x) => x.offsetParent).pop().click()); await p.waitForTimeout(500);
+  list = [vid('cut', 3)]; await press(btn); await p.waitForTimeout(1100);
+  check('it is up now: the button is Highlights again, and nothing opened by itself', !opened.length && await label() === 'Highlights on YouTube', await label());
   check('no page errors', !errs.length, errs);
   await b.close();
   console.log(bad ? `${bad} failed` : 'all passed');

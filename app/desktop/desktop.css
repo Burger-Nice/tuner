@@ -1624,8 +1624,15 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .gm-teams .ellipsis, .gm-body .ghost .ellipsis { line-height: 20px; }
 .gm-full p { margin: 4px 0 0; }
 .gm-full b { font: 650 15px/20px var(--a-font-text); }
-.gm-hero .gm-say { text-wrap: balance; position: relative; margin: 14px 0 0; text-align: center; font: 500 14px/20px var(--a-font-text); color: var(--a-text-2); }
+.gm-hero .gm-say { text-wrap: balance; position: relative; margin: 22px 0 0; text-align: center; font: 500 14px/20px var(--a-font-text); color: var(--a-text-2); }
 .gm-hero .gm-say b { display: block; font: 650 17px/24px var(--a-font-text); color: var(--a-text-1); }
 .gm-hero + .gm-body > .gm-full { display: flex; align-items: center; gap: 20px; text-align: left; }
 .gm-full .tx { flex: 1; min-width: 0; }
 .gm-cov.gm-full .act { flex: none; flex-wrap: nowrap; margin: 0; }
+.gm-say button { padding: 12px 4px; margin: -12px -4px; border: 0; background: none; font: inherit; color: var(--a-text-1); text-decoration: underline; text-underline-offset: 3px; }
+.nb-hero .act .say, .nb-act .say { margin-left: 8px; font: 500 14px/20px var(--a-font-text); color: var(--a-text-2); }
+.gm-hero .gm-say + .gm-act { margin-top: 14px; }
+.gm-say button { cursor: pointer; }
+.gm-full p { transition: color .2s; }
+.gm-full.lit p { color: var(--a-text-1); }
+.pill svg.i-refresh, .pill svg.i-search { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; }   /* (drawn with lines: filled, they are a blot) */

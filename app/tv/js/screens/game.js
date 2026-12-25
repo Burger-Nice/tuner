@@ -8,9 +8,9 @@ import { playGame, watching } from '../player.js';
 import { current, push } from '../router.js';
 import { focus } from '../focus.js';
 import { contextMenu, confirmMenu, overlayOpen } from '../ui.js';
-import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, keepsReplays, nightLabel } from '../catchup.js';
+import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, keepsReplays, nightLabel, videosNaming } from '../catchup.js';
 import { watchFromTipoff, resumeGame, backToLive, sourcesSheet, chooseVideo, lookAgain, pickChannel } from '../replay.js';
-import { hasHighlights, highlightsLead, highlightsWords, revealText } from '../highlights.js';
+import { hasHighlights, highlightsLead, highlightsMain, highlightsWords, revealText } from '../highlights.js';
 import { highlightsFrom } from '../gamemenu.js';
 import { behindReplay, shielded, replayPick, liveByClock, replayProgress, holdGame, boxTable, teamStatsOf } from '../games.js';
 
@@ -71,7 +71,7 @@ function draw() {
   else if (g.state !== 'pre' && !v.hidden && reps && !reps.length && keepsReplays()) watch += `<span class="btn2 fx" tabindex="-1" data-act="rewatch">${ic('hist')}Rewatch…</span>`;
   // its highlights on YouTube: the main button when there is no replay to watch instead
   const hidLead = v.hidden && g.state === 'post' && highlightsLead(g0);
-  if (hasHighlights(g0) && !hidLead) watch += `<span class="${/class="btn fx"/.test(watch) || (v.hidden && (best || inReplay)) ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="highlights">${ic('play')}Highlights${highlightsLead(g0) ? ' on YouTube' : ''}</span>`;
+  if (hasHighlights(g0) && !hidLead) watch += `<span class="${/class="btn fx"/.test(watch) || (v.hidden && (best || inReplay)) ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="highlights">${highlightsLead(g0) ? `${ic(highlightsMain(g0).icon)}${highlightsMain(g0).label}` : `${ic('play')}Highlights`}</span>`;
   const tabs = [['away', g.away.name], ['home', g.home.name], ...(v.hidden ? [] : [['plays', 'Plays']]), ['team', 'Team stats']];
   if (!tabs.some(([k]) => k === tab)) tab = 'away';
   let body;
@@ -87,11 +87,11 @@ function draw() {
     const lk = replaysLooked(g0), day = dateText(new Date(g0.date + 3 * 864e5 - 6 * 3600e3), { weekday: 'short' });
     const still = Date.now() < g0.date + 3 * 864e5;
     // nothing but its highlights: they lead here, Reveal beside them (it asks); the provider's side is a quiet row below
-    const lookB = `<span class="btn2 sm fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Checking…' : 'Check now'}</span>`, [say, how] = highlightsWords(g0);
+    const lookB = `<span class="btn2 sm fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Checking…' : 'Check provider'}</span>`, [say, how] = highlightsWords(g0), main = highlightsMain(g0);
     const maybe = lk ? `Not at your provider. Checked at ${hm(lk.at)}.` : still ? `Rapt looks for it at your provider until ${day}.` : 'Your provider may have added it since.';
     if (hidLead) body = `<div class="state big cu-state hl-lead"><b>${say}</b><p>${how}</p>
-      <div class="row-flex" data-row><span class="btn fx hl-main" tabindex="-1" data-act="highlights">${ic('play')}Highlights on YouTube</span>${revealB}</div>
-      <div class="hl-more"><span class="t-cap${notYet === g0.id ? ' lit' : ''}"><b>Full game</b>${maybe}</span><div class="row-flex" data-row>${lookB}<span class="btn2 sm fx" tabindex="-1" data-act="choose">${ic('search')}Provider’s videos</span></div></div></div>`;
+      <div class="row-flex" data-row><span class="btn fx hl-main" tabindex="-1" data-act="highlights">${ic(main.icon)}${main.label}</span>${revealB}${main.does === 'check' ? `<span class="btn2 fx" tabindex="-1" data-act="hlsearch">${ic('search')}Search YouTube</span>` : ''}</div>
+      <div class="hl-more"><span class="t-cap${notYet === g0.id ? ' lit' : ''}"><b>Full game</b>${maybe}</span><div class="row-flex" data-row>${lookB}</div></div></div>`;
     else body = card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${still ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
       `<span class="btn fx" tabindex="-1" data-act="pickch">${ic('live')}Pick the channel</span><span class="btn2 fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : notYet === g0.id ? 'Not there yet' : 'Look again'}</span><span class="btn2 fx" tabindex="-1" data-act="choose">${ic('search')}Choose a video</span>${revealB}`,
       lk ? `Looked at ${hm(lk.at)} in ${lk.tables ? `${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ` : ''}${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : '');
@@ -128,6 +128,7 @@ export default {
       const gg = gameById(id);
       if (b.dataset.act === 'tipoff' || b.dataset.act === 'again') return watchFromTipoff(gg);
       if (b.dataset.act === 'highlights') return highlightsFrom(b, gg);
+      if (b.dataset.act === 'hlsearch') return highlightsFrom(b, gg, 'search');
       if (b.dataset.act === 'resume') return resumeGame(gg);
       if (b.dataset.act === 'golive') return backToLive(gg);
       if (b.dataset.act === 'choose') return chooseVideo(gg);
@@ -141,6 +142,7 @@ export default {
           draw();
           const none = !replaysOf(gg)?.length;
           if (none) { notYet = it; clearTimeout(notYetT); notYetT = setTimeout(() => { notYet = ''; if (current() === 'game') draw(); }, 3000); draw(); }   // (the answer: the sentence beside the button lights up)
+          if (none && mine && highlightsLead(gg) && videosNaming(gg).length) { focus(el.querySelector('.cu-state [data-act="look"]')); return chooseVideo(gg); }   // (not found by itself: what the provider has of these teams)
           if (mine) focus((none && el.querySelector('.cu-state [data-act="look"]')) || el.querySelector('.cu-state .btn') || el.querySelector('[data-tab-g]'));
         });
         draw(); return;

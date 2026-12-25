@@ -4,17 +4,17 @@
 import { esc, ic, crestImg, confirm, menu, current } from './ui.js';
 import { unseenFor, markSeen, markSeenMany, revealAll, gameById, knownGames } from '../tv/js/games.js';
 import { gameName } from '../tv/js/nba/common.js';
-import { hasHighlights, openHighlights, revealText } from '../tv/js/highlights.js';
+import { hasHighlights, highlightsMain, highlightsRow, openHighlights, revealText } from '../tv/js/highlights.js';
 
 const { NBA } = window;
 // A crest in its disc: a team ({ abbr, logo }) or an abbreviation.
 export const crest = (t, size = 26) => crestImg(typeof t === 'string' ? { abbr: t, logo: NBA.logoFor(t) } : { ...t, logo: t.logo || NBA.logoFor(t.abbr) }, size);
 // A finished game's highlights, and their row in a menu (null when it has none)
-export function highlights(g) {
+export function highlights(g, does = highlightsMain(g).does) {
   const at = current();
-  return openHighlights(g, { menu: (rows) => menu('Highlights on YouTube', rows), ask: confirm, here: () => current() === at });
+  return openHighlights(g, { menu: (rows) => menu('Highlights on YouTube', rows), ask: confirm, here: () => current() === at }, does);
 }
-export const hlRow = (g) => (hasHighlights(g) ? { label: 'Highlights on YouTube', icon: 'play', run: () => highlights(g) } : null);
+export const hlRow = (g) => { if (!hasHighlights(g)) return null; const m = highlightsRow(g); return { label: m.label, icon: m.icon, run: () => highlights(g, m.does) }; };
 // 'Sun 25 Oct' for the evening a game belongs to (the night rule: before 06:00 is the evening before).
 export const dayDate = (t) => new Date(t - 6 * 3600e3).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
 const gameOf = (id) => gameById(id) || unseenFor().find((g) => g.id === id) || knownGames().find((g) => g.id === id);

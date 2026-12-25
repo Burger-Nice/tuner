@@ -19,8 +19,8 @@ import { openPlayer, seasonOf, ordinalOf, posName } from './player.js';
 import { pickerHtml, openPicker, confOf } from './picker.js';
 import * as newsMod from './news.js';
 import * as statsMod from './teamstats.js';
-import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote } from '../highlights.js';
-import { highlightsFrom, gameMenu } from '../gamemenu.js';
+import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote, highlightsMain } from '../highlights.js';
+import { highlightsFrom, highlightsItem, gameMenu } from '../gamemenu.js';
 import { heroRow, findReplays, replaysOf, sourceCaption } from '../catchup.js';
 import { watchFromTipoff, resumeGame, backToLive, sourcesSheet, pickChannel } from '../replay.js';
 
@@ -130,7 +130,7 @@ export function teamPage({ pushed = false } = {}) {
     const v = show(g), s = sideOf(v.g, abbr);
     // the hero state table's catch-up rows (catch-up 5.1)
     const row = heroRow(g);
-    if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', v.hidden ? 'Game page' : 'Box score']], cap: `Last game${dot}${s.word} ${esc(s.op.name)}<br>` + (v.hidden ? (highlightsNote(g) ? highlightsNote(g).line : highlightsOpened(g) ? '<span class="k" style="margin-top:3px">Hold</span> More' : 'Score hidden') : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}`) };
+    if (highlightsLead(g)) return { btns: [['highlights', `${ic(highlightsMain(g).icon)}${highlightsMain(g).label}`], highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', v.hidden ? 'Game page' : 'Box score']], cap: (highlightsNote(g) && v.hidden && highlightsOpened(g) ? highlightsNote(g).line : `Last game${dot}${s.word} ${esc(s.op.name)}`) + '<br>' + (v.hidden ? (highlightsNote(g) && !highlightsOpened(g) ? highlightsNote(g).line : highlightsOpened(g) ? '<span class="k" style="margin-top:3px">Hold</span> More' : 'Score hidden') : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}`) };
     if (row) {
       const k = row.kind;
       if (k === 'live-tipoff') return { btns: [['watch', `${ic('play')}Watch live`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], v.hidden ? ['reveal', `Reveal ${esc(gameName(g))}`] : ['game', 'Box score']], cap: '' };
@@ -464,7 +464,7 @@ export function teamPage({ pushed = false } = {}) {
       { icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) },
       { icon: 'chevR', label: `${s.op.name} page`, run: () => push('team', { abbr: s.op.abbr }) },
     ];
-    if (hasHighlights(g)) rows.unshift({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(tile, g) });
+    if (hasHighlights(g)) rows.unshift(highlightsItem(tile, g));
     if (v.hidden) rows.push({ icon: 'eye', label: 'Reveal score', run: () => reveal({ dataset: { g: g.id }, hasAttribute: () => true }, () => draw()) });
     const head = { title: gameName(g), scrim: true };
     if (!rp) return contextMenu(tile, rows, head);

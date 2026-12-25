@@ -926,9 +926,17 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .gm-teams .ellipsis, .gm-body .ghost .ellipsis { line-height: 20px; }
 .gm-full p { margin: 4px 0 0; }
 .gm-full b { font: 650 15px/20px var(--a-font-text); }
-.gm-hero .gm-say { text-wrap: balance; margin: 14px 24px 0; text-align: center; font: var(--ph-sub); color: var(--a-text-2); }
+.gm-hero .gm-say { text-wrap: balance; margin: 20px 24px 0; text-align: center; font: var(--ph-sub); color: var(--a-text-2); }
 .gm-hero .gm-say b { display: block; font: 650 17px/24px var(--a-font-text); color: var(--a-text-1); }
 .gm-cov.gm-full .act { margin-top: 12px; }
 .hm-card .act.two { flex-wrap: wrap; }
 .hm-card .act.two .pill { flex: 1 0 60%; }
 .hm-card .act.two [data-act="reveal"] { order: 3; flex: 1 0 100%; }
+.gm-say button { padding: 12px 4px; margin: -12px -4px; border: 0; background: none; font: inherit; color: var(--a-text-1); text-decoration: underline; text-underline-offset: 3px; }
+.nb-hero .act .say, .tp-head .nb-act .say { flex: 1; min-width: 0; padding: 0 0 0 4px; font: 500 13px/16px var(--a-font-text); color: var(--a-text-2); text-wrap: balance; }
+.gm-hero .gm-say + .gm-act { margin-top: 14px; }
+.gm-hero .gm-side .crest { width: 104px !important; height: 104px !important; }
+.gm-hero .gm-head { margin-top: 22px; }
+.gm-full p { transition: color .2s; }
+.gm-full.lit p { color: var(--a-text-1); }
+.pill svg.i-refresh, .pill svg.i-search { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; }   /* (drawn with lines: filled, they are a blot) */

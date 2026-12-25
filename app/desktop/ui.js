@@ -56,7 +56,7 @@ const IC = {
   drag: '<path d="M5 9h14M5 15h14"/>',
   eye: '<path d="M2.5 12C3.5 9.2 7 5 12 5s8.5 4.2 9.5 7c-1 2.8-4.5 7-9.5 7s-8.5-4.2-9.5-7z"/><circle cx="12" cy="12" r="3"/>',
 };
-export const ic = (n, cls = '') => (IC[n] ? `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>` : tvIc(n, cls));
+export const ic = (n, cls = '') => (IC[n] ? `<svg class="ic i-${n} ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>` : tvIc(n, cls));
 export { esc };
 
 // ---------- pages, with a history ----------
@@ -210,8 +210,9 @@ export function radio(title, rows, value, onPick, { sub = '' } = {}) {
   return menu(title, rows.map((r) => ({ label: r.l, sub: r.sub, icon: String(r.v) === String(value) ? 'tick' : '', run: () => onPick(r.v) })), { sub });
 }
 export function confirm({ title, text, yes, no = 'Cancel', onYes, alt = '', onAlt, yesFirst = false, risky = false }) {   // (risky: the yes can show a score, so it isn't the bright one)
+  const born = Date.now();   // (a double press: its second half isn't an answer)
   return sheet(`<h3>${esc(title)}</h3>${text ? `<p class="tx">${esc(text)}</p>` : ''}<div class="act2${alt ? ' three' : ''}"><button class="ghost" data-act="no">${esc(no)}</button>${alt ? `<button class="ghost" data-act="alt">${esc(alt)}</button>` : ''}<button class="${risky ? 'ghost' : 'pill noicon'}" data-act="yes">${esc(yes)}</button></div>`, {
-    center: true, focusSel: yesFirst ? '[data-act="yes"]' : undefined, onClick: (act, t, close) => { close(); if (act === 'yes') onYes(); else if (act === 'alt') onAlt(); },
+    center: true, focusSel: yesFirst ? '[data-act="yes"]' : undefined, onClick: (act, t, close) => { if (Date.now() - born < 400) return; close(); if (act === 'yes') onYes(); else if (act === 'alt') onAlt(); },
   });
 }
 // the TV's hold-OK menu: right-click (and Shift F10 / the menu key from the keyboard, main.js) on anything matching sel
