@@ -888,6 +888,10 @@ function syncSubs() {
   // a track WebKit turned on by itself (the stream's default, the iPhone's caption setting) is adopted as the pick
   if (!subWant) { const sh = tt.find((t) => t.mode === 'showing'); if (sh) subWant = subSettings().mode === 'off' ? { off: true } : { lang: sh.language, label: sh.label, auto: true }; }
   const pick = chosenTrack(tt), nat = nativeView();
+  // A film's subtitle track also comes as a second one of kind 'forced', which WebKit now and then turns on by itself.
+  // Only one of a stream's tracks can be read at a time, so the pick's cues never came: that one off, the pick on again.
+  const taken = pick && !online.has(pick) ? [...(video.textTracks || [])].filter((t) => t.kind === 'forced' && t.mode !== 'disabled') : [];
+  if (taken.length) { for (const t of taken) t.mode = 'disabled'; pick.mode = 'disabled'; }
   for (const t of tt) {
     const want = t === pick ? (nat ? 'showing' : 'hidden') : 'disabled';
     if (t.mode !== want) t.mode = want;

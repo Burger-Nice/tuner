@@ -250,7 +250,7 @@ window.TUNER_TEST = true;
           T().push('detail', { title: C.catalog.movie.titles.find((x) => x.name === 'The Long Night') });
           await until(() => $('.dt-head [data-act="play"]') && /Kestrel|plays here/.test($('.dt-head')?.innerText || ''), 10000); await wait(700);
           $('.dt-head [data-act="play"]')?.click();
-          if (!(await until(() => player()?.playing, 15000)) || !$('#ph-player video')) { check(`again ${n}`, true, `not playing: ${JSON.stringify(player())} ${($('.dt-head')?.innerText || '').slice(0, 120)}`); continue; }
+          if (!(await until(() => player()?.playing, 15000)) || !$('#ph-player video')) { check(`again ${n}`, true, `not playing: ${JSON.stringify(player())} ${JSON.stringify(T().state())} toast=${document.querySelector('.toast, #toast, .ph-toast')?.innerText || ''} heads=${document.querySelectorAll('.dt-head').length} btn=${[...document.querySelectorAll('.dt-head [data-act="play"]')].map((b) => b.innerText + (b.getClientRects().length ? '+' : '-')).join('/')} sheet=${document.querySelector('#ph-sheets')?.innerText?.slice(0, 200) || ''}`); continue; }
           const vv = $('#ph-player video'), t0 = Date.now(), log = [];
           const st = () => [...(vv?.textTracks || [])].map((t) => `${t.kind[0]}/${t.language}/${t.mode}/${t.cues?.length ?? '-'}`).join(',');
           const seen = await until(() => $('.pv-subs:not([hidden]) span'), 5000);
