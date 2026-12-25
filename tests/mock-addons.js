@@ -193,7 +193,10 @@ const ratings = () => ({
 
 // What scripts/moods/make.py publishes, made here from the moods that come with the app: each title is most like the 20 after
 // it, and one comedy and one gripping series are new since the app was built
+// (TITLES_FILE=<a real titles.json>: that one instead)
+const REAL = process.env.TITLES_FILE && JSON.parse(fs.readFileSync(process.env.TITLES_FILE, 'utf8'));
 function titlesFile() {
+  if (REAL) return REAL;
   const { genres, data } = new Function(`${fs.readFileSync(path.join(__dirname, '../app/tv/js/moods-data.js'), 'utf8').replace(/^export /gm, '')}\nreturn { genres, data };`)();
   const side = (kind, mood, extra) => {
     const t = [...data[kind].titles, extra], keys = Object.keys(data[kind].moods).filter((k) => !['gem', 'quick'].includes(k)), k = 20;
@@ -292,7 +295,8 @@ function moodMeta(id, host) {
   if (!moodTitles) {
     const src = fs.readFileSync(path.join(__dirname, '../app/tv/js/moods-data.js'), 'utf8');
     const { genres, data } = new Function(`${src.replace(/^export /gm, '')}\nreturn { genres, data };`)();
-    moodTitles = new Map(['movie', 'series'].flatMap((type) => data[type].titles.map(([n, name, year, r, gs]) => [`tt${String(n).padStart(7, '0')}`, { n, type, name, year, r, genres: gs.map((g) => genres[g]) }])));
+    const all = (type) => (REAL ? [...REAL[type].t.map((r) => [...r.slice(0, 4), r[4].map((g) => genres.indexOf(REAL.genres[g])).filter((g) => g >= 0)]), ...data[type].titles] : data[type].titles);
+    moodTitles = new Map(['movie', 'series'].flatMap((type) => all(type).map(([n, name, year, r, gs]) => [`tt${String(n).padStart(7, '0')}`, { n, type, name, year, r, genres: gs.map((g) => genres[g]) }])));
   }
   const x = moodTitles.get(id);
   if (!x || x.n % 23 === 0) return null;
