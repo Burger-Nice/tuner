@@ -10,7 +10,7 @@ import { on, settings, saveSettings } from '../tv/js/state.js';
 import { ensure } from '../tv/js/catalog.js';
 import { nba, startNba, myGame, favTeam, isMine, clockVars, show, bestChannel, findFeeds, feedsNow, dayGames, dayLabel, recordFor, hidden, shielded, behindReplay, heldLive, retryScores, gameById, ordinal, liveByClock, setShield, shieldMode } from '../tv/js/games.js';
 import { peek, want, failed, fetchedAt } from '../tv/js/league.js';
-import { hasHighlights, onlyHighlights, highlightsLead, highlightsOpened } from '../tv/js/highlights.js';
+import { hasHighlights, onlyHighlights, highlightsLead, highlightsOpened, highlightsNote } from '../tv/js/highlights.js';
 import { heroRow, findReplays, replaysOf, sourceCaption, nightLabel, canReplay } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playGame } from '../tv/js/player.js';
@@ -93,7 +93,7 @@ function deskActs(m, g0) {
 }
 function heroHtml(g0) {
   const m = heroModel(g0), g = show(g0).g;
-  if (highlightsLead(g0)) { if (highlightsOpened(g0)) m.acts = [['reveal', 'Reveal score', false]]; m.acts.unshift(['highlights', 'Highlights on YouTube', true]); if (m.slab[1] === 'Score hidden') m.cap = ''; }   // (nothing else to watch)
+  if (highlightsLead(g0)) { if (highlightsOpened(g0)) m.acts = [['reveal', 'Reveal score', false]]; m.acts.unshift(['highlights', 'Highlights on YouTube', true]); if (m.slab[1] === 'Score hidden') m.cap = highlightsNote(g0)?.line || ''; }   // (nothing else to watch)
   else if (hasHighlights(g0)) m.acts.splice(1, 0, ['highlights', 'Highlights', false]);
   m.acts = deskActs(m, g0);
   const trow = (t) => `<div class="tr${t.abbr === favTeam() ? ' mine' : ''}"><span class="tedge" style="--te:${teamPalette(t).p}"></span>${crestImg(team(t), 40)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="rc">${m.shield ? `${esc(recordFor(t).text || '')}${recordFor(t).text ? ' · as of tip-off' : ''}` : recText(t)}</div></div>${!m.shield && g.state !== 'pre' ? `<b class="sc">${esc(t.score ?? '')}</b>` : ''}</div>`;
@@ -232,7 +232,7 @@ export default {
         push('game', { id: card.dataset.g });
       }
     });
-    root.addEventListener('dblclick', (e) => { const card = e.target.closest('.gcard[data-g]'); const g = card && (gameById(card.dataset.g) || games.find((x) => x.id === card.dataset.g)); if (g) watchGame(g); });
+    root.addEventListener('dblclick', (e) => { if (e.target.closest('.d, button')) return; const card = e.target.closest('.gcard[data-g]'); const g = card && (gameById(card.dataset.g) || games.find((x) => x.id === card.dataset.g)); if (g) watchGame(g); });
     longPress(root, '.gcard[data-g]', (card) => { const g = gameById(card.dataset.g) || games.find((x) => x.id === card.dataset.g); if (g) cardMenu(g); });
     longPress(root, '[data-lp]', (n) => { const p = leaderList.find((x) => x.id === n.dataset.lp); if (p) menu(p.name, [{ label: `${NBA.team(p.abbr)?.name || p.abbr} page`, lead: crestImg(team({ abbr: p.abbr }), 28), run: () => push('team', { abbr: p.abbr }) }, { label: 'Player card', icon: 'user', run: () => openPlayer(p, { from: 'leaders' }) }]); });
     mountRest();

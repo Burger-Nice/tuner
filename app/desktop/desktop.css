@@ -1613,7 +1613,6 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .tp-head > * { grid-column: 1 / -1; }
 .tp-head > .tp-plate { grid-column: 1; }
 .tp-head > .tp-rec { grid-column: 2; margin-top: 12px; }
-.gm-cov p small { display: block; margin-top: 4px; font: 500 14px/20px var(--a-font-text); color: var(--a-text-3); }
 html.pv-up #toast { bottom: 150px; }   /* (over the player's bar; on the root element, so the overlay window has it too) */
 button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16px; height: 16px; flex: none; color: var(--a-text-3); }
 .menu .lr > .crest { margin: 0 -5px; }   /* (as wide as the icons: the labels line up) */
@@ -1622,3 +1621,11 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .gm-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 720px; margin: 12px auto 0; }
 .gm-teams .ghost.sm { height: 56px; border-radius: 14px; padding: 0 16px; justify-content: flex-start; }
 .gm-teams .ghost svg { width: 16px; height: 16px; margin-left: auto; flex: none; }
+.gm-teams .ellipsis, .gm-body .ghost .ellipsis { line-height: 20px; }
+.gm-full p { margin: 4px 0 0; }
+.gm-full b { font: 650 15px/20px var(--a-font-text); }
+.gm-hero .gm-say { text-wrap: balance; position: relative; margin: 14px 0 0; text-align: center; font: 500 14px/20px var(--a-font-text); color: var(--a-text-2); }
+.gm-hero .gm-say b { display: block; font: 650 17px/24px var(--a-font-text); color: var(--a-text-1); }
+.gm-hero + .gm-body > .gm-full { display: flex; align-items: center; gap: 20px; text-align: left; }
+.gm-full .tx { flex: 1; min-width: 0; }
+.gm-cov.gm-full .act { flex: none; flex-wrap: nowrap; margin: 0; }

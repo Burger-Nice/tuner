@@ -20,7 +20,7 @@ import { heroRow, findReplays, replaysOf, sourceCaption } from '../tv/js/catchup
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { esc, ic, push, back, isShown, menu, radio, confirm, sheet, longPress, nav, cleanCh } from './ui.js';
 import { crest, revealIds, revealBtn, onReveal, paint, highlights, hlRow } from './nbakit.js';
-import { hasHighlights, highlightsLead, highlightsOpened } from '../tv/js/highlights.js';
+import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote } from '../tv/js/highlights.js';
 import { openPlayer } from './nbaplayer.js';
 import { storyCard, openStory, storyById } from './nbanews.js';
 
@@ -93,7 +93,7 @@ function heroParts(abbr, g) {
   if (!sched(abbr) && failed(`schedule:${abbr}`)) return { btns: [['retry', `${ic('refresh')}Try again`]], cap: 'ESPN isn’t answering · Rapt tries again every minute' };
   if (!g) return { btns: [], cap: '' };
   const v = show(g), s = sideOf(v.g, abbr), row = heroRow(g);
-  if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', v.hidden ? 'Game page' : 'Box score']], cap: '',
+  if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', v.hidden ? 'Game page' : 'Box score']], cap: '', say: highlightsNote(g)?.line || '',
     last: `<button class="tp-nx nbz" data-tact="game"><span class="lb">Last game · ${esc(shortDay(g.date))}</span><span class="mu nbz">${crest(s.op, 24)}<span class="ellipsis">${s.word} ${esc(s.op.name)} · ${v.hidden ? 'score hidden' : `${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}`}</span>${ic('chevR')}</span></button>` };
   if (row) {
     const k = row.kind;
@@ -145,7 +145,7 @@ function headHtml(abbr, games, hero) {
   <div class="tp-plate nbz"><span class="pl">${crest(abbr, 50)}</span><div class="nm"><div class="loc">${esc(n.city)}</div><div class="nk">${esc(n.name)}</div></div></div>
   <div class="tp-rec nbz">${data ? recHtml : failed(`schedule:${abbr}`) ? '' : '<div class="sk" style="width:180px;height:40px"></div>'}</div>
   ${parts.last ? '<div class="tp-two"><div>' : next}${parts.last || ''}
-  ${btns ? `<div class="nb-act nbz">${btns}</div>` : ''}${parts.last ? `</div><div>${next}</div></div>` : ''}${parts.cap ? `<div class="cap">${parts.cap}</div>` : ''}</div>`;
+  ${btns ? `<div class="nb-act nbz">${btns}</div>` : ''}${parts.say ? `<div class="cap">${parts.say}</div>` : ''}${parts.last ? `</div><div>${next}</div></div>` : ''}${parts.cap ? `<div class="cap">${parts.cap}</div>` : ''}</div>`;
 }
 
 // ---------- Schedule ----------

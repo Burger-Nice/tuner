@@ -10,7 +10,7 @@ import { on, settings, saveSettings } from '../tv/js/state.js';
 import { ensure } from '../tv/js/catalog.js';
 import { nba, startNba, myGame, favTeam, isMine, clockVars, show, bestChannel, findFeeds, feedsNow, dayGames, dayLabel, recordFor, hidden, shielded, behindReplay, heldLive, retryScores, gameById, ordinal, liveByClock, setShield, shieldMode } from '../tv/js/games.js';
 import { peek, want, failed, fetchedAt } from '../tv/js/league.js';
-import { hasHighlights, highlightsLead, highlightsOpened } from '../tv/js/highlights.js';
+import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote } from '../tv/js/highlights.js';
 import { heroRow, findReplays, replaysOf, sourceCaption, nightLabel, canReplay } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playGame } from '../tv/js/player.js';
@@ -82,7 +82,7 @@ function heroModel(g0) {
 }
 function heroHtml(g0) {
   const m = heroModel(g0), g = show(g0).g;
-  if (highlightsLead(g0)) { if (highlightsOpened(g0)) m.acts = [['reveal', 'Reveal score', false]]; m.acts.unshift(['highlights', 'Highlights on YouTube', true]); if (m.slab[1] === 'Score hidden') m.cap = ''; }   // (nothing else to watch)
+  if (highlightsLead(g0)) { if (highlightsOpened(g0)) m.acts = [['reveal', 'Reveal score', false]]; m.acts.unshift(['highlights', 'Highlights on YouTube', true]); if (m.slab[1] === 'Score hidden') m.cap = highlightsNote(g0)?.line || ''; }   // (nothing else to watch)
   else if (hasHighlights(g0)) m.acts.splice(1, 0, ['highlights', 'Highlights', false]);
   const trow = (t) => `<div class="tr${t.abbr === favTeam() ? ' mine' : ''}"><span class="tedge" style="--te:${teamPalette(t).p}"></span>${crestImg(team(t), 40)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="rc">${m.shield ? `${esc(recordFor(t).text || '')}${recordFor(t).text ? ' · as of tip-off' : ''}` : recText(t)}</div></div>${!m.shield && g.state !== 'pre' ? `<b class="sc">${esc(t.score ?? '')}</b>` : ''}</div>`;
   const score = !m.shield && g.state !== 'pre' ? ` · ${esc(g.away.score)}–${esc(g.home.score)}` : '';

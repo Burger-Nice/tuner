@@ -20,8 +20,8 @@ import { resumeItem, openTitle } from '../actions.js';
 import { launchOpen, launchDone } from '../launch.js';
 import { ringFor, ringName } from '../ring.js';
 import { gameMenu, highlightsFrom } from '../gamemenu.js';
-import { hasHighlights, highlightsLead, highlightsOpened, revealText } from '../highlights.js';
-import { tipsIn } from '../nba/common.js';
+import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote, revealText } from '../highlights.js';
+import { tipsIn, gameName } from '../nba/common.js';
 import { morningGame, WINDOW, findReplays, replaysOf, programmeView, heroRow, videoMask, sourceCaption } from '../catchup.js';
 import { heroAct, heroHold, resumeGame, watchFromTipoff, playProgramme } from '../replay.js';
 import { resumeAddonItem } from '../titlecopies.js';
@@ -269,7 +269,7 @@ function lineView(l) {
       v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : hasHighlights(g) ? 'Highlights' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
-    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', v.meta[2]]; } v.verb = 'Highlights on YouTube'; v.play = true; v.right = highlightsOpened(g) ? 'Reveal score' : 'Game page'; v.hold = 'More'; }   // (no room for a longer hint)
+    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', v.meta[2]]; } v.verb = 'Highlights on YouTube'; v.play = true; v.right = highlightsOpened(g) ? 'Reveal score' : 'Game page'; v.hold = 'More'; if (highlightsNote(g)) v.meta.push(highlightsNote(g).line); }   // (no room for a longer hint)
     const ra = recLine(g.away, g), rh = recLine(g.home, g);
     // the morning after: where the replay is and until when ("US: ESPN HD · replays until Thu 29 · late")
     if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
@@ -804,7 +804,7 @@ function lineHold(l, node) {
     if (hasHighlights(g)) rowsM.push({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(node, g) });
     rowsM.push({ icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) }, { icon: 'chevR', label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) }, { icon: 'chevR', label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) });
     if (hid) rowsM.push({ icon: 'eye', label: 'Reveal score', run: () => askReveal(g) });
-    return contextMenu(node, rowsM);
+    return contextMenu(node, rowsM, { title: gameName(g), scrim: true });
   }
   if (l.kind === 'ch') return chMenu(node, l.ch);
 }

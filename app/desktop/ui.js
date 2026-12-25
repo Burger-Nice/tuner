@@ -157,8 +157,8 @@ function mountFloat(html, cls, { onClick, onClose, kind = 'sheet', scrim = true,
   const entry = { ov, onClose, kind, opener: document.activeElement };
   floats.push(entry);
   requestAnimationFrame(() => ov.classList.add('in'));
-  const close = () => closeFloat(entry);
-  ov.querySelector('.scrim')?.addEventListener('mousedown', close);
+  const close = () => closeFloat(entry), born = Date.now();
+  ov.querySelector('.scrim')?.addEventListener('mousedown', () => { if (Date.now() - born > 400) close(); });   // (a double-click's second press lands here)
   ov.addEventListener('click', (e) => { const t = e.target.closest('[data-act]'); if (t && onClick) onClick(t.dataset.act, t, close, e); });
   ov.addEventListener('contextmenu', (e) => e.preventDefault());
   // the keyboard: the first thing in it, unless the pointer opened it
@@ -182,6 +182,7 @@ export const sheetOpen = floatOpen;
 export const closeTopSheet = closeTopFloat;
 // a sheet: at the right, 440 px (full: 560), the scrim behind it
 export function sheet(html, { full = false, onClick, onClose, cls = '', center = false, focusSel } = {}) {
+  const say = document.getElementById('toast'); if (say) say.hidden = true;   // (a message never lies over a question)
   return mountFloat(`<div class="sheet${full ? ' full' : ''}${center ? ' center' : ''} ${cls}">${html}</div>`, center ? 'dlg' : 'rs', { onClick, onClose, focusSel });
 }
 // rows: [{ label, sub, icon, lead (markup), run, dis, info, key }]: at the pointer when the pointer opened it (a

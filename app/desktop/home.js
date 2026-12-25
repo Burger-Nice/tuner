@@ -9,7 +9,7 @@ import { S, on, store, scoped, settings, markWatched, favList, isFav, toggleFav 
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
 import { nba, myGame, clockVars, clockText, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
-import { hasHighlights, onlyHighlights, highlightsLead, highlightsOpened } from '../tv/js/highlights.js';
+import { hasHighlights, onlyHighlights, highlightsLead, highlightsOpened, highlightsNote } from '../tv/js/highlights.js';
 import { highlights, hlRow, revealIds } from './nbakit.js';
 import { WINDOW, morningGame, heroRow, canReplay, findReplays, replaysOf, programmeView, videoMask } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
@@ -151,7 +151,7 @@ function lineView(l) {
       v.verb = 'Game page'; v.noplay = true; v.right = replaysOf(g)?.length ? ['tipoff', 'Watch again'] : hasHighlights(g) ? ['highlights', 'Highlights'] : null;
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
-    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', hidHtml()]; } v.verb = 'Highlights on YouTube'; v.noplay = false; v.right = highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', 'Game page']; }
+    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', hidHtml()]; } v.verb = 'Highlights on YouTube'; v.noplay = false; v.right = highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', 'Game page']; if (highlightsNote(g)) v.meta.push(highlightsNote(g).line); }
     v.pic = { kind: 'game', g };
     return v;
   }
@@ -466,7 +466,7 @@ export default {
         openRowItem(r, x);
       }
     });
-    root.addEventListener('dblclick', (e) => { const card = e.target.closest('.row [data-i], .row .gcard[data-g]'); if (!card) return; const r = rows[+card.closest('.row').dataset.ri], x = card.dataset.i != null ? r?.list[+card.dataset.i] : r?.list.find((g) => g.id === card.dataset.g); if (x) playRowItem(r, x); });
+    root.addEventListener('dblclick', (e) => { if (e.target.closest('.d, button')) return; const card = e.target.closest('.row [data-i], .row .gcard[data-g]'); if (!card) return; const r = rows[+card.closest('.row').dataset.ri], x = card.dataset.i != null ? r?.list[+card.dataset.i] : r?.list.find((g) => g.id === card.dataset.g); if (x) playRowItem(r, x); });
     // the lit line answers the hovered line after 150 ms (the lines under it slide); the picture after its 600 ms rest
     let hovT = 0;
     root.addEventListener('mouseover', (e) => { const ln = e.target.closest('.hm-lineup .e[data-line]'); clearTimeout(hovT); if (ln) hovT = setTimeout(() => drawLit(+ln.dataset.line), 150); });

@@ -12,9 +12,9 @@ export const crest = (t, size = 26) => crestImg(typeof t === 'string' ? { abbr: 
 // A finished game's highlights, and their row in a menu (null when it has none)
 export function highlights(g) {
   const at = current();
-  return openHighlights(g, { menu: (rows) => menu(`${gameName(g)} · on YouTube`, rows), ask: confirm, here: () => current() === at });
+  return openHighlights(g, { menu: (rows) => menu('Highlights on YouTube', rows), ask: confirm, here: () => current() === at });
 }
-export const hlRow = (g) => (hasHighlights(g) ? { label: 'Highlights', icon: 'play', sub: 'On YouTube', run: () => highlights(g) } : null);
+export const hlRow = (g) => (hasHighlights(g) ? { label: 'Highlights on YouTube', icon: 'play', run: () => highlights(g) } : null);
 // 'Sun 25 Oct' for the evening a game belongs to (the night rule: before 06:00 is the evening before).
 export const dayDate = (t) => new Date(t - 6 * 3600e3).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
 const gameOf = (id) => gameById(id) || unseenFor().find((g) => g.id === id) || knownGames().find((g) => g.id === id);

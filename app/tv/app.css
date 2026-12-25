@@ -305,4 +305,5 @@ input.field[readonly]{caret-color:transparent}
 .hl-more .row-flex{gap:16px;flex:none}
 .state.big.cu-state.hl-lead{width:720px}
 .hl-more [data-act=look]{min-width:172px;justify-content:center;box-sizing:border-box}
-.ctxmenu.yt .ctxhead{text-transform:none;letter-spacing:0;font:650 16px/22px var(--a-font-text);color:var(--a-text-1)}
+.cu-state .hl-more .t-cap b{display:block;margin:0;font:650 16px/20px var(--a-font-text);color:var(--a-text-1)}
+.hl-more .t-cap.lit{color:var(--a-text-1)}

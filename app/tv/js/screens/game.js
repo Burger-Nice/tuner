@@ -10,7 +10,7 @@ import { focus } from '../focus.js';
 import { contextMenu, confirmMenu, overlayOpen } from '../ui.js';
 import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, keepsReplays, nightLabel } from '../catchup.js';
 import { watchFromTipoff, resumeGame, backToLive, sourcesSheet, chooseVideo, lookAgain, pickChannel } from '../replay.js';
-import { hasHighlights, highlightsLead, highlightsOpened, revealText } from '../highlights.js';
+import { hasHighlights, highlightsLead, highlightsWords, revealText } from '../highlights.js';
 import { highlightsFrom } from '../gamemenu.js';
 import { behindReplay, shielded, replayPick, liveByClock, replayProgress, holdGame, boxTable, teamStatsOf } from '../games.js';
 
@@ -87,11 +87,11 @@ function draw() {
     const lk = replaysLooked(g0), day = dateText(new Date(g0.date + 3 * 864e5 - 6 * 3600e3), { weekday: 'short' });
     const still = Date.now() < g0.date + 3 * 864e5;
     // nothing but its highlights: they lead here, Reveal beside them (it asks); the provider's side is a quiet row below
-    const lookB = `<span class="btn2 sm fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Checking…' : notYet === g0.id ? 'Not there yet' : 'Check now'}</span>`, seen = highlightsOpened(g0);
-    const maybe = lk ? `Checked at ${hm(lk.at)}: your provider doesn’t have the full game${still ? ' yet' : ''}.` : still ? `Your provider may still add the full game: Rapt checks until ${day}.` : 'Your provider may have added the full game since.';
-    if (hidLead) body = `<div class="state big cu-state hl-lead"><b>${seen ? 'Seen the highlights?' : 'Watch the highlights first'}</b><p>${seen ? 'Reveal the score when you’re ready.' : 'Rapt shows the score when you say so.'}</p>
+    const lookB = `<span class="btn2 sm fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Checking…' : 'Check now'}</span>`, [say, how] = highlightsWords(g0);
+    const maybe = lk ? `Not at your provider. Checked at ${hm(lk.at)}.` : still ? `Rapt looks for it at your provider until ${day}.` : 'Your provider may have added it since.';
+    if (hidLead) body = `<div class="state big cu-state hl-lead"><b>${say}</b><p>${how}</p>
       <div class="row-flex" data-row><span class="btn fx hl-main" tabindex="-1" data-act="highlights">${ic('play')}Highlights on YouTube</span>${revealB}</div>
-      <div class="hl-more"><span class="t-cap">${maybe}</span><div class="row-flex" data-row>${lookB}<span class="btn2 sm fx" tabindex="-1" data-act="choose">${ic('search')}Provider’s videos</span></div></div></div>`;
+      <div class="hl-more"><span class="t-cap${notYet === g0.id ? ' lit' : ''}"><b>Full game</b>${maybe}</span><div class="row-flex" data-row>${lookB}<span class="btn2 sm fx" tabindex="-1" data-act="choose">${ic('search')}Provider’s videos</span></div></div></div>`;
     else body = card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${still ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
       `<span class="btn fx" tabindex="-1" data-act="pickch">${ic('live')}Pick the channel</span><span class="btn2 fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : notYet === g0.id ? 'Not there yet' : 'Look again'}</span><span class="btn2 fx" tabindex="-1" data-act="choose">${ic('search')}Choose a video</span>${revealB}`,
       lk ? `Looked at ${hm(lk.at)} in ${lk.tables ? `${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ` : ''}${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : '');
@@ -140,7 +140,7 @@ export default {
           const at = document.activeElement, mine = !overlayOpen() && (!el.contains(at) || at.dataset.act === 'look');   // (he may have gone on meanwhile)
           draw();
           const none = !replaysOf(gg)?.length;
-          if (none) { notYet = it; clearTimeout(notYetT); notYetT = setTimeout(() => { notYet = ''; if (current() === 'game') draw(); }, 3000); draw(); }   // (the answer where he is looking: on the button)
+          if (none) { notYet = it; clearTimeout(notYetT); notYetT = setTimeout(() => { notYet = ''; if (current() === 'game') draw(); }, 3000); draw(); }   // (the answer: the sentence beside the button lights up)
           if (mine) focus((none && el.querySelector('.cu-state [data-act="look"]')) || el.querySelector('.cu-state .btn') || el.querySelector('[data-tab-g]'));
         });
         draw(); return;

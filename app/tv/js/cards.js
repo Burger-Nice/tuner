@@ -6,7 +6,7 @@ import { nba, show, clockText, isMine, mySide, clockVars, ordinal, recordFor, be
 import { tipsIn } from './nba/common.js';
 import { heroRow, replaysOf, sourceCaption, nightLabel, videoMask, programmeView } from './catchup.js';
 import { catalog } from './catalog.js';
-import { hasHighlights, highlightsLead, highlightsOpened } from './highlights.js';
+import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote } from './highlights.js';
 import { posterTag } from './quality.js';
 import { chName } from './names.js';
 
@@ -153,7 +153,7 @@ export function gameHero(g0, { channel, feeds = 0, top, hub = false, focusPrimar
   let slab;
   const d = Math.round((g.date - Date.now()) / 60000);
   if (pre) slab = `<div class="slabfill"></div><div class="slabcontent ink"><span class="big">${d > 0 && d < 600 ? `${d} MIN` : hm(g.date)}</span><span class="cap">${nba.stale ? 'Scores unavailable' : `Tip-off ${hm(g.date)}`}</span></div>`;
-  else if (post) slab = `<div class="slabfill"></div><div class="slabcontent ink"><span class="big">${shield ? 'ENDED' : 'FINAL'}</span><span class="cap">${shield ? 'Score hidden' : nba.stale ? 'Scores unavailable' : g.period > 4 ? 'After overtime' : 'Full time'}</span></div>`;
+  else if (post) slab = `<div class="slabfill"></div><div class="slabcontent ink"><span class="big">${shield ? 'ENDED' : 'FINAL'}</span><span class="cap">${shield ? (lead ? highlightsNote(g0)?.short || nightLabel(g0.date) : 'Score hidden') : nba.stale ? 'Scores unavailable' : g.period > 4 ? 'After overtime' : 'Full time'}</span></div>`;
   else { const c = /half/i.test(g.detail) ? ['HALF', ''] : shield && g.period > 4 ? ['LIVE', ''] : [ordinal(g.period), g.clock]; slab = `<div class="slabfill"></div><div class="slabcontent ink"><span class="big">${esc(c[0])}</span>${c[1] ? `<span class="big">${esc(c[1])}</span>` : ''}<span class="cap">${shield ? 'Score hidden' : nba.stale ? 'Scores unavailable' : choose ? 'Game clock' : v.synced != null ? 'Live · synced' : 'Live'}</span></div>`; }
   return `<div class="hero-plate"${top ? ` style="top:${top}px"` : ''}>
   <div class="abs row-flex" style="left:24px;top:12px;gap:12px;height:24px">${hub ? '<span class="t-label" style="color:var(--a-pink-text)">Your team</span>' : ''}${status}</div>
@@ -208,7 +208,7 @@ export function replayHero(g0, row, { channel, top, hub = false } = {}) {
     cap = me ? `Final${dot}${+me.score > +op.score ? 'W' : 'L'} ${esc(me.score)}–${esc(op.score)}` : `Final${dot}${esc(g.away.score)}–${esc(g.home.score)}`;
     big = ['FINAL', '']; small = g.period > 4 ? 'After overtime' : 'Full time';
   }
-  if (k === 'looking' && highlightsLead(g0)) cap = highlightsOpened(g0) ? HOLDK : '';
+  if (k === 'looking' && highlightsLead(g0)) { cap = highlightsOpened(g0) ? HOLDK : ''; const n = highlightsNote(g0); small = n ? n.short : nightLabel(g0.date); if (!n) status = `${mine}<span class="t-label t-2">NBA</span>`; }   // (the middle says that the score is hidden: the slab has the date, or that there is no video yet)
   else if (hasHighlights(g0) && k !== 'behind') { btns.splice(k === 'looking' ? 1 : 2, 0, ['highlights', `${ic('play')}Highlights`]); if (btns.length > 2) cap = ''; }   // (three buttons leave the caption no room)
   const score = shield || k === 'behind' ? `<span class="shield" style="height:44px;padding:0 12px;font-size:16px;gap:8px">${ic('eyeOff')}<span>Score hidden</span></span>`
     : `<span class="score">${esc(g.away.score)}</span><span class="t-3" style="font:700 22px var(--a-font-display)">–</span><span class="score">${esc(g.home.score)}</span>`;

@@ -81,6 +81,8 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   check('the Worker is down: the search too', o.length === 1 && /results\?/.test(o[0]), o);
   down = false; list = [vid('cut', 3)]; await openOn(); o = await last();
   check('one video: it opens at once', o.join() === link('https://www.youtube.com/watch?v=cut________'), o);
+  await openOn(); await p.waitForTimeout(150); await press(btn); await p.waitForTimeout(500); o = opened.splice(0);
+  check('a double press opens it once', o.length === 1, o); await p.waitForTimeout(500);
   if (which === 'tv') {
     has = 'other'; await openOn(); o = await last();
     check('no YouTube app: whatever takes the link', o.join() === 'https://www.youtube.com/watch?v=cut________', o);
@@ -114,6 +116,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   const two = list; list = []; await openOn(); await p.waitForTimeout(900);
   check('hidden and no video known: it asks before a search that may show the score', !opened.length && await ev(() => [...document.querySelectorAll('[data-act="yes"]')].some((x) => x.offsetParent && /Search YouTube/.test(x.textContent))), opened);
   await shot('hidden-ask');
+  check('hidden, no video yet: the page\'s note has it, with the time', await ev((id) => { const n = HL.highlightsNote(GM.gameById(id)); return n?.line === 'Highlights not up yet' && /^\d\d:\d\d$/.test(n.at); }, G));
   await ev(() => [...document.querySelectorAll('[data-act="no"]')].filter((x) => x.offsetParent).pop().click()); await p.waitForTimeout(500);
   check('Not now: nothing opens', !opened.length); list = two;
   await openOn(); await p.waitForTimeout(700);

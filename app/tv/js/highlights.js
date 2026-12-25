@@ -14,7 +14,7 @@ const MIN = 60e3, H = 60 * MIN;
 const FROM = 90 * MIN, TO = 30 * H, KEPT = 30 * 24 * H;
 const known = new Map();   // game id -> { cut, longer, until }
 
-export const forget = () => { known.clear(); warmed.clear(); };   // (the tests)
+export const forget = () => { known.clear(); warmed.clear(); missed.clear(); done = { id: null, at: 0 }; };   // (the tests)
 
 export const hasHighlights = (g) => { const v = g && show(g).g; return !!v && v.state === 'post' && v.final !== false; };
 
@@ -28,6 +28,27 @@ function warm(g) {
   if (knows(g) || Date.now() - g.date > KEPT || Date.now() - (warmed.get(g.id) || 0) < 10 * MIN) return;
   warmed.set(g.id, Date.now());
   find(g).catch(() => {});
+}
+// Looked, and the NBA's video isn't there (yet): the pages say so before he presses, and look again while they are open.
+const missed = new Map();   // game id -> when that was seen
+function noted(g, none) {
+  if (!none) { if (missed.delete(g.id)) emit('replays', g.id); return; }
+  missed.set(g.id, Date.now());
+  emit('replays', g.id);
+  // (drawn again after ten minutes, a page that is open asks again)
+  if (Date.now() - g.date < TO) setTimeout(() => { if (missed.has(g.id)) emit('replays', g.id); }, 10 * MIN + 1000);
+}
+export function highlightsNote(g) {
+  const at = g && show(g).hidden ? missed.get(g.id) : 0;
+  if (!at) return null;
+  return Date.now() - g.date > TO ? { short: 'No video found', line: 'No NBA highlights found' }
+    : { short: 'No video yet', line: 'Highlights not up yet', at: new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) };
+}
+// What the hidden game's page says beside its Highlights and Reveal buttons: a title and a sentence.
+export function highlightsWords(g) {
+  const n = highlightsNote(g);
+  if (n) return n.at ? ['The highlights aren’t up yet', `Checked at ${n.at}. Rapt looks again every 10 minutes.`] : ['No NBA highlights found', 'A YouTube search may show the score.'];
+  return highlightsOpened(g) ? ['Seen the highlights?', 'Reveal the score when you’re ready.'] : ['Watch the highlights first', 'Rapt shows the score when you say so.'];
 }
 // He has opened this hidden game's highlights (its own video, or a search for it): from then on Reveal is offered beside them (it still asks, and nothing
 // shows by itself: opening a video isn't having watched it).
@@ -60,6 +81,7 @@ async function lookUp(g) {
     const d = await r.json(), v = pickVideos(d.list, g);
     // (nothing there, and the list hasn't been read for hours: that says nothing about this game)
     if (!v.cut && !v.longer && d.read != null && Date.now() - d.read > 2 * H) return { ...none, failed: true };
+    noted(g, !v.cut && !v.longer);
     if (v.cut || v.longer) known.set(g.id, { ...v, until: (v.cut && v.longer) || Date.now() - g.date > TO ? Infinity : Date.now() + 10 * MIN });   // (the other cut can come later)
     return v;
   } catch { return { ...none, failed: true }; } finally { clearTimeout(t); }
@@ -91,8 +113,10 @@ async function openLink(url) {
 
 const mins = (x) => `${Math.round(x.seconds / 60)} min`;
 let busy = false;
+let done = { id: null, at: 0 };   // the last one opened: a double-click is one press
 // The button he pressed says that Rapt is looking; from a menu or a card there is none, and a short message does. Back: puts its words back.
 let pressed = null;
+export const pressedNode = () => pressed;
 window.addEventListener('click', (e) => { pressed = e.target.closest?.('button, .btn, .btn2, .hf-e, .d') || null; }, true);
 function sayFinding() {
   let b = pressed?.isConnected && !pressed.matches('.lr') ? pressed : null;
@@ -108,7 +132,7 @@ function sayFinding() {
 // still where he pressed it (nothing opens over another page)
 export async function openHighlights(g, ui) {
   const { menu, ask, here = () => true } = ui;
-  if (!g || busy) return;
+  if (!g || busy || (done.id === g.id && Date.now() - done.at < 800)) return;
   busy = true;
   let slow = 0, told = null, moved = false;
   // he has gone on to something else meanwhile: moved the focus, went back, or pressed another button. A second press on
@@ -131,10 +155,10 @@ export async function openHighlights(g, ui) {
     if (!cut && !longer) {
       const go = () => openLink(searchUrl(g));
       // (a search's titles, pictures and lengths can give the result away)
-      if (!hid) return await go();
+      if (!hid) { if (!failed) toast('No NBA video of it yet: searching YouTube', 3500); return await go(); }
       const search = async () => { if (await go()) opened(g); };
       const s = { no: 'Not now', yes: 'Search YouTube', onYes: search, risky: true };
-      if (failed) return ask({ ...s, title: 'Couldn’t look for the highlights', text: 'Rapt couldn’t reach its list of videos. A YouTube search may show the score.', yes: 'Try again', yesFirst: true, risky: false, onYes: () => openHighlights(g, ui), alt: 'Search YouTube', onAlt: search });
+      if (failed) return ask({ ...s, title: 'Couldn’t look for the highlights', text: 'Rapt couldn’t reach its list of videos. A YouTube search may show the score.', yes: 'Try again', yesFirst: true, risky: false, onYes: () => { done.id = null; openHighlights(g, ui); }, alt: 'Search YouTube', onAlt: search });
       if (Date.now() - g.date > KEPT) return ask({ ...s, title: 'This game is over 30 days old', text: 'Rapt only knows the videos of the last 30 days. A YouTube search may show the score.' });
       if (Date.now() - g.date > TO) return ask({ ...s, title: 'No highlights found', text: 'Rapt has no NBA video of this game. A YouTube search may show the score.' });   // (none will come any more)
       if (Date.now() - g.date > 8 * H) return ask({ ...s, title: 'No highlights so far', text: 'Rapt hasn’t found the NBA’s video yet. Try again later. A YouTube search may show the score.' });
@@ -152,7 +176,7 @@ export async function openHighlights(g, ui) {
       { icon: 'play', label: `Extended · ${hid ? 'more plays' : mins(longer)}`, run: () => play(longer) },
     ]);
   } finally {
-    clearTimeout(slow); busy = false;
+    clearTimeout(slow); busy = false; if (!moved) done = { id: g.id, at: Date.now() };
     for (const k of ['keydown', 'click']) window.removeEventListener(k, act, true);
   }
 }
