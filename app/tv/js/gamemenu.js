@@ -5,11 +5,19 @@
 import { ic } from './util.js';
 import { show } from './games.js';
 import { playGame } from './player.js';
-import { push } from './router.js';
-import { contextMenu } from './ui.js';
+import { push, current, screenEl } from './router.js';
+import { contextMenu, confirmMenu, overlayOpen } from './ui.js';
 import { replaysOf } from './catchup.js';
 import { watchFromTipoff } from './replay.js';
+import { hasHighlights, openHighlights } from './highlights.js';
 import { tc, gameName, reveal as revealIt } from './nba/common.js';
+
+// Highlights from a button or a card: the two cuts' menu opens under it (drawn again meanwhile: under its new self)
+export function highlightsFrom(node, g) {
+  const at = current();
+  const now = () => (node?.isConnected ? node : screenEl()?.querySelector('[data-act="highlights"], .fx:focus') || document.body);
+  return openHighlights(g, { menu: (rows) => contextMenu(now(), rows, { cls: 'cu-w', title: 'On YouTube' }), ask: confirmMenu, here: () => current() === at && !overlayOpen() });
+}
 
 export function gameMenu(card, g) {
   if (!g) return;
@@ -19,10 +27,14 @@ export function gameMenu(card, g) {
     { lead: tc(g.home, 's24'), label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) },
     { icon: 'score', label: 'Open the game', run: () => push('game', { id: g.id }) },
   ];
-  if (!rp) return contextMenu(card, rows.map((r) => ({ ...r, lead: undefined, icon: r.icon || 'chevR' })));
+  if (hasHighlights(g)) rows.unshift({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(card, g) });
+  if (!rp) {
+    if (show(g).hidden) rows.push({ icon: 'eyeOff', label: `Reveal ${gameName(g)}`, run: () => revealIt({ dataset: { g: g.id }, hasAttribute: () => true }) });
+    return contextMenu(card, rows.map((r) => ({ ...r, lead: undefined, icon: r.icon || 'chevR' })), { title: gameName(g) });
+  }
   if (g.state === 'in') {
     rows.unshift({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
   } else rows.unshift({ icon: 'play', label: 'Watch from tip-off', run: () => watchFromTipoff(g) });
-  if (show(g).hidden) rows.push({ lead: `${ic('eyeOff', 'xs')}`, label: `Reveal ${gameName(g)}`, run: () => revealIt({ dataset: { g: g.id } }) });
+  if (show(g).hidden) rows.push({ lead: `${ic('eyeOff', 'xs')}`, label: `Reveal ${gameName(g)}`, run: () => revealIt({ dataset: { g: g.id }, hasAttribute: () => true }) });
   return contextMenu(card, rows, { cls: 'cu-w' });
 }
