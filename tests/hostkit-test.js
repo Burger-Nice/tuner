@@ -20,6 +20,10 @@ const { pathToFileURL } = require('url');
     assert.deepStrictEqual(waits, [0, 60, 120, 240, 300, 300]);
     assert.strictEqual(a.due(170), true); a.asked(); assert.strictEqual(a.due(160), false);
     assert.strictEqual(a.noAnswer(), false); t += 30000; assert.strictEqual(a.noAnswer(), true); a.answered(); assert.strictEqual(a.due(100), false); }
+  // what is on now: asked when it isn't known or has ended, at most once a minute
+  { let t = 1e6; const meta = { b: { now: 'x', end: t + 90e3 }, c: {} }, asked = [], ask = K.metaAsker(meta, (ids) => asked.push(ids.join()), () => t);
+    ask(['a', 'b', 'c']); ask(['a', 'b']); t += 61e3; ask(['a', 'b']); t += 30e3; ask(['a', 'b']);
+    assert.deepStrictEqual(asked, ['a', 'a', 'b']); }
   // Sync's rows: newer clocks behind their own row
   const d = { seenAt: 5, list: [{ label: 'Q2 9:00', at: 3 }, { label: 'Q2 9:20', at: 2 }, { label: 'Q2 9:40', at: 1 }], current: 1 };
   assert.deepStrictEqual(K.clockRows(d).map((r) => r.v), ['newer', '2', '1']);

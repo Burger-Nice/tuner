@@ -25,6 +25,8 @@ export function episodesOf(it) {
 export async function resumeItem(it, { restart } = {}) {
   if (it.kind === 'rp') return resumeReplay(it, { restart });
   if (it.copy && it.copy.source !== 'provider') return resumeAddonItem(it, { restart });   // an add-on copy: asked for again (add-ons SPEC 8.3)
+  // (marked watched in Movies or Series, never played: there is nothing to play it from but its page)
+  if (!it.url && !it.copy && (it.kind === 'movie' || it.kind === 'series')) return import('./shelves.js').then((m) => m.openItem({ ...it, imdb: it.imdb || (/^tt/.test(it.id) ? it.id : '') }));
   if (it.kind === 'movie' && playMasked(it)) return;   // a hidden game's video: the hidden-end timeline (catch-up 5.8)
   if (it.kind !== 'episode') return playVod(it, { restart });
   const hit = seriesCache.get(it.seriesId);

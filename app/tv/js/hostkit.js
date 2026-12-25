@@ -67,3 +67,16 @@ export function ownSubtitle(prefs, tracks, audioLang = '') {
   }
   return tracks.find((t) => isForced(t) && wants.includes(nm(t))) || null;
 }
+
+// ---------- what is on now, for the channels a player lists ----------
+// Asked for the ones not known yet, and again when the programme known has ended; each at most once a minute.
+export function metaAsker(meta, ask, clock = () => Date.now()) {
+  const at = new Map();
+  return (ids) => {
+    const now = clock();
+    const want = ids.filter((id) => (!meta[id] || (meta[id].end && meta[id].end <= now)) && now - (at.get(id) ?? -Infinity) > 60e3);
+    for (const id of want) at.set(id, now);
+    if (want.length) ask(want);
+    return want;
+  };
+}

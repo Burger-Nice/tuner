@@ -93,7 +93,8 @@ function show(name, params, fresh) {
   def.enter?.(el, params || {}, { fresh });
   for (const f of listeners) f(name);
 }
-const snap = () => ({ tab: nav.tab, tabParams: nav.tabParams, stack: nav.stack.map((x) => ({ ...x })) });
+// (y: how far down the page was, so Back and Forward return to the same place)
+const snap = () => ({ tab: nav.tab, tabParams: nav.tabParams, stack: nav.stack.map((x) => ({ ...x })), y: els.get(current())?.scrollTop || 0 });
 const hist = [];   // back history of whole states (Alt ←), so Back from a section switch returns too
 export function go(name, params) {
   closeAllFloats();
@@ -109,8 +110,6 @@ export function push(name, params) {
   if (!defs.has(name)) return;
   const top = nav.stack[nav.stack.length - 1];
   if (top && top.name === name && JSON.stringify(top.params) === JSON.stringify(params)) return;
-  const cur = els.get(current());
-  if (cur) { if (top) top.scroll = cur.scrollTop; else nav.tabScroll = cur.scrollTop; }
   hist.push(snap()); nav.fwd = [];
   nav.stack.push({ name, params });
   const el = elOf(name);
@@ -121,8 +120,8 @@ function restore(s, fresh = false) {
   nav.tab = s.tab; nav.tabParams = s.tabParams; nav.stack = s.stack;
   const top = nav.stack[nav.stack.length - 1];
   show(current(), top?.params || nav.tabParams || null, fresh);
-  const el = els.get(current()), y = top ? top.scroll : nav.tabScroll;
-  if (el && y != null) el.scrollTop = y;
+  const el = els.get(current());
+  if (el && s.y != null) el.scrollTop = s.y;
 }
 // Back: the top float first (a menu, a sheet, the palette), then the page history
 export function back() {

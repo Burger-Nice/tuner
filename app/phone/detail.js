@@ -14,7 +14,7 @@ import { openVideoGame } from '../tv/js/replay.js';
 import * as AD from '../tv/js/addons.js';
 import * as SH from '../tv/js/shelves.js';
 import { toast } from '../tv/js/ui.js';
-import { ic, esc, push, back, isShown, menu, longPress, facts } from './ui.js';
+import { ic, esc, push, back, current, isShown, menu, longPress, facts } from './ui.js';
 import { playsHere, handOff, infuseUrl, vlcUrl } from './streams.js';
 import { posterCard } from './cards.js';
 import * as TM from '../tv/js/tmdb.js';
@@ -72,12 +72,16 @@ function phoneRanking(x) {
 }
 
 // Open a title from a row, the library, search: an add-on item (its IMDb id first) or a provider title.
+let opening = 0;
 export async function openTitle(it) {
   if (!it) return;
+  const mine = ++opening, from = current();
   if (it.versions) return showTitle(it);
   const slow = setTimeout(() => toast(`Opening ${it.name}…`, 1500), 600);
   const tt = await SH.titleOf(it).catch(() => null);
   clearTimeout(slow);
+  if (mine !== opening) return;
+  if (current() !== from) return;   // (another title was pressed, or he went elsewhere: this one doesn't pop up late)
   if (!tt) { toast(`Rapt couldn't find ${it.name}'s details right now`, 3500); return; }
   showTitle(tt);
 }
@@ -189,25 +193,27 @@ function draw() {
 let soonT = 0;
 const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => { if (isShown('detail')) draw(); }, 120); };
 const rowsNow = () => seasonsList().flatMap((s) => s.eps).map((x) => rowOf.get(x));
-function playEpisode(e) {
+function playEpisode(e, restart = false) {
   if (e._row?.soon) return toast(`${epName(e)} isn't out yet`);
   const row = rowOf.get(e);
   const all = seasonsList().flatMap((s) => s.eps);
   const rows = rowsNow();
   if (tc?.active && row) {
     const q = tc.askEpisode(row);
+    const mine = my, x = tc;
     const go = () => {
+      if (mine !== my || !isShown('detail') || x !== tc) return;   // (he left while the add-ons were asked)
       const c = tc.episodeCopies(row)[0];
       if (c && !here(c)) { menu('Only MKV copies', [{ label: 'Open in Infuse', icon: 'ext', run: () => handOff(infuseUrl(linkOf(c)), 'Infuse') }, { label: 'Open in VLC', icon: 'ext', run: () => handOff(vlcUrl(linkOf(c)), 'VLC') }], { sub: 'This iPhone can\'t play MKV' }); return; }
-      if (!tc.playEpisode(row, rows)) { if (e._row) toast('No copy of this episode yet. Your add-ons are still looking'); else playVod(e, { queue: episodesFrom(all.filter((x) => !x._row), e) }); }
+      if (!tc.playEpisode(row, rows, { restart })) { if (e._row) toast('No copy of this episode yet. Your add-ons are still looking'); else playVod(e, { queue: episodesFrom(all.filter((x) => !x._row), e), restart }); }
     };
     if (q && tc.episodeAsking(row).length) { toast('Asking your add-ons…', 1500); Promise.race([q.done, new Promise((r) => setTimeout(r, 6000))]).then(go); } else go();
     return;
   }
-  playVod(e, { queue: episodesFrom(all.filter((x) => !x._row), e) });
+  playVod(e, { queue: episodesFrom(all.filter((x) => !x._row), e), restart });
 }
 function play(restart) {
-  if (t.kind !== 'movie') { const r = seriesResume(); if (r) playEpisode(r.e); return; }
+  if (t.kind !== 'movie') { const r = seriesResume(); if (r) playEpisode(r.e, restart); return; }
   if (tc?.active) { if (tc.waiting()) { tc.stopWait(); return tc.play({ now: true, restart }); } return tc.play({ restart }); }
   const v = t.versions?.length ? defaultVersion(t) : null;
   if (v) playVod(v, { restart });

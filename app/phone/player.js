@@ -23,7 +23,7 @@ import { hlsOf, tsOf, vlcUrl, infuseUrl, handOff, playsHere, limitReached } from
 import { subSettings } from '../tv/js/subs.js';
 import { langName, trackLang, NAME_ISO1 } from '../tv/js/subs/lang.js';
 import { parse } from '../tv/js/subs/parse.js';
-import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, nextAsker } from '../tv/js/hostkit.js';
+import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, nextAsker, metaAsker } from '../tv/js/hostkit.js';
 
 const $p = () => document.getElementById('ph-player');
 const MIN = 60e3;
@@ -43,7 +43,7 @@ host.impl = {
     lag.stop();
     if (P) end({ quiet: true });   // one stream: the old session ends first (its progress is saved by its exit)
     if (o.mode === 'live') {
-      const ring = o.entries ? unpack(o) : P?.ring || lastRing || [];
+      const ring = o.entries ? unpack(o) : lastRing || [];
       if (!ring.length) return { ok: false, error: 'No channels to play.' };
       lastRing = ring;
       P = { s, mode: 'live', ring, ringName: o.ring || 'All channels', index: Math.max(0, Math.min(ring.length - 1, o.index || 0)), game: null };
@@ -55,7 +55,7 @@ host.impl = {
       P = { s, mode: 'vod', entries: o.entries || [], index: o.index || 0, R, kind: R ? R.kind : 'vod', game: null, seg: {}, done: {} };
     } else return { ok: false, error: 'The phone player plays live channels, films, episodes and replays.' };
     P.subPrefs = o.subs || null;
-    if (subWant?.auto || subWant?.file) subWant = null;
+    subWant = null;   // (a pick belongs to its title: kept with it, and asked for again by autoSubs)
     open();
     load();
     if (pending && Date.now() - pending.at < 15000) say(pending.say);
@@ -67,7 +67,7 @@ host.impl = {
     const j = () => { try { return typeof arg === 'string' ? (arg ? JSON.parse(arg) : null) : arg; } catch { return null; } };
     if (what === 'meta') { Object.assign(meta, j() || {}); draw(); }
     else if (what === 'game') { P.game = j(); draw(); }
-    else if (what === 'ring') { const r = j(); if (r?.entries) { P.ring = unpack(r); lastRing = P.ring; P.ringName = r.name; const i = r.tune ? P.ring.findIndex((c) => c.id === String(r.tune)) : -1; if (i >= 0) tune(i); else draw(); } }
+    else if (what === 'ring') { const r = j(); if (r?.entries) { P.ring = unpack(r); P.ringName = r.name; const i = r.tune ? P.ring.findIndex((c) => c.id === String(r.tune)) : -1; if (i >= 0) tune(i); else draw(); } }
     else if (what === 'tune') { const i = P.ring?.findIndex((c) => c.id === String(arg)); if (i >= 0) tune(i); }
     else if (what === 'show-text') say(String(arg || ''));
     else if (what === 'queue') { const q = j(); if (q?.entries && P.mode === 'vod') P.entries.push(...q.entries); draw(); }
@@ -93,7 +93,7 @@ host.impl = {
   },
   stop: () => end({}),
 };
-let lastRing = null;
+let lastRing = null;   // (the list the app sent with its last play: a play without one means that list, not a group picked in here)
 // English sound first when the stream has more than one (the owner's rule); a pick in Audio still wins after this
 function englishSound() {
   const at = [...(video?.audioTracks || [])]; if (at.length < 2) return;
@@ -412,7 +412,9 @@ function tick() {
   if (!P || !video) return;
   segments();
   if (P.mode === 'vod' && video.currentTime > 0 && Date.now() - (P.lastProg || 0) > 5000) sendProgress(false);
+  if (P.playing && !P.err) nextTick();
   if (P.mode === 'live' || P.R) drawTrack();
+  if (P.mode === 'live') askMeta([chNow().id]);
   if (Math.floor(Date.now() / 1000) % 15 === 0) drawCorner();
 }
 function sendProgress(final) {
@@ -689,14 +691,14 @@ function actList() {
 }
 const actsHtml = () => { const a = actList(); return a.length ? `<div class="pv-row">${a.join('')}</div>` : ''; };
 const actsInline = () => actList().join('');
+const askMeta = metaAsker(meta, (ids) => emitEvent({ type: 'need-meta', session: P.s, ids }));
 function zapHtml() {
   if (P.mode !== 'live') return '';
   const n = P.ring.length, i = P.index;
   const around = [];
   for (let k = -1; k <= 6 && around.length < Math.min(n, 8); k++) around.push((i + k + n) % n);
   const ids = [...new Set(around)];
-  const want = ids.map((x) => P.ring[x].id).filter((id) => !meta[id]);
-  if (want.length) emitEvent({ type: 'need-meta', session: P.s, ids: want });
+  askMeta(ids.map((x) => P.ring[x].id));
   const rows = ids.map((x) => {
     const c = P.ring[x], m = meta[c.id] || {};
     return `<button class="lv-ch${x === i ? ' cur' : ''}" data-tune="${x}"><span class="no">${c.num || ''}</span>${tileOf(c)}<span class="col"><span class="nm"><span class="n">${esc(cleanCh(c.name))}</span>${m.live ? '<span class="live sm">Live</span>' : ''}</span><span class="pg${m.now ? '' : ' dim'}">${esc(m.now || (m.start === undefined ? '' : 'No guide information'))}</span></span></button>`;

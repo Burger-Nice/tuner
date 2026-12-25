@@ -4,7 +4,7 @@
 // Matching is word-prefix only and ignores accents and punctuation ("spiderman" finds Spider-Man).
 import { esc, ic, dot, logo, setHtml, hm, sized, initials } from '../util.js';
 import { chName } from '../names.js';
-import { S, on, store } from '../state.js';
+import { S, on, store, progressOf, inProgress } from '../state.js';
 import { catalog, ensure, searchAll, defaultVersion, browse } from '../catalog.js';
 import { guideNow, onNow } from '../guide.js';
 import { poster } from '../cards.js';
@@ -207,7 +207,7 @@ function openRes(v) {
   const t = catalog[a]?.titleById?.get(b) || catalog[a]?.titles?.find((x) => x.id === b);
   if (!t) return;
   // the top result's Play plays (your language and best quality, from where you stopped); everything else opens its page
-  if (kind === 'p') { if (!playMasked(t)) playVod(defaultVersion(t)); }
+  if (kind === 'p') { if (!playMasked(t)) playVod(t.versions.filter((v) => inProgress(progressOf(v))).sort((a, b) => progressOf(b).at - progressOf(a).at)[0] || defaultVersion(t)); }
   else openDetail(t);
 }
 
