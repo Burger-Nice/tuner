@@ -4,6 +4,7 @@
 import * as TM from './tmdb.js';
 import * as AD from './addons.js';
 import { toast } from './ui.js';
+import { on } from './state.js';
 import { videoUrl, searchFor, openYoutube } from './youtube.js';
 
 const isId = (id) => /^[\w-]{11}$/.test(id);
@@ -84,10 +85,18 @@ const isUp = (id) => new Promise((ok) => {
   im.referrerPolicy = 'no-referrer';
   im.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 });
-let busy = false, last = 0;
+let busy = false, last = 0, run = 0;
+// Play pressed while a trailer is still opening: his last press wins. The pages call it from Play; a copy or an episode picked
+// anywhere else tells it by 'vod-play'.
+export function cancelTrailer() {
+  if (!busy) return;
+  run++; busy = false; toast('', 0);
+}
+on('vod-play', cancelTrailer);
 // get(): the title's list as it is now; here(): is he still on its page
 export async function openTrailer({ name, year, kind, get, here = () => true }) {
   if (busy || Date.now() - last < 800) return;   // (a double-click is one press)
+  const mine = ++run, off = () => mine !== run;   // (off: Play was pressed since)
   busy = true;
   toast('Opening YouTube…', 6000);
   try {
@@ -96,11 +105,12 @@ export async function openTrailer({ name, year, kind, get, here = () => true }) 
     const all = get(), season = all[0]?.season || 0;
     const list = all.filter((x) => (x.season || 0) === season).slice(0, 4);   // (never a later season's behind a button that doesn't say so)
     const up = await Promise.all(list.map((x) => isUp(x.id)));
+    if (off()) return;
     if (!here()) { toast('', 0); return; }
     const x = list.find((_, i) => up[i]);
     if (x) { if (await openYoutube(videoUrl(x.id), 'Trailers')) toast('Opening YouTube…', 1500); return; }
     toast('The trailer was taken down. Searching YouTube…', 3500);
     await new Promise((r) => setTimeout(r, 1200));   // (time to read it)
-    if (here()) await openYoutube(searchFor([name, kind !== 'series' ? year : !season ? 'series' : season === 99 ? 'final season' : `season ${season}`, 'official trailer'].filter(Boolean).join(' ')), 'Trailers');
-  } finally { busy = false; last = Date.now(); }
+    if (!off() && here()) await openYoutube(searchFor([name, kind !== 'series' ? year : !season ? 'series' : season === 99 ? 'final season' : `season ${season}`, 'official trailer'].filter(Boolean).join(' ')), 'Trailers');
+  } finally { if (!off()) { busy = false; last = Date.now(); } }
 }

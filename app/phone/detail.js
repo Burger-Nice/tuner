@@ -18,7 +18,7 @@ import { ic, esc, push, back, current, isShown, menu, longPress, facts } from '.
 import { playsHere, handOff, infuseUrl, vlcUrl } from './streams.js';
 import { posterCard } from './cards.js';
 import { moreLike } from '../tv/js/morelike.js';
-import { titleTrailers, trailerLabel, openTrailer } from '../tv/js/trailers.js';
+import { titleTrailers, trailerLabel, openTrailer, cancelTrailer } from '../tv/js/trailers.js';
 
 // The version line in words (the design's: `4K · Dolby Vision · 5.1`): the best copy's quality, never its add-on or count
 function friendly(c) {
@@ -170,7 +170,8 @@ function draw() {
   const seasonsHtml = seasons.length ? `<div class="dt-seasons"><div class="chips">${seasons.map((s) => `<button class="chip${s.n === season ? ' sel' : ''}" data-season="${esc(s.n)}">${+s.n === 0 ? 'Specials' : `Season ${esc(s.n)}`}</button>`).join('')}</div><div class="note">${sea ? `${sea.eps.length} episode${sea.eps.length === 1 ? '' : 's'} · ${left} left` : ''}</div></div><div class="dt-eps">${eps}</div>` : '';
   const loadingSeries = !movie && !info ? '<div class="sk" style="height:200px;margin:16px"></div>' : '';
   const tr = trailers();
-  if (!tr.length) trailerAt = 0; else if (!trailerAt) trailerAt = Date.now();   // (it comes a moment after the page, on half of Save: a tap on its way to Save isn't for it)
+  if (trailerOf !== my) { trailerAt = 0; trailerOf = my; } else if (tr.length && !hadTrailer) trailerAt = Date.now();   // (it joins a page that is already there, on half of Save: a tap on its way to Save isn't for it)
+  hadTrailer = !!tr.length;
   const trailer = tr.length ? `<button class="ghost" data-act="trailer">${ic('trailer')}${trailerLabel(tr)}</button>` : '';
   const y = el.scrollTop;
   el.innerHTML = `<div class="dt-pic">${bg ? `<img src="${esc(sized(bg, 1280))}" alt="">` : ''}<div class="cap"></div><div class="st"></div><div class="sb"></div></div>
@@ -182,11 +183,12 @@ function draw() {
 }
 // This title's trailers, the best first (trailers.js); drawn again when more is known
 const trailers = () => { const mine = my; return titleTrailers(t, { tc, info }, () => { if (mine === my) soon(); }); };
-let trailerAt = 0;
+let trailerAt = 0, trailerOf = 0, hadTrailer = false;
 let soonT = 0;
 const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => { if (isShown('detail')) draw(); }, 120); };
 const rowsNow = () => seasonsList().flatMap((s) => s.eps).map((x) => rowOf.get(x));
 function playEpisode(e, restart = false) {
+  cancelTrailer();
   if (e._row?.soon) return toast(`${epName(e)} isn't out yet`);
   const row = rowOf.get(e);
   const all = seasonsList().flatMap((s) => s.eps);
@@ -206,6 +208,7 @@ function playEpisode(e, restart = false) {
   playVod(e, { queue: episodesFrom(all.filter((x) => !x._row), e), restart });
 }
 function play(restart) {
+  cancelTrailer();
   if (t.kind !== 'movie') { const r = seriesResume(); if (r) playEpisode(r.e, restart); return; }
   if (tc?.active) { if (tc.waiting()) { tc.stopWait(); return tc.play({ now: true, restart }); } return tc.play({ restart }); }
   const v = t.versions?.length ? defaultVersion(t) : null;
@@ -239,7 +242,7 @@ export default {
   },
   async enter(root, params, { fresh }) {
     if (!params.title || (!fresh && params.title === t)) { draw(); return; }
-    t = params.title; info = null; season = null; open = false; more = null; trailerAt = 0;
+    t = params.title; info = null; season = null; open = false; more = null;
     tc?.destroy();
     tc = phoneRanking(titleCopies(t, (x, why) => { if (x !== tc) return; if (why === 'tick') { const b = el.querySelector('[data-act="play"]'); const w = tc.waiting(); if (b && w) b.innerHTML = `${ic('play')}Playing in ${w.left()} s`; return; } soon(); }));
     const mine = ++my;

@@ -3,7 +3,8 @@
 // Run: tests/tv/serve.sh, then node tests/tv/drive.js <outdir> trailer-row
 const C = require('./addons-common.js');
 // what the pills and the button say in his fullest rows, put in the real row
-const FULL = [['Play S1 · E1', '4K', 'Dolby Vision', 'web', '', 'English', /4K Dolby Vision/], ['Resume S3 · E4', '4K', 'HDR10', 'web', '', 'English', /4K HDR/], ['Resume S3 · E4', '4K', 'Dolby Vision', 'Blu-ray', '', 'none yet', /4K DV/], ['Resume S10 · E12', '4K', 'Dolby Vision', 'Blu-ray', '', 'none yet', /4K/], ['Resume S10 · E12', '1080p', 'HDR10', 'Blu-ray', '5', 'none yet', /1080p/], ['Watch again from S1 · E1', '4K', 'Dolby Vision', 'Blu-ray', '5', 'none yet', /4K/]];
+const FULL = [['Play S1 · E1', '4K', 'Dolby Vision', 'web', '', 'English', /4K Dolby Vision/], ['Resume S3 · E4', '4K', 'HDR10', 'web', '', 'English', /4K HDR/], ['Resume S3 · E4', '4K', 'Dolby Vision', 'Blu-ray', '', 'none yet', /4K DV/], ['Resume S10 · E12', '4K', 'Dolby Vision', 'Blu-ray', '', 'none yet', /4K/], ['Resume S10 · E12', '1080p', 'HDR10', 'Blu-ray', '5', 'none yet', /1080p/], ['Watch again from S1 · E1', '4K', 'Dolby Vision', 'Blu-ray', '5', 'none yet', /4K/],
+  ['Watch again from S1 · E1', '4K', 'Dolby Vision', 'web', 'final', 'English', /4K/], ['Watch again from S1 · E1', '1080p', 'HDR10', 'Blu-ray', 'final', 'none yet', /1080p/]];
 module.exports = async ({ p, shot, key }) => {
   const { check } = C, ev = (f, a) => p.evaluate(f, a);
   await p.route(/ytimg\.com|youtube\.com/, (r) => r.fulfill({ status: 204 }));
@@ -17,9 +18,9 @@ module.exports = async ({ p, shot, key }) => {
   l = await row(); check('and Resume S3 · E4', good(l, 5) && /^Resume/.test(l[0].t), JSON.stringify(l)); await shot('series-resume');
   for (const f of FULL) {
     await ev(async ([play, res, rg, kd, season, subs]) => {
-      const r = document.querySelector('[data-screen="detail"] .d-col .btn').parentElement, put = (n, x) => { n.childNodes[n.childNodes.length - 1].data = x; };
-      put(r.children[0], play); r.querySelector('[data-act="version"] span').innerHTML = `${res}<span class="ad-rg"> ${rg}</span><span class="ad-rs"> ${rg === 'Dolby Vision' ? 'DV' : 'HDR'}</span><span class="ad-kd"> ${kd}</span><span class="ad-src"> · Northlight</span>`;
-      if (season) r.querySelector('[data-act="trailer"]').innerHTML = `${r.querySelector('[data-act="trailer"] svg').outerHTML}<span><i class="d-sn">Season </i><i class="d-s">S</i>${season} trailer</span>`;
+      const r = document.querySelector('[data-screen="detail"] .d-col .btn').parentElement, put = (n, x) => { for (const c of n.childNodes) if (c.nodeType === 3) c.data = x; };
+      put(r.children[0], ''); r.children[0].querySelector('span')?.remove(); r.children[0].insertAdjacentHTML('beforeend', `<span>${play.replace(/^Watch again( from .*)/, 'Watch again<i class="d-from">$1</i>')}</span>`); r.querySelector('[data-act="version"] span').innerHTML = `${res}<span class="ad-rg"> ${rg}</span><span class="ad-rs"> ${rg === 'Dolby Vision' ? 'DV' : 'HDR'}</span><span class="ad-kd"> ${kd}</span><span class="ad-src"> · Northlight</span>`;
+      if (season) r.querySelector('[data-act="trailer"]').innerHTML = `${r.querySelector('[data-act="trailer"] svg').outerHTML}<span>${season === 'final' ? '<i class="d-sn">Final season </i><i class="d-s">Final </i>' : `<i class="d-sn">Season </i><i class="d-s">S</i>${season} `}trailer</span>`;
       r.querySelector('[data-act="subs"] > span').innerHTML = `<span class="st-pre">Subtitles: </span>${subs === 'none yet' ? '<span class="st-no">No subs yet</span><span class="st-pre">none yet</span>' : subs}`;
       (await import('/tv/js/screens/detail.js')).fitRow(r);
     }, f.slice(0, 6));

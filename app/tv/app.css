@@ -221,6 +221,7 @@ input.field[readonly]{caret-color:transparent}
 .pillbtn .st-pre{white-space:pre}
 .d-col .row-flex.tighter [data-act="subs"] .st-pre{display:none}
 .pillbtn .st-no,.d-s{display:none}.d-col .row-flex.tighter .st-no{display:inline}
+.d-from{font-style:normal}.d-col .row-flex.least .d-from{display:none}
 .d-sn,.d-s{font-style:normal}.d-col .row-flex.abbr .d-sn{display:none}.d-col .row-flex.abbr .d-s{display:inline}
 .ad-rs{display:none}.d-col .row-flex.kind .pillbtn .ad-kd{display:none}
 .d-col .row-flex.abbr .ad-rg{display:none}.d-col .row-flex.abbr .ad-rs{display:inline}.d-col .row-flex.bare .ad-rs{display:none}

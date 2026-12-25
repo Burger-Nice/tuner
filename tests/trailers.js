@@ -110,6 +110,12 @@ const svg = (w) => ({ status: w === 120 ? 404 : 200, contentType: 'image/svg+xml
   await open(T1('weapons').imdb, 'movie'); await press(); await p.waitForTimeout(400); const said = await p.locator('#toast .toast').isVisible(); await shot('gone'); o = await last();
   check('all of them gone: YouTube\'s search, with its name and year', o.length === 1 && decodeURIComponent(o[0]).includes('results?search_query=Weapons 2025 official trailer'), o);
   check('and it says so, where he can see it', said);
+  // his last press wins: Play while the trailer is still opening (the first one gone, so it waits a moment)
+  await open(T1('ozark').imdb, 'series'); for (const x of ['t1', 't2', 'te', 'sp', 'cin']) gone.add(`ozark${x}`.padEnd(11, '_'));
+  await ev(async (s) => { window.__t = await import('/tv/js/trailers.js'); [...document.querySelectorAll(s)].find((x) => x.offsetParent).click(); }, T); await p.waitForTimeout(500);
+  const wait = await p.locator('#toast .toast').isVisible(); await ev((s) => [...document.querySelectorAll(s)].find((x) => x.offsetParent).click(), `${D} [data-act="play"]`);
+  o = await last(); check('Play while it opens: no YouTube after it', wait && !o.length, { wait, o });
+  await ev(() => window.__tunerTest?.stop?.()); await p.keyboard.press('Escape'); await p.waitForTimeout(500);
   gone.clear();
   if (which === 'tv') { has = false; await press(); check('no YouTube on the TV: it says so', await until(() => ev(() => /YouTube isn’t on this TV/.test(document.body.textContent)), 5000)); has = true; await p.waitForTimeout(3300); }
   await open(bb.imdb, 'series');

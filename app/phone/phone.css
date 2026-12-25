@@ -53,7 +53,7 @@ svg.ic.f { fill: currentColor; stroke: none; }
 /* (above the tab bar: at the top it sat over Live's chips and NBA's sections) */
 #ph-offline { position: fixed; z-index: 31; bottom: calc(max(8px, var(--sb) - 8px) + 68px); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--a-bg-1); box-shadow: inset 0 0 0 1px var(--a-border); font: var(--ph-cap); color: var(--a-text-2); white-space: nowrap; }
 #toast { position: fixed; left: 16px; right: 16px; bottom: calc(max(8px, var(--sb) - 8px) + 70px); z-index: 80; display: flex; justify-content: center; pointer-events: none; }
-#toast .toast { max-width: 100%; padding: 11px 16px; border-radius: 14px; background: var(--a-bg-1); box-shadow: inset 0 0 0 1px var(--a-border-strong), 0 8px 24px rgba(0,0,0,.4); font: var(--ph-sub); color: var(--a-text-1); text-align: center; }
+#toast .toast { max-width: 100%; padding: 11px 16px; border-radius: 14px; background: var(--a-bg-1); box-shadow: inset 0 0 0 1px var(--a-border-strong), 0 8px 24px rgba(0,0,0,.4); font: var(--ph-sub); color: var(--a-text-1); text-align: center; text-wrap: balance; }
 body.playing #toast { bottom: auto; top: calc(var(--st) + 10px); left: 64px; right: 64px; }   /* (over the picture's top, never over the bar and the time) */
 body.offline:not(.playing) #toast { bottom: calc(max(8px, var(--sb) - 8px) + 106px); }
 body.playing #ph-offline { display: none !important; }

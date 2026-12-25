@@ -18,7 +18,7 @@ import { SPIN } from '../ui.js';
 import { savedMatch } from '../imdb.js';
 import * as SH from '../shelves.js';
 import { moreLike } from '../morelike.js';
-import { titleTrailers, trailerLabel, openTrailer } from '../trailers.js';
+import { titleTrailers, trailerLabel, openTrailer, cancelTrailer } from '../trailers.js';
 
 let el, t = null, ver = null, info = null, season = null, epFocus = null, my = 0;
 // tc: this title's copies from every source (titlecopies.js; design/ui-v1/addons/SPEC.md 5). Inert with no stream add-on.
@@ -148,7 +148,7 @@ function moreLikeThis() {
 
 // This title's trailers, the best first (trailers.js); drawn again when more is known
 const trailers = () => { const mine = t; return titleTrailers(t, { tc, info, imdb: savedMatch(t)?.id || '' }, () => { if (t === mine && !el.hidden) draw(); }); };
-let trailerAt = 0, trailerOf = null;
+let trailerAt = 0, trailerOf = null, hadTrailer = false;
 
 let behind = false;
 on('downloading', () => { if (el && t && !el.hidden) draw(); });
@@ -177,10 +177,10 @@ function draw() {
   else if (movie && on && !best) play = `<span class="btn fx" tabindex="-1" data-act="wait">${SPIN}${tc.asking().length || !tc.match ? 'Looking for copies…' : 'No copy yet'}</span>`;
   else if (movie && best?.notReady && tc.onlyDownload()) play = `<span class="btn fx" tabindex="-1" data-act="play">${ic('download')}${tc.downloading() ? 'Check the download' : 'Download'}</span>`;
   else if (movie) play = resume ? `<span class="btn fx" tabindex="-1" data-act="play">${ic('play')}Resume ${fmtTime(p.t)}</span><span class="btn2 fx" tabindex="-1" data-act="restart">${ic('restart')}Start over</span>` : `<span class="btn fx" tabindex="-1" data-act="play">${ic('play')}Play</span>`;
-  else { const r = info && episodes().length && seriesResume(); const dl = r && on && tc.onlyDownload(rowOf.get(r.ep)); play = r ? `<span class="btn fx" tabindex="-1" data-act="play">${ic(dl ? 'download' : 'play')}${esc(dl ? `${tc.downloading(rowOf.get(r.ep)) ? 'Check' : 'Download'} S${r.ep.season} · E${r.ep.ep}` : r.label)}</span>` : `<span class="btn fx" tabindex="-1" data-act="wait">${ic('play')}${info ? 'No episodes' : 'Loading…'}</span>`; }
+  else { const r = info && episodes().length && seriesResume(); const dl = r && on && tc.onlyDownload(rowOf.get(r.ep)); play = r ? `<span class="btn fx" tabindex="-1" data-act="play">${ic(dl ? 'download' : 'play')}${esc(dl ? `${tc.downloading(rowOf.get(r.ep)) ? 'Check' : 'Download'} S${r.ep.season} · E${r.ep.ep}` : r.label).replace(/^Watch again( from .*)/, '<span>Watch again<i class="d-from">$1</i></span>')}</span>` : `<span class="btn fx" tabindex="-1" data-act="wait">${ic('play')}${info ? 'No episodes' : 'Loading…'}</span>`; }
   const saved = isFav(t), tr = trailers();
-  if (!tr.length || trailerOf !== t) { trailerAt = 0; trailerOf = t; }
-  if (tr.length && !trailerAt) trailerAt = Date.now();   // (it comes a moment after the page: an OK on its way to the pill that stood there isn't for it)
+  if (trailerOf !== t) { trailerAt = 0; trailerOf = t; } else if (tr.length && !hadTrailer) trailerAt = Date.now();   // (it joins a page he was already on: an OK on its way to the pill that stood there isn't for it)
+  hadTrailer = !!tr.length;
   const credits = [d.director ? `Directed by <span class="t-2">${esc(d.director)}</span>` : '', d.cast ? `<span class="t-2">${esc(d.cast)}</span>` : ''].filter(Boolean).join(dot);
   // the pill-row slot, one text by priority (SPEC 5.1): 1 the time left, 2 who is still asking, 3 the subtitles' text
   const taken = resume ? leftText(p.d - p.t) : on ? tc.slot() : '';
@@ -229,7 +229,7 @@ function draw() {
   ${d.plot ? `<div data-row style="margin-top:12px"><div class="t-body clamp2 plotfx" data-plot data-act="about" style="width:460px">${esc(d.plot)}</div></div>` : `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${info ? (movie && info.error ? esc(info.error) : '') : 'Loading details…'}</div>`}
   ${movie && credits ? `<div class="t-cap ellipsis" style="margin-top:8px;width:500px">${credits}</div>` : ''}
   ${nothing ? `<div class="t-body" style="margin-top:8px;width:640px;color:var(--a-text-2)">${esc(nothing)}</div>` : ''}
-  <div class="row-flex" data-row style="gap:20px;margin-top:${movie ? 20 : 16}px;height:44px;padding-left:2px">${play}<span class="btn2 fx" tabindex="-1" data-act="save">${ic(saved ? 'check' : 'saved')}${saved ? 'Saved' : 'Save'}</span>${tr.length ? `<span class="btn2 fx" tabindex="-1" data-act="trailer">${ic('trailer')}<span>${trailerLabel(tr).replace('Season ', '<i class="d-sn">Season </i><i class="d-s">S</i>')}</span></span>` : ''}${wcap}${movie ? '' : `${seriesPill()}${subsPill}`}</div>
+  <div class="row-flex" data-row style="gap:20px;margin-top:${movie ? 20 : 16}px;height:44px;padding-left:2px">${play}<span class="btn2 fx" tabindex="-1" data-act="save">${ic(saved ? 'check' : 'saved')}${saved ? 'Saved' : 'Save'}</span>${tr.length ? `<span class="btn2 fx" tabindex="-1" data-act="trailer">${ic('trailer')}<span>${trailerLabel(tr).replace(/^(Final s|S)eason /, (m, f) => `<i class="d-sn">${m}</i><i class="d-s">${f === 'S' ? 'S' : 'Final '}</i>`)}</span></span>` : ''}${wcap}${movie ? '' : `${seriesPill()}${subsPill}`}</div>
   ${movie ? `<div class="row-flex" data-row style="gap:10px;margin-top:12px;height:36px;width:864px">${pills}</div>` : ''}
 </div>${below}`);
   fitCol(movie);
@@ -330,10 +330,10 @@ function aboutSheet() {
 }
 // The button row, when it would pass the safe edge, gives up words one step at a time: the Version pill's tail ("best of 2",
 // still in its Copies menu); the episode, which Play names, and the copy's source, which the line under the episodes names;
-// "web" or "Blu-ray"; some room between the buttons; "Dolby Vision" and "Season 5" become DV and S5; what's after 4K; last the word
-// Subtitles. (907: the focus ring needs the rest)
+// "web" or "Blu-ray"; some room between the buttons; "Dolby Vision" and "Season 5" become DV and S5; what's after 4K; the word
+// Subtitles; last where Watch again starts. (907: the focus ring needs the rest)
 export function fitRow(row) {
-  const steps = ['tight', 'short', 'kind', 'close', 'abbr', 'bare', 'tighter'];
+  const steps = ['tight', 'short', 'kind', 'close', 'abbr', 'bare', 'tighter', 'least'];
   row.classList.remove(...steps);
   for (const s of steps) if (row.lastElementChild?.getBoundingClientRect().right > 907) row.classList.add(s);
 }
@@ -375,6 +375,7 @@ function placeTracks() {
 }
 
 function play(restart) {
+  cancelTrailer();
   ts?.beforePlay();
   if (t.kind === 'movie') {
     const rv = !restart && resumeVer();
@@ -388,6 +389,7 @@ function play(restart) {
 }
 // An episode: the provider's, or the best copy of it from every source (SPEC 5.8). Not out yet: its date.
 function playEpisode(e) {
+  cancelTrailer();
   if (notOut(e)) return toast(`${epName(e) || `Episode ${e.ep}`} isn't out yet`);
   ts?.beforePlay(e);
   const row = rowOf.get(e);

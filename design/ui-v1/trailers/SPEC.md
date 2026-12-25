@@ -16,9 +16,10 @@ if shows have trailers". **Not tried on the owner's TV, PC or iPhone, nor agains
 - A press says "Opening YouTube…". It also stops a film that was about to start ("Playing in 3 s").
 - **A trailer is found a moment after the page opens**, so nothing he may be about to press moves: on the iPhone Play always has its own line
   and Trailer joins Save on the next; on the TV it comes after Save. All three
-  ignore a press on it for its first half second: that one was meant for what stood there.
+  ignore a press on it for the first half second after it joins a page already up: that one was meant for what stood there.
+- Play pressed while a trailer is still opening wins: `cancelTrailer()`, called by Play and by the player's 'vod-play'.
 - On the TV a series' row that would pass the safe edge gives up words step by step (`fitRow`): "best of 2", then the episode and the
-  source (Play and the line under the episodes say them), "web" or "Blu-ray", some room, then "4K DV" and "S5 trailer", then the size alone, last the word Subtitles.
+  source (Play and the line under the episodes say them), "web" or "Blu-ray", some room, then "4K DV" and "S5 trailer", then the size alone, the word Subtitles, last "from S1 · E1" after Watch again.
 - The TV's Copies menu had a Trailer row (add-ons SPEC 5.5). It is gone: the button is the one place.
 
 ## 2. Research (25 Dec 2026)
@@ -51,7 +52,7 @@ give more away.
 `tests/trailers.js tv|desktop|phone <outdir>`, `tests/tv/drive.js <outdir> trailer-row` (the TV's fullest rows).
 
 Independent reviews: `REVIEW-independent-1.md` (TV 7.6, Windows 8.0, iPhone 7.2; its Musts and Shoulds are all fixed), `REVIEW-independent-2.md`
-(TV 8.2, Windows 9.0, iPhone 8.7; fixed likewise).
+(TV 8.2, Windows 9.0, iPhone 8.7; fixed likewise), `REVIEW-independent-3.md` (TV 8.8, Windows 9.1, iPhone 8.9; both Shoulds fixed, and Coulds 3, 4 and 7).
 
 ## 5. Only the real thing can tell
 
