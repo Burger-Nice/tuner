@@ -317,7 +317,8 @@ window.TUNER_TEST = true;
         const PL = await import('./tv/js/player.js'), nat = (await import('./tv/js/native.js')).native, got = [], find = (t) => got.filter((e) => e.type === t).pop();
         nat.player.onEvent((e) => { if (/^who-/.test(e.type)) got.push(e); });
         const base = `${API}/addon-media/k/people.mp4`, there = +(await fetch(base, { headers: { Range: 'bytes=0-1' } }).then((r) => r.headers.get('content-range')?.split('/')[1]).catch(() => 0));
-        await PL.playVod({ id: 'tt8760684', kind: 'movie', name: 'Apollo 11', _title: 'Apollo 11', url: base });
+        const film = { id: 'tt8760684', name: 'Apollo 11', ...(await fetch(`${API}/addon-media/k/people.json`).then((r) => r.json()).catch(() => ({}))) };
+        await PL.playVod({ ...film, kind: 'movie', _title: film.name, url: base });
         await until(() => state()?.watching, 15000);
         await wait(4000);
         await press(['DPAD_CENTER'], 'who-real-paused', 1500);
@@ -326,7 +327,7 @@ window.TUNER_TEST = true;
         const faces = find('who-faces')?.faces?.length;
         let shown = '';
         for (let i = 0; i < 20 && shown.split(', ').filter(Boolean).length < 3; i++) { await wait(3000); shown = await say(); }
-        report('info', { who: shown, faces, size: there });
+        report('info', { who: shown, faces, film: film.name, size: there });
         await press(['DPAD_UP'], 'who-real-names');
         await press(['DPAD_CENTER'], 'who-real-cast', 5000);
         await shot('who-real-cast-photos');

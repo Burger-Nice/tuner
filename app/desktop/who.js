@@ -108,7 +108,7 @@ function places(r, box, parts) {
 }
 /** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
-  const s = at?.state, says = at?.list.length ? '' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? (at.bare ? `No ${at.faces.length ? 'names' : 'faces'} found` : `No ${at.faces.length ? 'names' : 'faces'} · See the cast`) : '';
+  const s = at?.state, says = at?.list.length ? '' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `No ${at.faces.length ? 'names' : 'faces'} · See the cast` : '';
   return `<button class="pv-act${sheetUp ? ' on' : ''}" data-act="who" data-tip="See the cast · W">${ic('user')}${says || 'Who is that?'}</button>`;
 }
 export const person = (i) => at?.list[i]?.person || null;

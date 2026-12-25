@@ -136,7 +136,7 @@ final class Who {
     /** The picture stands still, or stands somewhere else now. */
     void paused() { clear(); look = ++serial; step = auto ? "look" : ""; button(); main.postDelayed(grab, REST); }
     void gone() { clear(); a.whoButton(null); fill(); }
-    private void button() { a.whoButton(named.length() > 0 ? "Who is that?" : "look".equals(step) ? "Finding names…" : "none".equals(step) ? bare ? "No faces found" : "No faces · See the cast" : "some".equals(step) ? bare ? "No names found" : "No names · See the cast" : "Who is that?"); }
+    private void button() { a.whoButton(named.length() > 0 ? "Who is that?" : "look".equals(step) ? "Finding names…" : bare && !step.isEmpty() ? "No cast list" : "none".equals(step) ? "No faces · See the cast" : "some".equals(step) ? "No names · See the cast" : "Who is that?"); }
     /** What became of the picture: "look" being looked at, "none" no faces, "some" faces and all of the cast compared, "" not looked at. */
     private void step(String s) { step = s; button(); fill(); }
     private void clear() {
@@ -327,7 +327,7 @@ final class Who {
     private void again() { main.post(() -> { if (panel != null && a.isOpen(panel)) panel.render(); }); }
     /** What is known of the picture, in words; null: nothing to say (its people are listed). */
     private String said() {
-        if (named.length() > 0) return null;
+        if (named.length() > 0 || cast != null && cast.optJSONArray("people") != null && cast.optJSONArray("people").length() == 0) return null;   // (no cast: that is the one thing to say)
         if (broken) return "Faces can't be read on this TV, so here is the cast";
         if (noPicture) return "This TV doesn't share its picture, so here is the cast";
         switch (step) {
@@ -351,7 +351,7 @@ final class Who {
         JSONArray l = cast == null ? null : cast.optJSONArray("people");
         if (cast == null) items.add(said("Getting the cast…"));
         else if (l == null) items.add(said("The cast could not be reached. Check the internet and try again"));
-        else if (l.length() == 0) { if (named.length() == 0) items.add(said("There is no cast list for this title")); }
+        else if (l.length() == 0) { if (named.length() == 0) items.add(said("There is no cast list for this title, so nobody in it can be named")); }
         else {
             List<ListPanel.Item> main = new ArrayList<>(), more = new ArrayList<>();
             for (int i = 0; i < l.length(); i++) { JSONObject o = l.optJSONObject(i); if (!on.contains(o.optString("key"))) (o.optBoolean("guest") ? more : main).add(person(o, false)); }
@@ -407,7 +407,7 @@ final class Who {
         it.ok = () -> { JSObject e = a.event("who-person"); e.put("key", o.optString("key")); TunerPlayerPlugin.emit(e); };   // (the page closes the film, its place kept, and opens the person)
         return it;
     }
-    private static ListPanel.Item said(String s) { ListPanel.Item it = new ListPanel.Item(s); it.info = true; it.disabled = true; return it; }
+    private static ListPanel.Item said(String s) { ListPanel.Item it = new ListPanel.Item(s); it.info = true; it.disabled = true; if (s.length() > 36) { it.wrap = true; it.height = 56; } return it; }
 
     void alpha(float f) { if (panel == null) tags.animate().alpha(f).setDuration(320).start(); }
     void stop() { gone(); unbind(); }

@@ -256,6 +256,12 @@ module.exports = function addons(req, res, u) {
   // ---------- the add-ons ----------
   let m;
   if ((m = /^\/addon-media\/[^/]+\/([\w.-]+)$/.exec(p)) && st.hang.includes(m[1])) { req.socket.setTimeout(0); return true; }   // (never answered)
+  if (p === '/addon-media/k/people.json') {   // which film the portrait stands in for (who/people-film.js)
+    const f = path.join(__dirname, 'media/people.json');
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+    res.end(fs.existsSync(f) ? fs.readFileSync(f) : '{}');
+    return true;
+  }
   if ((m = /^\/addon-media\/[^/]+\/([\w.-]+)$/.exec(p))) { sendMedia(req, res, ['short.mp4', 'people.mp4'].includes(m[1]) ? m[1] : m[1] === 'episode.mp4' ? 'episode.mp4' : /^bear-/.test(m[1]) ? 'episode.mp4' : 'movie.mp4'); return true; }
   if (p === '/addon/archivio/manifest.json') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('<!doctype html><title>Archivio docs</title><p>This add-on moved.</p>'); return true; }
   if ((m = /^\/addon\/(cinemeta|northlight|kestrel|shelfie|pdm|watchhub|aftercredits|opensubtitles|setmeup|legendas|jump)(?:\/(eyJ[\w-]+))?\/(.*)$/.exec(p))) {

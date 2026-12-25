@@ -24,7 +24,7 @@ import java.util.List;
 class ListPanel extends Overlay {
     static final class Item {
         String title = "", sub, value, badge, icon, num, logoName, logoUrl;
-        boolean radio, radioOn, live, disabled, current, chevron, pin, clock;
+        boolean radio, radioOn, live, disabled, current, chevron, pin, clock, wrap;   // wrap: a sentence, on two lines when it needs them
         // the subtitles design (design/ui-v1/subtitles SPEC 7.2, 7.7): a section head (30 high, caps, no focus), a row
         // indented under the one it belongs to, and the checked tick before line 1 or line 2 (centred, 6 dp from its text)
         boolean head, tickA, tickB, info, subLit;   // info: takes no focus but reads as normal text (Quality's "Now: …"); subLit: line 2 too
@@ -327,6 +327,8 @@ class ListPanel extends Overlay {
                 s.setSpan(new android.text.style.ForegroundColorSpan(Ui.T3), 0, 8, 0);
                 a.setText(s);
             } else a.setText(it.title);
+            a.setSingleLine(!it.wrap);
+            if (it.wrap) a.setMaxLines(2);
             a.setTextColor(main);
             if (it.clock) { a.setTypeface(Ui.inter700); a.setTextSize(20); }
             else { a.setTypeface(it.radio || it.icon != null ? Ui.inter500 : Ui.inter650); a.setTextSize(16); }

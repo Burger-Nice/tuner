@@ -32,7 +32,7 @@ export async function castSheet({ ui: { ic, esc, sheet }, title = 'Who is that?'
   const body = () => {
     if (cast === undefined) return '<p class="who-say">Getting the cast…</p>';
     if (!cast) return '<p class="who-say">The cast could not be reached. Check the internet and try again.</p>';
-    if (!cast.people.length) return '<p class="who-say">There is no cast list for this title.</p>';
+    if (!cast.people.length) return `<p class="who-say">There is no cast list for this title${title === 'Cast' ? '' : ', so nobody in it can be named'}.</p>`;
     shown = [];
     const pic = picture(), on = pic?.list || [], keys = new Set(on.map((m) => m.person.key));
     const rest = cast.people.filter((p) => !keys.has(p.key)), main = rest.filter((p) => !p.guest).slice(0, 40), g = rest.filter((p) => p.guest);
@@ -58,6 +58,7 @@ export async function castSheet({ ui: { ic, esc, sheet }, title = 'Who is that?'
   if (c) await photoFaces(c.people.slice(0, 60));
   if (open !== me) return;
   cast = c;
+  if (!c?.people.length) s.el.querySelector('h3 + .sub')?.remove();   // (nobody to open)
   me.draw();
   if (c?.from === 'wikidata') { const x = await photoCredits(c.people.slice(0, 40)); if (open === me) { cr = x; me.draw(); } }
 }
