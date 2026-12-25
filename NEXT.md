@@ -24,12 +24,7 @@ Tests: `tests/desktop/account-loss.js` (two PCs, one account) and `tests/hunt-fi
   Nothing from Windows or the iPhone, so Send a report now is still to be tried there.
 - Not tried on the owner's TV, PC or iPhone. mpv is a stand-in in these tests; CI's `windows-test` job runs the real one.
 
-**24 Dec 2026: finding something to watch in Movies and Series, not released.** The owner asked to pick several genres, leave
-genres out, "and maybe some more cool, intuitive and qol things". On all three apps (`design/ui-v1/browse/SPEC.md`): genres
-wanted or left out (also for good), all or any of them, a live count, tags on the page, moods, Surprise me, New to me,
-Hidden gems, Streaming on. No AI. Not tried on the real TMDB, a TV, a PC or an iPhone.
-
-**25 Dec 2026: finding the next episode (not released).** The owner, on Windows: "a lot of issues for finding the next episode
+**25 Dec 2026: finding the next episode, released 25 Dec with the browsing below.** The owner, on Windows: "a lot of issues for finding the next episode
 for play next". What was wrong, all reproduced with the fake provider (`tests/next-episode.js`):
 - Windows and iPhone, since 5 Dec: the title page lost the pressed episode's place in the list. A provider's episode started
   the series' last one instead; an add-on's played, but Up next found nothing after it.
@@ -41,6 +36,12 @@ for play next". What was wrong, all reproduced with the fake provider (`tests/ne
   went on into its Specials. An episode the two sources name differently came twice.
 - Now one rule (`nextep.js`, `tests/nextep-test.js`) for all three apps, and Windows and iPhone ask again while nothing is lined
   up, as the TV does (`hostkit.js` `nextAsker`). Not tried on the owner's PC, iPhone, TV or provider.
+
+
+**24 Dec 2026: finding something to watch in Movies and Series, released 25 Dec.** The owner asked to pick several genres, leave
+genres out, "and maybe some more cool, intuitive and qol things". On all three apps (`design/ui-v1/browse/SPEC.md`): genres
+wanted or left out (also for good), all or any of them, a live count, tags on the page, moods, Surprise me, New to me,
+Hidden gems, Streaming on. No AI. Not tried on the real TMDB, a TV, a PC or an iPhone.
 
 **24 Dec 2026, the second release of the day:** Play on a game (below), the score flash (`design/ui-v1/score-lights/SPEC.md`,
 off until turned on in Account > NBA) and the clock test (Options > Clock test on a live game) go out together. None of the three
