@@ -1,6 +1,7 @@
 // How often "Who is that?" names the right actor, on real pictures (design/ui-v1/who/SPEC.md, "Measured"). Needs the
 // internet, ffmpeg and the models (node scripts/fetch-faces.js), so it runs on CI, not with the other tests:
-//   node tests/who/measure.js <out.json>
+//   node tests/who/measure.js <out.json> [casts | trailers]     (the two halves can run side by side; each stops after 35 minutes
+//   with what it has)
 // 1. trailers: frames of old film trailers on Wikimedia Commons, whose file names say who is in them, against the film's cast
 // 2. shows: TVmaze's pictures of actors in the part, against the photos of the show's whole cast (that picture left out)
 // 3. films: the same pictures against the casts of newer films; strangers: people who are not in the film
@@ -16,6 +17,7 @@ const SHOWS = 'tt0903747 tt0944947 tt11280740 tt14452776 tt7660850 tt5875444 tt3
 const UA = { 'User-Agent': 'face-match-check/1.0' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let last = 0;
+const PART = process.argv[3] || '', UNTIL = Date.now() + 35 * 60e3, late = () => Date.now() > UNTIL;
 async function polite(url, o = {}) {
   for (let i = 0; ; i++) {
     const w = last + 550 - Date.now(); if (w > 0) await sleep(w);
@@ -75,7 +77,8 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
     rows.push({ set, title, who: who.name, has: l.some((x) => x.key === who.key), ok: l[0].key === who.key, top: l[0].name, s: +l[0].s.toFixed(3), gap: +(l[0].s - (l[1]?.s ?? 0)).toFixed(3), own: +(l.find((x) => x.key === who.key)?.s ?? 0).toFixed(3), h: Math.round(f.h), n: l.length });
   }
   const cover = [], casts = {};
-  for (const [kind, ids] of [['movie', FILMS], ['series', SHOWS]]) for (const id of ids) {
+  for (const [kind, ids] of [['movie', FILMS], ['series', SHOWS]]) for (const id of PART === 'trailers' ? [] : ids) {
+    if (late()) break;
     const c = await castOf({ kind, imdb: id, season: 1, episode: 1 });
     if (!c) { tally(`no cast ${id}`); continue; }
     const people = c.people.slice(0, 40);
@@ -87,7 +90,7 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
   }
   // 2. shows: a picture in the part, against the show's portraits
   const parts = new Map();   // the person's name -> pictures in a part
-  for (const [id, c] of Object.entries(casts)) if (c.from === 'tvmaze') {
+  for (const [id, c] of Object.entries(casts)) if (c.from === 'tvmaze' && !late()) {
     const g = await gallery(c.people.map((p) => ({ ...p, photos: p.photos.slice(0, 1) })));
     for (const p of c.people) for (const u of p.photos.slice(1)) {
       const f = await faces(u);
@@ -97,7 +100,7 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
     }
   }
   // 3. films: pictures of the same people in shows, against the film's cast
-  for (const [id, c] of Object.entries(casts)) if (c.kind === 'movie') {
+  for (const [id, c] of Object.entries(casts)) if (c.kind === 'movie' && !late()) {
     const g = await gallery(c.people), own = new Set(c.people.map((p) => p.name));
     for (const p of c.people) for (const u of parts.get(p.name) || []) { const f = await faces(u); if (f?.length === 1) judge('films', id, p, f[0], g); }
     let n = 0;   // (someone who isn't in the film must get no name)
@@ -105,7 +108,7 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
   }
   // 1. trailers
   const seen = new Map();
-  for (let off = 0; off < 1000; off += 50) {
+  for (let off = 0; off < 1000 && PART !== 'casts'; off += 50) {
     const r = await polite(`https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=50&gsroffset=${off}&gsrsearch=${encodeURIComponent('intitle:trailer intitle:in filetype:bitmap')}&prop=imageinfo&iiprop=url|size&iiurlwidth=960`);
     if (!r.ok) { tally(`commons ${r.status}`); break; }
     const pages = Object.values((await r.json())?.query?.pages || {});
@@ -120,7 +123,7 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
   console.log('trailers:', seen.size, 'films');
   let films = 0;
   for (const [film, shots] of seen) {
-    if (films >= 90) break;
+    if (films >= 90 || late()) break;
     const r = await polite(`https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=en&type=item&limit=7&search=${encodeURIComponent(film)}`);
     const ids = r.ok ? ((await r.json()).search || []).filter((x) => /film/i.test(x.description || '')).map((x) => x.id) : [];
     let done = false;
@@ -139,6 +142,7 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
       for (const s of known.slice(0, 4)) { const f = await faces(s.url); if (f?.length === 1) judge('trailers', film, s.p, f[0], g); }
     }
   }
+  console.log('stopped early:', late());
   const sum = {};
   for (const set of ['trailers', 'shows', 'films', 'strangers']) {
     const l = rows.filter((x) => x.set === set);
