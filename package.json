@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "postinstall": "node scripts/fetch-mpv.js && node scripts/build-sentry.js",
+    "postinstall": "node scripts/fetch-mpv.js && node scripts/build-sentry.js && node scripts/fetch-faces.js",
     "get-mpv": "node scripts/fetch-mpv.js --again",
     "dist": "electron-builder --win --publish never"
   },
@@ -26,7 +26,8 @@
     "electron-updater": "^6.8.11",
     "hls.js": "^1.7.3",
     "koffi": "^2.16.3",
-    "mpegts.js": "^1.8.2"
+    "mpegts.js": "^1.8.2",
+    "onnxruntime-web": "^1.31.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
