@@ -20,32 +20,34 @@ export function openPerson(p) {
   player.leavePlayer?.();
   push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '' } });
 }
-let sort = 'new';   // a long list: the newest first, or the best known
+let sort = 'new';   // a long list: the newest first, or the top rated (Known for already has the best known)
 const LONG = 24;
-const sorted = (r) => (sort === 'best' && r.items.length > LONG && r.key !== 'soon' ? { ...r, items: [...r.items].sort((a, b) => (b.w || 0) - (a.w || 0)) } : r);
+const sorted = (r) => (sort === 'top' && r.items.length > LONG && r.key !== 'soon' ? { ...r, items: [...r.items].sort((a, b) => (b.top || 0) - (a.top || 0)) } : r);
 const watched = (it) => it.kind === 'movie' && isSeen(it);   // (a series he has begun isn't one he has seen)
 const STACK = innerWidth < 600;   // (the iPhone's posters: the part on a line of its own)
 const known = () => d?.rows.find((r) => r.key === 'known');
 const secs = () => (d?.rows || []).filter((r) => r.key !== 'known');
-const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: STACK ? P.underNarrow(it, r.key) : P.underPoster(it, r.key) }).replace('class="poster"', `class="poster" data-pt="${tag}:${r.at ? r.at.get(it) : i}"`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen" aria-label="Watched">${ic('tick')}</span>` : '<div class="box">')).join('');
+// (top rated: the rating it is sorted by, after the year)
+const sub = (it, r) => { const x = r.at && +it.rating ? { ...it, year: [it.year, `★ ${(+it.rating).toFixed(1)}`].filter(Boolean).join(' · ') } : it; return STACK ? P.underNarrow(x, r.key) : P.underPoster(x, r.key); };
+const cards = (r, tag) => r.items.map((it, i) => posterCard(it, i, { sub: sub(it, r) }).replace('class="poster"', `class="poster" data-pt="${tag}:${r.at ? r.at.get(it) : i}"`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen" aria-label="Watched">${ic('tick')}</span>` : '<div class="box">')).join('');
 function draw() {
   if (!el || !who) return;
   const name = d?.name || who.name, photo = d?.photo || who.photo, note = d && !d.full ? P.whyPlain() : '';
   const all = secs(), cur = all.find((r) => r.key === sec) || all[0], kn = known();
   const chips = all.length > 1 ? all.map((r) => `<button class="chip${r === cur ? ' sel' : ''}" data-sec="${r.key}">${esc(r.title)} <small>${r.items.length}</small></button>`).join('') : '';
-  const best = cur && sorted(cur), long = cur?.items.length > LONG && cur.key !== 'soon' && cur.items.some((x) => x.w);
+  const best = cur && sorted(cur), long = cur?.items.length > LONG && cur.key !== 'soon' && cur.items.some((x) => x.top);
   if (best && best !== cur) best.at = new Map(cur.items.map((x, i) => [x, i]));
-  const order = `<div class="pn-sort" role="group" aria-label="Order"><button${sort === 'new' ? ' class="sel"' : ''} data-sort="new">Newest</button><button${sort === 'best' ? ' class="sel"' : ''} data-sort="best">Best known</button></div>`;
+  const pick = `<div class="pn-sort" role="group" aria-label="Order"><button${sort === 'new' ? ' class="sel"' : ''} data-sort="new">Newest</button><button${sort === 'top' ? ' class="sel"' : ''} data-sort="top">Top rated</button></div>`;
   const body = fail ? `<div class="state"><b>Couldn't get ${esc(name)}'s movies</b><p>TMDB didn't answer.</p><button class="ghost" data-act="again">Try again</button></div>`
     : !d ? `<div class="pn-lines b">${'<i class="sk"></i>'.repeat(4)}</div><div class="pn-sk" aria-label="Looking up their films and series">${'<i class="sk"></i>'.repeat(12)}</div>`
     : !all.length ? `<div class="state"><b>No movies or series found for ${esc(name)}</b><p>TMDB may not know them, or spells the name another way.</p></div>`
     : `${kn ? `<div class="row"><div class="sec-h">Known for</div><div class="cards">${cards(kn, 'known')}</div></div>` : ''}
-    ${all.length > 1 ? `<div class="chips pn-chips">${chips}${long && !STACK ? order : ''}</div>` : `<div class="sec-h pn-one">${esc(cur.title)}<small>${cur.items.length}</small>${long && !STACK ? order : ''}</div>`}${long && STACK ? order : ''}<div class="lb-grid">${cards(best, cur.key)}</div>`;
+    ${all.length > 1 ? `<div class="chips pn-chips">${chips}${long && !STACK ? pick : ''}</div>` : `<div class="sec-h pn-one">${esc(cur.title)}<small>${cur.items.length}</small>${long && !STACK ? pick : ''}</div>`}${long && STACK ? pick : ''}<div class="lb-grid">${cards(best, cur.key)}</div>`;
   const sx = el.querySelector('.cards')?.scrollLeft || 0, y = el.scrollTop;
   el.innerHTML = `${d?.back ? `<div class="dt-pic pn-pic"><img src="${esc(d.back)}" alt=""><div class="cap"></div><div class="st"></div><div class="sb"></div></div>` : ''}
     <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button>
     <div class="pn-top"><div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" onerror="this.remove()">` : ''}</div>
-    <div class="pn-h"><div class="pn-n"><h1>${esc(name)}</h1>${!d && !fail ? `<div class="pn-lines">${'<i class="sk"></i>'.repeat(6)}</div>` : `<div class="facts">${facts([d?.job, ...(d?.facts || [])])}</div>`}</div>${d?.bio ? `<button class="pn-bio${open ? ' open' : ''}" data-act="bio" aria-expanded="${open}"><span class="tx">${esc(d.bio)}</span><span class="mo">${open ? 'Less' : 'More'}</span></button>` : note ? `<div class="pn-note">${esc(note)}</div>` : ''}</div></div>${body}<div class="pn-bar"><b>${esc(name)}</b><span class="pn-bc chips">${chips}</span>${long && !STACK ? order : ''}</div>`;
+    <div class="pn-h"><div class="pn-n"><h1>${esc(name)}</h1>${!d && !fail ? `<div class="pn-lines">${'<i class="sk"></i>'.repeat(6)}</div>` : `<div class="facts">${facts([d?.job, ...(d?.facts || [])])}</div>`}</div>${d?.bio ? `<button class="pn-bio${open ? ' open' : ''}" data-act="bio" aria-expanded="${open}"><span class="tx">${esc(d.bio)}</span><span class="mo">${open ? 'Less' : 'More'}</span></button>` : note ? `<div class="pn-note">${esc(note)}</div>` : ''}</div></div>${body}<div class="pn-bar"><b>${esc(name)}</b><span class="pn-bc chips">${chips}</span>${!long ? '' : STACK ? `<button class="pn-so" data-act="order" aria-label="Order">${ic('sort')}</button>` : pick}</div>`;
   el.scrollTop = y;
   let top = null;   // (a fact that starts a new line drops the dot before it)
   for (const s of el.querySelectorAll('.pn-n .facts > span')) { s.classList.toggle('wrap', top != null && s.offsetTop > top + 2); top = s.offsetTop; }
@@ -79,6 +81,9 @@ function bar() {
   const c = el.querySelector('.pn-chips, .pn-one'), b = el.querySelector('.pn-bar');
   if (c && b) el.classList.toggle('pastc', c.getBoundingClientRect().top < b.getBoundingClientRect().bottom - 40);
 }
+// Chosen in the bar: the new list from its start
+function fromStart() { el.scrollTop += el.querySelector('.pn-chips, .pn-one').getBoundingClientRect().bottom - el.querySelector('.pn-bar').getBoundingClientRect().bottom; bar(); }
+function order(k, top) { sort = k; draw(); if (top) fromStart(); }
 async function load() {
   const mine = ++my;
   loadSeen().then(() => { if (mine === my && d && isShown('person')) draw(); });
@@ -95,6 +100,10 @@ export default {
   name: 'person',
   mount(root) {
     el = root;
+    if (!STACK) document.addEventListener('mouseover', (e) => {   // (a name or a title that is cut: all of it under the pointer)
+      const x = e.target.closest?.('.pp b, .poster .cap');
+      if (x && !x.dataset.tip && x.scrollWidth > x.clientWidth) x.dataset.tip = (x.matches('.cap') ? x.firstChild : x).textContent;
+    }, true);
     root.addEventListener('scroll', bar, { passive: true });
     window.addEventListener('resize', () => { if (isShown('person')) { widths(); bar(); } });
     on('progress', () => { if (!isShown('person') || !d) return; const at = document.activeElement?.dataset?.pt; draw(); if (at) el.querySelector(`[data-pt="${at}"]`)?.focus({ preventScroll: true }); });
@@ -109,13 +118,14 @@ export default {
       const s = e.target.closest('[data-sec]');
       if (s) {
         const top = !!s.closest('.pn-bar'); sec = s.dataset.sec; draw();
-        if (top) { root.scrollTop += el.querySelector('.pn-chips').getBoundingClientRect().bottom - root.querySelector('.pn-bar').getBoundingClientRect().bottom; bar(); }   // (from the bar: the new list from its start)
+        if (top) fromStart();
         el.querySelector(`${top ? '.pn-bar' : '.pn-chips'} [data-sec="${sec}"]`)?.focus({ preventScroll: true }); return;
       }
       const o = e.target.closest('[data-sort]')?.dataset.sort;
-      if (o) { const top = !!e.target.closest('.pn-bar'); sort = o; draw(); el.querySelector(`${top ? '.pn-bar ' : ''}[data-sort="${o}"]`)?.focus({ preventScroll: true }); return; }
+      if (o) { const top = !!e.target.closest('.pn-bar'); order(o, top); el.querySelector(`${top ? '.pn-bar ' : ''}[data-sort="${o}"]`)?.focus({ preventScroll: true }); return; }
       const a = e.target.closest('[data-act]')?.dataset.act;
       if (a === 'back') back();
+      if (a === 'order') menu('Order', [['new', 'Newest'], ['top', 'Top rated']].map(([k, label]) => ({ label, icon: sort === k ? 'tick' : '', run: () => order(k, true) })));
       if (a === 'again') load();
       if (a === 'bio') { open = !open; draw(); el.querySelector('.pn-bio')?.focus({ preventScroll: true }); }
     });

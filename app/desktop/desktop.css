@@ -1600,7 +1600,7 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .bw-acts { align-items: center; } .bw-acts [data-act="save"] { margin-right: auto; }
 
 /* a title's people, and a person's page (tv/people.css has what the three apps share) */
-.pg-detail .dt-who .pp { width: 132px; }
+.pg-detail .dt-who .pp { width: 152px; }
 .pp { cursor: pointer; }
 .dt-who .pp-row { gap: 12px; }
 .dt-who .pp .ph { width: 96px; height: 96px; margin-bottom: 10px; }
@@ -1648,7 +1648,6 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .pn-lines { display: grid; gap: 14px; align-content: start; width: 660px; max-width: 50vw; height: 186px; margin-top: 14px; }
 .pn-lines i { height: 12px; border-radius: 6px; }
 .pn-lines i:first-child { width: 46%; } .pn-lines i:last-child { width: 70%; }
-.dt-who .pp b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .pn-one { position: relative; z-index: 2; margin: 30px var(--gx) 0; padding: 0; font: 700 20px/26px var(--a-font-display); }
 .pn-one small { font: 500 14px/18px var(--a-font-text); color: var(--a-text-3); }
 html.kb .pp:focus-visible { box-shadow: none !important; }   /* (the ring goes round the photo) */

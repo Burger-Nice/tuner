@@ -28,8 +28,8 @@ function draw() {
   const name = d?.name || who.name, photo = d?.photo || who.photo, facts = [d?.job, ...(d?.facts || [])].filter(Boolean).map(esc).join(dot);
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
-    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 ? '<span class="pn-keys"><i>P−</i>Older<i>P+</i>Newer</span>' : ''}</div>
-      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(it, r.key, i === 0) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
+    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 ? '<span class="pn-keys"><i>P+</i>Newer<i>P−</i>Older</span>' : ''}</div>
+      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: r.key === 'known' ? P.underPoster(it) : P.underNarrow(it, r.key) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
   }).join('');
   const state = fail ? `<div class="abs pn-st" style="top:${TOP + 20}px"><div class="t-body"><b>Couldn't get ${esc(name)}'s movies.</b> TMDB didn't answer.</div><div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div></div>`
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`
@@ -54,8 +54,8 @@ function fit() {
 // (measured to the fraction: a line half a pixel too long is cut as well)
 export const tooLong = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().width > x.getBoundingClientRect().width + 0.1; };
 // The focused card third from the left. A lower row slides up under the person's name, the ones above it out of sight. Beside
-// the row's heading: a title or part the card had to cut, written out; in Known for else what the card leaves out (its year, a
-// film or a series, the rating). A long row says where in it he is, and which keys jump
+// the row's heading: a title or part the card had to cut, written out; in Known for also
+// a film or a series, and the rating. A long row says where in it he is, and which keys jump
 function place() {
   const a = document.activeElement, rail = a?.closest?.('.rail[data-n]'), page = el.querySelector('.d-page');
   if (page && el.contains(a)) { const n = rail ? +rail.dataset.n : 0; page.style.transform = n ? `translateY(${-(topOf(n) - UP)}px)` : ''; el.classList.toggle('pn-low', n > 0); page.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('gone', +x.dataset.n < n)); }
@@ -67,7 +67,7 @@ function place() {
   const now = el.querySelector(`.rowtitle[data-n="${rail.dataset.n}"] .pn-now`);
   const n = now?.previousElementSibling;
   if (n?.dataset.of > 12) n.textContent = `${[...tr.children].indexOf(c) + 1} of ${n.dataset.of}`;
-  if (it && now) now.textContent = ([...a.querySelectorAll('.cap, .cm')].some(tooLong) ? [it.name, it.as, it.year] : tr.dataset.r === 'known' ? [it.as && it.year, it.kind === 'movie' ? 'Movie' : 'Series', +it.rating ? `★ ${(+it.rating).toFixed(1)}` : ''] : []).filter(Boolean).join(' · ');
+  if (it && now) now.textContent = [...([...a.querySelectorAll('.cap, .cm')].some(tooLong) ? [it.name, it.as] : []), ...(tr.dataset.r === 'known' ? [it.kind === 'movie' ? 'Movie' : 'Series', +it.rating ? `★ ${(+it.rating).toFixed(1)}` : ''] : [])].filter(Boolean).join(' · ');
   el.querySelectorAll('.rowtitle').forEach((x) => x.classList.toggle('on', x.dataset.n === rail.dataset.n));
   const i = Math.min([...tr.children].indexOf(a.closest('.pc')), Math.max(2, tr.children.length - 4));
   tr.style.transform = i > 2 ? `translateX(${-(i - 2) * 148}px)` : '';

@@ -41,7 +41,7 @@ module.exports = async (ctx) => {
     bare.push(await ev(() => { const c = document.activeElement, n = document.querySelector('.rowtitle[data-n="0"] .pn-now').textContent; return { n, cap: c.querySelector('.cap').textContent, as: c.querySelector('.cm').textContent }; }));
     await key('ArrowRight', 1, 150);
   }
-  check('beside Known for: what the card cut or leaves out', bare.every((x) => /\d{4}/.test(x.n) && (x.n.startsWith(`${x.cap} · `) || /^\d{4} · (Movie|Series)( · ★ [\d.]+)?$/.test(x.n))), JSON.stringify(bare.map((x) => x.n).slice(0, 5)));
+  check('beside Known for: what the card cut or leaves out', bare.every((x) => (x.n.startsWith(`${x.cap} · `) || /^(Movie|Series)( · ★ [\d.]+)?$/.test(x.n))), JSON.stringify(bare.map((x) => x.n).slice(0, 5)));
   await key('ArrowLeft', 11, 120);
   await key('ArrowUp', 1, 300); await key('Enter', 1, 500);
   check('OK on the biography opens all of it', await ev(() => /left it/.test(document.querySelector('.sheet.about')?.innerText || ''))); await shot('bio');

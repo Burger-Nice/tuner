@@ -72,6 +72,8 @@ function weight(r) {
   const o = r.order ?? 20;
   return seen * (o <= 2 ? 1 : o <= 5 ? 0.85 : o <= 10 ? 0.6 : 0.35);
 }
+// How good people say it is, for sorting: a rating from only a few is pulled towards the middle (as IMDb's Top 250 does)
+const rated = (r) => { const n = +r.vote_count || 0; return n ? (n * (+r.vote_average || 0) + 200 * 6.3) / (n + 200) : 0; };
 // Credits -> items, one per title (two parts in it: both named), those with neither a poster nor a rating left out
 function items(list, role) {
   const by = new Map();
@@ -79,9 +81,9 @@ function items(list, role) {
     if (r.adult || !(r.title || r.name) || (!r.poster_path && (+r.vote_count || 0) < 5)) continue;
     const k = `${r.media_type}:${r.id}`, as = role(r), was = by.get(k);
     if (was) { if (as && !was.as.includes(as)) was.as.push(as); was.w = Math.max(was.w, weight(r)); continue; }
-    by.set(k, { it: TM.item(r, r.media_type), as: as ? [as] : [], w: weight(r), date: dateOf(r) });
+    by.set(k, { it: TM.item(r, r.media_type), as: as ? [as] : [], w: weight(r), top: rated(r), date: dateOf(r) });
   }
-  return [...by.values()].map((x) => ({ ...x.it, as: x.as.slice(0, 2).join(' / '), w: x.w, date: x.date }));
+  return [...by.values()].map((x) => ({ ...x.it, as: x.as.slice(0, 2).join(' / '), w: x.w, top: x.top, date: x.date }));
 }
 export function filmography(d) {
   const cr = d.combined_credits || {}, now = today();
@@ -162,8 +164,8 @@ on('tmdb', () => { casts.clear(); people.clear(); });
 // The line under a poster on a person's page: the year, and who they played
 export const underPoster = (it, row) => [when(it, row), it.as].filter(Boolean).join(' · ');
 const when = (it, row) => it.year || (row === 'soon' ? 'No date yet' : '');
-// … on the TV and the iPhone, whose posters are narrow: the part has a line of its own (noYear: no room for the year)
-export const underNarrow = (it, row, noYear) => [it.as, noYear && it.as ? '' : when(it, row)].filter(Boolean).join('\n');
+// … on the TV and the iPhone, whose posters are narrow: the part has a line of its own
+export const underNarrow = (it, row) => [it.as, when(it, row)].filter(Boolean).join('\n');
 // Why a page has only names, in words
 export const whyPlain = () => (TM.hasKey() ? '' : 'Add your free TMDB key in Account > Provider to see photos and a biography here.');
 // The row's heading says who is in it: "Director and cast", "Creators and cast", "Cast"
