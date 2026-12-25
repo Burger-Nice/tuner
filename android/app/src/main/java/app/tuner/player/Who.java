@@ -136,9 +136,9 @@ final class Who {
     // ---------- the paused picture ----------
     private final Runnable grab = this::grab;
     /** The picture stands still, or stands somewhere else now. */
-    void paused() { clear(); look = ++serial; step = auto ? "look" : ""; button(); main.postDelayed(grab, REST); }
-    void gone() { clear(); a.whoButton(null); fill(); }
-    private void button() { a.whoButton(named.length() > 0 ? "See the cast" : "look".equals(step) ? "Finding names…" : bare && !step.isEmpty() ? "No cast list" : "none".equals(step) ? "No faces · See the cast" : "some".equals(step) ? "No names · See the cast" : "Who is that?"); }
+    void paused() { clear(); look = ++serial; step = auto ? "look" : ""; button(); draw(); main.postDelayed(grab, REST); }
+    void gone() { clear(); draw(); a.whoButton(null); fill(); }
+    private void button() { a.whoButton(named.length() > 0 ? "See the cast" : "look".equals(step) ? "Finding names…" : bare && !step.isEmpty() ? "No cast list" : "none".equals(step) ? "No names · See the cast" : "some".equals(step) ? "No names · See the cast" : "Who is that?"); }
     /** What became of the picture: "look" being looked at, "none" no faces, "some" faces and all of the cast compared, "" not looked at. */
     private void step(String s) { step = s; button(); fill(); }
     private void clear() {
@@ -200,7 +200,7 @@ final class Who {
         tags.removeAllViews();
         boolean list = panel != null && a.isOpen(panel), on = named.length() > 0 && (list || a.controlsUp() && !a.panelOpen());
         tags.setVisibility(on ? View.VISIBLE : View.GONE);
-        a.whoClear(on && !list);
+        a.whoClear(look != 0 && (auto || byHand) && !list && a.controlsUp() && !a.panelOpen());   // (bright from the start: he is looking at a face)
         if (list) { tags.animate().cancel(); tags.setAlpha(1); }
         int left = Ui.dp(list ? 48 + WIDE + 16 : 48);
         if (on && !place(true, list, left)) { tags.removeAllViews(); place(false, list, left); }
@@ -230,8 +230,9 @@ final class Who {
         for (int i = 0; i < n; i++) {
             int[] f = faces[i];
             if (f == null || f[0] + f[2] / 2 < left) continue;   // (behind the list)
-            View t = tag(named.optJSONObject(i), parts);
-            int th = Ui.dp(!parts ? 30 : named.optJSONObject(i).optString("role").isEmpty() ? 36 : 46);   // (one line or two)
+            boolean full = !list || named.optJSONObject(i).optString("key").equals(lit());   // (beside the list, which says it all: the focused one in full, the others only point)
+            View t = tag(named.optJSONObject(i), parts && full, full ? 17 : 15);
+            int th = Ui.dp(!parts || !full ? 30 : named.optJSONObject(i).optString("role").isEmpty() ? 36 : 46);   // (one line or two)
             t.measure(View.MeasureSpec.makeMeasureSpec(Ui.dp(230), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(th, View.MeasureSpec.EXACTLY));
             int tw = t.getMeasuredWidth(), cx = f[0] + f[2] / 2, y1 = f[1] + f[3];
             int mid = Math.max(left, Math.min(right - tw, cx - tw / 2)), side = Math.max(top, Math.min(bottom - th, f[1] + f[3] / 2 - th / 2));
@@ -290,7 +291,7 @@ final class Who {
         tags.addView(m, lp);
     }
     private Object lit() { return panel != null && a.isOpen(panel) && panel.src != null && panel.sel < panel.total() ? panel.itemAt(panel.sel).data : null; }
-    private View tag(JSONObject o, boolean parts) {
+    private View tag(JSONObject o, boolean parts, int size) {
         LinearLayout l = new LinearLayout(a);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER);
@@ -302,7 +303,7 @@ final class Who {
         l.setBackground(g);
         android.text.SpannableString s = new android.text.SpannableString((sure ? "" : "Possibly ") + o.optString("name"));
         if (!sure) s.setSpan(new android.text.style.ForegroundColorSpan(Ui.T3), 0, 8, 0);
-        TextView n = Ui.line(a, "", 17, Ui.T1, Ui.inter650);
+        TextView n = Ui.line(a, "", size, Ui.T1, Ui.inter650);
         n.setText(s);
         n.setGravity(Gravity.CENTER);
         l.addView(n);
@@ -322,6 +323,7 @@ final class Who {
         a.emitNeed("cast");
         panel = new ListPanel(a, "Who is that?", true, WIDE);
         panel.countMore = true;
+        ((LinearLayout.LayoutParams) panel.title.getLayoutParams()).setMarginStart(Ui.dp(2));   // (on the headings' edge)
         panel.foot.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), 0);   // (on the rows' edge)
         panel.backTo = () -> a.closeWho(button);
         panel.onClosed = () -> { panel = null; a.whoSide(0); a.subtitles(true); draw(); };
@@ -346,7 +348,7 @@ final class Who {
         if (noPicture) return "This TV doesn't share its picture, so here is the cast";
         switch (step) {
             case "look": return "Looking at the picture…";
-            case "none": return "No faces found in this picture";
+            case "none": return "Couldn't make out a face here";
             case "some": return "Nobody in this picture could be named for sure";
         }
         return null;
@@ -403,7 +405,7 @@ final class Who {
         ListPanel.Item it = p.total() > 0 && p.sel < p.total() ? p.itemAt(p.sel) : null;
         String from = cast == null ? "" : cast.optString("credit"), by = it == null || it.by == null ? "" : it.by;
         boolean someone = it != null && it.face;
-        p.hintKeys = someone ? new String[][] { { "OK", "Open their page" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
+        p.hintKeys = someone ? new String[][] { { "OK", "Open their page, the film keeps your place" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
         a.hintsChanged();
         p.setFoot(by.isEmpty() ? from : "Photo: " + by);
     }
@@ -411,7 +413,7 @@ final class Who {
         ListPanel.Item it = new ListPanel.Item(o.optString("name"));
         it.face = true;
         it.maybe = maybe;
-        it.height = 56;
+        it.height = 48;
         it.sub = o.optString("role");
         it.by = o.optString("by");
         it.data = o.optString("key");

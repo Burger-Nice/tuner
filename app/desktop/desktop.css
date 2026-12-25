@@ -1117,6 +1117,7 @@ body.playing #dk-tbar { background: #0b0a10; }
 .pv-layer.dim > * { opacity: .35; }
 .floats > .pass > .nohit { pointer-events: none !important; }
 .pv-scrim-t { position: absolute; left: 0; right: 0; top: 0; height: 220px; background: linear-gradient(180deg, rgba(10,9,14,.82), rgba(10,9,14,0)); }
+.pv-layer.names .pv-scrim-t { -webkit-mask: linear-gradient(90deg, #000 20%, transparent 38%, transparent 62%, #000 80%); mask: linear-gradient(90deg, #000 20%, transparent 38%, transparent 62%, #000 80%); }   /* (nobody's face under it) */
 .pv-scrim-b { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: linear-gradient(180deg, rgba(10,9,14,0), rgba(10,9,14,.86)); }
 .pv-top { position: absolute; left: 48px; top: 24px; max-width: 60%; }
 .pv-top h1 { margin: 0; font: 700 34px/40px var(--a-font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 8px rgba(0,0,0,.4); }
@@ -1630,6 +1631,7 @@ button.who-row { cursor: pointer; }
 .who-say span { color: var(--a-text-3); }
 .fl.clear .sheet { padding-bottom: 0; }
 .fl.clear .sheet .body { padding-bottom: 20px; }
+.fl.clear .sheet .body.down { -webkit-mask: linear-gradient(transparent, #000 28px); mask: linear-gradient(transparent, #000 28px); }
 .who-x { position: absolute; top: 14px; right: 16px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--a-text-2); }
 .who-x:hover { background: var(--a-surface-2); color: var(--a-text-1); }
 .who-x svg { width: 20px; height: 20px; }

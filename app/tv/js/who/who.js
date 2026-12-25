@@ -114,8 +114,10 @@ export async function photoCredits(people) {
         const m = pages.find((p) => p.title === title(u))?.imageinfo?.[0]?.extmetadata;
         const by = new DOMParser().parseFromString(m?.Artist?.value || '', 'text/html').body;
         by.querySelectorAll('[style*="none"]').forEach((x) => x.remove());   // (Commons writes some names twice, once hidden)
-        const who = by.textContent.trim().replace(/\s+/g, ' ').replace(/^(.{4,}?) ?\1$/, '$1').slice(0, 60);
-        if (m) credits.set(u, [who || 'Wikimedia Commons', m.LicenseShortName?.value].filter(Boolean).join(', '));
+        let who = by.textContent.trim().replace(/\s+/g, ' ').replace(/^(.{4,}?) ?\1$/, '$1').slice(0, 60);
+        const free = /public domain/i.test(m?.LicenseShortName?.value || '');
+        if (/^(unknown|anonymous)/i.test(who)) who = free ? '-' : '';
+        if (m) credits.set(u, who === '-' ? 'Public domain' : [who || 'Wikimedia Commons', m.LicenseShortName?.value].filter(Boolean).join(', '));
       }
     } catch { /* the sheet says Wikimedia Commons */ }
   }

@@ -309,7 +309,7 @@ final class Ui {
             if (!fill || d == null || d.getIntrinsicWidth() <= 0) { super.onDraw(c); return; }
             int w = d.getIntrinsicWidth(), h = d.getIntrinsicHeight();
             float s = Math.max((float) getWidth() / w, (float) getHeight() / h);
-            if (face != null) s = Math.max(s, 0.6f * getHeight() / (face[3] * h));
+            if (face != null) s = Math.max(s, 0.72f * getHeight() / (face[3] * h));
             float x = (getWidth() - w * s) / 2, y = (getHeight() - h * s) * 0.2f;
             if (face != null) {
                 x = Math.min(0, Math.max(getWidth() - w * s, getWidth() / 2f - (face[0] + face[2] / 2) * w * s));
