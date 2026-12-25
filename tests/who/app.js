@@ -107,7 +107,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await shot('paused');
     await p.click('[data-act="who"]');
     ok('the sheet: who is in the picture first', await wait(() => /In this picture[\s\S]*Ada Holm[\s\S]*Possibly Bo Lind[\s\S]*Cast[\s\S]*Cleo Marsh[\s\S]*Dov Aster/.test(document.querySelector('.sheet .body')?.innerText || '')));
-    ok('the photographer is credited', await wait(() => { document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.sheet .body')?.innerText || ''); }));
+    ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.sheet .body')?.innerText || ''); }));
     ok('a face\'s photo is cropped to it', await wait(() => /px/.test(document.querySelector('.who-ph img[data-face]')?.style.width || '')));
     ok('the names stay clear of the sheet', (await tags()).every((t) => t.x < p.viewportSize().width - 440));
     await shot('sheet');
@@ -179,7 +179,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     const open = async () => { await ev(async () => { document.querySelector('#ph-player [data-act="options"]')?.click(); }); await p.waitForTimeout(400); await p.locator('.sheet').getByText('Who is in it').first().tap(); };
     await open();
     ok('the cast, from the player\'s options', await wait(() => /Ada Holm[\s\S]*Captain Reyes[\s\S]*Dov Aster/.test(document.querySelector('.who-row')?.closest('.body').innerText || '')), await text());
-    ok('the photographer is credited', await wait(() => { document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.who-row')?.closest('.body').innerText || ''); }));
+    ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm: Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.who-row')?.closest('.body').innerText || ''); }));
     ok('photos show', await wait(() => [...document.querySelectorAll('.who-ph img')].filter((i) => i.complete && i.naturalWidth).length === 3));
     await shot('sheet');
     await p.locator('.scrim').first().click({ position: { x: 5, y: 5 } }).catch(() => {}); await p.waitForTimeout(500);

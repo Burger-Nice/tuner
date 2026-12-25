@@ -694,7 +694,17 @@ function actList() {
   if (P.mode === 'vod' && !P.R && video?.paused) out.push(`<button class="pv-act" data-act="cast">${ic('user')}Cast</button>`);   // (standing still is when one asks)
   return out;
 }
-const cast = () => castSheet({ ui: { ic, esc, sheet }, title: 'Cast', full: true, onPerson: (p) => openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] }) });
+// the cast (Who is that?): the film stands still meanwhile, and upright its picture stays in view above the list
+function cast() {
+  const play = video && !video.paused, low = isLand() ? 0 : Math.round(video?.getBoundingClientRect().bottom || 0);
+  if (play) video.pause();
+  if (low) document.documentElement.style.setProperty('--who-top', `${low}px`);
+  return castSheet({
+    ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, cls: low ? 'under' : '' }) }, title: 'Cast', full: true,
+    onClose: () => { if (play) video?.play().catch(() => {}); },
+    onPerson: (p) => openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] }),
+  });
+}
 const actsHtml = () => { const a = actList(); return a.length ? `<div class="pv-row">${a.join('')}</div>` : ''; };
 const actsInline = () => actList().join('');
 const askMeta = metaAsker(meta, (ids) => emitEvent({ type: 'need-meta', session: P.s, ids }));

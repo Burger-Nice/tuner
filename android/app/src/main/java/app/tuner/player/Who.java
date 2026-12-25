@@ -387,7 +387,7 @@ final class Who {
         p.hintKeys = someone ? new String[][] { { "OK", "Open their page" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
         a.hintsChanged();
         p.foot.setMinLines(someone ? 2 : 1);
-        p.setFoot((someone ? "Opening a page closes the film. Your place is saved.\n" : "") + (by.isEmpty() ? from : "Photo: " + by + ", Wikimedia Commons"));
+        p.setFoot((someone ? "Opening a page closes the player. Your place is saved.\n" : "") + (by.isEmpty() ? from : "Photo: " + by + ", Wikimedia Commons"));
     }
     private ListPanel.Item person(JSONObject o, boolean maybe) {
         ListPanel.Item it = new ListPanel.Item(o.optString("name"));

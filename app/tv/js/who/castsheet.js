@@ -39,13 +39,12 @@ export async function castSheet({ ui: { ic, esc, sheet }, title = 'Who is that?'
     return `${on.length ? `<div class="who-h">In this picture</div>${on.map((m) => row(m.person, m.sure ? '' : 'Possibly')).join('')}` : pic?.say ? `<p class="who-say">${esc(pic.say)}</p>` : ''}
       ${main.length ? `${title === 'Cast' ? '' : '<div class="who-h">Cast</div>'}${main.map((p) => row(p)).join('')}` : ''}
       ${g.length ? (guests ? `<div class="who-h">Guests in this episode</div>${g.map((p) => row(p)).join('')}` : `<button class="lr" data-act="guests">${ic('eye')}<span class="col">Show this episode's guests<small>It can give away who turns up</small></span></button>`) : ''}
-      ${onPerson && shown.length ? '<p class="who-from">Opening a page closes the film. Your place is saved.</p>' : ''}
       <p class="who-from">${FROM[cast.from] || ''}</p>
-      ${by().length ? (credits ? `<div class="who-h">Photo credits</div>${by().map((p) => `<p class="who-cr">${esc(p.name)}: ${esc(cr.get(p.photos[0]))}</p>`).join('')}` : `<button class="lr who-more" data-act="credits">${ic('info')}<span class="col">Photo credits</span></button>`) : ''}`;
+      ${by().length ? (`<button class="lr who-more" data-act="credits" aria-expanded="${credits}">${ic('info')}<span class="col">Photo credits</span></button>${credits ? by().map((p) => `<p class="who-cr">${esc(p.name)}: ${esc(cr.get(p.photos[0]))}</p>`).join('') : ''}`) : ''}`;
   };
-  const s = sheet(`<h3>${title}</h3><div class="body">${body()}</div>`, {
+  const s = sheet(`<h3>${title}</h3>${onPerson ? '<div class="sub">Opening a page closes the player. Your place is saved.</div>' : ''}<div class="body">${body()}</div>`, {
     full,
-    onClick: (a, el, close) => { if (a === 'guests' || a === 'credits') { if (a === 'guests') guests = true; else credits = true; me.draw(); if (a === 'credits') s.el.querySelector('.who-cr')?.scrollIntoView({ block: 'center' }); } else if (/^p\d+$/.test(a) && onPerson) { const p = shown[+a.slice(1)]; if (p) { close(); onPerson(p); } } },
+    onClick: (a, el, close) => { if (a === 'guests' || a === 'credits') { if (a === 'guests') guests = true; else credits = !credits; me.draw(); if (credits && a === 'credits') s.el.querySelector('.who-cr')?.scrollIntoView({ block: 'center' }); } else if (/^p\d+$/.test(a) && onPerson) { const p = shown[+a.slice(1)]; if (p) { close(); onPerson(p); } } },
     onClose: () => { if (open === me) open = null; onClose?.(); },
   });
   const pics = s.el.querySelector('.body');

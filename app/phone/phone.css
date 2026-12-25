@@ -400,6 +400,8 @@ body.playing::before { display: none; }
 .sh-ov.in .scrim { opacity: 1; }
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - var(--st) - 40px); border-radius: 22px 22px 0 0; background: var(--a-bg-1); box-shadow: 0 -8px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(243,239,230,.08); transform: translateY(100%); transition: transform .26s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; padding-bottom: calc(var(--sb) + 10px); }
 .sheet.full { height: calc(100% - var(--st) - 40px); }
+.sheet.under { height: calc(100% - var(--who-top)); max-height: none; }   /* (the player's cast: under the picture, which stays bright) */
+.sh-ov:has(.under) .scrim { background: none; }
 .sh-ov.in .sheet { transform: none; }
 .sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--a-surface-3); margin: 8px auto 4px; flex: none; }
 .sheet h3 { margin: 6px 20px 8px; font: var(--ph-title); }
@@ -889,7 +891,7 @@ body.playing::before { display: none; }
 .who-h { margin: 14px 14px 4px; font: var(--ph-cap); font-weight: 650; color: var(--a-text-3); }
 .who-ph { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--a-surface-2); display: grid; place-items: center; }
 .who-row > svg { flex: none; width: 18px; height: 18px; color: var(--a-text-3); }
-.who-from + .who-from { margin-top: 0; }
+.lr.who-more { color: var(--a-text-2); }
 .who-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .who-ph i { font: 600 14px/1 var(--a-font-text); color: var(--a-text-2); }
 .who-cr { margin: 4px 14px; font: var(--ph-cap); color: var(--a-text-3); }

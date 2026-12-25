@@ -95,11 +95,14 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | First | 6.5 | 7.9 | 7.1 |
 | Second | 7.3 | 7.8 | 7.3 |
 | Third | 7.6 | 8.0 | 7.2 |
+| Fourth | | | 7.5 |
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
 The third led to the iPhone's Cast button, the button's words, the line from a name beside its face, names kept off faces nobody
 could name, and the subtitle hidden behind the TV's list.
+The fourth led to the iPhone's list opening under the picture, the film standing still meanwhile, and the word about the player
+closing at the top. Left for later: links to each photo's page, and a way straight back to the film from a person's page.
 
 ## 8. Not known yet
 
