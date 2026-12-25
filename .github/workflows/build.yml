@@ -214,6 +214,13 @@ jobs:
             sleep 10
           done
           cat health.json || true; echo "::error::$HOST/v1/health is not ready"; exit 1
+      - name: The highlights the apps are given (never holds up a release)
+        if: env.DEPLOY == 'true'
+        continue-on-error: true
+        run: |
+          to=$(date +%s)000; from=$(( to - 2 * 86400000 ))
+          n=$(curl -fsS "$HOST/v1/highlights?from=$from&to=$to" | jq '.list | length')
+          echo "::notice title=Highlights::$HOST has $n videos from the last two days"
 
   test-media:
     runs-on: ubuntu-latest
