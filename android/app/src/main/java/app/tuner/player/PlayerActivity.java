@@ -1849,7 +1849,7 @@ public class PlayerActivity extends AppCompatActivity {
         for (ClockRead.Look k : r.list) if (k.clock != null) found++;
         JSObject e = event("clock-state");
         e.put("state", state); e.put("rows", rows); e.put("looks", r.looks); e.put("seen", r.seen - r.black); e.put("found", found); e.put("last", r.last); e.put("trouble", r.trouble); e.put("behind", b == null || b.n == 0 ? -1 : Math.round(b.sec));
-        e.put("grabMs", r.seen > 0 ? r.grabMs / r.seen : -1); e.put("readMs", r.read > 0 ? r.readMs / r.read : -1);
+        e.put("startMs", r.startMs); e.put("grabMs", r.seen > 0 ? r.grabMs / r.seen : -1); e.put("readMs", r.read > 0 ? r.readMs / r.read : -1);
         TunerPlayerPlugin.emit(e);
     }
 
