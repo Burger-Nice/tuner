@@ -23,10 +23,6 @@ jobs:
         with: { node-version: 22 }
       - name: Build the ratings file
         run: node scripts/build-ratings.js ratings.json 1000 | sed 's/^/::notice title=Ratings::/'
-      - name: The new films and series the moods can take in
-        run: node scripts/new-titles.js ratings.json new-titles.json | sed 's/^/::notice title=Moods::/'
-      - uses: actions/upload-artifact@v4
-        with: { name: moods, path: new-titles.json }
       - name: Publish
         if: github.ref == 'refs/heads/main'   # (a run on another branch only tries it)
         env:
@@ -34,3 +30,26 @@ jobs:
         run: |
           gh release view ratings >/dev/null 2>&1 || gh release create ratings --prerelease --latest=false --title "IMDb ratings" --notes "Ratings data for Tuner, built weekly from IMDb's non-commercial datasets. Not an app release."
           gh release upload ratings ratings.json --clobber
+
+  try-moods:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - uses: actions/cache/restore@v4
+        with: { path: moods-data, key: moods-none, restore-keys: moods- }
+      - run: node scripts/build-ratings.js ratings.json 1000 && node scripts/moods/picks.js picks.json
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q sentence-transformers scikit-learn
+      - run: python scripts/moods/collect.py ratings.json picks.json moods-data
+      - run: python scripts/moods/embed.py moods-data
+      - uses: actions/cache/save@v4
+        if: always()
+        with: { path: moods-data, key: 'moods-${{ github.run_id }}-${{ github.run_attempt }}' }
+      - run: curl -sSfL https://files.grouplens.org/datasets/movielens/ml-25m.zip -o /tmp/g.zip && unzip -q -j /tmp/g.zip '*/links.csv' '*/genome-scores.csv' -d /tmp/genome
+        continue-on-error: true   # (only to compare with; never published)
+      - run: python scripts/moods/try.py moods-data picks.json $([ -f /tmp/genome/links.csv ] && echo /tmp/genome)
