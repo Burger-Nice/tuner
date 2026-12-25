@@ -25,6 +25,11 @@ Tests: `tests/desktop/account-loss.js` (two PCs, one account) and `tests/hunt-fi
   Electron 45 took `Buffer` out of sandboxed preloads, `preload.js` used it to read the reports' settings and the error was
   swallowed. Fixed; the built app's smoke test on CI now fails when the settings don't reach the page. The iPhone isn't
   affected (0.4.201's file has them), but has sent nothing yet either.
+- After 0.4.219, on the iPhone: a film's own subtitles now and then never came (about 1 play in 8 in the simulator, older versions
+  too). An mp4's subtitle track also comes as a second one of kind `forced`; when WebKit turned that on, the picked track got no
+  cues. `phone/player.js` `syncSubs` turns it off and the pick on again. The simulator test's `none` detail shows it.
+- CI's iPhone job runs on GitHub's Intel Macs (`macos-15-intel`): in December the Apple-silicon ones were often all taken, and a job
+  that waits 15 minutes is dropped.
 - Not tried on the owner's TV, PC or iPhone. mpv is a stand-in in these tests; CI's `windows-test` job runs the real one.
 
 **25 Dec 2026: finding the next episode, released 25 Dec with the browsing below.** The owner, on Windows: "a lot of issues for finding the next episode
