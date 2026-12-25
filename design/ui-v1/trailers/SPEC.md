@@ -11,10 +11,13 @@ if shows have trailers". **Not tried on the owner's TV, PC or iPhone, nor agains
 - Play keeps the focus and the bright button. Trailers never start by themselves.
 - **A series:** the show's own trailer or its first season's, since a later one gives away what came before it. When only a later
   season's is known, the button says which: `Season 5 trailer`.
-- **A video that was taken down** is skipped for the next one. With none left Rapt says so and opens YouTube's search with
-  the title and year.
-- The iPhone gives Play its own line, with Save and Trailer sharing the next. On the TV a series' full row shortens the Version pill
-  to its quality (Play names the episode, the line under the episodes names the source).
+- **A video that was taken down** is skipped for the next one, but never for a later season's behind a button that only says Trailer.
+  With none left Rapt says so, and a second later opens YouTube's search with the title and the year (or the season).
+- A press says "Opening YouTube…". It also stops a film that was about to start ("Playing in 3 s").
+- **A trailer is found a moment after the page opens**, so nothing he may be about to press moves: on the iPhone Play always has its own line
+  and Trailer joins Save on the next; on the TV it comes after Save; Windows ignores a click on it for its first half second, meant for ⋯.
+- On the TV a series' row that would pass the safe edge gives up words step by step (`fitRow`): "best of 2", then the episode and the
+  source (Play and the line under the episodes say them), some room, what's after 4K and "Season" in "S5 trailer", last the word Subtitles.
 - The TV's Copies menu had a Trailer row (add-ons SPEC 5.5). It is gone: the button is the one place.
 
 ## 2. Research (25 Dec 2026)
@@ -45,6 +48,8 @@ give more away.
 ## 4. Tests
 
 `tests/trailers.js tv|desktop|phone <outdir>`, `tests/tv/drive.js <outdir> trailer-row` (the TV's fullest rows).
+
+Independent reviews: `REVIEW-independent-1.md` (TV 7.6, Windows 8.0, iPhone 7.2; its Musts and Shoulds are all fixed).
 
 ## 5. Only the real thing can tell
 

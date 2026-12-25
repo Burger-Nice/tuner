@@ -313,7 +313,7 @@ body.playing::before { display: none; }
 .dt-head .plot.open { -webkit-line-clamp: unset; display: block; }
 .dt-head .act { display: flex; gap: 8px; margin-top: 14px; }
 .dt-head .act .pill { flex: 1; }
-/* with a trailer: Play has its own line, Save and Trailer share the next */
+/* Play has its own line, Save the next; a trailer, found a moment later, joins Save there, and nothing else moves */
 .dt-head .act.sub { margin-top: 8px; }
 .dt-head .act.sub .ghost { flex: 1; }
 .what { margin-top: 10px; display: flex; align-items: center; gap: 8px; font: var(--ph-cap); color: var(--a-text-1); min-height: 18px; }

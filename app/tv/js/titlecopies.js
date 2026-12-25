@@ -105,10 +105,11 @@ export function titleCopies(t, onChange) {
     if (n > 1 && !best.notReady) n -= (list || tc.copies()).filter((c) => c.notReady).length;   // ("best of" counts what plays)
     const k = best.checked, res = (k && k.res) || best.claim.res || '';
     const range = k ? (k.dv ? 'Dolby Vision' : k.hdr === 'HDR10' ? 'HDR10' : k.hdr ? 'HDR' : '') : '';
-    const word = [res, range, KIND_SHORT[best.claim.kind] && best.source !== 'provider' ? KIND_SHORT[best.claim.kind] : ''].filter(Boolean).join(' ');
+    const more = [range, KIND_SHORT[best.claim.kind] && best.source !== 'provider' ? KIND_SHORT[best.claim.kind] : ''].filter(Boolean).join(' ');
+    const word = [res, more].filter(Boolean).join(' '), wordHtml = res && more ? `${esc(res)}<span class="ad-kd"> ${esc(more)}</span>` : esc(word);   // (a full row keeps the size alone)
     const mixed = best.source !== 'provider' || (list || tc.copies()).some((c) => c.source !== 'provider') || (tc.addons && !!tc.q);
     const tail = best.notReady ? ' · download' : best.pinned ? ' · your pick' : n > 1 ? ` · best of ${n}` : tc.unsure() && !suffix ? ' · which film is it?' : '';
-    const head = mixed ? word ? `${esc(word)}<span class="ad-src"> · ${esc(srcName(best))}</span>` : esc(srcName(best)) : esc(word || 'Copies');
+    const head = mixed ? word ? `${wordHtml}<span class="ad-src"> · ${esc(srcName(best))}</span>` : esc(srcName(best)) : wordHtml || 'Copies';
     return `${ic('film')}${k ? TICK : ''}<span>${head}</span><span class="ad-of">${esc(tail)}</span>${suffix ? `<span class="ad-of ad-ep">${esc(suffix)}</span>` : ''}${ic('chevD')}`;
   };
   tc.slot = () => { const a = tc.asking(); return a.length ? `${SPIN}Still asking ${esc(listNames(a))}` : ''; };

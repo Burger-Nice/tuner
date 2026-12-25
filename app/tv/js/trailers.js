@@ -14,15 +14,20 @@ export const idIn = (s) => { const v = String(s || '').trim(); return isId(v) ? 
 // What TMDB files under Trailer without being the film's own trailer
 const ODD = /\bspot\b|\bclip\b|featurette|behind the|announce|re-?release|anniversary|remaster|\bimax\b|sing.?along|sign language|\basl\b|audio descri|described|recap|tickets|reaction|red band/i;
 // "Season 5 Official Trailer", "S2 Trailer": it can give away what came before it. 0: the show's own, or its first season's
-export function seasonIn(name) { const m = String(name || '').match(/\b(?:season|series|s)\s*0?(\d{1,2})\b/i); return m && +m[1] > 1 ? +m[1] : /\bfinal season\b/i.test(name || '') ? 99 : 0; }
+const WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+export function seasonIn(name) {
+  const m = String(name || '').match(/\b(?:(?:season|series)\s*|s)0?(\d{1,2})\b|\b(?:season|series)\s+(two|three|four|five|six|seven|eight|nine|ten)\b/i), n = m ? +m[1] || WORDS.indexOf(String(m[2] || '').toLowerCase()) : 0;
+  return n > 1 ? n : /\bfinal season\b/i.test(name || '') ? 99 : 0;
+}
 // TMDB's videos -> the ones worth opening, the best first: { id, season }. English first (the owner's rule), then the
 // title's own language; a trailer before a teaser, the main one before a later one (the later, the more it gives away).
-export function rankVideos(list, lang = 'en') {
+export function rankVideos(list, lang = 'en', series = true) {
+  const later = (v) => (series ? seasonIn(v.name) : 0);   // ("Series 7: The Contenders" is a film)
   const tongue = (v) => (v.iso_639_1 === 'en' ? 0 : v.iso_639_1 === lang ? 1 : !v.iso_639_1 || v.iso_639_1 === 'xx' ? 2 : 9);
-  const key = (v) => [Math.min(seasonIn(v.name), 1), tongue(v), v.type === 'Trailer' ? 0 : 1, ODD.test(v.name || '') ? 1 : 0, v.official ? 0 : 1, +v.size >= 720 ? 0 : 1, Date.parse(v.published_at) || 0];
+  const key = (v) => [Math.min(later(v), 1), tongue(v), v.type === 'Trailer' ? 0 : 1, ODD.test(v.name || '') ? 1 : 0, v.official ? 0 : 1, +v.size >= 720 ? 0 : 1, Date.parse(v.published_at) || 0];
   return (list || []).filter((v) => v?.site === 'YouTube' && isId(v.key) && (v.type === 'Trailer' || v.type === 'Teaser') && tongue(v) < 9)
     .map((v) => ({ v, k: key(v) })).sort((a, b) => { for (let i = 0; i < a.k.length; i++) if (a.k[i] !== b.k[i]) return a.k[i] - b.k[i]; return 0; })
-    .map(({ v }) => ({ id: v.key, season: seasonIn(v.name) }));
+    .map(({ v }) => ({ id: v.key, season: later(v) }));
 }
 const once = (l) => l.filter((x, i) => l.findIndex((y) => y.id === x.id) === i);
 // Later seasons' go last, whoever named them
@@ -36,9 +41,9 @@ async function fromTmdb(kind, { imdb, tmdb }) {
   if (!id) return [];
   const series = kind === 'series';
   const d = await TM.get(`/${series ? 'tv' : 'movie'}/${id}`, { append_to_response: series ? 'videos,season/1/videos' : 'videos', include_video_language: LANGS, language: 'en-US' }, { ttl: 7 * 864e5 });
-  return rankVideos([...(d?.videos?.results || []), ...(d?.['season/1/videos']?.results || [])], d?.original_language);
+  return rankVideos([...(d?.videos?.results || []), ...(d?.['season/1/videos']?.results || [])], d?.original_language, series);
 }
-const fromCinemeta = async (kind, { imdb }) => (imdb ? ((await AD.meta(kind, imdb))?.trailers || []).filter((x) => isId(x.ytId)).map((x) => ({ id: x.ytId, season: seasonIn(x.title) })) : []);
+const fromCinemeta = async (kind, { imdb }) => (imdb ? ((await AD.meta(kind, imdb))?.trailers || []).filter((x) => isId(x.ytId)).map((x) => ({ id: x.ytId, season: kind === 'series' ? seasonIn(x.title) : 0 })) : []);
 
 const found = new Map();   // title -> { tmdb, cinemeta, asking, at }, the last 60
 // What is known right now, the best first; the rest is asked for once and then changed() is called.
@@ -84,15 +89,18 @@ let busy = false, last = 0;
 export async function openTrailer({ name, year, kind, get, here = () => true }) {
   if (busy || Date.now() - last < 800) return;   // (a double-click is one press)
   busy = true;
-  const slow = setTimeout(() => toast('Opening the trailer…', 3000), 600);
+  toast('Opening YouTube…', 2500);
   try {
     const asking = get().asking;
     if (asking) await Promise.race([asking, new Promise((r) => setTimeout(r, 2000))]);   // (pressed at once: TMDB's better answer may be on its way)
-    const list = get().slice(0, 4), up = await Promise.all(list.map((x) => isUp(x.id)));
-    if (!here()) return;
+    const all = get(), season = all[0]?.season || 0;
+    const list = all.filter((x) => (x.season || 0) === season).slice(0, 4);   // (never a later season's behind a button that doesn't say so)
+    const up = await Promise.all(list.map((x) => isUp(x.id)));
+    if (!here()) { toast('', 0); return; }
     const x = list.find((_, i) => up[i]);
-    clearTimeout(slow);
-    if (x) await openYoutube(videoUrl(x.id), 'Trailers');
-    else { toast('That trailer is gone. Searching YouTube', 3500); await openYoutube(searchFor([name, kind === 'series' ? 'series' : year, 'official trailer'].filter(Boolean).join(' ')), 'Trailers'); }
-  } finally { clearTimeout(slow); busy = false; last = Date.now(); }
+    if (x) { await openYoutube(videoUrl(x.id), 'Trailers'); return; }
+    toast('The trailer was taken down. Searching YouTube…', 3500);
+    await new Promise((r) => setTimeout(r, 1200));   // (time to read it)
+    if (here()) await openYoutube(searchFor([name, kind !== 'series' ? year : !season ? 'series' : season === 99 ? 'final season' : `season ${season}`, 'official trailer'].filter(Boolean).join(' ')), 'Trailers');
+  } finally { busy = false; last = Date.now(); }
 }

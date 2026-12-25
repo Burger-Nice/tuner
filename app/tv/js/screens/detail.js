@@ -226,7 +226,7 @@ function draw() {
   ${d.plot ? `<div data-row style="margin-top:12px"><div class="t-body clamp2 plotfx" data-plot data-act="about" style="width:460px">${esc(d.plot)}</div></div>` : `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${info ? (movie && info.error ? esc(info.error) : '') : 'Loading details…'}</div>`}
   ${movie && credits ? `<div class="t-cap ellipsis" style="margin-top:8px;width:500px">${credits}</div>` : ''}
   ${nothing ? `<div class="t-body" style="margin-top:8px;width:640px;color:var(--a-text-2)">${esc(nothing)}</div>` : ''}
-  <div class="row-flex" data-row style="gap:20px;margin-top:${movie ? 20 : 16}px;height:44px;padding-left:2px">${play}<span class="btn2 fx" tabindex="-1" data-act="save">${ic(saved ? 'check' : 'saved')}${saved ? 'Saved' : 'Save'}</span>${tr.length ? `<span class="btn2 fx" tabindex="-1" data-act="trailer">${ic('trailer')}<span class="d-trl">${trailerLabel(tr)}</span></span>` : ''}${wcap}${movie ? '' : `${seriesPill()}${subsPill}`}</div>
+  <div class="row-flex" data-row style="gap:20px;margin-top:${movie ? 20 : 16}px;height:44px;padding-left:2px">${play}<span class="btn2 fx" tabindex="-1" data-act="save">${ic(saved ? 'check' : 'saved')}${saved ? 'Saved' : 'Save'}</span>${tr.length ? `<span class="btn2 fx" tabindex="-1" data-act="trailer">${ic('trailer')}<span>${trailerLabel(tr).replace('Season ', '<i class="d-sn">Season </i><i class="d-s">S</i>')}</span></span>` : ''}${wcap}${movie ? '' : `${seriesPill()}${subsPill}`}</div>
   ${movie ? `<div class="row-flex" data-row style="gap:10px;margin-top:12px;height:36px;width:864px">${pills}</div>` : ''}
 </div>${below}`);
   fitCol(movie);
@@ -325,19 +325,17 @@ function aboutSheet() {
   };
   hint();
 }
+// The button row, when it would pass the safe edge, gives up words one step at a time: the Version pill's tail ("best of 2",
+// still in its Copies menu); the episode, which Play names, and the copy's source, which the line under the episodes names;
+// some room between the buttons; what's after 4K, and "Season 5 trailer" becomes "S5 trailer"; then the word Subtitles.
+export function fitRow(row) {
+  const steps = ['tight', 'short', 'close', 'bare', 'tighter'];
+  row.classList.remove(...steps);
+  for (const s of steps) if (row.lastElementChild?.getBoundingClientRect().right > 912) row.classList.add(s);
+}
 function fitCol(movie) {
   const col = el.querySelector('.d-col');
-  // a series' button row with both pills (add-on copies): past the safe edge, the Version pill drops its tail
-  // ("best of 2 · S1 · E1", still in its Copies menu), then the Subtitles pill is cut with an ellipsis
-  const brow = col?.querySelector('.row-flex');
-  // (with Trailer in the row the Version pill also leaves out the episode, which Play names, and where the copy comes from,
-  // which the line under the episodes says)
-  if (brow) {
-    const steps = ['tight', 'short', 'tighter', 'close'];
-    brow.classList.remove(...steps);
-    const over = () => brow.lastElementChild && brow.lastElementChild.getBoundingClientRect().right > 912;
-    for (const s of steps) if (over()) brow.classList.add(s);
-  }
+  if (col?.querySelector('.row-flex')) fitRow(col.querySelector('.row-flex'));
   const below = movie ? [...el.querySelectorAll('.rowtitle, .rail')] : [...el.querySelectorAll('.seas, .rail, .epsyn')];
   if (!col || !below.length) return;
   const limit = (movie ? 366 : 272) - 14, room = movie ? 16 : 44;
@@ -428,7 +426,7 @@ export default {
       else if (act === 'again') { tc?.lookAgain(); draw(); focus(el.querySelector('[data-act="wait"]') || el.querySelector('.btn')); }
       else if (act === 'restart') play(true);
       else if (act === 'save') { const on = toggleFav(t); toast(on ? `Saved ${t.name}` : `Removed ${t.name} from Saved`); draw(); focus(el.querySelector('[data-act="save"]')); }
-      else if (act === 'trailer') { const mine = t; openTrailer({ name: t.name, year: t.year || info?.year, kind: t.kind, get: trailers, here: () => t === mine && !el.hidden }); }
+      else if (act === 'trailer') { const mine = t; if (tc?.stopWait()) { draw(); focus(el.querySelector('[data-act="trailer"]')); } openTrailer({ name: t.name, year: t.year || info?.year, kind: t.kind, get: trailers, here: () => t === mine && !el.hidden }); }
       else if (act === 'version') versionSheet();
       else if (act === 'subs') subsMenu();
       else if (act === 'about') aboutSheet();

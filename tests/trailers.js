@@ -70,6 +70,8 @@ const svg = (w) => ({ status: w === 120 ? 404 : 200, contentType: 'image/svg+xml
   check('later seasons\' last, and they say which', await rank([{ key: 'x', name: 'Season 5 Official Trailer' }, { key: 'y', name: 'Season 1 Trailer', type: 'Teaser' }, { key: 'z', name: 'The Final Season | Trailer' }]) === 'yx5z99', await rank([{ key: 'x', name: 'Season 5 Official Trailer' }, { key: 'y', name: 'Season 1 Trailer', type: 'Teaser' }, { key: 'z', name: 'The Final Season | Trailer' }]));
   check('only YouTube, and only real ids', await rank([{ key: 'v', site: 'Vimeo' }, { key: 'x"/../evil_too_long' }]) === '');
   check('the provider\'s: an id, a link, or nothing', (await ev(async () => { const { idIn } = await import('/tv/js/trailers.js'); return ['abcdefghijk', 'https://youtu.be/abcdefghijk?t=1', 'https://www.youtube.com/watch?app=1&v=abcdefghijk', 'https://www.youtube.com/embed/abcdefghijk', 'nope', '', null].map(idIn).join(); })) === 'abcdefghijk,abcdefghijk,abcdefghijk,abcdefghijk,,,');
+  check('a film called "Series 7" isn\'t a season', await ev(async () => (await import('/tv/js/trailers.js')).rankVideos([{ site: 'YouTube', key: 'series7____', type: 'Trailer', iso_639_1: 'en', name: 'Series 7: The Contenders' }], 'en', false)[0].season) === 0);
+  check('seasons in words too', await ev(async () => { const { seasonIn } = await import('/tv/js/trailers.js'); return ['Season Two | Trailer', 'S3 Trailer', 'Season One', 'Class of S 9', 'Series 4'].map(seasonIn).join(); }) === '2,3,0,0,4');
   // ---------- the button ----------
   const open = async (imdb, kind, name = require('./mock-tmdb.js').TITLES.find((x) => x.imdb === imdb)?.name || (imdb === 'tt9000020' ? 'The Bear' : 'The Long Night')) => {
     await ev(async ([w, it]) => { const SH = await import('/tv/js/shelves.js'); if (w === 'tv') return SH.openItem(it); return (await import(`/${w}/detail.js`)).openTitle(it); }, [which, { kind, id: imdb, imdb, name, src: 'cinemeta' }]);
@@ -77,9 +79,10 @@ const svg = (w) => ({ status: w === 120 ? 404 : 200, contentType: 'image/svg+xml
   };
   const D = which === 'desktop' ? '.pg-detail' : '[data-screen="detail"]', T = `${D} [data-act="trailer"]`;
   const T1 = require('./mock-tmdb.js').bySlug;
-  const label = () => ev((s) => [...document.querySelectorAll(s)].find((x) => x.offsetParent)?.textContent.trim() || '', T);
+  const label = () => ev((s) => [...document.querySelectorAll(s)].find((x) => x.offsetParent)?.innerText.trim() || '', T);
   const press = () => ev((s) => [...document.querySelectorAll(s)].find((x) => x.offsetParent).click(), T);
   const last = async () => { await until(async () => opened.length, 6000); await p.waitForTimeout(900); return opened.splice(0); };
+  const wipe = () => ev(async () => { (await import('/tv/js/trailers.js')).forget(); (await import('/tv/js/tmdb.js')).forgetCache(); });
   const link = (u) => (which === 'tv' ? `intent://${u.slice(8)}#Intent;scheme=https;package=com.google.android.youtube.tv;end` : u);
   const watch = (id) => link(`https://www.youtube.com/watch?v=${id.padEnd(11, '_')}`);
   // everything in the button's row inside the screen, nothing cut, and its place to the others
@@ -95,6 +98,7 @@ const svg = (w) => ({ status: w === 120 ? 404 : 200, contentType: 'image/svg+xml
     await key('ArrowRight', 2, 200); check('two to the right of Play: Trailer', await ev(() => document.activeElement.dataset.act) === 'trailer', await ev(() => document.activeElement.outerHTML.slice(0, 120)));
     await shot('film-focus'); await key('Enter');
   } else await press();
+  await p.waitForTimeout(100); await p.screenshot({ path: `${out}/${which}-opening.png` });
   let o = await last();
   check('it opens the official English trailer in YouTube', o.join() === watch('hailmart1'), o);
   if (which === 'tv') check('the focus is still on Trailer after it', await ev(() => document.activeElement.dataset.act) === 'trailer');
@@ -107,7 +111,7 @@ const svg = (w) => ({ status: w === 120 ? 404 : 200, contentType: 'image/svg+xml
   check('all of them gone: YouTube\'s search, with its name and year', o.length === 1 && decodeURIComponent(o[0]).includes('results?search_query=Weapons 2025 official trailer'), o);
   check('and it says so, where he can see it', said);
   gone.clear();
-  if (which === 'tv') { has = false; await press(); await p.waitForTimeout(700); check('no YouTube on the TV: it says so', await ev(() => /YouTube isn’t on this TV/.test(document.body.textContent))); has = true; await p.waitForTimeout(3300); }
+  if (which === 'tv') { has = false; await press(); check('no YouTube on the TV: it says so', await until(() => ev(() => /YouTube isn’t on this TV/.test(document.body.textContent)), 5000)); has = true; await p.waitForTimeout(3300); }
   await open(bb.imdb, 'series');
   check('a series has it', await label() === 'Trailer', await label());
   check('its row fits', !(await fits()).length, await fits());
@@ -129,8 +133,22 @@ const svg = (w) => ({ status: w === 120 ? 404 : 200, contentType: 'image/svg+xml
   check('only season 5\'s is known: the button says so', await label() === 'Season 5 trailer', await label());
   check('its row fits', !(await fits()).length, await fits());
   await shot('later-season');
+  gone.add('boardwas5__'); await press(); o = await last();
+  check('that one gone: the search names the season', o.length === 1 && decodeURIComponent(o[0]).includes('Boardwalk Empire season 5 official trailer'), o);
+  for (const x of ['t1', 't2', 'te', 'sp']) gone.add(`ozark${x}`.padEnd(11, '_'));
+  gone.add('ozarkcin___'); await open(T1('ozark').imdb, 'series'); await press(); o = await last();
+  check('only a later season\'s left, but the button says Trailer: the search', o.length === 1 && decodeURIComponent(o[0]).includes('Ozark series official trailer'), o);
+  gone.clear();
+  // ---------- found late: nothing he may be about to press moves ----------
+  if (which !== 'tv') {
+    await wipe(); await p.route(/\/tmdb\/3\/(movie|tv)\/\d+\?.*videos/, async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); return r.continue(); });
+    const boxes = () => ev((d) => Object.fromEntries([...document.querySelectorAll(`${d} .dt-head .act [data-act]`)].filter((x) => x.offsetParent && x.dataset.act !== 'trailer').map((x) => { const r = x.getBoundingClientRect(); return [x.dataset.act, `${Math.round(r.left)},${Math.round(r.top)}`]; })), D);
+    await open(bw.imdb, 'series'); const none = await label(), a = await boxes(); await shot('before-trailer');
+    await until(() => ev((s) => !!document.querySelector(s), T)); const at = await boxes();
+    if (which === 'desktop') { await press(); await p.waitForTimeout(400); check('Windows: a click as it appears, meant for what was there, isn\'t taken', !opened.length, opened); delete a.more; delete at.more; }
+    check('a trailer found late moves neither Play nor Save', none === '' && JSON.stringify(a) === JSON.stringify(at), { a, at });
+  }
   // ---------- TMDB down, then no key ----------
-  const wipe = () => ev(async () => { (await import('/tv/js/trailers.js')).forget(); (await import('/tv/js/tmdb.js')).forgetCache(); });
   videosOnly = 'down'; await wipe(); await open(film.imdb, 'movie'); await press(); o = await last();
   check('TMDB down: Cinemeta\'s', o.join() === watch('hailmarcin'), o);
   videosOnly = null; await ev(() => { sessionStorage.nokey = 1; }); await reload(); await open(film.imdb, 'movie'); await press(); o = await last();

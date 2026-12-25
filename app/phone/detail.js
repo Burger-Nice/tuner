@@ -175,7 +175,7 @@ function draw() {
     <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button><button class="disc r" data-act="more" aria-label="More">${ic('more')}</button>
     <div class="dt-head"><div class="ey">${esc([movie ? 'Film' : 'Series', ...genres].join(' · '))}</div>${logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(t.name)}" onerror="this.outerHTML='<h1>${esc(t.name).replace(/'/g, '')}</h1>'">` : `<h1>${esc(t.name)}</h1>`}
     <div class="facts">${facts(fs)}</div>${info?.plot ? `<div class="plot${open ? ' open' : ''}" data-act="plot">${esc(info.plot)}</div>` : info?.error ? `<div class="note" style="margin:8px 0 0">${esc(info.error)}</div>` : ''}
-    <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in Infuse</button>` : `<button class="pill" data-act="play">${ic(dl ? 'download' : 'play')}${esc(verb)}</button>`}${noHere && trailer ? '<button class="ghost" data-act="vlc">VLC</button>' : ''}${trailer ? '</div><div class="act sub">' : ''}<button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${trailer}${noHere && !trailer ? '<button class="ghost" data-act="vlc">VLC</button>' : ''}</div>${copy}</div>${seasonsHtml}${loadingSeries}${creditsHtml()}${moreHtml()}`;
+    <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in Infuse</button>` : `<button class="pill" data-act="play">${ic(dl ? 'download' : 'play')}${esc(verb)}</button>`}${noHere ? '<button class="ghost" data-act="vlc">VLC</button>' : ''}</div><div class="act sub"><button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${trailer}</div>${copy}</div>${seasonsHtml}${loadingSeries}${creditsHtml()}${moreHtml()}`;
   el.scrollTop = y;
 }
 // This title's trailers, the best first (trailers.js); drawn again when more is known
@@ -225,7 +225,7 @@ export default {
       if (a === 'back') return back();
       if (a === 'plot') { open = !open; draw(); return; }
       if (a === 'play') return play(false);
-      if (a === 'trailer') { const mine = my; openTrailer({ name: t.name, year: t.year || info?.year, kind: t.kind, get: trailers, here: () => mine === my && isShown('detail') }); return; }
+      if (a === 'trailer') { const mine = my; tc?.stopWait(); openTrailer({ name: t.name, year: t.year || info?.year, kind: t.kind, get: trailers, here: () => mine === my && isShown('detail') }); return; }
       if (a === 'save') { toggleFav(t); draw(); return; }
       if (a === 'infuse' || a === 'vlc') { const c = tc?.best(); return handOff(a === 'vlc' ? vlcUrl(linkOf(c)) : infuseUrl(linkOf(c)), a === 'vlc' ? 'VLC' : 'Infuse'); }
       if (a === 'more') return moreMenu();
