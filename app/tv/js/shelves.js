@@ -109,7 +109,7 @@ export function interleave(films, series, share = 0.5) {
 
 // ---------- the library's shelves (SPEC 7) ----------
 // { key, kind, label, src, genre?, addon?, cat? }. src: 'popular' | 'new' | 'top' | 'genre' | 'anime' | 'iceland' |
-// 'addon' | 'saved' | 'history'
+// 'addon' | 'saved' | 'history' | 'mix' (params: browse.js's filter)
 export function shelves(kind) {
   const key = TM.hasKey();
   const out = [
@@ -128,7 +128,7 @@ export const genreShelf = (kind, g) => ({ key: `g:${g}`, kind, label: g, src: 'g
 export class Pager {
   constructor(shelf, { onlyKey = false } = {}) {
     this.shelf = shelf; this.items = []; this.seen = new Set(); this.page = 0; this.got = 0; this.end = false; this.total = 0; this.busy = null; this.failed = false;
-    this.tm = TM.hasKey() && ['top', 'genre', 'anime', 'iceland'].includes(shelf.src);
+    this.tm = TM.hasKey() && ['top', 'genre', 'anime', 'iceland', 'mix'].includes(shelf.src);
     if (onlyKey && !this.tm) this.end = true;
   }
   // "#313 of 3,214" (TMDB's count), "3,000+" (Cinemeta has no total: SPEC 7), or what's loaded at the end
@@ -164,6 +164,13 @@ export class Pager {
       const fresh = this.add(v.map((m) => fromCinemeta(m, kind)));
       if (!v.length || !fresh.length || !AD.pageable(shelf.c)) this.end = true;
       return fresh;
+    }
+    if (shelf.src === 'mix') {   // (browse.js: a filter's own TMDB question)
+      const page = this.page + 1, r = await TM.discover(kind, shelf.params, page);
+      this.page = page;
+      this.total = r.total;
+      if (page >= Math.min(r.pages, 500) || !r.items.length) this.end = true;
+      return this.add(r.items);
     }
     if (this.tm) {
       this.page++;

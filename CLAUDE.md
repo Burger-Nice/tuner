@@ -42,6 +42,9 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `tests/copies-test.js`), `js/titlecopies.js` (a title's copies from the provider and add-ons), `js/imdb.js`.
   - Add-ons, Stremio protocol, direct links only (`design/ui-v1/addons/SPEC.md`): `js/addons.js`, `js/screens/addons.js`,
     `js/qr.js` (the Stremio account link code).
+  - The next episode: `js/nextep.js` is the one rule for what comes after an episode (seasons, then Specials only after a
+    special; one season and number is one episode; not out yet ends it), used by the title pages, the queue (`player.js`) and Up next
+    (`titlecopies.js` `answerNext`). Tests: `tests/nextep-test.js`, `tests/next-episode.js desktop|phone`.
   - Links that only start a download at the debrid service (`copies/RANKING.md` 2.2): last in the ranking, never opened or
     handed over to by themselves, found by name or by the short clip (each app's player checks the length). `js/downloads.js`
     is the Downloading list (TV and Windows Saved, iPhone Library › Saved; on the device only, no links kept).
@@ -61,6 +64,9 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `js/art.js` the 32 px probe (the brightness cap, the glow) and logos cropped to their ink. Styles: `home.css`.
   - `js/screens/` home, live (the guide), nba (the NBA tab host), team, game, lib (Movies/Series: the add-on library,
     never the provider's VOD), detail, search, saved, account, first (sign-in).
+  - Finding something in Movies / Series (`design/ui-v1/browse/SPEC.md`): `js/browse.js`, shared by the three apps (the filter,
+    TMDB's question, the count, moods, Surprise me, the sheet's markup), `browse.css`; the TV draws it in `screens/lib.js`,
+    Windows and iPhone in `finder.js` (one file, copied). Tests: `tests/browse.js <outdir> [desktop|phone]`, `tests/tv/browse.js`.
   - Continue watching is always Home's first row on all three apps (`rows.js` `pinFirst`; what is in it: `homeplan.js`
     `watchingNow`). Its card on Windows and iPhone is `js/contcard.js` (`.cw` in each app's CSS); the TV draws its own.
   - One look. The second look that was being built beside it (the Rapt layout, behind a Look switch) was dropped and

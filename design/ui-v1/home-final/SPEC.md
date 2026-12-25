@@ -538,7 +538,7 @@ sheet: `Comedy for you · 55 % of what you watched in the last month is comedy �
   is loaded and keeps at most 12 rows (72 titles) mounted around the focus (rows above are unmounted into a height
   spacer and remounted from the cache on the way up); the scroll bubble reads `#313 of 3,000+` (Cinemeta gives no
   total: `3,000+` once a page past 3,000 answered).
-- **Filters** over a shelf (Genre, Decade, IMDb, Runtime, Language) are applied to the pages loaded so far and keep
+- **Filters**: replaced on 24 Dec 2026 by `design/ui-v1/browse/SPEC.md`. As it was: over a shelf (Genre, Decade, IMDb, Runtime, Language) are applied to the pages loaded so far and keep
   loading until 50 matches or 10 pages; the count shows `214 so far`.
 - **Sort** is the catalog (Popular / New / Top rated); Title A–Z sorts the loaded pages. **`New` with a genre** is
   `top/genre=G` sorted by year (Cinemeta's `year` catalog takes a year as its genre and cannot be combined with a

@@ -25,6 +25,7 @@ if (target === 'tv') {
   fs.mkdirSync(out, { recursive: true });
   copy('app/phone', 'phone');
   for (const d of ['js', 'brand', 'sounds']) copy(path.join('app/tv', d), path.join('tv', d));
+  copy('app/tv/browse.css', 'tv/browse.css');
   for (const f of ['core.js', 'nba.js', 'titles.js']) copy(path.join('app', f), f);
   copy('node_modules/hls.js/dist/hls.min.js', 'node_modules/hls.js/dist/hls.min.js');
   copy('app/phone.html', 'index.html');

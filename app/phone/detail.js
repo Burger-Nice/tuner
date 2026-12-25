@@ -3,9 +3,10 @@
 // Copies are titlecopies.js's (the provider's and the add-ons', one ranking) with the plays-here term first (SPEC
 // 0.11a): MP4 / HLS before MKV; when no copy plays on the iPhone the pill is Open in Infuse and the line says why.
 import { sized } from '../tv/js/util.js';
-import { S, on, progressOf, inProgress, isFav, toggleFav } from '../tv/js/state.js';
+import { S, on, progressOf, inProgress, justOpened, isFav, toggleFav } from '../tv/js/state.js';
 import { prefLangs, defaultVersion } from '../tv/js/catalog.js';
 import { titleCopies } from '../tv/js/titlecopies.js';
+import { episodeAfter, episodesFrom } from '../tv/js/nextep.js';
 import { rank, copyLine, copyFacts } from '../tv/js/copies.js';
 import { playVod } from '../tv/js/player.js';
 import { videoMask } from '../tv/js/catchup.js';
@@ -107,15 +108,26 @@ function seasonsList() {
   }
   return [...by.entries()].map(([n, eps]) => ({ n, eps: eps.sort((a, b) => a.ep - b.ep) })).sort((a, b) => (+a.n === 0) - (+b.n === 0) || +a.n - +b.n);
 }
-const epProg = (e) => progressOf(e) || (e._row?.vid ? progressOf({ kind: 'episode', id: e._row.vid.id }) : null) || (e.id && /^tt/.test(e.id) ? progressOf({ kind: 'episode', id: e.id }) : null);
+// An episode's progress under either name (the TV's epProgress): the provider's episode, or an add-on copy's (played under
+// its Cinemeta id), whichever was watched last
+function epProg(e) {
+  let best = progressOf(e);
+  const imdb = tc?.match?.id || '';
+  for (const id of new Set([rowOf.get(e)?.vid?.id, imdb && e.season != null && e.ep != null ? `${imdb}:${+e.season}:${+e.ep}` : ''])) {
+    const p = id && id !== e.id ? progressOf({ kind: 'episode', id }) : null;
+    if (p && (!best || p.at > best.at)) best = p;
+  }
+  return best;
+}
 function seriesResume() {
   const eps = seasonsList().flatMap((s) => s.eps);
   if (!eps.length) return null;
   let best = null;
   for (const e of eps) { const p = epProg(e); if (p && (!best || p.at > best.p.at)) best = { e, p }; }
-  if (!best) return { e: eps[0], verb: 'Play', label: `S${eps[0].season} · E${eps[0].ep}` };
+  const first = eps.find((e) => +e.season > 0) || eps[0];   // (not a special)
+  if (!best) return { e: first, verb: 'Play', label: `S${first.season} · E${first.ep}` };
   if (inProgress(best.p)) return { e: best.e, verb: 'Resume', label: `S${best.e.season} · E${best.e.ep}` };
-  const i = eps.indexOf(best.e), nx = eps[i + 1];
+  const nx = justOpened(best.p) ? best.e : episodeAfter(eps, best.e);
   return nx ? { e: nx, verb: 'Play', label: `S${nx.season} · E${nx.ep}` } : { e: best.e, verb: 'Play', label: `S${best.e.season} · E${best.e.ep}` };
 }
 const epName = (e) => { const n = String(e.name || '').replace(/^.*?\bS\d+\s*E\d+\b\s*[-:–.]?\s*/i, '').replace(/^(episode|ep\.?)\s*\d+\s*[-:–.]?\s*/i, '').trim(); return /^(episode|ep\.?)?\s*\d*$/i.test(n) ? `Episode ${e.ep}` : n; };
@@ -176,22 +188,23 @@ function draw() {
 }
 let soonT = 0;
 const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => { if (isShown('detail')) draw(); }, 120); };
+const rowsNow = () => seasonsList().flatMap((s) => s.eps).map((x) => rowOf.get(x));
 function playEpisode(e) {
   if (e._row?.soon) return toast(`${epName(e)} isn't out yet`);
   const row = rowOf.get(e);
   const all = seasonsList().flatMap((s) => s.eps);
-  const rows = all.map((x) => rowOf.get(x) || { prov: x, season: x.season, ep: x.ep, name: x.name, vid: null }).filter((x) => !x.soon);
+  const rows = rowsNow();
   if (tc?.active && row) {
     const q = tc.askEpisode(row);
     const go = () => {
       const c = tc.episodeCopies(row)[0];
       if (c && !here(c)) { menu('Only MKV copies', [{ label: 'Open in Infuse', icon: 'ext', run: () => handOff(infuseUrl(linkOf(c)), 'Infuse') }, { label: 'Open in VLC', icon: 'ext', run: () => handOff(vlcUrl(linkOf(c)), 'VLC') }], { sub: 'This iPhone can\'t play MKV' }); return; }
-      if (!tc.playEpisode(row, rows.slice(rows.indexOf(row)))) { if (e._row) toast('No copy of this episode yet. Your add-ons are still looking'); else playVod(e, { queue: all.filter((x) => !x._row) }); }
+      if (!tc.playEpisode(row, rows)) { if (e._row) toast('No copy of this episode yet. Your add-ons are still looking'); else playVod(e, { queue: episodesFrom(all.filter((x) => !x._row), e) }); }
     };
     if (q && tc.episodeAsking(row).length) { toast('Asking your add-ons…', 1500); Promise.race([q.done, new Promise((r) => setTimeout(r, 6000))]).then(go); } else go();
     return;
   }
-  playVod(e, { queue: all.filter((x) => !x._row) });
+  playVod(e, { queue: episodesFrom(all.filter((x) => !x._row), e) });
 }
 function play(restart) {
   if (t.kind !== 'movie') { const r = seriesResume(); if (r) playEpisode(r.e); return; }
@@ -265,7 +278,7 @@ async function episodeCopiesMenu(e) {
   if (x !== tc || !isShown('detail')) return;
   const list = x.episodeCopies(row);
   if (!list.length) return toast('No copy of this episode yet');
-  menu(`Copies · S${row.season} · E${row.ep}`, copyRows(list, (c) => { if (!here(c)) return handOff(infuseUrl(linkOf(c)), 'Infuse'); x.playThis(c, { row }); }));
+  menu(`Copies · S${row.season} · E${row.ep}`, copyRows(list, (c) => { if (!here(c)) return handOff(infuseUrl(linkOf(c)), 'Infuse'); x.playThis(c, { row, rows: rowsNow() }); }));
 }
 function moreMenu() {
   const best = tc?.active ? tc.best() : null;

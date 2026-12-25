@@ -20,6 +20,7 @@ import { programmeView } from './catchup.js';
 import { chName, cleanGroup } from './names.js';
 import { nba, fetchSummary, gameOn, gameById, setWatching, setLag, show, watch, delayFor, setDelay, recentClocks, clockText, findFeeds, feedsNow, feedsForPlay, bestChannel, markFeed, liveGames, myGame, isMine, mySide, hidden, reveal, shieldMode, ordinal, shielded, behindReplay, replayProgress, chaptersOf, boxTable, teamStatsOf } from './games.js';
 import { guideFor, guideNow, onNow, nextUp, resetGuides } from './guide.js';
+import { episodesFrom } from './nextep.js';
 import { ringFor, ringName as ringLabel } from './ring.js';
 import { providerTrouble } from './session.js';
 import { go } from './router.js';
@@ -358,7 +359,8 @@ export async function playVod(item, opts = {}) {
   try { await playVod0(item, opts); } finally { me.busy = false; me.at = Date.now(); }
 }
 async function playVod0(item, { queue, restart, entry } = {}) {
-  const list = queue ? queue.slice(Math.max(0, queue.findIndex((e) => e.id === item.id))) : [item];
+  const at = queue ? queue.findIndex((e) => e.id === item.id) : -1;
+  const list = at >= 0 ? queue.slice(at) : [item];   // (never another episode than the one pressed)
   const entries = list.map((it, i) => vodEntry(it, i === 0 && restart, i === 0 ? entry : undefined));
   setWatching(null, null);   // a film or an episode: no game on screen (its final buzzer isn't yours to see)
   if (!native) { if (window.TUNER_TEST) { window.__lastVod = entries; window.__vodCount = (window.__vodCount || 0) + 1; } toast(`Playing ${entries[0].title} (the TV player is only on the TV)`); return; }
@@ -375,7 +377,7 @@ async function playVod0(item, { queue, restart, entry } = {}) {
   versionsNow().then((v) => { if (v && ctx.cur?.session === r.session) cmd('versions', v); });
   // an episode played on its own (Search, a poster, Saved…): the ones after it join for Up next once the series' list is in
   // (an add-on episode's next one is asked for by the player: need: next, titlecopies.js)
-  if (item.kind === 'episode' && list.length === 1 && item._entry?.sourceKind !== 'addon') import('./actions.js').then((A) => A.episodesOf(item)).then((eps) => { const i = eps.findIndex((e) => String(e.id) === String(item.id)); if (i >= 0 && ctx.cur?.session === r.session) queueAfter(item, eps.slice(i + 1)); }).catch(() => {});
+  if (item.kind === 'episode' && !queue && item._entry?.sourceKind !== 'addon') import('./actions.js').then((A) => A.episodesOf(item)).then((eps) => { if (ctx.cur?.session === r.session) queueAfter(item, episodesFrom(eps, item).slice(1)); }).catch(() => {});
 }
 
 // ---------- subtitles in the player (design/ui-v1/subtitles/PORT-NATIVE.md 2) ----------
@@ -570,6 +572,10 @@ async function versionsNow() {
   };
 }
 
+// The last position of an episode Up next moved on from comes after it was marked watched, often before 94 % (the credits):
+// saved, it would make the episode part-way again. (Gone back to and played from its first half: a new watch.)
+const leftWatched = (c, e) => { if (!c.watched?.has(e.index)) return false; if (e.t > e.d * 0.5) return true; c.watched.delete(e.index); return false; };
+
 // ---------- what the player asks for and what you pick in it ----------
 native?.player.onEvent((e) => {
   const c = ctx.cur || (e.type === 'exit' ? keptPlay(e.session) : null);   // (a page that came back after the player closed)
@@ -695,11 +701,12 @@ native?.player.onEvent((e) => {
     skipEvent(e, c);
   } else if (e.type === 'watched' && c.kind === 'vod') {   // Up next moved on (OK, its count, the end card): the episode it leaves (5.1)
     const it = c.items[e.index];
-    if (it) markWatched(it);
+    if (it) { (c.watched ||= new Set()).add(e.index); markWatched(it); }
   } else if (e.type === 'skip-state') {
     window.__skip = { state: e.state, at: Date.now() };   // (the emulator test reads it)
   } else if (e.type === 'progress' && c.kind === 'vod') {
     if (c.restored && !S.acc) return;   // (a page that came back: not before the provider's session is up again)
+    if (leftWatched(c, e)) return;
     recordProgress(c.items[e.index], e.t, e.d, !!e.final);
     keepNow();
   } else if (e.type === 'setting') {
@@ -718,7 +725,7 @@ native?.player.onEvent((e) => {
     ctx.cur = null;
     store.del(NOW_KEY);
     sfx.zone('ui');
-    if (c.kind === 'vod') { whenSession(() => recordProgress(c.items[e.index], e.t, e.d, true)); if (e.error) toast(`This video would not play. ${e.error}`, 6000); }
+    if (c.kind === 'vod') { if (!leftWatched(c, e)) whenSession(() => recordProgress(c.items[e.index], e.t, e.d, true)); if (e.error) toast(`This video would not play. ${e.error}`, 6000); }
     else if (e.error && c.kind === 'live') toast(`That channel would not play. ${e.error}`, 6000);   // (a replay's own failure: replay.js)
     // The game you were watching stays at its synced delay on every screen until you tune something else,
     // so leaving the player never shows a score your stream hadn't reached.

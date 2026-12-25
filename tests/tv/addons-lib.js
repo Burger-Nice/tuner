@@ -38,6 +38,7 @@ module.exports = async ({ p, shot, key }) => {
   // a first page that fails: the shelf's own card, then Try again
   await fetch(`${H}/_addons/fail?what=catalog`);
   await ev(async () => { for (const k of JSON.parse(localStorage.getItem('tuner.adCatIx') || '[]')) await window.Core.cache.set(k, null); const AD = await import('/tv/js/addons.js'); });
+  await key('ArrowUp', 1, 600); await ev(() => document.querySelector('[data-screen="movie"] [data-chip="popular"]').focus()); await key('Enter', 1, 1500);   // (a genre filters the list it's pressed on)
   await ev(() => document.querySelector('[data-screen="movie"] [data-chip="g:Sci-Fi"]').focus()); await key('Enter', 1, 12000);   // (a shelf not read yet this session)
   await shot('movies-addon-down');
   check('the first page fails: the shelf isn\'t answering, Try again', await ev(() => /isn't answering/.test(document.querySelector('[data-screen="movie"] .lb-grid').innerText) && !!document.querySelector('[data-screen="movie"] [data-act="retry"]')));
@@ -45,7 +46,8 @@ module.exports = async ({ p, shot, key }) => {
   await ev(() => document.querySelector('[data-screen="movie"] [data-act="retry"]').focus()); await key('Enter', 1, 3000);
   await shot('movies-addon-new');
   check('Try again: the shelf comes', await ev(() => document.querySelectorAll('[data-screen="movie"] .lb-p').length > 3 && /Sci-Fi/.test(document.querySelector('[data-screen="movie"] [data-head]').textContent)));
-  // New: this year's titles (Cinemeta's year catalog, its genre a year)
+  // New: this year's titles (Cinemeta's year catalog, its genre a year). The lists keep a genre that's on, so it goes off first.
+  await ev(() => document.querySelector('[data-screen="movie"] [data-chip="clear"]').focus()); await key('Enter', 1, 1500);
   await ev(() => document.querySelector('[data-screen="movie"] [data-chip="new"]').focus()); await key('Enter', 1, 2500);
   const years = await ev(() => [...document.querySelectorAll('[data-screen="movie"] .lb-p')].length);
   check('New: this year\'s titles', years > 6 && await ev(() => /New/.test(document.querySelector('[data-screen="movie"] [data-head]').textContent)), years);
