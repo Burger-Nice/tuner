@@ -41,9 +41,12 @@ for play next". What was wrong, all reproduced with the fake provider (`tests/ne
   up, as the TV does (`hostkit.js` `nextAsker`). Not tried on the owner's PC, iPhone, TV or provider.
 
 
-**25 Dec 2026: the moods, not released yet.** The owner tried them: Moana and Dune were "hidden gems". Now they are lists of real
-titles picked by hand (`scripts/moods.txt`, `design/ui-v1/browse/SPEC.md` "The moods"), also for Home's Hidden gems row. Not tried
-against the real Cinemeta yet: look for posters missing in a mood.
+**25 Dec 2026: Rapt works out moods and More like this itself, not released yet (PR 13).** The owner tried the moods: Moana and Dune
+were "hidden gems"; then he wanted lists that keep themselves up to date, for the whole app. Once a week a job reads what is written about
+23,000 titles, learns each mood from films picked by hand, and publishes `titles.json` (`design/ui-v1/browse/SPEC.md` "How Rapt knows a mood":
+how, how right it is, how to correct it). The first run on `main` after the merge publishes it; until then the app has the picked lists.
+Not tried against the real Cinemeta or on the owner's devices: look for posters missing in a mood or in More like this.
+The film's mood numbers (`alike.js` `feel`) are there for other features (something for two people).
 
 **24 Dec 2026: finding something to watch in Movies and Series, released 25 Dec.** The owner asked to pick several genres, leave
 genres out, "and maybe some more cool, intuitive and qol things". On all three apps (`design/ui-v1/browse/SPEC.md`): genres

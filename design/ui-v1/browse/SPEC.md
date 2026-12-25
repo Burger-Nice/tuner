@@ -53,22 +53,58 @@ Asked, after trying them on the PC: "how does the app know what is what mood. ho
 better please like actually work". They were rules over TMDB (genres, rating, length), and Hidden gems was "7.2 and up, at most
 1,500 votes, the most popular first", which is exactly a blockbuster in its first days. No rule over genres can tell a mood.
 
-- Now each is a list picked one by one: `scripts/moods.txt` (a title and its year per line; add or take out lines there),
-  then `node scripts/build-moods.js <ratings.json>` (the file of the `ratings` release) finds each in IMDb's ratings and writes
-  `app/tv/js/moods-data.js`. Films: 11 moods of 86 to 130 titles; series: 9 of 67 to 129. New: Feel-good, Comfort shows.
-- The build refuses a hidden gem rated under 7.0 (series 7.4), with more than 100,000 IMDb votes, or newer than two years.
-  Everything else is rated 6 or more. `tests/moods-test.js` checks the lists.
-- `js/moods.js`: the list, its order (Popular: shuffled anew each day, what he has watched last; Top rated; New), and
-  Cinemeta's picture, length and plot, 24 titles at a time. No TMDB key needed. A title Cinemeta doesn't answer for shows by name.
-- No Streaming on while a mood is on (the lists don't know). Short and good drops what turns out longer than 1 h 45.
-- Home's Hidden gems row had the same fault (7.5 and up, 150 to 1,500 votes); it uses the same lists.
-- The lists don't grow by themselves: a new film is in a mood once it's added and released.
+- First answer: each mood a list picked one by one: `scripts/moods.txt`, built by `scripts/build-moods.js <ratings.json>` into
+  `app/tv/js/moods-data.js`. Films: 11 moods; series: 9. New: Feel-good, Comfort shows. `tests/moods-test.js` checks them.
+- Then: "the lists arent dynamic … can we make something to figure out shit like that … useful for the whole app". So Rapt now works
+  it out itself, once a week, and the picked lists are what it learned from and what the app has until the file arrives.
+
+### How Rapt knows a mood
+
+`.github/workflows/ratings.yml` (Mondays, and when the scripts change on `main`), `scripts/moods/`:
+
+1. `collect.py`: for the 23,000 films and series with enough IMDb votes, the English Wikipedia article (found by the IMDb id through
+   Wikidata): what it is, the story, what critics said, its categories. Only new ones are read (a new title again each month
+   for two years). One request each 6 s, 50 articles in it.
+2. `embed.py`: each part becomes a **fingerprint**, 768 numbers from an open language model (BAAI/bge-base-en-v1.5, MIT) that runs on
+   the job's own machine: texts that mean alike get numbers that are alike. The title and the actors' names are taken out first
+   (Knives Out was like everything with a knife in it).
+3. `make.py`: per mood a small model (logistic regression) learns from the picked films, and from `checked.txt`, 2,900 of its own
+   answers marked right or wrong. A title gets in when the model is sure (stricter for Feel-good, Mind-benders, Comfort shows,
+   Dark and gripping, Whodunnits), rated 6.0 (series 6.8) or more, with 8,000 (4,000) votes. Documentaries must be
+   that genre, Short and good is a rule (98 min, 7.4), Hidden gems a rule first (7.2 / 7.6 and up, at most 70,000 votes, two years old).
+4. The same step finds the 20 titles **most like** each one: story, what it is, reception, categories (the rarer the more they say),
+   moods and genres, with fame and age taken out; at most two of its own series; nothing grown-up under a children's film.
+5. It is refused (last week's stays) when a list is short or a known film is in the wrong place (`KNOWN`), else published as
+   `titles.json` beside `ratings.json`: lists, how much of each mood every title has (0 to 1), and the neighbours. About 3 MB.
+
+To correct something: a line in `checked.txt` (`- tt…` never, `+ tt…` always). What the job read and made stays in the draft
+release `moods-work` (only the owner sees it); delete it and the next run reads everything again (about 2 hours).
+
+In the app: `js/alike.js` (the file, weekly, kept on the device; `like`, `feel`, `blend`), `js/moods.js` (the lists: Popular is shuffled
+anew each day with the surest in front, what he has watched last), `js/morelike.js` (**More like this** on all three apps, and Home's
+Because you watched: Rapt's own neighbours, with TMDB's recommendations mixed in when there is a key, the ones both name first).
+No file and offline: the lists in the app, and what the rows showed before. No Streaming on while a mood is on. Tests: `tests/alike.js`, `tests/tv/alike.js`.
+
+### How right it is
+
+Judged blind by an independent reviewer (another model; it didn't know which method or which were decoys):
+
+- Moods: 441 titles nobody had checked, up to 24 per mood, mixed with 160 random others: 392 clearly belong (89 %), 47 defensible (11 %), 1 wrong,
+  1 unknown. Loosest: Whodunnits (8 of 24 only defensible) and Date night (7 of 24).
+- More like this, the first 8 of 48 titles: good 55 %, okay 34 %, poor 11 %. The old way (shared genres, year, rating) on the same titles: good 19 %, poor 39 %.
+- Both are a reviewer's judgement, not viewers'. TMDB's own recommendations were not compared.
 
 ## Research
 
+- Fingerprints of the text and a small model per mood: few examples are enough for logistic regression on sentence embeddings, and
+  the hard cases found by reviewing its answers help most (arxiv.org/abs/2509.24228 on learning from picked examples only).
+  Moods guessed from the plot alone are weak (arxiv.org/abs/1808.04943, F1 about 37 %) → the reception and the categories are read too.
+- What people call similar films is mostly story and genre, then the mood (dars.uib.no/pubs/UMUAI2019.pdf). → those weigh the most.
+- What may be used: Wikipedia (CC BY-SA; only numbers made from it are published, credited here) and Wikidata (CC0). Not used: the
+  MovieLens tag genome (CC BY-NC), and TMDB, whose terms are said not to allow machine learning (not read first-hand).
 - Netflix's moods and microgenres come from people who watch and tag the titles by hand
-  (npr.org/sections/alltechconsidered/2014/01/02/259128268). → picked by hand, not by rule. **Departure**: one
-  curated list per mood, not tags on everything.
+  (npr.org/sections/alltechconsidered/2014/01/02/259128268). → taught by hand picks, not a
+  rule. **Departure**: people check the model, they don't tag every title.
 - What others call a hidden gem: highly rated and few ratings (thumbscore.net/blog-hidden-gems). → that, plus an age
   limit, because every new film has few ratings.
 
@@ -90,6 +126,6 @@ Three independent design reviews: 7, 7 and 7.4 of 10 (last: TV 7.4, Windows 7.6,
 up, tags and moods together, All of / Any of on the page. After the second: Always leave these out, hold to leave out, the
 moods on the TV's page, the band's rating and plot, the iPhone's row. After the third (not scored
 again): the TV's chip row in groups, Windows' moods in a menu, focus on the way out of an empty list, the wrong "No films
-match" after Clear all. The hand-picked moods (25 Dec) came after the reviews.
+match" after Clear all. The moods as they are now (25 Dec) came after the reviews.
 Tests: `tests/browse.js`, `tests/tv/browse.js`, `tests/moods-test.js`. All
 against the fake TMDB; not tried on a real TV, PC, iPhone or the real TMDB.
