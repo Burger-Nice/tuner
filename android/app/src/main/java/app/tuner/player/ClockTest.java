@@ -27,7 +27,7 @@ import java.util.List;
  * A test only: it changes no setting and nothing else uses it.
  */
 final class ClockTest {
-    interface Told { void starting(); void look(Result r); void done(Result r); }
+    interface Told { void look(Result r); void done(Result r); }
     static final class Result {
         int looks, wanted, seen, black, refused, unread, read, code;   // seen: pictures that came; code: the last refusal's
         int w, h;
@@ -73,7 +73,7 @@ final class ClockTest {
     void start() {
         from = SystemClock.elapsedRealtime();
         if (!app.bindService(new Intent(app, ClockReader.class), link, Context.BIND_AUTO_CREATE)) lost("it can't start");
-        else waiting();
+        else main.postDelayed(this::begin, READY);
     }
     /** The first picture costs the reader far more than the rest (its library and models are loaded: 16 s on the slow test
      *  emulator, then 5 s a picture; a 15 s limit passed or failed by luck), so it reads one of its
@@ -82,12 +82,6 @@ final class ClockTest {
         Message m = Message.obtain(null, ClockReader.WARM);
         m.replyTo = answers;
         try { reader.send(m); } catch (android.os.RemoteException e) { lost("it crashed on this TV"); }
-    }
-    private void waiting() {
-        if (over || looking) return;
-        if (SystemClock.elapsedRealtime() - from > READY) { begin(); return; }
-        told.starting();
-        if (!over) main.postDelayed(this::waiting, 3000);
     }
     private void begin() { if (over || looking) return; looking = true; look(); }
     /** The reader is gone: the look that waited for it ends without a clock, and no more are read. */

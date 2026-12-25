@@ -1770,9 +1770,9 @@ public class PlayerActivity extends AppCompatActivity {
         if (!live || rp != null || !(view.getVideoSurfaceView() instanceof android.view.SurfaceView)) return;
         final String id = game == null ? "" : game.optString("id"), espn = game == null ? "" : game.optString("espn"), on = cur == null ? "" : cur.id;
         final int set = game == null || !game.has("synced") || game.isNull("synced") ? -1 : game.optInt("synced");
+        showText("Clock test: reading the picture for a minute…", 4000);
         try {
             clock = new ClockTest(this, (android.view.SurfaceView) view.getVideoSurfaceView(), looks, new ClockTest.Told() {
-                @Override public void starting() { if (open == null) showText("Clock test: getting the reader ready…", 4000); }
                 @Override public void look(ClockTest.Result r) {
                     if (cur == null || !on.equals(cur.id)) { stopClockTest(); showText("Clock test stopped: the channel changed", 3000); return; }
                     if (open == null) showText("Clock test " + r.looks + " of " + r.wanted + " · " + (r.last.isEmpty() ? "no clock yet" : "last read " + r.last), 4000);
@@ -1812,7 +1812,7 @@ public class PlayerActivity extends AppCompatActivity {
         items.add(told("Rapt can see the picture", see));
         items.add(told("The clock was read", r.read == 0 && !r.trouble.isEmpty() ? "The text reader failed: " + r.trouble : found + " of " + r.looks + " looks" + (r.last.isEmpty() ? "" : " · last " + r.last)));
         items.add(told("Behind the real game", b != null && b.n > 0 ? Math.round(b.sec) + " s (" + b.n + (b.n == 1 ? " look" : " looks, within " + Math.round(b.spread) + " s") + ")" + (set >= 0 ? " · Sync: " + set + " s" : "") : why));
-        items.add(told("Time for one look", good > 0 ? r.grabMs / Math.max(1, r.seen) + " ms to copy, " + (r.read > 0 ? r.readMs / r.read + " ms to read · ready in " + Math.round(r.startMs / 1000f) + " s" : "not read" + (r.trouble.isEmpty() ? "" : " (" + r.trouble + ")")) : "None"));
+        items.add(told("Time for one look", good > 0 ? r.grabMs / Math.max(1, r.seen) + " ms to copy, " + (r.read > 0 ? r.readMs / r.read + " ms to read" : "not read" + (r.trouble.isEmpty() ? "" : " (" + r.trouble + ")")) : "None"));
         items.add(told("Picture", r.w + " × " + r.h));
         ListPanel.Item ok = row("Close", null, null, null, this::closeOverlay);
         items.add(ok);
