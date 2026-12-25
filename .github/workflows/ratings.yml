@@ -23,7 +23,12 @@ jobs:
         with: { node-version: 22 }
       - name: Build the ratings file
         run: node scripts/build-ratings.js ratings.json 1000 | sed 's/^/::notice title=Ratings::/'
+      - name: The new films and series the moods can take in
+        run: node scripts/new-titles.js ratings.json new-titles.json | sed 's/^/::notice title=Moods::/'
+      - uses: actions/upload-artifact@v4
+        with: { name: moods, path: new-titles.json }
       - name: Publish
+        if: github.ref == 'refs/heads/main'   # (a run on another branch only tries it)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

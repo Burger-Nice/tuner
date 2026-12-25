@@ -2,30 +2,13 @@
 // for personal and non-commercial use): rating, vote count, year and genres for every movie and series with
 // enough votes, keyed the same way the app keys provider titles (app/titles.js).
 // Usage: node scripts/build-ratings.js <out file> [min votes]
-const https = require('https');
-const http = require('http');
 const zlib = require('zlib');
-const readline = require('readline');
 const fs = require('fs');
 const { norm } = require('../app/titles.js');
+const { lines, KINDS } = require('./imdb-data.js');
 
 const [, , out = 'ratings.json', minArg] = process.argv;
 const MIN_VOTES = +minArg || 1000;
-const BASE = process.env.IMDB_BASE || 'https://datasets.imdbws.com/';
-const KINDS = { movie: 'm', tvMovie: 'm', tvSeries: 's', tvMiniSeries: 's' };
-
-function lines(file, onLine) {
-  return new Promise((resolve, reject) => {
-    (BASE.startsWith('http:') ? http : https).get(BASE + file, (res) => {
-      if (res.statusCode !== 200) { reject(new Error(`${file}: HTTP ${res.statusCode}`)); res.resume(); return; }
-      const rl = readline.createInterface({ input: res.pipe(zlib.createGunzip()), crlfDelay: Infinity });
-      let first = true;
-      rl.on('line', (l) => { if (first) { first = false; return; } onLine(l.split('\t')); });
-      rl.on('close', resolve);
-      rl.on('error', reject);
-    }).on('error', reject);
-  });
-}
 
 (async () => {
   const t0 = Date.now();
