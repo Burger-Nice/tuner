@@ -749,7 +749,8 @@ function buttonsHtml() {
     disc('mini', ic('pip'), 'Mini player', 'p-mini'),
     disc('full', ic(layout.fs ? 'unfull' : 'full'), layout.fs ? 'Leave full screen' : 'Full screen', 'p-full'),
   ];
-  return `<div class="pv-btns">${left.join('')}<span class="pv-acts">${acts.join('')}</span><span class="sp"></span>${right.join('')}</div>`;
+  const tight = document.body.classList.contains('who-side') && innerWidth < 1100;   // (a class of its own: the overlay window doesn't have the page's body)
+  return `<div class="pv-btns${tight ? ' tight' : ''}">${left.join('')}<span class="pv-acts">${acts.join('')}</span><span class="sp"></span>${right.join('')}</div>`;
 }
 function trackHtml() {
   const m = trackModel();

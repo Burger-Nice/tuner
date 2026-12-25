@@ -1725,4 +1725,8 @@ html.kb .pp:focus-visible .ph { box-shadow: 0 0 0 1px var(--a-bg-0), 0 0 0 4px v
 
 .pn-by { display: block; margin-top: 10px; font: 500 13px/18px var(--a-font-text); color: var(--a-text-3); }
 /* a small window with the cast beside the picture: the row keeps to its place */
-@media (max-width: 1099px) { body.who-side :is(.pv-btns, .pv-acts) { gap: 6px; } body.who-side .pv-k { width: 44px; height: 44px; } body.who-side .pv-k small { top: 17px; } body.who-side .pv-act { padding: 0 12px; } body.who-side .pv-acts { margin-left: 4px; } }
+.pv-btns.tight, .pv-btns.tight .pv-acts { gap: 6px; }
+.pv-btns.tight .pv-k { width: 44px; height: 44px; }
+.pv-btns.tight .pv-k small { top: 17px; }
+.pv-btns.tight .pv-act { padding: 0 12px; }
+.pv-btns.tight .pv-acts { margin-left: 4px; }
