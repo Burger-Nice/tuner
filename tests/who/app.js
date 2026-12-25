@@ -203,6 +203,16 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await shot('person');
     await ev(() => [...document.querySelectorAll('.pn-film')].find((e) => e.offsetParent)?.click());
     ok('Back plays the film on', await wait(async () => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); return ctx.cur?.items?.[0]?.id === 'tt9000001' && !document.getElementById('ph-player').hidden; }));
+    // the round photos: a drawn face far away in a tall photo is found, a plain picture has none
+    const found = await ev(async () => {
+      const svg = async (x) => { const i = new Image(), c = Object.assign(document.createElement('canvas'), { width: 400, height: 700 }); i.src = draw(x); await i.decode(); c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL(); };   // (a photo has pixels)
+      const draw = (x) => `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="700"><rect width="400" height="700" fill="#785a6e"/>${x}</svg>`)}`;
+      const face = '<rect x="150" y="190" width="100" height="480" rx="30" fill="#345"/><g transform="translate(200 110) scale(.35)"><path d="M-120 260 Q-110 130 0 130 Q110 130 120 260 Z" fill="hsl(235 25% 30%)"/><rect x="-26" y="70" width="52" height="80" fill="#e8b996"/><ellipse rx="72" ry="92" fill="#e8b996"/><path d="M-78 -10 Q-80 -110 0 -110 Q80 -110 78 -10 Q50 -60 0 -62 Q-50 -60 -78 -10 Z" fill="#2b1d16"/><circle cx="-26" cy="-4" r="7" fill="#222"/><circle cx="26" cy="-4" r="7" fill="#222"/><path d="M-20 44 Q0 56 20 44" stroke="#733" stroke-width="5" fill="none"/></g>';
+      const at = (p) => new URL(p, location.href).href, F = await import(at('phone/facefind.js')), W = await import(at('tv/js/who/who.js')), l = [await svg(face), await svg('')], told = [];
+      await F.findFaces(l.map((u) => ({ photos: [u] })), (u) => told.push(l.indexOf(u)));
+      return { a: W.photoFace(l[0]), b: W.photoFace(l[1]), told };
+    });
+    ok('a small face in a tall photo is found, and none in a plain one', found.a && Math.abs(found.a[0] + found.a[2] / 2 - 0.5) < 0.05 && Math.abs(found.a[1] + found.a[3] / 2 - 0.16) < 0.05 && !found.b && found.told.join() === '0', JSON.stringify(found));
     ok('nothing looks at the picture', !(await ev(() => window.__look.length)));
     ok('TMDB is never asked', !asked.some((u) => /themoviedb|tmdb\.org/.test(new URL(u).host)));
   }

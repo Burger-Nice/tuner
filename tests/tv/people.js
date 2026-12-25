@@ -83,7 +83,7 @@ module.exports = async (ctx) => {
   check('the hold menu: Top rated first, from the first card', tops.every((v, i) => v && (!i || v <= tops[i - 1])) && await ev(() => /Top rated · 1 of/.test(document.querySelector('.rowtitle.on small').textContent)), tops.join()); await shot('top-rated');
   check('a film he has watched has a check', await ev(() => [...document.querySelectorAll('[data-screen="person"] .pn-seen')].some((x) => x.closest('.pc').querySelector('.cap').textContent === 'Heat')));
   await person({ imdb: 'nm995003' }); check('by the IMDb id alone', await ev(() => document.querySelector('[data-screen="person"] [data-ttl]').textContent === 'Theo Holt'));
-  await person({ name: 'Ava Nobody' }); check('never somebody else with a name like it, and a way back', await ev(() => document.activeElement.dataset.act === 'back') && await ev(() => /No movies or series found for Ava Nobody/.test(document.querySelector('[data-screen="person"]').innerText)));
+  await person({ name: 'Ava Nobody' }); check('never somebody else with a name like it, and a way back', await ev(() => document.activeElement.dataset.act === 'back') && await ev(() => /No movies or series found for Ava\sNobody/.test(document.querySelector('[data-screen="person"]').innerText)));
   await key('Escape', 1, 900); check('Back works from an empty page', await ev(() => document.querySelector('[data-screen="person"] [data-ttl]').textContent === 'Theo Holt'));
   // TMDB doesn't answer
   await p.route('**/tmdb/3/**', (r) => r.abort());
