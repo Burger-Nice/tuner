@@ -181,12 +181,14 @@ function draw() {
   if (!tr.length) trailerAt = 0; else if (!trailerAt) trailerAt = Date.now();   // (it comes a moment after the page, where another button was: a click on its way to that one isn't for it)
   const trailer = tr.length ? `<button class="ghost" data-act="trailer" data-tip="Opens YouTube">${ic('trailer')}${trailerLabel(tr)}</button>` : '';
   const y = el.scrollTop;
+  const a = el.contains(document.activeElement) && [...document.activeElement.attributes].find((x) => /^data-(?!tip)/.test(x.name));   // (the keyboard's place, too)
   el.innerHTML = `<div class="dt-pic">${bg ? `<img src="${esc(sized(bg, 1280))}" alt="">` : ''}<div class="cap"></div><div class="st"></div><div class="sb"></div></div>
     <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button><button class="disc r" data-act="more" aria-label="More">${ic('more')}</button>
     <div class="dt-head"><div class="ey">${esc([movie ? 'Film' : 'Series', ...genres].join(' · '))}</div>${logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(t.name)}" onerror="this.outerHTML='<h1>${esc(t.name).replace(/'/g, '')}</h1>'">` : `<h1>${esc(t.name)}</h1>`}
     <div class="facts">${facts(fs)}</div>${info?.plot ? `<div class="plot${open ? ' open' : ''}" data-act="plot">${esc(info.plot)}</div>` : info?.error ? `<div class="note" style="margin:8px 0 0">${esc(info.error)}</div>` : ''}
     <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in its own window</button>` : `<button class="pill" data-act="play">${ic(dl ? 'download' : 'play')}${esc(verb)}</button>`}<button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${trailer}${all.length > 1 ? `<button class="ghost" data-act="copies">${ic('film')}Copies · ${all.length}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More" data-tip="More">${ic('more')}</button></div>${copy}</div>${seasonsHtml}${loadingSeries}${creditsHtml()}${moreHtml()}`;
   el.scrollTop = y;
+  if (a) el.querySelector(`[${a.name}="${CSS.escape(a.value)}"]`)?.focus({ preventScroll: true });
 }
 // This title's trailers, the best first (trailers.js); drawn again when more is known
 const trailers = () => { const mine = my; return titleTrailers(t, { tc, info }, () => { if (mine === my) soon(); }); };

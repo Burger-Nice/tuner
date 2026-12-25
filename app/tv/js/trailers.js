@@ -89,7 +89,7 @@ let busy = false, last = 0;
 export async function openTrailer({ name, year, kind, get, here = () => true }) {
   if (busy || Date.now() - last < 800) return;   // (a double-click is one press)
   busy = true;
-  toast('Opening YouTube…', 2500);
+  toast('Opening YouTube…', 6000);
   try {
     const asking = get().asking;
     if (asking) await Promise.race([asking, new Promise((r) => setTimeout(r, 2000))]);   // (pressed at once: TMDB's better answer may be on its way)
@@ -98,7 +98,7 @@ export async function openTrailer({ name, year, kind, get, here = () => true }) 
     const up = await Promise.all(list.map((x) => isUp(x.id)));
     if (!here()) { toast('', 0); return; }
     const x = list.find((_, i) => up[i]);
-    if (x) { await openYoutube(videoUrl(x.id), 'Trailers'); return; }
+    if (x) { if (await openYoutube(videoUrl(x.id), 'Trailers')) toast('Opening YouTube…', 1500); return; }
     toast('The trailer was taken down. Searching YouTube…', 3500);
     await new Promise((r) => setTimeout(r, 1200));   // (time to read it)
     if (here()) await openYoutube(searchFor([name, kind !== 'series' ? year : !season ? 'series' : season === 99 ? 'final season' : `season ${season}`, 'official trailer'].filter(Boolean).join(' ')), 'Trailers');

@@ -105,8 +105,9 @@ export function titleCopies(t, onChange) {
     if (n > 1 && !best.notReady) n -= (list || tc.copies()).filter((c) => c.notReady).length;   // ("best of" counts what plays)
     const k = best.checked, res = (k && k.res) || best.claim.res || '';
     const range = k ? (k.dv ? 'Dolby Vision' : k.hdr === 'HDR10' ? 'HDR10' : k.hdr ? 'HDR' : '') : '';
-    const more = [range, KIND_SHORT[best.claim.kind] && best.source !== 'provider' ? KIND_SHORT[best.claim.kind] : ''].filter(Boolean).join(' ');
-    const word = [res, more].filter(Boolean).join(' '), wordHtml = res && more ? `${esc(res)}<span class="ad-kd"> ${esc(more)}</span>` : esc(word);   // (a full row keeps the size alone)
+    const kind = (best.source !== 'provider' && KIND_SHORT[best.claim.kind]) || '', word = [res, range, kind].filter(Boolean).join(' ');
+    // (a full row on the TV, detail.js fitRow: without the kind, then "4K DV", then the size alone)
+    const wordHtml = !res ? esc(word) : `${esc(res)}${range ? `<span class="ad-rg"> ${esc(range)}</span><span class="ad-rs"> ${range === 'Dolby Vision' ? 'DV' : 'HDR'}</span>` : ''}${kind ? `<span class="ad-kd"> ${esc(kind)}</span>` : ''}`;
     const mixed = best.source !== 'provider' || (list || tc.copies()).some((c) => c.source !== 'provider') || (tc.addons && !!tc.q);
     const tail = best.notReady ? ' · download' : best.pinned ? ' · your pick' : n > 1 ? ` · best of ${n}` : tc.unsure() && !suffix ? ' · which film is it?' : '';
     const head = mixed ? word ? `${wordHtml}<span class="ad-src"> · ${esc(srcName(best))}</span>` : esc(srcName(best)) : wordHtml || 'Copies';
