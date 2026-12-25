@@ -58,7 +58,7 @@ window.TUNER_TEST = true;
       $('#siUser').value = 'demo';
       $('#siPass').value = 'demo';
       $('#siGo').click();
-      check('sign in reaches the team step', await until(() => $('[data-act="done"]'), 20000), $('.si-err')?.textContent || '');
+      check('sign in reaches the team step', await until(() => $('[data-act="done"]'), 60000), $('.si-err')?.textContent || '');
       await shot('signin-team');
       const acc = JSON.parse(localStorage.getItem('tuner.accounts') || '[]')[0];
       const pre = `tuner.a:${acc.id}:`;

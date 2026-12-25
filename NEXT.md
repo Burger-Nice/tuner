@@ -29,7 +29,7 @@ Tests: `tests/desktop/account-loss.js` (two PCs, one account) and `tests/hunt-fi
   too). An mp4's subtitle track also comes as a second one of kind `forced`; when WebKit turned that on, the picked track got no
   cues. `phone/player.js` `syncSubs` turns it off and the pick on again. The simulator test's `none` detail shows it.
 - CI's iPhone job runs on GitHub's Intel Macs (`macos-15-intel`): in December the Apple-silicon ones were often all taken, and a job
-  that waits 15 minutes is dropped.
+  that waits 15 minutes is dropped. They are slower: the first sign-in there can take 40 s.
 - Not tried on the owner's TV, PC or iPhone. mpv is a stand-in in these tests; CI's `windows-test` job runs the real one.
 
 **25 Dec 2026: finding the next episode, released 25 Dec with the browsing below.** The owner, on Windows: "a lot of issues for finding the next episode
