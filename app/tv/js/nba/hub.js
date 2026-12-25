@@ -7,11 +7,10 @@ import { ensure } from '../catalog.js';
 import { nba, bestChannel, dayGames, dayLabel, isMine, favTeam, show, findFeeds, feedsNow, reveal, startNba, myGame, retryScores } from '../games.js';
 import { peek, want } from '../league.js';
 import { gameCard, gameHero } from '../cards.js';
-import { playLive, watching } from '../player.js';
+import { playGame, watching } from '../player.js';
 import { push } from '../router.js';
 import { focus } from '../focus.js';
-import { toast, contextMenu } from '../ui.js';
-import { ringFor, ringName } from '../ring.js';
+import { contextMenu } from '../ui.js';
 import { findReplays, replaysOf, dayHasReplay } from '../catchup.js';
 import { heroAct as replayAct, heroHold, watchFromTipoff } from '../replay.js';
 import { tc, gameName, reveal as revealIt, downCard, stateCard } from './common.js';
@@ -106,8 +105,7 @@ function heroAct(act, b) {
   if (act === 'primary') {
     const ch = bestChannel(g);
     if (g.state === 'post' || (g.state === 'pre' && (g.date - Date.now() > 3 * 3600e3 || !ch))) return push('game', { id: g.id });   // (the hero's "Game page")
-    if (!ch) { toast('No channel found for this game yet. Pick it from Home or the guide and it will be remembered.', 5000); return; }
-    return playLive(ch, ringFor(ch), ringName(ch));
+    return playGame(g);
   }
   if (act === 'reveal') return reveal(g.id);
   if (act === 'box') return push('game', { id: g.id });

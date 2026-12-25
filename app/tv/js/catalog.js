@@ -77,6 +77,12 @@ export async function forget() { if (S.acc) for (const k of ['live', 'movie', 's
 // once the remote rests or you're watching, swapped in when they aren't on screen), never wiped first.
 export async function refreshNow() {
   const my = S.epoch;
+  const c = await refreshLive(my);
+  for (const k of ['movie', 'series']) refreshLater(k, my);
+  return c;
+}
+let askedLive = 0;   // when an open list was last sent to be checked
+async function refreshLive(my) {
   const c = await S.src.live();
   if (my !== S.epoch) throw new Error('stale');
   c.at = Date.now();
@@ -86,12 +92,69 @@ export async function refreshNow() {
   catalog.live = c;
   save('live', c);
   emit('catalog', 'live');
-  for (const k of ['movie', 'series']) refreshLater(k, my);
   return c;
 }
 
+// How long ago, by the device's clock (a TV can start on a wrong clock: a time still to come counts as long ago)
+const since = (at) => { const d = Date.now() - at; return d < 0 ? Infinity : d; };
+
+// The channels a provider adds or renames when a game starts: only the NBA and event groups are asked for (a small
+// answer, where the whole list is a big download), and what changed goes into the list. Asked at most once per maxAge;
+// an M3U list has no groups to ask for, so it is fetched whole, at most every 15 minutes.
+const GAME_CH = /\bnba\b|basketball|league pass/i, EVENT_CAT = /\bppv\b|\bevents?\b|\blive (games?|sports?)\b/i;
+const groups = { at: 0, epoch: -1, job: null };
+export function freshGames(maxAge = 5 * 60e3) {
+  const c = catalog.live, my = S.epoch;
+  if (!c) return ensure('live');
+  if (groups.epoch !== my) Object.assign(groups, { at: 0, epoch: my, job: null });
+  if (groups.job) return groups.job;
+  if (since(Math.max(groups.at, c._at || 0)) < (S.src?.liveIn ? maxAge : Math.max(maxAge, 15 * 60e3))) return Promise.resolve(c);
+  const job = (S.src?.liveIn ? gameGroups(c, my) : refreshLive(my)).catch(() => catalog.live).finally(() => { if (groups.job === job) { groups.job = null; groups.at = Date.now(); } });
+  return (groups.job = job);
+}
+async function gameGroups(c, my) {
+  const cats = await S.src.liveCats();
+  if (my !== S.epoch) throw new Error('stale');
+  const n = new Map();   // group -> how sure it holds games
+  for (const x of c.items) if (GAME_CH.test(x.name)) n.set(x.cat, (n.get(x.cat) || 0) + 1);
+  for (const k of cats) if (GAME_CH.test(k.name)) n.set(k.id, (n.get(k.id) || 0) + 1e6); else if (EVENT_CAT.test(k.name) && !n.has(k.id)) n.set(k.id, c.catName.has(k.id) ? 0.5 : 2);
+  const ids = [...n].sort((a, b) => b[1] - a[1]).map(([id]) => id).filter((id) => cats.some((k) => k.id === id)).slice(0, 6);
+  const got = new Map();
+  for (let i = 0; i < ids.length; i += 3) await Promise.all(ids.slice(i, i + 3).map(async (id) => { const l = await S.src.liveIn(id).catch(() => []); if (l.length) got.set(id, l); }));
+  if (my !== S.epoch) throw new Error('stale');
+  const now = catalog.live;   // (the whole list may have been refreshed meanwhile)
+  if (!now || !got.size) return now;
+  const part = { cats, items: [...got.values()].flat(), at: now._at };
+  await prepare('live', part);
+  if (my !== S.epoch || catalog.live !== now) return catalog.live;
+  let changed = 0;
+  const added = [];
+  for (const x of part.items) {
+    const old = now.byId.get(x.id);
+    if (!old) { added.push(x); changed++; } else if (old.name !== x.name || old.cat !== x.cat) { Object.assign(old, { name: x.name, cat: x.cat, _s: x._s, _sep: x._sep }); changed++; }
+  }
+  // gone from a group that was asked for: gone from the provider
+  const items = now.items.filter((x) => !got.has(x.cat) || part.byId.has(x.id));
+  changed += now.items.length - items.length;
+  if (!changed) return now;
+  // a new channel sits after its group's last one
+  const last = new Map();
+  items.forEach((x, i) => last.set(x.cat, i));
+  const after = new Map();
+  for (const x of added) { const i = last.get(x.cat) ?? items.length - 1; if (!after.has(i)) after.set(i, []); after.get(i).push(x); }
+  const all = items.length ? items.flatMap((x, i) => (after.has(i) ? [x, ...after.get(i)] : [x])) : added;
+  // (a new list object: what is kept per list, such as the player's own copy, is made again)
+  catalog.live = { ...now, cats, items: all, byId: new Map(all.map((x) => [x.id, x])), catName: part.catName, _rev: (now._rev || 0) + 1 };
+  emit('catalog', 'live');
+  return catalog.live;
+}
+
 export function ensure(kind) {
-  if (catalog[kind]) return Promise.resolve(catalog[kind]);
+  if (catalog[kind]) {
+    // (an app that stays open for days: the channel list is checked for changes then too, not only at the next start)
+    if (kind === 'live' && cacheable() && since(Math.max(catalog.live._at || 0, askedLive)) > 2 * 3600e3) { askedLive = Date.now(); refreshLater('live', S.epoch); }
+    return Promise.resolve(catalog[kind]);
+  }
   if (!pending[kind]) {
     const my = S.epoch;
     const load = async () => {
@@ -100,7 +163,7 @@ export function ensure(kind) {
         if (my !== S.epoch) throw new Error('stale');
         if (hit?.items?.length) {
           // Channels are checked for changes every couple of hours, films and series every six.
-          if (Date.now() - hit.at > (kind === 'live' ? 2 : 6) * 3600e3) refreshLater(kind, my);
+          if (since(hit.at) > (kind === 'live' ? 2 : 6) * 3600e3) refreshLater(kind, my);
           hit._cached = true;
           hit._rated = !!hit.rated && hit.pv === PREP[kind];
           return hit;

@@ -4,11 +4,24 @@
 genres out, "and maybe some more cool, intuitive and qol things". On all three apps (`design/ui-v1/browse/SPEC.md`): genres
 wanted or left out (also for good), all or any of them, a live count, tags on the page, moods, Surprise me, New to me,
 Hidden gems, Streaming on. No AI. Not tried on the real TMDB, a TV, a PC or an iPhone.
+**24 Dec 2026, the second release of the day:** Play on a game (below), the score flash (`design/ui-v1/score-lights/SPEC.md`,
+off until turned on in Account > NBA) and the clock test (Options > Clock test on a live game) go out together. None of the three
+is proven on the real TV and provider yet.
 
 **24 Dec 2026: Continue watching redesigned, released 24 Dec.** The owner: "tucked in the bottom and super small and looks lame".
 It is now Home's first row on all three apps, called Continue watching (was Your shows). Windows and iPhone have new big cards
 (a scene, the logo, the episode, what is left) that also hold the next episode of followed shows, with Mark watched and Remove
 in the menu; Windows Saved > History uses the same cards. Not tried on a real PC, iPhone or TV.
+
+**24 Dec 2026: Play on a game opens the channel that has it.** The owner: Play mostly opened a channel that wasn't on, and
+the provider seems to make a channel when a game starts. What was wrong: the channel list was only checked when the app
+started; one team's name was enough (yesterday's "Grizzlies @ Lakers" passed for tonight's "Grizzlies @ Jazz"); the best
+picture came before the right game; a numbered channel picked once stayed the team's channel; nothing moved on from a dead one.
+- Now `playGame` (player.js, all three apps), `freshGames` (catalog.js), `feedrank.js`, and the players' `nofeed` event: no
+  picture in 15 s (20 s on Windows and iPhone), two failed starts, a drop that stays, or a clip that ends within a minute twice.
+- Not tried on the owner's provider: how it names its game channels is a guess from how others do it. A channel that shows a
+  still "no event" picture without ever ending can't be told from a game; switching to another of the game's channels within
+  3 minutes puts it last for that game. Multiview uses the new order but doesn't move on from a dead channel.
 
 **24 Dec 2026: the Windows and iPhone players catch up with the TV, in the combined release of 24 Dec** (with the provider,
 debrid-download and small-viewer changes below). What the two shared modules hold: `hostkit.js` (the score's lag clock, the

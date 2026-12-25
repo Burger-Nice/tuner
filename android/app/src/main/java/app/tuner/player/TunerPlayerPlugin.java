@@ -176,6 +176,8 @@ public class TunerPlayerPlugin extends Plugin {
         r.put("openApp", true);
         // airglow accounts (design/ui-v1/accounts-v1/SPEC.md 5.7): the Keystore-wrapped store (secretGet/Set/Clear)
         r.put("secret", true);
+        // when your team scores (design/ui-v1/score-lights/SPEC.md): the lights methods, and cheer / cheerTeam for play
+        r.put("lights", true);
         r.put("model", Build.MODEL);
         // error reports (design/ui-v1/error-reports/SPEC.md D5): the reports method, and the player's last diagnosis (its id)
         r.put("reports", true);
@@ -212,6 +214,21 @@ public class TunerPlayerPlugin extends Plugin {
     }
     @PluginMethod
     public void secretClear(PluginCall call) { Secret.clear(getContext(), call.getString("key", "acct")); call.resolve(); }
+
+    // ---------- the lights behind a Philips TV (Ambilight.java; Account > NBA > When your team scores) ----------
+    /** what: find, pair, code (with pin), flash (with points and the colours one, two). Answers { state, text }. */
+    @PluginMethod
+    public void lights(PluginCall call) {
+        Context c = getContext();
+        Lights.Told told = (state, text) -> { JSObject r = new JSObject(); r.put("state", state); r.put("text", text); call.resolve(r); };
+        switch (call.getString("what", "")) {
+            case "find": Lights.find(c, told); break;
+            case "pair": Lights.pair(told); break;
+            case "code": Lights.code(c, call.getString("pin", ""), told); break;
+            case "flash": Lights.flash(c, Math.max(1, Math.min(3, call.getInt("points", 3))), Cheer.lamp(Cheer.parse(call.getString("one"), 0x5D76A9)), Cheer.lamp(Cheer.parse(call.getString("two"), 0xF5B112)), told); break;
+            default: call.reject("what?");
+        }
+    }
 
     /** The playlist the player works through. Kept here rather than in the Intent, which can't carry thousands of channels. */
     static final class Playlist {
@@ -306,6 +323,8 @@ public class TunerPlayerPlugin extends Plugin {
         i.putExtra("api", call.getString("api", ""));   // the provider's player_api.php, for the account check
         Boolean bug = call.getBoolean("scoreBug");
         if (bug != null) i.putExtra("scoreBug", bug.booleanValue());
+        i.putExtra("cheer", call.getString("cheer", "off"));   // when your team scores: off, lights or edge
+        i.putExtra("cheerTeam", call.getString("cheerTeam", ""));
         i.putExtra("session", session);
         i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
         // (the old player's stream goes first: onDestroy runs only after the new player is up, and until then there were two

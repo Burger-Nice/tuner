@@ -157,7 +157,7 @@ jobs:
         run: node tests/account-crypto-test.js && node tests/account-merge-test.js && node tests/report-scrub-test.js
       - name: Test the copy ranking (English first) and the English check for descriptions
         working-directory: .
-        run: node tests/copies-test.js && node tests/english-test.js && node tests/titles-test.js && node tests/hostkit-test.js
+        run: node tests/copies-test.js && node tests/english-test.js && node tests/titles-test.js && node tests/hostkit-test.js && node tests/feedrank-test.js
       - name: The database
         if: env.DEPLOY == 'true'
         run: |
@@ -346,8 +346,8 @@ jobs:
           # Same file under the old name, so the first Downloader link keeps working.
           cp ../Tuner-TV.apk ../Tuner.apk
           ls -la ../Tuner-TV.apk
-      - name: Test the error reports' native rules (ReportsTest)
-        run: cd android && ./gradlew testDebugUnitTest --tests app.tuner.player.ReportsTest --no-daemon -q
+      - name: Test the native rules (error reports, the clock test, the score flash)
+        run: cd android && ./gradlew testDebugUnitTest --tests app.tuner.player.ReportsTest --tests app.tuner.player.ClockReadTest --tests app.tuner.player.CheerTest --tests app.tuner.player.AmbilightTest --no-daemon -q
       - if: steps.key.outputs.signed == 'yes'
         uses: actions/upload-artifact@v4
         with:
@@ -384,6 +384,7 @@ jobs:
           MEDIA_DIR=tests/media nohup node tests/mock-provider.js > mock.log 2>&1 &
           nohup node --no-warnings tests/mock-accounts.js > acct.log 2>&1 &
           nohup node tests/mock-sentry.js > sentry.log 2>&1 &
+          nohup node tests/mock-philips.js > philips.log 2>&1 &
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -406,6 +407,7 @@ jobs:
             adb shell wm dismiss-keyguard || true
             adb shell svc power stayon true
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk 2>&1 | tail -2 | sed 's/^/::notice title=TV test::install /'
+            adb reverse tcp:1925 tcp:1925 && adb reverse tcp:1926 tcp:1926
             adb logcat -c
             adb shell am start -W -n app.tuner.player/.MainActivity 2>&1 | sed 's/^/::notice title=TV test::start /'
             sleep 12
@@ -413,6 +415,7 @@ jobs:
             adb logcat -d -b crash 2>&1 | head -40 | sed 's/^/::notice title=TV crash::/'
             adb logcat -d 2>&1 | grep -E "FATAL|AndroidRuntime|Capacitor/Console|chromium.*CONSOLE|E Capacitor" | head -40 | sed 's/^/::notice title=TV log::/'
             node tests/android-shots.js 2>&1 | sed 's/^/::notice title=TV test::/'
+            adb logcat -d -b crash 2>&1 | head -60 | sed 's/^/::notice title=TV crashes in the test::/'
             # (the test ends with a forced Java crash: start the app again so Sentry sends it to the fake ingest)
             sleep 8
             adb shell am start -W -n app.tuner.player/.MainActivity 2>&1 | tail -1 | sed 's/^/::notice title=TV test::restart /'
@@ -446,6 +449,10 @@ jobs:
             console.log(checks.length + ' checks, ' + bad.length + ' failed' + (r.some((x) => x.step === 'done') ? '' : ', the test did not finish'));
             if (!checks.length || bad.length || !r.some((x) => x.step === 'done')) process.exit(1);
           "
+      # (the release below holds the newest run's only, whichever branch that was; these stay with their run)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-shots, path: android-shots, if-no-files-found: ignore, retention-days: 14 }
       - name: Share the test screenshots
         if: always()
         continue-on-error: true

@@ -36,7 +36,7 @@ final class Espn {
     interface Done { void ok(Summary s); void fail(String why); }
 
     static final class Play {
-        int period; String clock = "", text = "", team = ""; boolean scoring; String away = "", home = ""; long at;
+        int period; String clock = "", text = "", team = ""; boolean scoring; int points; String away = "", home = "", id = ""; long at;
         String label() { return ordinal(period) + " " + clock; }
     }
     static final class Summary {
@@ -168,6 +168,8 @@ final class Espn {
             x.period = p.optJSONObject("period") == null ? 0 : p.optJSONObject("period").optInt("number");
             x.away = p.optString("awayScore"); x.home = p.optString("homeScore");
             x.scoring = p.optBoolean("scoringPlay");
+            x.points = p.optInt("scoreValue");
+            x.id = p.optString("id", x.period + x.clock + x.text);
             x.team = p.optJSONObject("team") == null ? "" : String.valueOf(abbrOf.get(p.optJSONObject("team").optString("id")) == null ? "" : abbrOf.get(p.optJSONObject("team").optString("id")));
             x.at = wall(p.optString("wallclock"));
             s.plays.add(x);

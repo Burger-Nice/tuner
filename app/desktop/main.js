@@ -3,12 +3,12 @@
 import './bridge.js';
 import { S, on, emit, settings, store } from '../tv/js/state.js';
 import { resume, accountFacts } from '../tv/js/session.js';
-import { startNba, myGame, nba, liveShown, gameById, bestChannel, show as gameView } from '../tv/js/games.js';
+import { startNba, myGame, nba, liveShown, gameById, show as gameView } from '../tv/js/games.js';
 import { busy, ensure, catalog } from '../tv/js/catalog.js';
 import { staleGuides } from '../tv/js/guide.js';
 import { launchReady } from '../tv/js/launch.js';
 import { initSubs } from '../tv/js/subs.js';
-import { playLive } from '../tv/js/player.js';
+import { playLive, playGame } from '../tv/js/player.js';
 import { register as tvRegister } from '../tv/js/router.js';
 import { sleep } from '../tv/js/util.js';
 import { ic, esc, register, go, push, back, forward, current, onNav, nav, canBack, floatOpen, closeTopFloat, menu } from './ui.js';
@@ -330,7 +330,7 @@ on('offline', () => {
 // a notification's Watch, the tray's menu, a second launch with an action
 T?.onAction?.((a) => {
   if (!a) return;
-  if (a.kind === 'game') { const g = gameById(a.id); const ch = g && bestChannel(g); if (a.watch && ch) playLive(ch, catalog.live?.items || [ch], 'All channels'); else push('game', { id: a.id }); }
+  if (a.kind === 'game') { const g = gameById(a.id); if (a.watch && g) playGame(g, { none: () => push('game', { id: a.id }) }); else push('game', { id: a.id }); }
   if (a.kind === 'tune') { const ch = catalog.live?.byId.get(String(a.id)); if (ch) playLive(ch, catalog.live.items, 'All channels'); }
   if (a.kind === 'multiview') mv.open();
 });

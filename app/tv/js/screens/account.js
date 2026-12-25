@@ -7,6 +7,7 @@ import { catalog, resetCatalogs, refreshNow } from '../catalog.js';
 import { resetGuides } from '../guide.js';
 import { setShield, shieldMode, favTeam, delayFor, nba } from '../games.js';
 import { native } from '../native.js';
+import { FLASH, canFlash, flashMode, flashMenu, tryFlash } from '../scoreflash.js';
 import { accountFacts, switchTo, signOut, removeAccount } from '../session.js';
 import { go, current } from '../router.js';
 import { focus } from '../focus.js';
@@ -154,6 +155,8 @@ function body() {
       ${row('team', 'Your team', more(t ? `${t.city} ${t.name}` : 'None'))}
       ${row('shield', 'Spoiler shield', more(mode), 'Hides scores, leaders, records and finals everywhere until you reveal them')}
       ${row('bug', 'Score on picture', toggle(!!s.scoreBug), 'A small score in the corner while you watch a game')}
+      ${canFlash() ? row('flash', 'When your team scores', more(FLASH[flashMode()]), 'Flash in your team\'s colours as the picture shows the basket') : ''}
+      ${canFlash() && flashMode() !== 'off' ? row('flashtry', 'Try the flash', more('Flash'), 'A three-pointer: three pulses') : ''}
       ${row('delays', 'Score delay', more('Per channel'), esc(named || 'Set in the player: ◀ then Sync score. New channels start at 60 s'))}
       ${row('replays', 'Replays play', more(REPLAYS[s.replaysPlay || 'channel'][0]), 'What Watch from tip-off plays. Hold OK on it lists every source')}
       ${row('gamenight', 'Game night on Home', more(s.gameNight === 'quiet' ? 'Quiet' : 'Full'), 'Full: the picture is the two teams. Quiet keeps their colours to the right third')}`;
@@ -288,6 +291,8 @@ function act(a) {
     extra: '<div class="t-cap" style="padding:8px 8px 2px">Hold OK on Watch from tip-off lists every source, whatever this says.</div>', onPick: (v) => { saveSettings({ replaysPlay: v }); forgetReplays(); draw(); } });
   else if (a === 'gamenight') radioMenu({ title: 'Game night on Home', value: s.gameNight === 'quiet' ? 'quiet' : 'full', rows: [{ v: 'full', l: 'Full', sub: 'The two teams\' colours' }, { v: 'quiet', l: 'Quiet', sub: 'The right third only' }], onPick: (v) => { saveSettings({ gameNight: v }); draw(); } });
   else if (a === 'bug') { saveSettings({ scoreBug: !s.scoreBug }); flip(!s.scoreBug); draw(); }
+  else if (a === 'flash') flashMenu(draw);
+  else if (a === 'flashtry') tryFlash();
   else if (a === 'delays') {
     const ds = store.get(`a:${S.acc?.id}:delays`, {});
     const ids = Object.keys(ds);

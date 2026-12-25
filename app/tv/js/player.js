@@ -18,10 +18,13 @@ const srcKind = (addon) => (addon ? 'addon' : S.acc?.type === 'm3u' ? 'm3u' : 'x
 const startFailed = (what, addon) => problem('play-failed', { stage: 'start', what, source: srcKind(addon), liveFormat: settings().liveFormat, player: settings().player }, { key: 'start' });
 import { programmeView } from './catchup.js';
 import { chName, cleanGroup } from './names.js';
-import { nba, fetchSummary, gameOn, gameById, setWatching, setLag, show, watch, delayFor, setDelay, recentClocks, clockText, findFeeds, feedsNow, liveGames, myGame, isMine, mySide, hidden, reveal, shieldMode, ordinal, shielded, behindReplay, replayProgress, chaptersOf, boxTable, teamStatsOf } from './games.js';
+import { nba, fetchSummary, gameOn, gameById, setWatching, setLag, show, watch, delayFor, setDelay, recentClocks, clockText, findFeeds, feedsNow, feedsForPlay, bestChannel, markFeed, liveGames, myGame, isMine, mySide, hidden, reveal, shieldMode, ordinal, shielded, behindReplay, replayProgress, chaptersOf, boxTable, teamStatsOf } from './games.js';
 import { guideFor, guideNow, onNow, nextUp, resetGuides } from './guide.js';
+import { ringFor, ringName as ringLabel } from './ring.js';
+import { providerTrouble } from './session.js';
 import { go } from './router.js';
 import { teamPalette, hm } from './util.js';
+import { flashFor } from './scoreflash.js';
 import { toast } from './ui.js';
 import { sfx } from './sfx.js';
 
@@ -80,7 +83,8 @@ const chOf = (id) => catalog.live?.byId.get(id) || catalog.live?.byId.get(+id) |
 
 // ---------- live ----------
 // ring: the channels Up/Down zap through (the group you tuned from), name: shown in the banner ("Favourites · 3 of 10").
-export async function playLive(ch, ring, ringName = 'All channels') {
+// game: the id of the game it is played for. While it's set, a channel that doesn't send hands over to the next one.
+export async function playLive(ch, ring, ringName = 'All channels', { game = '' } = {}) {
   if (!ch) return;
   // separator entries ("##### SPORTS #####") are headings, not channels: never in the zap order
   const list = (ring?.length ? ring : catalog.live?.items || [ch]).filter((c) => !c._sep || c.id === ch.id);
@@ -90,7 +94,7 @@ export async function playLive(ch, ring, ringName = 'All channels') {
   emit('tuned', ch);
   if (!native) { toast(`Playing ${chName(ch)} (the TV player is only on the TV)`); linkChannel(ch); return; }
   cancelChecks();   // (a quality check in flight closes its socket first: SPEC 5.3)
-  const key = `${S.epoch}:${list.length}:${list[0].id}:${list[list.length - 1].id}:${ringName}`;
+  const key = `${S.epoch}:${catalog.live?._rev || 0}:${list.length}:${list[0].id}:${list[list.length - 1].id}:${ringName}`;
   const opts = { mode: 'live', index, ua: settings().ua, key, ring: ringName, upNext: settings().zapUp !== 'prev', ...playerSettings() };
   let r = key === sentKey ? await native.player.play(opts).catch(() => null) : null;
   if (!r) r = await native.player.play({ ...opts, ...pack(list) }).catch((e) => ({ ok: false, error: e?.message || 'The player could not start.' }));
@@ -98,15 +102,71 @@ export async function playLive(ch, ring, ringName = 'All channels') {
   note('play', { what: 'live', source: srcKind() });
   sentKey = key;
   sfx.zone('player');
-  ctx.cur = { kind: 'live', items: list, index, session: r.session, ring: ringName };
+  ctx.cur = { kind: 'live', items: list, index, session: r.session, ring: ringName, game: game ? { id: game, now: String(ch.id), tried: [String(ch.id)], since: Date.now() } : null, seenAt: Date.now() };
   sent.game = sent.games = sent.pinned = '';
   linkChannel(ch);
   sendMeta([ch.id]);
 }
 
+// ---------- a game, on the channel that has it ----------
+// Every Play on a game comes here: the provider's game channels are looked at again first (they are renamed, or made, when
+// a game starts), then the surest one plays. none: what to do when there is no channel (else a message).
+let gamePress = 0;
+export async function playGame(g, { none = null } = {}) {
+  if (!g) return;
+  const my = ++gamePress, was = ctx.cur;
+  const slow = setTimeout(() => toast('Finding the channel with the game…', 4000), 700);
+  const list = await feedsForPlay(g).catch(() => []);
+  clearTimeout(slow);
+  if (my !== gamePress || ctx.cur !== was) return;   // (something else was started meanwhile)
+  const ch = list[0]?.ch || bestChannel(g);
+  if (!ch) { if (none) return none(); toast('No channel found for this game yet. Pick it in Live and it will be remembered.', 5000); return; }
+  return playLive(ch, ringFor(ch), ringLabel(ch), { game: g.id });
+}
+// The channel doesn't send, or sends a short clip over and over: the next one that has the game, by itself. When none is
+// left the provider is asked once more for new ones; then the player's own message stays.
+const MOST = 6;
+async function nextFeed(c) {
+  const gm = c.game, g = gm && gameById(gm.id);
+  if (!g || gm.busy) return;
+  gm.busy = true;
+  try {
+    // the provider itself is down, or the account has ended: no other channel would do better, and the player says so
+    if (await providerTrouble().catch(() => null) || ctx.cur !== c || c.game !== gm || String(c.items[c.index]?.id) !== gm.now) return;
+    markFeed(gm.id, gm.now, false);
+    const from = chOf(gm.now), pick = () => (gm.tried.length < MOST ? feedsNow(g).find((f) => f.tier >= 2 && !gm.tried.includes(String(f.ch.id))) : null);
+    let f = pick();
+    if (!f && !gm.asked) { gm.asked = true; await feedsForPlay(g, { again: true }).catch(() => []); if (ctx.cur !== c || c.game !== gm || String(c.items[c.index]?.id) !== gm.now) return; f = pick(); }
+    if (!f) { cmd('show-text', 'No other channel has this game right now'); return; }
+    const id = String(f.ch.id);
+    gm.tried.push(id); gm.now = id; gm.since = c.seenAt = Date.now();
+    if (c.items.some((x) => String(x.id) === id)) cmd('tune', id); else tuneAnywhere(f.ch);
+    cmd('show-text', `${from ? chName(from) : 'That channel'} isn't on · trying ${chName(f.ch)}`);
+  } finally { gm.busy = false; }
+}
+// On a track change: his own choice. Another of the game's channels soon after the start means the first wasn't it.
+function movedOn(c, id) {
+  const gm = c.game;
+  c.seenAt = Date.now();
+  if (!gm || gm.now === id) return;
+  const g = gameById(gm.id);
+  if (g && feedsNow(g).some((f) => String(f.ch.id) === id)) {
+    if (Date.now() - gm.since < 3 * 60e3) markFeed(gm.id, gm.now, false);
+    if (!gm.tried.includes(id)) gm.tried.push(id);
+    gm.now = id; gm.since = Date.now();
+  } else c.game = null;
+}
+// two minutes on a channel with its game on, and nothing wrong with it: that's the one, the next time too
+function keepFeed(c) {
+  if (!c.seenAt || !watch.gameId || Date.now() - c.seenAt < 2 * 60e3) return;
+  const g = gameById(watch.gameId);
+  if (g?.state === 'in' && String(watch.chId) === String(c.items[c.index]?.id)) { markFeed(g.id, watch.chId, true); c.seenAt = 0; }
+}
+
 // Which game is on the channel you're watching; while you watch it, every score on screen runs at that channel's delay.
 async function linkChannel(ch) {
-  let g = gameOn(ch, guideNow(ch));
+  const gm = ctx.cur?.game;
+  let g = (gm && gm.now === String(ch.id) && gameById(gm.id)) || gameOn(ch, guideNow(ch));
   if (!g) {
     const list = await guideFor(ch);
     if (native && !ctx.cur) return;   // left meanwhile: nothing is being watched
@@ -235,6 +295,7 @@ function liveGamesData() {
 function push() {
   const c = ctx.cur;
   if (!c || c.kind !== 'live' || !native) return;
+  keepFeed(c);
   const g = watch.gameId && gameById(watch.gameId);
   const gj = g ? JSON.stringify(gameData(g)) : '';
   if (gj !== sent.game) { sent.game = gj; cmd('game', gj); }
@@ -267,7 +328,7 @@ function subsSettings(dub = false) {
   const p = subSettings();
   return { mode: p.mode, langs: iso1(p.langs), shown: iso1(p.shown), sounds: !!p.sounds, dub: !!dub };
 }
-const playerSettings = (dub) => ({ sounds: sfx.level(), scoreBug: !!settings().scoreBug, sub: subCode(settings().subLang), api: apiUrl(), subs: subsSettings(dub) });
+const playerSettings = (dub) => ({ sounds: sfx.level(), scoreBug: !!settings().scoreBug, sub: subCode(settings().subLang), api: apiUrl(), subs: subsSettings(dub), ...flashFor() });
 
 // ---------- movies and episodes ----------
 function vodEntry(it, restart, extra) {
@@ -520,7 +581,11 @@ native?.player.onEvent((e) => {
     const i = c.items.findIndex((x) => String(x.id) === String(e.id));
     const it = i >= 0 ? c.items[i] : chOf(e.id);
     if (i >= 0) c.index = i;
+    movedOn(c, String(e.id));
     if (it) { addRecent(it); emit('tuned', it); linkChannel(it); sendMeta([it.id]); }
+  } else if (e.type === 'nofeed') {   // a live channel with no picture, or one that keeps ending
+    c.seenAt = 0;
+    if (c.game?.now === String(e.id)) nextFeed(c);
   } else if (e.type === 'need-meta') {
     sendMeta(e.ids || []);
   } else if (e.type === 'need') {
@@ -585,6 +650,10 @@ native?.player.onEvent((e) => {
   } else if (e.type === 'sync-state') {
     window.__sync = { state: e.state, count: +e.count || 0, from: e.from, text: e.text || '', at: Date.now() };   // (the emulator test reads it)
     if (e.state === 'list') window.__lastClocks = +e.count || 0;
+  } else if (e.type === 'cheer-state') {
+    window.__cheer = { points: +e.points, mode: e.mode, state: e.state, at: Date.now() };   // (the emulator test reads it)
+  } else if (e.type === 'clock-state') {
+    window.__clock = { state: e.state, rows: +e.rows || 0, looks: +e.looks || 0, seen: +e.seen || 0, found: +e.found || 0, last: e.last || '', trouble: e.trouble || '', behind: +e.behind, grabMs: +e.grabMs, readMs: +e.readMs };   // (the emulator test reads it)
   } else if (e.type === 'diag') {
     // the player's diagnosis (a card, chip, failure card or the Connection panel): no score or clock is in it
     window.__diag = { cause: e.cause, surface: e.surface, at: Date.now() };   // (the emulator test reads it)

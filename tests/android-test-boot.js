@@ -42,6 +42,22 @@ window.TUNER_TEST = true;
         await nat.secret.clear('ci-test');
         check('the Keystore store clears it', (await nat.secret.get('ci-test')) == null);
       } catch (e) { check('the Keystore store keeps a value', false, { error: String(e) }); }
+      // When your team scores (design/ui-v1/score-lights): the app finds a Philips TV's lights on its own address (the fake
+      // TV, tests/mock-philips.js, through adb reverse), signs in with its code, and flashes them
+      const TVL = API.replace(/:\d+$/, ':1924'), lit = async (u) => (await fetch(`${TVL}${u}`)).json();
+      try {
+        const nat = (await import('./tv/js/native.js')).native;
+        await lit('/_reset');
+        const f = await nat.lights({ what: 'find' });
+        const a = await nat.lights({ what: 'pair' });
+        const { pin } = await lit('/_pin');
+        const bad = await nat.lights({ what: 'code', pin: pin === '0000' ? '1111' : '0000' });
+        const good = await nat.lights({ what: 'code', pin });
+        check('Ambilight: found on the TV itself, a wrong code refused, the right one signs in', f.state === 'pair' && a.state === 'ok' && bad.state === 'pin' && good.state === 'ok', { got: JSON.stringify([f, a, bad, good]) });
+        const fl = await nat.lights({ what: 'flash', points: 3, one: '#5D76A9', two: '#F5B112' });
+        const g = await lit('/_got'), c = g.got.filter((x) => x.path === 'ambilight/cached').map((x) => x.body);
+        check('Ambilight: three pulses in Memphis blue and gold, then back to the picture', fl.state === 'ok' && c.length === 6 && c[0].b === 255 && c[2].r === 255 && g.mode === 'internal', { fl: JSON.stringify(fl), got: JSON.stringify(g) });
+      } catch (e) { check('Ambilight: found on the TV itself', false, { error: String(e) }); }
       await press(['DPAD_CENTER'], 'account-code', 2500);
       await until(() => /^[A-Z]{6}$/.test([...document.querySelectorAll('#agCode span')].map((x) => x.textContent).join('')), 15000);
       check('the code screen shows six letters and the QR', /^[A-Z]{6}$/.test([...document.querySelectorAll('#agCode span')].map((x) => x.textContent).join('')) && !!$('.ag-qr svg'));
@@ -133,6 +149,33 @@ window.TUNER_TEST = true;
       await press(['BACK'], 'player-sync-closed');
       await press(['BACK'], 'player-right-closed');
       check('still in the player', state()?.watching);
+      // When your team scores, from the player: the lights, then the glow along the picture's edge (kept on for its picture)
+      try {
+        const nat = (await import('./tv/js/native.js')).native;
+        await lit('/_got').then((g) => { window.__lit0 = g.got.length; });
+        window.__cheer = null;
+        nat.player.command(['cheer-test', 'lights 2']);
+        await until(() => window.__cheer, 10000);
+        const g = await lit('/_got');
+        check('when your team scores: the player flashes Ambilight', window.__cheer?.state === 'ok' && g.got.slice(window.__lit0).filter((x) => x.path === 'ambilight/cached').length === 4 && g.mode === 'internal', { cheer: JSON.stringify(window.__cheer) });
+        window.__cheer = null;
+        nat.player.command(['cheer-test', 'edge 80']);   // (40 s of pulses, long enough for the pictures)
+        await until(() => window.__cheer, 5000);
+        for (const n of [1, 2, 3]) await shot(`player-score-glow-${n}`);
+        check('when your team scores: the glow at the edge is drawn', window.__cheer?.mode === 'edge' && window.__cheer?.state === 'ok', { cheer: JSON.stringify(window.__cheer) });
+        nat.player.command(['cheer-test', 'off 0']);
+      } catch (e) { check('when your team scores: the player flashes', false, { error: String(e) }); }
+
+      // The clock test: the player copies its own picture and reads the score bug's clock off it (tests/make-media.sh draws it)
+      window.__clock = null;
+      (await import('./tv/js/player.js')).playerCommand('clock-test', '8');
+      await until(() => window.__clock, 60000);
+      await shot('player-clock-test');
+      check('clock test: the player sees its own picture', window.__clock?.state === 'done' && window.__clock?.seen > 0, { clock: JSON.stringify(window.__clock) });
+      check('clock test: the clock is read off the picture', window.__clock?.found >= 4 && /^Q3 4:[123]\d$/.test(window.__clock?.last || ''), { clock: JSON.stringify(window.__clock) });
+      check('clock test: the panel shows every result', window.__clock?.rows === 6, { clock: JSON.stringify(window.__clock) });
+      await press(['BACK'], 'player-clock-test-closed');
+      check('clock test: Back closes the panel, still in the player', state()?.watching);
 
       // Playback diagnosis (design/ui-v1/diagnosis): the debug intent shows each cause from made-up readings
       const diag = (cause, name, after = 600) => step({ keys: [], adb: ['am', 'broadcast', '-a', 'app.tuner.player.DIAG', '-p', 'app.tuner.player', '--es', 'diag', cause], name }, after);
@@ -169,6 +212,19 @@ window.TUNER_TEST = true;
 
       await press(['BACK'], 'back-to-tab');
       check('back focuses the tab', document.activeElement?.classList.contains('tab'));
+
+      // A game played on a dead channel (BBC One answers 404 at the fake provider) goes on by itself to the one that has it
+      try {
+        const [GM, CA, PL] = await Promise.all(['games', 'catalog', 'player'].map((m) => import(`./tv/js/${m}.js`)));
+        const g = GM.gameById('401909850'), byId = CA.catalog.live.byId;
+        await GM.findFeeds(g);
+        await PL.playLive(byId.get('1003'), CA.catalog.live.items, 'All channels', { game: g.id });
+        const now = () => String(PL.ctx.cur?.items[PL.ctx.cur.index]?.id || '');
+        await until(() => now() === '1000', 45000);
+        await shot('game-next-channel');
+        check('a dead channel: the game\'s next one, by itself', now() === '1000' && state()?.watching, { now: now(), tried: PL.ctx.cur?.game?.tried, feeds: GM.feedsNow(g).map((f) => f.ch.name) });
+        for (let k = 0; k < 3 && state()?.watching; k++) await press(['BACK'], 'game-next-closed', 1500);
+      } catch (e) { check('a dead channel: the game\'s next one, by itself', false, { error: String(e) }); }
 
       // Catch-up (design/ui-v1/catchup): the native player's side. US: ESPN HD keeps 3 days at the fake provider and carries
       // LA Clippers at Los Angeles Lakers, live (ESPN's plays are moved to now), so: live Options and the game panel with

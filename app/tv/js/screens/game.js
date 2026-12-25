@@ -3,12 +3,11 @@
 import { esc, ic, dot, liveP, crest, teamVars, setHtml, hm, dateText } from '../util.js';
 import { on } from '../state.js';
 import { catalog } from '../catalog.js';
-import { nba, bestChannel, gameById, show, clockText, ordinal, wantSummary, reveal, isMine, mySide, teamChannel, feedsNow, findFeeds, favTeam } from '../games.js';
-import { playLive, watching } from '../player.js';
+import { nba, gameById, show, clockText, ordinal, wantSummary, reveal, isMine, mySide, teamChannel, feedsNow, findFeeds, favTeam } from '../games.js';
+import { playGame, watching } from '../player.js';
 import { current, push } from '../router.js';
 import { focus } from '../focus.js';
-import { toast, contextMenu } from '../ui.js';
-import { ringFor, ringName } from '../ring.js';
+import { contextMenu } from '../ui.js';
 import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, nightLabel } from '../catchup.js';
 import { watchFromTipoff, resumeGame, backToLive, sourcesSheet, chooseVideo, lookAgain, pickChannel } from '../replay.js';
 import { behindReplay, shielded, replayPick, liveByClock, replayProgress, holdGame, boxTable, teamStatsOf } from '../games.js';
@@ -118,10 +117,7 @@ export default {
       if (b.dataset.act === 'rewatch') return sourcesSheet(gg);   // (none found: Pick the channel, Choose a video)
       if (b.dataset.act === 'look') { lookAgain(gg).then(() => { if (current() === 'game') { draw(); focus(el.querySelector('.cu-state .btn') || el.querySelector('[data-tab-g]')); } }); draw(); return; }
       if (b.dataset.act === 'watch') {
-        const g = gameById(id);
-        const ch = bestChannel(g);   // the best-quality channel that carries it
-        if (!ch) { findFeeds(g).then((f) => { if (f[0]) playLive(f[0].ch, ringFor(f[0].ch), ringName(f[0].ch)); else toast('No channel found for this game. Pick it in the guide.', 5000); }); return; }
-        playLive(ch, ringFor(ch), ringName(ch));
+        playGame(gameById(id));
       }
     });
     // Hold OK on a team's tab: its page (the tab itself only switches the box score).

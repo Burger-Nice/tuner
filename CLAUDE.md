@@ -23,7 +23,13 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   - `js/catalog.js` channel / movie / series lists (saved in IndexedDB in parts, prepared once, `PREP` versions per kind).
   - `js/guide.js` the EPG: a queue (3 at a time, on-screen rows first), retries, the provider clock offset.
   - `js/games.js` NBA: scoreboard, box scores, the spoiler shield (seen store `{ upTo, ids }`, `recordFor`, copies kept at
-    tip-off, the news scan), the per-channel score delay, which channels carry a game, `bestChannel` (best quality).
+    tip-off, the news scan), the per-channel score delay, which channels carry a game, `bestChannel`.
+  - Play on a game (`player.js` `playGame`, all three apps; never `playLive(bestChannel(g))`): the provider's NBA groups are
+    asked for again (`catalog.js` `freshGames`: providers rename or make channels when a game starts), `js/feedrank.js` orders
+    the channels (the right game before the best picture; another game in the name rules it out), and a channel that
+    doesn't send (the players' `nofeed` event) hands over to the next (`nextFeed`). What worked or failed is kept per game
+    (`gameFeeds`). A picked numbered channel ("NBA 03") counts for one game, never as the team's channel.
+    Tests: `tests/feedrank-test.js`, `tests/game-channel.js desktop|phone <outdir>`.
   - `js/league.js` the Team/League pages' ESPN data (peek/want, kept in IndexedDB, 'league' events).
   - `js/screens/nba.js` the NBA tab host: section row `Games · [crest] team · Standings · Leaders · Team stats · News`,
     each section a module in `js/nba/` (hub, standings, leaders, teamstats, news, team, player sheet, picker, common).
@@ -88,6 +94,11 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     - `tests/tv/reports-leak.js` (`serve.sh` starts the fake ingest `tests/mock-sentry.js` on :8791)
     - the emulator's leak probe
   - Our own errors throw `AppError(code, text)`: the text is shown on screen, and the code is what a report carries.
+- When your team scores (`design/ui-v1/score-lights/SPEC.md`): the TV's lights (Ambilight) or a glow along the picture's edge
+  flash as the picture shows the basket. `js/scoreflash.js` (Account > NBA, the TV's code, Try the flash); native `Cheer.java`
+  (which basket is due, never early, only on a synced channel), `Ambilight.java` (Philips' JointSpace v6, this device only),
+  `Lights.java`, `Glow.java`. Tests: `CheerTest`, `AmbilightTest`, `tests/tv/score-flash.js`, `tests/mock-philips.js` (a fake
+  Philips TV; the emulator reaches it with `adb reverse`). Not tried on the real TV yet.
 - Rapt accounts (`design/ui-v1/accounts-v1/SPEC.md`, its "As built"): `app/tv/js/account/` shared by all three apps:
   `crypto.js` (WebCrypto: KDF with floor/ceiling, wraps, records, the TV handover, recovery keys), `acct.js` (session,
   tokens, the per-platform secure store: TV Keystore `Secret.java`, iPhone Keychain plugin, Windows safeStorage),
@@ -103,7 +114,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   game panel, options, quality, subtitles…), `TunerPlayerPlugin` (the JS bridge, updater, UI sounds), `ListPanel`,
   `GamePanel`, `VodControls`, `Ui` (tokens, icons), the player controls v2 (`design/ui-v1/player-v2/`: `Track` the one bar,
   `Hud` the shared scrims, title block, buttons row and labels); the diagnosis `Diag`, `PathView`; catch-up `Timeline`, `Replay`, `Card`,
-  `LivePause`; the copy check `Probe`, subtitles `Subs`, `SrtTrack`; add-ons `Handover` (hand a link to another app),
+  `LivePause`; `ClockTest` (Options > Clock test on a game: copies the picture, changes nothing), `ClockReader` (its words, by ML Kit in a `:reader` process, because its native library crashes on some devices) and the rules `ClockRead` (`ClockReadTest`); the copy check `Probe`, subtitles `Subs`, `SrtTrack`; add-ons `Handover` (hand a link to another app),
   `PhonePage` (the page a phone opens to type into the TV), `Launch`. Each feature's native side: its `PORT-NATIVE.md`. JS → native via `command` (meta, game, ring, tune, queue, versions…);
   native → JS via events (track, need, pick, version, progress, setting, exit…).
 - The iPhone app (`design/ui-v1/phone-v1/`, PORT-NATIVE.md there): `app/phone.html` + `app/phone/` (the views: tab bar,

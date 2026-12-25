@@ -146,6 +146,7 @@ class ListPanel extends Overlay {
         if (top < 0) {   // open with the focused row in the middle where the list allows
             int vis = n == 0 ? 1 : visibleFrom(Math.max(0, Math.min(n - 1, li)), n, avail);
             top = li < 0 ? 0 : Math.max(0, Math.min(li - vis / 2, n - vis));
+            while (top > 0 && top - 1 + visibleFrom(top - 1, n, avail) >= n) top--;   // (near the end: fill the room left with the rows above)
         }
         if (li >= 0 && li < top) top = li;
         while (li >= 0 && li >= top + visibleFrom(top, n, avail)) top++;

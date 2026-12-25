@@ -273,13 +273,16 @@ public class PlayerActivity extends AppCompatActivity {
     };
     // (a reconnect starts again at the live edge: the lag goes; until the picture is back, scores wait as if still stalled)
     // (behind the home screen nothing re-tunes: it waits, and onStart picks it up)
-    private final Runnable retune = () -> { if (this.stopped) { this.droppedWhilePaused = true; return; } if (player != null && cur != null) { player.setMediaItem(item(cur)); player.prepare(); player.play(); lagMs = 0; if (stallAt > 0) stallAt = SystemClock.uptimeMillis(); sendLag(); nextTryAt = 0; updateRight(); } };
+    private final Runnable retune = () -> { if (this.stopped) { this.droppedWhilePaused = true; return; } if (player != null && cur != null) { player.setMediaItem(item(cur)); player.prepare(); player.play(); askedAt = SystemClock.uptimeMillis(); lagMs = 0; if (stallAt > 0) stallAt = SystemClock.uptimeMillis(); sendLag(); nextTryAt = 0; updateRight(); } };
     private final Runnable doTune = () -> {
         if (player == null || cur == null) return;
         if (this.stopped) { this.droppedWhilePaused = true; return; }
         player.setMediaItem(item(cur));
         player.prepare();
         player.play();
+        askedAt = SystemClock.uptimeMillis();
+        handler.removeCallbacks(this.noPicture);
+        if (live) handler.postDelayed(this.noPicture, 15000);
         TunerPlayerPlugin.emit(event("track"));
     };
     private final Runnable askMeta = this::requestMeta;
@@ -361,6 +364,8 @@ public class PlayerActivity extends AppCompatActivity {
         ringName = x.getString("ring", live ? "All channels" : "");
         String lv = x.getString("sounds", "on");
         soundLevel = "off".equals(lv) ? 0f : "quiet".equals(lv) ? 0.5f : 1f;
+        cheerMode = x.getString("cheer", "off");
+        cheerTeam = x.getString("cheerTeam", "");
         if (x.containsKey("scoreBug")) prefs.edit().putBoolean("scorebug", x.getBoolean("scoreBug")).apply();   // the app's setting wins
         try { String sj = x.getString("subs"); subSettings = sj == null || sj.isEmpty() ? null : new JSONObject(sj); } catch (Exception e) { subSettings = null; }
         String sub = x.getString("sub");
@@ -394,6 +399,8 @@ public class PlayerActivity extends AppCompatActivity {
         styleSubtitles(view.getSubtitleView());
         view.setResizeMode(resizeMode(pictureFor(cur)));
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        glow = new Glow(this);   // (over the picture, under everything else)
+        root.addView(glow, new FrameLayout.LayoutParams(-1, -1));
         buildOverlays();
         setContentView(root);
 
@@ -468,7 +475,7 @@ public class PlayerActivity extends AppCompatActivity {
                 // (an add-on episode whose next one isn't lined up yet: the end card, and OK gets it; only the last one closes)
                 if (s == Player.STATE_ENDED && !live && !player.hasNextMediaItem()) { if (ho != null && ho.mayHaveNext()) showEndCardSoon(); else finish(); }
                 // A live stream the server closed, or one stuck buffering: reconnect instead of freezing.
-                if (live && s == Player.STATE_ENDED) { quietTry = true; reconnect(); }   // (the puck covers a routine one; the card only if it doesn't come back)
+                if (live && s == Player.STATE_ENDED) { shortEnds = SystemClock.uptimeMillis() - askedAt < 60000 ? shortEnds + 1 : 0; quietTry = true; reconnect(); if (shortEnds == 2) noFeed(); }   // (the puck covers a routine one; the card only if it doesn't come back)
                 if (live && s == Player.STATE_BUFFERING && played) handler.postDelayed(stall, 12000);
             }
             // Live: whenever the picture isn't moving (a stall, a pause, the Assistant taking the sound for a moment), it falls
@@ -1555,6 +1562,7 @@ public class PlayerActivity extends AppCompatActivity {
                 closeOverlay();
                 showText("Score on picture: " + (bugOn() ? "On" : "Off"), 1800);
             }));
+            if (gameLinked) items.add(row("Clock test", "Can Rapt read the clock on the picture?", null, "clock", () -> { closeOverlay(); clockTest(30); }));
         } else {
             float sp = player.getPlaybackParameters().speed;
             items.add(row("Speed", null, speedName(sp), "speed", this::openSpeed));
@@ -1752,6 +1760,78 @@ public class PlayerActivity extends AppCompatActivity {
         e.put("state", state); e.put("count", count); e.put("from", "native"); e.put("text", text);
         TunerPlayerPlugin.emit(e);
     }
+    // ---------- the clock test (Options, on a game) ----------
+    // Can the player see its own picture on this TV, and read the game clock on it? A minute of looks, then what came of it.
+    // It changes nothing: Sync stays as it was picked.
+    private ClockTest clock;
+    private void stopClockTest() { if (clock != null) { clock.stop(); clock = null; } }
+    private void clockTest(int looks) {
+        stopClockTest();
+        if (!live || rp != null || !(view.getVideoSurfaceView() instanceof android.view.SurfaceView)) return;
+        final String id = game == null ? "" : game.optString("id"), espn = game == null ? "" : game.optString("espn"), on = cur == null ? "" : cur.id;
+        final int set = game == null || !game.has("synced") || game.isNull("synced") ? -1 : game.optInt("synced");
+        showText("Clock test: reading the picture for a minute…", 4000);
+        try {
+            clock = new ClockTest(this, (android.view.SurfaceView) view.getVideoSurfaceView(), looks, new ClockTest.Told() {
+                @Override public void look(ClockTest.Result r) {
+                    if (cur == null || !on.equals(cur.id)) { stopClockTest(); showText("Clock test stopped: the channel changed", 3000); return; }
+                    if (open == null) showText("Clock test " + r.looks + " of " + r.wanted + " · " + (r.last.isEmpty() ? "no clock yet" : "last read " + r.last), 4000);
+                }
+                @Override public void done(ClockTest.Result r) {
+                    clock = null;
+                    boolean any = false;
+                    for (int i = 0; i < r.list.size(); i++) any |= ClockRead.running(r.list, i);
+                    if (id.isEmpty() || !any) { clockTold(r, null, any ? "No game to compare with" : "The clock wasn't seen running", set); return; }
+                    Espn.fetch(espn, id, 10000, new Espn.Done() {
+                        @Override public void ok(Espn.Summary s) {
+                            List<ClockRead.Mark> plays = new ArrayList<>();
+                            for (Espn.Play p : s.plays) { double left = ClockRead.seconds(p.clock); if (left >= 0) plays.add(new ClockRead.Mark(p.period, left, p.at)); }
+                            ClockRead.Behind b = ClockRead.behind(r.list, plays);
+                            clockTold(r, b, "ESPN has no plays that fit yet", set);
+                        }
+                        @Override public void fail(String why) { clockTold(r, null, why, set); }
+                    });
+                }
+            });
+            clock.start();
+        } catch (Throwable e) {   // (a test must never take the player down: the reader's own library may not load on a TV)
+            stopClockTest();
+            showText("Clock test: the reader didn't start (" + e.getClass().getSimpleName() + ")", 6000);
+            clockState("error", new ClockTest.Result(), null, 0);
+        }
+    }
+    private void clockTold(ClockTest.Result r, ClockRead.Behind b, String why, int set) {
+        if (isFinishing() || stopped) return;
+        toast.setVisibility(View.GONE);
+        int found = 0;
+        for (ClockRead.Look k : r.list) if (k.clock != null) found++;
+        int good = r.seen - r.black;
+        String see = good > 0 ? "Yes, " + good + " of " + r.looks + " looks" : r.black > 0 ? "No, the TV gives a blank picture" : "No, the TV refuses (" + (r.code != 0 ? "code " + r.code : r.trouble) + ")";
+        ListPanel p = new ListPanel(this, "Clock test", true, 384);
+        List<ListPanel.Item> items = new ArrayList<>();
+        items.add(told("Rapt can see the picture", see));
+        items.add(told("The clock was read", r.read == 0 && !r.trouble.isEmpty() ? "The text reader failed: " + r.trouble : found + " of " + r.looks + " looks" + (r.last.isEmpty() ? "" : " · last " + r.last)));
+        items.add(told("Behind the real game", b != null && b.n > 0 ? Math.round(b.sec) + " s (" + b.n + (b.n == 1 ? " look" : " looks, within " + Math.round(b.spread) + " s") + ")" + (set >= 0 ? " · Sync: " + set + " s" : "") : why));
+        items.add(told("Time for one look", good > 0 ? r.grabMs / Math.max(1, r.seen) + " ms to copy, " + (r.read > 0 ? r.readMs / r.read + " ms to read" : "not read" + (r.trouble.isEmpty() ? "" : " (" + r.trouble + ")")) : "None"));
+        items.add(told("Picture", r.w + " × " + r.h));
+        ListPanel.Item ok = row("Close", null, null, null, this::closeOverlay);
+        items.add(ok);
+        p.source(ListPanel.of(items), items.size() - 1);
+        p.setFoot(r.words.isEmpty() ? "No words were read on the last picture." : "Last words read: " + (r.words.length() > 70 ? r.words.substring(0, 70) + "…" : r.words));
+        p.hintKeys = new String[][] { { "OK", "Close" }, { "Back", "Close" } };
+        show(p);
+        clockState("done", r, b, p.shownCount());
+    }
+    private static ListPanel.Item told(String title, String sub) { ListPanel.Item it = new ListPanel.Item(title); it.sub = sub; it.disabled = true; it.info = true; it.subLit = true; it.height = 52; return it; }
+    private void clockState(String state, ClockTest.Result r, ClockRead.Behind b, int rows) {   // (the emulator test reads it)
+        int found = 0;
+        for (ClockRead.Look k : r.list) if (k.clock != null) found++;
+        JSObject e = event("clock-state");
+        e.put("state", state); e.put("rows", rows); e.put("looks", r.looks); e.put("seen", r.seen - r.black); e.put("found", found); e.put("last", r.last); e.put("trouble", r.trouble); e.put("behind", b == null || b.n == 0 ? -1 : Math.round(b.sec));
+        e.put("grabMs", r.seen > 0 ? r.grabMs / r.seen : -1); e.put("readMs", r.read > 0 ? r.readMs / r.read : -1);
+        TunerPlayerPlugin.emit(e);
+    }
+
     void openSync() {
         if (rp != null && !rp.gameOnChannel()) { showText("A video has no clock to match", 3000); return; }
         syncSeenAt = System.currentTimeMillis();
@@ -1880,7 +1960,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (stopped || rp != null || !live || snapsFor.isEmpty() || gameApp == null) return;
         handler.postDelayed(feedTick, 5000);
         refreshGame();   // (the moment at the delay moves on between reads)
-        if (feedBusy || SystemClock.uptimeMillis() - feedFetchedAt < 15000) return;
+        if (feedBusy || SystemClock.uptimeMillis() - feedFetchedAt < (cheering() ? 8000 : 15000)) return;   // (a flash needs the basket before the picture shows it)
         Espn.Summary last = snaps.isEmpty() ? null : snaps.get(snaps.size() - 1);
         if (last != null && !"in".equals(last.state) && SystemClock.uptimeMillis() - feedFetchedAt < 60000) return;   // before tip-off and after the final: once a minute
         final String id = snapsFor;
@@ -1905,6 +1985,77 @@ public class PlayerActivity extends AppCompatActivity {
         if (pick == null || pick.fetchedAt <= app.optLong("asOf")) return app;
         return Espn.over(app, pick);
     }
+    // ---------- when your team scores (design/ui-v1/score-lights/SPEC.md) ----------
+    // The lights behind a Philips TV, or a glow along the picture's edge, flash in your team's colours as the picture shows
+    // the basket: the moment on screen is now − the synced delay − the lag (live), or the replay's own place. Never on a
+    // channel that hasn't been synced: the 60 s it starts with is a guess, and an early flash gives the shot away.
+    private String cheerMode = "off", cheerTeam = "";
+    private Glow glow;
+    private final Cheer cheer = new Cheer();
+    private boolean cheerSaid, lightsSaid, cheerBusy;
+    private Espn.Summary aired;          // a replay's plays, read once (again while the game is still on)
+    private String airedFor = "";
+    private long airedAt;
+    private boolean cheering() { return !"off".equals(cheerMode) && !cheerTeam.isEmpty() && sideOf(game) != null; }
+    private JSONObject sideOf(JSONObject g) {
+        if (g == null) return null;
+        for (String k : new String[] { "away", "home" }) { JSONObject t = g.optJSONObject(k); if (t != null && cheerTeam.equals(t.optString("abbr"))) return t; }
+        return null;
+    }
+    private final Runnable cheerTick = this::cheerTick;
+    private void cheerTick() {
+        handler.removeCallbacks(cheerTick);
+        if (stopped || "off".equals(cheerMode) || cheerTeam.isEmpty()) return;
+        handler.postDelayed(cheerTick, 250);
+        if (player == null || !cheering()) return;
+        boolean inReplay = rp != null;
+        if (inReplay ? !rp.gameOnChannel() || !game.has("airedOffset") : !live || !gameLinked || snaps.isEmpty()) return;
+        if (!game.has("synced") || game.isNull("synced")) {
+            if (!cheerSaid && open == null && player.isPlaying() && (inReplay || "in".equals(snaps.get(snaps.size() - 1).state))) { cheerSaid = true; showText("To flash when they score, match the clock first: " + (inReplay ? "Options" : "◀") + ", then Sync score", 7000); }
+            return;
+        }
+        if (!player.isPlaying() || (!inReplay && lp != null && lp.rewound())) return;
+        long wall;
+        List<Espn.Play> plays;
+        if (inReplay) {
+            airedPlays(game.optString("id"));
+            if (aired == null) return;
+            wall = game.optLong("airedOffset") + rp.played();
+            plays = aired.plays;
+        } else {
+            wall = System.currentTimeMillis() - delayMs();
+            plays = snaps.get(snaps.size() - 1).plays;
+        }
+        int points = cheer.due(cheerTeam, plays, wall);
+        if (points > 0) celebrate(points, sideOf(game));
+    }
+    private void airedPlays(String id) {
+        long now = SystemClock.uptimeMillis();
+        if (!id.equals(airedFor)) { airedFor = id; aired = null; airedAt = 0; }
+        if (id.isEmpty() || cheerBusy || (aired != null && "post".equals(aired.state)) || (airedAt > 0 && now - airedAt < 20000)) return;
+        cheerBusy = true;
+        airedAt = now;
+        Espn.fetch(game.optString("espn"), id, 10000, new Espn.Done() {
+            @Override public void ok(Espn.Summary s) { cheerBusy = false; if (id.equals(airedFor)) aired = s; }
+            @Override public void fail(String why) { cheerBusy = false; }
+        });
+    }
+    private void celebrate(int points, JSONObject team) {
+        int one = Cheer.lamp(Cheer.parse(team == null ? null : team.optString("p"), 0x5D76A9)), two = Cheer.lamp(Cheer.parse(team == null ? null : team.optString("a"), 0xF5B112));
+        if ("edge".equals(cheerMode)) { glow.flash(points, one, two); handler.postDelayed(() -> cheerState(points, glow.drawn > 0 && glow.getWidth() > 0 ? "ok" : "undrawn"), 1000); return; }
+        Lights.flash(getApplicationContext(), points, one, two, (code, text) -> {
+            cheerState(points, code);
+            if ("ok".equals(code) || "busy".equals(code) || lightsSaid || isFinishing() || stopped) return;
+            lightsSaid = true;   // (once: the game matters more)
+            showText(text + ". See Account > NBA", 6000);
+        });
+    }
+    private void cheerState(int points, String state) {   // (the emulator test reads it)
+        JSObject e = event("cheer-state");
+        e.put("points", points); e.put("mode", cheerMode); e.put("state", state);
+        TunerPlayerPlugin.emit(e);
+    }
+
     private void refreshGame() {
         if (gameApp == null || rp != null) return;
         JSONObject n = withFeed(gameApp);
@@ -2163,6 +2314,7 @@ public class PlayerActivity extends AppCompatActivity {
         reconnecting = false;
         cause = c;
         error = c.title;
+        if (!"ended".equals(c.id) && !c.limit) noFeed();
         reportFailed(null, c);
         JSObject ev = event("failed");
         ev.put("error", error);
@@ -2221,6 +2373,7 @@ public class PlayerActivity extends AppCompatActivity {
     private void reconnect() {
         if (player == null || isFinishing() || !live) return;
         boolean limit = (cause != null && cause.limit) || limitEvidence();
+        if (!limit && retries >= (played ? 3 : 1)) noFeed();
         if (!limit && retries >= 6) { showFailed(cause); return; }
         long wait = limit ? (limitTries < 3 ? 10000L * (limitTries + 1) : 30000L) : 2000L << Math.min(retries, 3);
         if (limit) limitTries++; else retries++;
@@ -2241,6 +2394,19 @@ public class PlayerActivity extends AppCompatActivity {
         updateRight();
     }
     private boolean quietTry;
+    /** The app hears of a channel that doesn't send (no picture, dropped for good, a clip that keeps ending), once per
+     * tune: a game goes on to its next channel (player.js nextFeed). Not while the TV itself is offline. */
+    private void noFeed() {
+        if (noFeedSaid || !live || cur == null || !rd.connected) return;
+        noFeedSaid = true;
+        TunerPlayerPlugin.emit(event("nofeed"));
+    }
+    private boolean noFeedSaid;
+    private long askedAt;      // when this channel's link was last asked for
+    private int shortEnds;     // streams that ended within a minute, in a row: a clip in place of the channel
+    private final Runnable noPicture = this::checkPicture;
+
+    private void checkPicture() { if (live && !played && !stopped && player != null && player.getPlayWhenReady() && !limitEvidence()) noFeed(); }
     private boolean limitEvidence() {
         if (cur != null && cur.addon()) return false;   // an add-on has no provider connection limit
         int h = rd.http;
@@ -2288,6 +2454,9 @@ public class PlayerActivity extends AppCompatActivity {
         error = null; quality = ""; hdr = false; textTracks = audioTracks = 0; retries = 0; played = false;
         resetLag();
         resetDiag();
+        noFeedSaid = false; shortEnds = 0;
+        handler.removeCallbacks(this.noPicture);
+        if (open instanceof FailedCard) closeOverlay();   // (it was about the channel before)
         card.setVisibility(View.GONE);
         tunedAt = SystemClock.uptimeMillis();
         if (chipUp && !chipIsUpNext) hideChip();
@@ -2495,6 +2664,8 @@ public class PlayerActivity extends AppCompatActivity {
     void command(String what, String arg) {
         try {
             switch (what) {
+                case "cheer-test": { String[] t = arg.split(" "); cheerMode = t[0]; if (!"off".equals(cheerMode)) celebrate(Integer.parseInt(t[1]), sideOf(game)); break; }   // (the emulator test)
+                case "clock-test": clockTest(Integer.parseInt(arg)); break;   // (the emulator test; people start it from Options)
                 case "show-text": handler.removeCallbacks(syncSlow); showText(arg, 4000); break;
                 case "lag-reset": lagMs = 0; if (stallAt > 0) stallAt = SystemClock.uptimeMillis(); sentLag = -1; sendLag(); break;
                 case "linked": {
@@ -2772,7 +2943,7 @@ public class PlayerActivity extends AppCompatActivity {
     // with the TV on its own home screen the page may sleep.
     private final Runnable pageAwake = new Runnable() { @Override public void run() { TunerPlayerPlugin.wakePage(300); handler.postDelayed(this, 25000); } };
 
-    @Override protected void onStop() { super.onStop(); stopped = true; handler.removeCallbacks(pageAwake); cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
+    @Override protected void onStop() { super.onStop(); stopped = true; stopClockTest(); handler.removeCallbacks(pageAwake); cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
     // Live, left for more than 10 s: onStart tunes afresh whatever happens, so the stream, its decoder and its buffer are
     // let go meanwhile (the provider counts one stream less, and another app gets the memory).
     private final Runnable freeStream = () -> { if (this.stopped && live && player != null && !isFinishing()) releasePlayback(); };
@@ -2781,6 +2952,7 @@ public class PlayerActivity extends AppCompatActivity {
         stopped = false;
         handler.removeCallbacks(freeStream);
         handler.post(feedTick);
+        handler.post(cheerTick);
         handler.removeCallbacks(pageAwake);
         handler.postDelayed(pageAwake, 1500);   // (the app's own window has gone by then; after a while away, the page wakes at once)
         if (player == null) return;
