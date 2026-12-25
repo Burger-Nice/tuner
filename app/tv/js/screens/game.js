@@ -76,7 +76,7 @@ function draw() {
   let body;
   const name = `${esc(g.away.name)} at ${esc(g.home.name)}`;
   const card = (title, text, btns, cap) => `<div class="state big cu-state" style="margin:28px auto 0"><div class="ico">${ic('eyeOff')}</div><b>${title}</b><p>${text}</p><div class="row-flex" data-row data-entry=".fx:not([data-act='reveal'])">${btns}</div>${cap ? `<div class="t-cap">${cap}</div>` : ''}</div>`;
-  const revealB = `<span class="btn2 fx" tabindex="-1" data-act="reveal">Reveal ${name}</span>`;
+  const revealB = '<span class="btn2 fx" tabindex="-1" data-act="reveal">Reveal score</span>';
   if (v.hidden && inReplay) body = card(`${name} is hidden`, 'You’re behind in its replay: it counts as seen at the replay’s final buzzer.', `<span class="btn fx" tabindex="-1" data-act="resume" data-hold>${ic('play')}Resume</span>${revealB}`, '');
   else if (v.hidden && g.state === 'post' && best) {
     const pick = replayPick(g0.id);
@@ -87,8 +87,9 @@ function draw() {
     const still = Date.now() < g0.date + 3 * 864e5;
     // nothing but its highlights: they have the big button, so this only says what's hidden
     // (once he has opened them, Reveal comes first: it asks)
-    const lookB = `<span class="btn2 fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : 'Look again'}</span>`, seen = highlightsOpened(g0);
-    if (highlightsLead(g0)) body = `<div class="state big cu-state hl-lead"><b>The score is hidden</b><p>${seen ? 'Seen the highlights? Reveal the score when you’re ready.' : still ? `Your provider may still add the full game: Rapt looks until ${day}.` : 'Your provider may have added the full game since.'}</p><div class="row-flex" data-row data-entry="[data-act='${seen ? 'reveal' : 'look'}']">${seen ? revealB : lookB}<span class="btn2 fx" tabindex="-1" data-act="choose">${ic('search')}Find the full game</span>${seen ? lookB : revealB}</div></div>`;
+    const lookB = `<span class="btn2 fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Checking…' : 'Check now'}</span>`, seen = highlightsOpened(g0);
+    const maybe = still ? `Your provider may still add the full game: Rapt checks until ${day}.` : 'Your provider may have added the full game since.';
+    if (highlightsLead(g0)) body = `<div class="state big cu-state hl-lead"><b>The score is hidden</b><p>${seen ? 'Seen the highlights? Reveal the score when you’re ready.' : maybe}</p><div class="row-flex" data-row data-entry="[data-act='${seen ? 'reveal' : 'look'}']">${seen ? revealB : lookB}<span class="btn2 fx" tabindex="-1" data-act="choose">${ic('search')}Pick from its videos</span>${seen ? lookB : revealB}</div>${seen ? `<div class="t-cap">${maybe}</div>` : ''}</div>`;
     else body = card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${still ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
       `<span class="btn fx" tabindex="-1" data-act="pickch">${ic('live')}Pick the channel</span><span class="btn2 fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : 'Look again'}</span><span class="btn2 fx" tabindex="-1" data-act="choose">${ic('search')}Choose a video</span>${revealB}`,
       lk ? `Looked at ${hm(lk.at)} in ${lk.tables ? `${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ` : ''}${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : '');
@@ -181,7 +182,7 @@ export default {
     if (!a?.dataset?.tabG) return false;
     if (!inner) return false;
     if (inner.querySelector('.fx:not(.gd-tp)')) return false;   // something to focus below (Reveal score): ▼ goes there
-    const max = Math.max(0, inner.scrollHeight - (513 - 220));
+    const max = Math.max(0, inner.scrollHeight - (513 - 224));
     const to = (y) => { scroll = y; inner.style.transform = `translateY(${-scroll}px)`; inner.style.setProperty('--sy', `${scroll}px`); };
     const row = inner.querySelector('.gd-tp');
     if (k === 'down') { if (scroll < max) to(Math.min(max, scroll + 120)); else if (row) focus(row); return true; }

@@ -5,6 +5,7 @@ import { hm, sized, teamPalette } from '../tv/js/util.js';
 import { progressOf, inProgress } from '../tv/js/state.js';
 import { show, clockText, isMine, favTeam, recordFor, shielded, behindReplay, replayProgress, liveByClock } from '../tv/js/games.js';
 import { replaysOf, videoMask } from '../tv/js/catchup.js';
+import { onlyHighlights } from '../tv/js/highlights.js';
 import { ic, esc, crestImg } from './ui.js';
 
 const team = (t) => ({ ...t, logo: t.logo || window.NBA?.logoFor?.(t.abbr) || '' });
@@ -30,7 +31,8 @@ export function gameCard(g0, { wide = true } = {}) {
   else plate = `<span class="plate"><span class="x"><span${fin && aw < hw ? ' style="opacity:.6"' : ''}>${esc(g.away.score)}</span><span${fin && hw < aw ? ' style="opacity:.6"' : ''}>${esc(g.home.score)}</span></span></span>`;
   const rec = (t) => (v.hidden || behind ? '' : recText(t));
   const row = (t, lose) => `<div class="tr${t.abbr === favTeam() ? ' mine' : ''}${lose ? ' lose' : ''}"><span class="tedge" style="--te:${edge(t)}"></span>${crestImg(team(t), 26)}<span class="nm">${esc(t.name)}</span><span class="rc">${rec(t)}</span></div>`;
-  const discs = `<span class="hv"><span class="d" data-gd="watch" data-tip="Watch · Shift Enter">${ic('play')}</span><span class="d" data-gd="mv" data-tip="Add to multiview · Ctrl M">${ic('grid')}</span><span class="d" data-gd="more" data-tip="More · right-click">${ic('more')}</span></span>`;
+  const only = onlyHighlights(g0);
+  const discs = `<span class="hv"><span class="d" data-gd="watch" data-tip="${only ? 'Highlights on YouTube' : 'Watch'} · Shift Enter">${ic('play')}</span>${g0.state === 'post' ? '' : `<span class="d" data-gd="mv" data-tip="Add to multiview · Ctrl M">${ic('grid')}</span>`}<span class="d" data-gd="more" data-tip="More · right-click">${ic('more')}</span></span>`;
   return `<button class="gcard${wide ? '' : ' sm'}" data-g="${esc(g0.id)}" draggable="true"><div class="st${mine ? ' mine' : ''}">${st}${tv}</div><div class="teams">${row(g.away, fin && aw < hw)}${row(g.home, fin && hw < aw)}</div>${plate}${discs}</button>`;
 }
 // 'TONIGHT 02:00' words for a game day (the night rule: a tip-off before 06:00 is the evening before)

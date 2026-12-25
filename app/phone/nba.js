@@ -69,7 +69,7 @@ function heroModel(g0) {
     m.slab = shield ? ['ON NOW', 'Score hidden'] : /half/i.test(g.detail) ? ['HALF', 'Live'] : [`${ordinal(g.period)} ${g.clock}`, v.synced != null ? 'Live · synced' : 'Live'];
     m.acts = [['live', 'Watch live', true]];
     if (row?.kind === 'live-tipoff' || replaysOf(g0)?.length) m.acts.push(['tipoff', 'From tip-off', false]);
-    m.acts.push(shield ? ['reveal', 'Reveal', false] : ['game', 'Box score', false]);
+    m.acts.push(shield ? ['reveal', 'Reveal score', false] : ['game', 'Box score', false]);
     m.cap = ch ? `On ${cleanCh(ch.name).replace(/^([^:]{2,10}):\s.{12,}$/, '$1')}${feedsNow(g0).length > 1 ? ` · ${feedsNow(g0).length - 1} more channel${feedsNow(g0).length > 2 ? 's' : ''}` : ''}` : 'Looking for the channel…';
     return m;
   }
@@ -77,7 +77,7 @@ function heroModel(g0) {
   m.slab = shield ? ['ENDED', 'Score hidden'] : ['FINAL', g.period > 4 ? 'After overtime' : 'Full time'];
   m.acts = [['game', 'Box score', false]];
   if (replaysOf(g0)?.length) m.acts.push(['tipoff', 'Watch from tip-off', true]);
-  if (shield) m.acts.push(['reveal', 'Reveal', false]);
+  if (shield) m.acts.push(['reveal', 'Reveal score', false]);
   return m;
 }
 function heroHtml(g0) {
@@ -88,9 +88,9 @@ function heroHtml(g0) {
   const score = !m.shield && g.state !== 'pre' ? ` · ${esc(g.away.score)}–${esc(g.home.score)}` : '';
   const slab = m.shield && m.slab[1] === 'Score hidden' ? `<div><b>${esc(m.slab[0])}</b><span>${ic('eyeOff')}Score hidden</span></div>` : `<div><b>${esc(m.slab[0])}</b><span>${esc(m.slab[1])}</span></div>`;
   const acts = m.acts.map(([a, l, play], i) => (i === 0 ? `<button class="pill${play ? '' : ' noicon'}" data-hero="${a}">${play ? ic('play') : ''}${esc(l)}</button>` : `<button class="ghost" data-hero="${a}">${esc(l)}</button>`)).join('');
-  return `<div class="nb-hero" data-g="${esc(g0.id)}"><div class="ey">${esc(`${m.ey[0]} · ${m.ey[1]}`)}${m.liveTag ? '<span class="live sm">Live</span>' : ''}</div>
-    <div class="mt">${trow(g.away)}<div class="at">AT</div>${trow(g.home)}</div><div class="slab" style="${clockVars(g)}">${slab}</div>
-    <div class="act">${acts}</div>${m.cap || score ? `<div class="cap">${esc(m.cap)}${score && !m.cap.includes('Final') ? '' : ''}</div>` : ''}</div>`;
+  return `<div class="nb-hero" data-g="${esc(g0.id)}"><div class="ey" data-hero="game">${esc(`${m.ey[0]} · ${m.ey[1]}`)}${ic('chevR')}${m.liveTag ? '<span class="live sm">Live</span>' : ''}</div>
+    <div class="mt" data-hero="game">${trow(g.away)}<div class="at">AT</div>${trow(g.home)}</div><div class="slab" style="${clockVars(g)}">${slab}</div>
+    <div class="act">${acts}</div>${m.cap ? `<div class="cap">${esc(m.cap)}</div>` : ''}</div>`;
 }
 function heroAct(a, g) {
   if (a === 'live') return playGame(g);
@@ -222,7 +222,7 @@ export default {
         { label: `${g.away.name} page`, lead: crestImg(team(g.away), 28), run: () => push('team', { abbr: g.away.abbr }) },
         { label: `${g.home.name} page`, lead: crestImg(team(g.home), 28), run: () => push('team', { abbr: g.home.abbr }) },
         { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) },
-        hidden(g) ? { label: `Reveal ${gameName(g)}`, icon: 'eyeOff', run: () => revealIds([g.id], draw) } : null,
+        hidden(g) ? { label: 'Reveal score', icon: 'eyeOff', run: () => revealIds([g.id], draw) } : null,
       ]);
     });
     longPress(root, '[data-lp]', (n) => { const p = leaderList.find((x) => x.id === n.dataset.lp); if (p) menu(p.name, [{ label: `${NBA.team(p.abbr)?.name || p.abbr} page`, lead: crestImg(team({ abbr: p.abbr }), 28), run: () => push('team', { abbr: p.abbr }) }, { label: 'Player card', icon: 'user', run: () => openPlayer(p, { from: 'leaders' }) }]); });

@@ -269,7 +269,7 @@ function lineView(l) {
       v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : hasHighlights(g) ? 'Highlights' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
-    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', v.meta[2]]; } v.verb = 'Highlights on YouTube'; v.play = true; v.right = highlightsOpened(g) ? 'Reveal score' : 'Game page'; v.hold = 'More'; }   // (no room for a longer hint)
+    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', v.meta[2]]; } v.verb = 'Highlights on YouTube'; v.play = true; v.right = highlightsOpened(g) ? 'Reveal' : 'Game page'; v.hold = 'More'; }   // (no room for a longer hint)
     const ra = recLine(g.away, g), rh = recLine(g.home, g);
     // the morning after: where the replay is and until when ("US: ESPN HD · replays until Thu 29 · late")
     if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
@@ -759,7 +759,7 @@ function gameAct(g, v, act) {
   // Right: the line's "more"
   const r = v.right;
   if (r === 'From tip-off' || r === 'Watch again') return watchFromTipoff(g);
-  if (r === 'Reveal score') return askReveal(g);
+  if (r === 'Reveal') return askReveal(g);
   if (r === 'Highlights') return highlightsFrom(document.activeElement, g);
   if (r === 'Back to live') return heroAct(g, kind, 'golive');
   if (r === 'Guide') return go('live', bestChannel(g) ? { ch: bestChannel(g).id } : undefined);

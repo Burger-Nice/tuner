@@ -1606,3 +1606,10 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .nb-hero .slab span { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .nb-hero .slab span svg { width: 14px; height: 14px; margin: 0; flex: none; }
 .gm-head + .nb-act + .gm-body, .gm-hero + .gm-body { margin-top: 18px; }
+.tp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--a-border); }
+.tp-two .tp-nx { margin: 0; padding: 0; border: 0; }
+.tp-two .nb-act { margin-top: 12px; }
+.tp-head { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }   /* the record beside the name: a wide window has the room */
+.tp-head > * { grid-column: 1 / -1; }
+.tp-head > .tp-plate { grid-column: 1; }
+.tp-head > .tp-rec { grid-column: 2; margin-top: 12px; }

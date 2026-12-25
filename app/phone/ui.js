@@ -150,7 +150,7 @@ export function radio(title, rows, value, onPick, { full = rows.length > 8, sub 
     full, onClick: (act, t, close) => { if (act === 'pick') { close(); onPick(t.dataset.v); } },
   });
 }
-export function confirm({ title, text, yes, no = 'Cancel', onYes, alt = '', onAlt }) {
+export function confirm({ title, text, yes, no = 'Cancel', onYes, alt = '', onAlt, yesFirst = false }) {
   return sheet(`<h3>${esc(title)}</h3>${text ? `<p class="tx">${esc(text)}</p>` : ''}<div class="act2${alt ? ' three' : ''}"><button class="ghost" data-act="no">${esc(no)}</button>${alt ? `<button class="ghost" data-act="alt">${esc(alt)}</button>` : ''}<button class="pill noicon" data-act="yes">${esc(yes)}</button></div>`, {
     onClick: (act, t, close) => { close(); if (act === 'yes') onYes(); else if (act === 'alt') onAlt(); },
   });

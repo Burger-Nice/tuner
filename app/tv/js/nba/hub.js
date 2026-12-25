@@ -130,6 +130,7 @@ export default {
     root.addEventListener('tvhold', (e) => {
       const hb = e.target.closest('.hero-plate [data-act]');
       if (hb && el._mine && heroHold(el._mine, hb.closest('[data-row-kind]')?.dataset.rowKind, hb.dataset.act)) return;
+      if (hb && el._mine && highlightsLead(el._mine)) return gameMenu(hb, el._mine);   // (the same menu as the other games')
       const card = e.target.closest('.gc');
       if (card) gameMenu(card, games.find((g) => g.id === card.dataset.g));
     });

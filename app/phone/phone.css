@@ -904,3 +904,5 @@ body.playing::before { display: none; }
 .nb-hero .slab span svg { display: none; }
 .nb-hero .act, .tp-head .nb-act { gap: 6px; }
 .nb-hero .act > *, .tp-head .nb-act > * { padding: 0 14px; }
+.gm-cov .act .ghost.sm { height: 44px; padding: 0 14px; }
+.nb-hero .ey svg { width: 14px; height: 14px; margin-left: -4px; flex: none; }   /* (the card's names open its game page) */

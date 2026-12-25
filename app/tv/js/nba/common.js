@@ -70,12 +70,12 @@ export function reveal(el, then) {
   const ids = el.dataset.g === '*' ? unseenFor().map((g) => g.id) : el.dataset.g.split(',').filter(Boolean);
   if (ids.length === 1 && el.hasAttribute('data-confirm')) {
     const g = unseenFor().find((x) => x.id === ids[0]);
-    confirmMenu({ title: `Reveal ${g ? gameName(g) : 'this game'}?`, text: 'Its score, record and stories show from now on.', yes: 'Reveal', onYes: () => { markSeen(ids[0]); then?.(); } });
+    confirmMenu({ title: `Reveal ${g ? gameName(g) : 'this game'}?`, text: 'Its score, record and stories show from now on.', yes: 'Reveal', no: 'Keep hidden', onYes: () => { markSeen(ids[0]); then?.(); } });
     return;
   }
   if (ids.length === 1) { markSeen(ids[0]); then?.(); return; }
   const all = el.dataset.g === '*';
-  confirmMenu({ title: `Reveal ${ids.length} results?`, text: all ? 'Every score, record and story up to now shows.' : 'Their scores, records and stories show.', yes: 'Reveal', onYes: () => { if (all) revealAll(); else markSeenMany(ids); then?.(); } });
+  confirmMenu({ title: `Reveal ${ids.length} results?`, text: all ? 'Every score, record and story up to now shows.' : 'Their scores, records and stories show.', yes: 'Reveal', no: 'Keep hidden', onYes: () => { if (all) revealAll(); else markSeenMany(ids); then?.(); } });
 }
 
 // ---------- the copy from before an unseen game (SPEC 8.1-8.2) ----------

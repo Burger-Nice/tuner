@@ -144,8 +144,8 @@ function headHtml(abbr, games, hero) {
   <div class="st nbz">${status}</div>
   <div class="tp-plate nbz"><span class="pl">${crest(abbr, 50)}</span><div class="nm"><div class="loc">${esc(n.city)}</div><div class="nk">${esc(n.name)}</div></div></div>
   <div class="tp-rec nbz">${data ? recHtml : failed(`schedule:${abbr}`) ? '' : '<div class="sk" style="width:180px;height:40px"></div>'}</div>
-  ${parts.last ? '' : next}${parts.last || ''}
-  ${btns ? `<div class="nb-act nbz">${btns}</div>` : ''}${parts.last ? next : ''}${parts.cap ? `<div class="cap">${parts.cap}</div>` : ''}</div>`;
+  ${parts.last ? '<div class="tp-two"><div>' : next}${parts.last || ''}
+  ${btns ? `<div class="nb-act nbz">${btns}</div>` : ''}${parts.last ? `</div><div>${next}</div></div>` : ''}${parts.cap ? `<div class="cap">${parts.cap}</div>` : ''}</div>`;
 }
 
 // ---------- Schedule ----------
@@ -307,7 +307,7 @@ function tileMenu(abbr, tile, redraw) {
     hlRow(g),
     { label: `${s.op.name} page`, lead: crest(s.op, 28), run: () => push('team', { abbr: s.op.abbr }) },
     { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) },
-    v.hidden ? { label: `Reveal ${gameName(g)}`, icon: 'eyeOff', run: () => revealIds([g.id], redraw) } : null,
+    v.hidden ? { label: 'Reveal score', icon: 'eyeOff', run: () => revealIds([g.id], redraw) } : null,
   ]);
 }
 const playerOf = (abbr, id) => players(abbr, 'pts').list.find((p) => p.id === id);

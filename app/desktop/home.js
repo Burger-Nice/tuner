@@ -9,7 +9,7 @@ import { S, on, store, scoped, settings, markWatched, favList, isFav, toggleFav 
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
 import { nba, myGame, clockVars, clockText, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
-import { hasHighlights, highlightsLead, highlightsOpened } from '../tv/js/highlights.js';
+import { hasHighlights, onlyHighlights, highlightsLead, highlightsOpened } from '../tv/js/highlights.js';
 import { highlights, hlRow, revealIds } from './nbakit.js';
 import { WINDOW, morningGame, heroRow, canReplay, findReplays, replaysOf, programmeView, videoMask } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
@@ -340,7 +340,7 @@ function cardOf(r, x, i) {
 function playRowItem(r, x) {
   if (x.cont) return resumeItem(x.cont.item);
   if (x.show) return playShow(x.show);
-  if (r.live === 'nba' || r.type === 'game') { if (x.state === 'in') return playGame(x); if (x.state === 'post' && replaysOf(x)?.length) return watchFromTipoff(x); return push('game', { id: x.id }); }
+  if (r.live === 'nba' || r.type === 'game') { if (x.state === 'in') return playGame(x); if (x.state === 'post' && replaysOf(x)?.length) return watchFromTipoff(x); if (onlyHighlights(x)) return highlights(x); return push('game', { id: x.id }); }
   if (r.live === 'channels' || r.type === 'channel') return tune(x);
   return playNow(x);
 }

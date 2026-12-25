@@ -465,7 +465,7 @@ export function teamPage({ pushed = false } = {}) {
       { icon: 'score', label: 'Open the game', run: () => push('game', { id: g.id }) },
     ];
     if (hasHighlights(g)) rows.unshift({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(tile, g) });
-    if (v.hidden) rows.push({ icon: 'eyeOff', label: `Reveal ${gameName(g)}`, run: () => reveal({ dataset: { g: g.id }, hasAttribute: () => true }, () => draw()) });
+    if (v.hidden) rows.push({ icon: 'eyeOff', label: 'Reveal score', run: () => reveal({ dataset: { g: g.id }, hasAttribute: () => true }, () => draw()) });
     if (!rp) return contextMenu(tile, rows);
     // with a replay (catch-up 5.4): Watch from tip-off first (live: Watch live, From tip-off), the opponent's crest
     rows.find((r) => r.icon === 'chevR').lead = tc(s.op, 's24');

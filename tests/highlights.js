@@ -90,7 +90,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   }
   // a slow answer: a second press on the button doesn't cancel it, going on to something else does
   slowBy = 1500; list = [vid('cut', 3)]; await ev(async () => { const m = await import('/tv/js/highlights.js'); m.forget(); });
-  const twice = async (k) => { await openOn(); await p.waitForTimeout(400); await p.keyboard.press(k); await p.waitForTimeout(2200); return opened.splice(0).length; };
+  const twice = async (k) => { await ev((s) => [...document.querySelectorAll(s)].filter((x) => x.offsetParent).pop()?.focus(), btn); await openOn(); await p.waitForTimeout(400); await p.keyboard.press(k); await p.waitForTimeout(2200); return opened.splice(0).length; };
   if (which !== 'phone') { check('a slow answer: OK again, and it still opens', await twice('Enter') === 1); await ev(async () => { const m = await import('/tv/js/highlights.js'); m.forget(); }); check('a slow answer: he moved on, nothing opens', await twice('ArrowLeft') === 0); }
   await ev(async () => { const m = await import('/tv/js/highlights.js'); m.forget(); });
   slowBy = 0;
@@ -128,7 +128,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   check('hidden, its own video: it opens, and Rapt knows he has', o.join() === link('https://www.youtube.com/watch?v=cut________') && await ev((id) => HL.highlightsOpened(GM.gameById(id)), G) && await seen(), o);
   down = true; await openOn(); await p.waitForTimeout(900);
   const asks = (re) => ev((s) => [...document.querySelectorAll('[data-act="yes"], [data-act="alt"]')].filter((x) => x.offsetParent).map((x) => x.textContent).join() === s, re);
-  check('hidden and the lookup failed: Search YouTube or Try again', !opened.length && await asks('Search YouTube,Try again'));
+  check('hidden and the lookup failed: Search YouTube or Try again', !opened.length && await asks(which === 'tv' ? 'Try again,Search YouTube' : 'Search YouTube,Try again'));
   await shot('hidden-failed');
   down = false; await ev(() => [...document.querySelectorAll('[data-act="yes"]')].filter((x) => x.offsetParent).pop().click()); o = await last();
   check('Try again: it opens', o.join() === link('https://www.youtube.com/watch?v=cut________'), o);

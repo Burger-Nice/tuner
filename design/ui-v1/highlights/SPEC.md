@@ -51,6 +51,11 @@ or iPhone** (section 5). Reviewed independently: `REVIEW-independent-1.md`, `REV
 - The TV opens an intent for `com.google.android.youtube.tv`, else whatever takes the link (the add-ons' safe launcher).
 - Tests: `worker/test/highlights.test.js`, `tests/highlights.js tv|desktop|phone <outdir>`.
 
+- Once he has opened a hidden game's highlights (or accepted a search for them), Reveal score stands beside them and always asks; the game page
+  stays one step away: hold OK on the TV's card, a tap on the teams on the iPhone, the ⋯ on Windows.
+- When the list can't be reached, Try again leads and has the focus, since it gives nothing away; the search is last. From 30 h after
+  tip-off no video is expected any more, and the question says so.
+
 ## 4. Turning on the exact video
 
 The owner makes a key at console.cloud.google.com (a project, enable YouTube Data API v3, Credentials > API key, restricted to
