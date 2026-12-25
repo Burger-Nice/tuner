@@ -75,7 +75,8 @@ final class ClockTest {
         if (!app.bindService(new Intent(app, ClockReader.class), link, Context.BIND_AUTO_CREATE)) lost("it can't start");
         else waiting();
     }
-    /** The first picture costs the reader far more than the rest (its library and models are loaded), so it reads one of its
+    /** The first picture costs the reader far more than the rest (its library and models are loaded: 16 s on the slow test
+     *  emulator, then 5 s a picture; a 15 s limit passed or failed by luck), so it reads one of its
      *  own first, and the looks start when it has. Without an answer they start anyway: the picture is half of the test. */
     private void warm() {
         Message m = Message.obtain(null, ClockReader.WARM);
