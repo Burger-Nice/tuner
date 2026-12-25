@@ -1,6 +1,6 @@
 // How often "Who is that?" names the right actor, on real pictures (design/ui-v1/who/SPEC.md, "Measured"). Needs the
 // internet, ffmpeg and the models (node scripts/fetch-faces.js), so it runs on CI, not with the other tests:
-//   node tests/who/measure.js <out.json> [casts | trailers]     (the two halves can run side by side; each stops after 35 minutes
+//   node tests/who/measure.js <out.json> [casts | trailers | cover]     (the two halves can run side by side; each stops after 35 minutes
 //   with what it has)
 // 1. trailers: frames of old film trailers on Wikimedia Commons, whose file names say who is in them, against the film's cast
 // 2. shows: TVmaze's pictures of actors in the part, against the photos of the show's whole cast (that picture left out)
@@ -85,9 +85,10 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
     let filled = 0;
     if (kind === 'movie') for (const p of people.slice(0, 20)) if (!p.photos.length) { p.photos = await morePhotos(p); if (p.photos.length) filled++; }
     casts[id] = { kind, people, from: c.from };
-    cover.push({ id, kind, from: c.from, cast: c.people.length, first10: people.slice(0, 10).filter((p) => p.photos.length).length, first20: people.slice(0, 20).filter((p) => p.photos.length).length, filled, names: people.slice(0, 6).map((p) => p.name) });
+    cover.push({ id, kind, from: c.from, cast: c.people.length, first10: people.slice(0, 10).filter((p) => p.photos.length).length, first20: people.slice(0, 20).filter((p) => p.photos.length).length, filled, names: people.slice(0, 8).map((p) => p.name) });
     console.log(JSON.stringify(cover[cover.length - 1]));
   }
+  if (PART === 'cover') return;   // (only what is known of each cast)
   // 2. shows: a picture in the part, against the show's portraits
   const parts = new Map();   // the person's name -> pictures in a part
   for (const [id, c] of Object.entries(casts)) if (c.from === 'tvmaze' && !late()) {

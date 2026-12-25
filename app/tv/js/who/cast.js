@@ -23,11 +23,11 @@ async function json(url, o = {}, tries = 2) {
   return null;
 }
 
-const QUERY = (tt) => `SELECT ?p ?name ?img ?nm ?tmdb ?born ?role ?part ?ord WHERE {
+const QUERY = (tt) => `SELECT ?p ?name ?img ?nm ?tmdb ?born ?role ?part ?ord ?known WHERE {
   ?f wdt:P345 "${tt}" . ?f p:P161 ?s . ?s ps:P161 ?p .
   ?p rdfs:label ?name . FILTER(LANG(?name) IN ("en", "mul"))
   OPTIONAL { ?p wdt:P18 ?img } OPTIONAL { ?p wdt:P345 ?nm } OPTIONAL { ?p wdt:P4985 ?tmdb } OPTIONAL { ?p wdt:P569 ?born }
-  OPTIONAL { ?s pq:P4633 ?role } OPTIONAL { ?s pq:P453 ?c . ?c rdfs:label ?part . FILTER(LANG(?part) = "en") } OPTIONAL { ?s pq:P1545 ?ord }
+  OPTIONAL { ?s pq:P4633 ?role } OPTIONAL { ?s pq:P453 ?c . ?c rdfs:label ?part . FILTER(LANG(?part) = "en") } OPTIONAL { ?s pq:P1545 ?ord } OPTIONAL { ?p wikibase:sitelinks ?known }
 } LIMIT 2000`;
 // a Commons file at a width Commons keeps ready (other widths are refused or slow)
 export const commons = (file, w = 500) => `${String(file).replace(/^http:/, 'https:')}?width=${w}`;
@@ -37,16 +37,18 @@ export function wikidataPeople(j) {
   for (const b of j?.results?.bindings || []) {
     const v = (k) => b[k]?.value || '', key = v('p').split('/').pop();
     if (!key || !v('name')) continue;
-    if (!by.has(key)) by.set(key, { key, name: v('name'), role: '', imdb: '', tmdb: 0, born: '', photos: [], guest: false, ord: 999, at: by.size });
+    if (!by.has(key)) by.set(key, { key, name: v('name'), role: '', imdb: '', tmdb: 0, born: '', photos: [], guest: false, ord: 999, known: 0, at: by.size });
     const p = by.get(key);
     p.role ||= v('role') || v('part');
     if (/^nm\d+$/.test(v('nm'))) p.imdb ||= v('nm');
     p.tmdb ||= +v('tmdb') || 0;
     p.born ||= v('born').slice(0, 10);
+    p.known = Math.max(p.known, +v('known') || 0);
     if (+v('ord')) p.ord = Math.min(p.ord, +v('ord'));
     if (v('img') && /\.(jpe?g|png|webp)$/i.test(v('img')) && !p.photos.includes(commons(v('img')))) p.photos.push(commons(v('img')));
   }
-  return [...by.values()].sort((a, b) => a.ord - b.ord || a.at - b.at);
+  // (few films have the billing order there; otherwise the best known come first: in how many Wikipedias they have a page)
+  return [...by.values()].sort((a, b) => a.ord - b.ord || b.known - a.known || a.at - b.at);
 }
 const pic = (i) => i?.original || i?.medium || '';   // (medium is 210 px wide: too small for a face)
 export function mazePeople(main, guests) {

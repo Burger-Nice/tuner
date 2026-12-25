@@ -314,13 +314,6 @@ window.TUNER_TEST = true;
       await press(['DPAD_CENTER'], 'vod', 3500);
       check('vod in the native player', state()?.watching);
       if (state()?.watching) {   // (if it didn't play, these Backs would walk out of the app)
-        await press(['DPAD_DOWN'], 'vod-options');
-        await press(['BACK'], 'vod-options-closed');
-        await press(['DPAD_UP'], 'vod-buttons');
-        await press(['DPAD_RIGHT', 'DPAD_RIGHT'], 'vod-buttons-moved');
-        await press(['BACK'], 'vod-controls-hidden');
-        await press(['DPAD_RIGHT'], 'vod-seek');
-        await press(['BACK'], 'vod-controls-hidden-2');
         // Who is that? (design/ui-v1/who/SPEC.md): the engine's own process reads a photo with a face, a pause copies the
         // picture and looks at it (the test film has no faces), and names and the cast are drawn where they belong
         try {
@@ -328,16 +321,16 @@ window.TUNER_TEST = true;
           const got = [], find = (t) => got.filter((e) => e.type === t).pop();
           const who = (m) => nat.player.command(['who', JSON.stringify(m)]);
           nat.player.onEvent((e) => { if (/^who-/.test(e.type)) got.push(e); });
-          const t0 = Date.now();
-          who({ do: 'photo', id: 9001, url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=500' });   // (NASA, public domain)
-          await until(() => got.some((e) => e.type === 'who-photo' && e.id === 9001), 60000);
-          const ph = got.find((e) => e.type === 'who-photo' && e.id === 9001);
-          check('who is that: the engine finds the face in a photo', ph?.faces?.length === 1 && atob(ph.faces[0].vec).length === 512, { ms: Date.now() - t0, answer: JSON.stringify(ph).slice(0, 160) });
           await press(['DPAD_CENTER'], 'who-paused', 1500);
           await until(() => find('who-faces'), 30000);
           const f = find('who-faces');
           who({ do: 'say' }); await until(() => find('who-state'), 5000);
-          check('who is that: a paused film is copied and looked at', Array.isArray(f?.faces) && f.look > 0, { answer: JSON.stringify(f).slice(0, 160), state: find('who-state')?.state });
+          check('who is that: a paused film is copied and looked at', Array.isArray(f?.faces) && f.look > 0, { answer: String(JSON.stringify(f)).slice(0, 160), state: find('who-state')?.state });
+          const t0 = Date.now();
+          who({ do: 'photo', id: 9001, url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=500' });   // (NASA, public domain)
+          await until(() => got.some((e) => e.type === 'who-photo' && e.id === 9001), 60000);
+          const ph = got.find((e) => e.type === 'who-photo' && e.id === 9001);
+          check('who is that: the engine finds the face in a photo', ph?.faces?.length === 1 && atob(ph.faces[0].vec).length === 512, { ms: Date.now() - t0, answer: String(JSON.stringify(ph)).slice(0, 160) });
           const some = [{ key: 'a', name: 'Ada Holm', role: 'Captain Reyes', photo: '', sure: true, box: [0.2, 0.3, 0.1, 0.2] }, { key: 'b', name: 'Bo Lind', role: 'The Doctor', photo: '', sure: false, box: [0.6, 0.35, 0.1, 0.2] }];
           who({ do: 'names', look: f?.look, list: some });
           await press(['DPAD_UP'], 'who-names');
@@ -351,6 +344,13 @@ window.TUNER_TEST = true;
           check('who is that: Play takes the names away', find('who-state')?.shown === '', { shown: find('who-state')?.shown });
           await press(['BACK'], 'who-done');
         } catch (e) { check('who is that: ran', false, { error: String(e) }); }
+        await press(['DPAD_DOWN'], 'vod-options');
+        await press(['BACK'], 'vod-options-closed');
+        await press(['DPAD_UP'], 'vod-buttons');
+        await press(['DPAD_RIGHT', 'DPAD_RIGHT'], 'vod-buttons-moved');
+        await press(['BACK'], 'vod-controls-hidden');
+        await press(['DPAD_RIGHT'], 'vod-seek');
+        await press(['BACK'], 'vod-controls-hidden-2');
         await press(['BACK'], 'vod-closed', 1500);
       }
       if (state()?.screen === 'detail') await press(['BACK'], 'detail-closed');
