@@ -3,9 +3,10 @@
 // Copies are titlecopies.js's (the provider's and the add-ons', one ranking) with the plays-here term first (SPEC
 // 0.11a). On Windows mpv plays every copy (MKV, HEVC, DTS), so the plays-here term is gone (desktop SPEC 5.5).
 import { sized } from '../tv/js/util.js';
-import { S, on, progressOf, inProgress, isFav, toggleFav, markWatched as markW } from '../tv/js/state.js';
+import { S, on, progressOf, inProgress, justOpened, isFav, toggleFav, markWatched as markW } from '../tv/js/state.js';
 import { prefLangs, defaultVersion } from '../tv/js/catalog.js';
 import { titleCopies } from '../tv/js/titlecopies.js';
+import { episodeAfter, episodesFrom } from '../tv/js/nextep.js';
 import { rank, copyLine, copyFacts } from '../tv/js/copies.js';
 import { playVod } from '../tv/js/player.js';
 import { videoMask } from '../tv/js/catchup.js';
@@ -72,8 +73,9 @@ function phoneRanking(x) {
 
 // Open a title from a row, the library, search: an add-on item (its IMDb id first) or a provider title.
 // Shift Enter / double-click / the ▶ disc on a poster: the title page opens and plays its best copy at once
-let autoplay = false;
-export function playNow(it) { autoplay = true; return openTitle(it); }
+// ep: { season, episode }, the episode a card on Home named
+let autoplay = null;
+export function playNow(it, ep = null) { autoplay = { ep }; return openTitle(it); }
 export async function openTitle(it) {
   if (!it) return;
   if (it.versions) return showTitle(it);
@@ -110,15 +112,26 @@ function seasonsList() {
   }
   return [...by.entries()].map(([n, eps]) => ({ n, eps: eps.sort((a, b) => a.ep - b.ep) })).sort((a, b) => (+a.n === 0) - (+b.n === 0) || +a.n - +b.n);
 }
-const epProg = (e) => progressOf(e) || (e._row?.vid ? progressOf({ kind: 'episode', id: e._row.vid.id }) : null) || (e.id && /^tt/.test(e.id) ? progressOf({ kind: 'episode', id: e.id }) : null);
+// An episode's progress under either name (the TV's epProgress): the provider's episode, or an add-on copy's (played under
+// its Cinemeta id), whichever was watched last
+function epProg(e) {
+  let best = progressOf(e);
+  const imdb = tc?.match?.id || '';
+  for (const id of new Set([rowOf.get(e)?.vid?.id, imdb && e.season != null && e.ep != null ? `${imdb}:${+e.season}:${+e.ep}` : ''])) {
+    const p = id && id !== e.id ? progressOf({ kind: 'episode', id }) : null;
+    if (p && (!best || p.at > best.at)) best = p;
+  }
+  return best;
+}
 function seriesResume() {
   const eps = seasonsList().flatMap((s) => s.eps);
   if (!eps.length) return null;
   let best = null;
   for (const e of eps) { const p = epProg(e); if (p && (!best || p.at > best.p.at)) best = { e, p }; }
-  if (!best) return { e: eps[0], verb: 'Play', label: `S${eps[0].season} · E${eps[0].ep}` };
+  const first = eps.find((e) => +e.season > 0) || eps[0];   // (not a special)
+  if (!best) return { e: first, verb: 'Play', label: `S${first.season} · E${first.ep}` };
   if (inProgress(best.p)) return { e: best.e, verb: 'Resume', label: `S${best.e.season} · E${best.e.ep}` };
-  const i = eps.indexOf(best.e), nx = eps[i + 1];
+  const nx = justOpened(best.p) ? best.e : episodeAfter(eps, best.e);
   return nx ? { e: nx, verb: 'Play', label: `S${nx.season} · E${nx.ep}` } : { e: best.e, verb: 'Play', label: `S${best.e.season} · E${best.e.ep}` };
 }
 const epName = (e) => { const n = String(e.name || '').replace(/^.*?\bS\d+\s*E\d+\b\s*[-:–.]?\s*/i, '').replace(/^(episode|ep\.?)\s*\d+\s*[-:–.]?\s*/i, '').trim(); return /^(episode|ep\.?)?\s*\d*$/i.test(n) ? `Episode ${e.ep}` : n; };
@@ -181,27 +194,37 @@ function draw() {
 }
 let soonT = 0;
 const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => { if (isShown('detail')) draw(); }, 120); };
+const rowsNow = () => seasonsList().flatMap((s) => s.eps).map((x) => rowOf.get(x));
 function playEpisode(e) {
   if (e._row?.soon) return toast(`${epName(e)} isn't out yet`);
   const row = rowOf.get(e);
   const all = seasonsList().flatMap((s) => s.eps);
-  const rows = all.map((x) => rowOf.get(x) || { prov: x, season: x.season, ep: x.ep, name: x.name, vid: null }).filter((x) => !x.soon);
+  const rows = rowsNow();
   if (tc?.active && row) {
     const q = tc.askEpisode(row);
     const go = () => {
       const c = tc.episodeCopies(row)[0];
-      if (!tc.playEpisode(row, rows.slice(rows.indexOf(row)))) { if (e._row) toast('No copy of this episode yet. Your add-ons are still looking'); else playVod(e, { queue: all.filter((x) => !x._row) }); }
+      if (!tc.playEpisode(row, rows)) { if (e._row) toast('No copy of this episode yet. Your add-ons are still looking'); else playVod(e, { queue: episodesFrom(all.filter((x) => !x._row), e) }); }
     };
     if (q && tc.episodeAsking(row).length) { toast('Asking your add-ons…', 1500); Promise.race([q.done, new Promise((r) => setTimeout(r, 6000))]).then(go); } else go();
     return;
   }
-  playVod(e, { queue: all.filter((x) => !x._row) });
+  playVod(e, { queue: episodesFrom(all.filter((x) => !x._row), e) });
 }
 function play(restart) {
   if (t.kind !== 'movie') { const r = seriesResume(); if (r) playEpisode(r.e); return; }
   if (tc?.active) { if (tc.waiting()) { tc.stopWait(); return tc.play({ now: true, restart }); } return tc.play({ restart }); }
   const v = t.versions?.length ? defaultVersion(t) : null;
   if (v) playVod(v, { restart });
+}
+// (the episodes, and a film's copies, come a moment after the page: playing before them did nothing)
+async function autoPlay(want, started, mine) {
+  const here = () => mine === my && isShown('detail'), x = tc;
+  await Promise.race([started, new Promise((r) => setTimeout(r, 10000))]);
+  if (t.kind === 'movie') for (let i = 0; i < 60 && here() && !x.best() && x.asking().length; i++) await new Promise((r) => setTimeout(r, 200));
+  if (!here()) return;
+  const e = want && seasonsList().flatMap((s) => s.eps).find((y) => +y.season === +want.season && +y.ep === +want.episode);
+  if (e) playEpisode(e); else play(false);
 }
 export default {
   name: 'detail',
@@ -236,7 +259,8 @@ export default {
     tc = phoneRanking(titleCopies(t, (x, why) => { if (x !== tc) return; if (why === 'tick') { const b = el.querySelector('[data-act="play"]'); const w = tc.waiting(); if (b && w) b.innerHTML = `${ic('play')}Playing in ${w.left()} s`; return; } soon(); }));
     const mine = ++my;
     draw();
-    if (autoplay) { autoplay = false; setTimeout(() => { if (mine === my) play(false); }, 80); }
+    const auto = autoplay;
+    autoplay = null;
     try {
       const ver = t.versions?.length ? defaultVersion(t) : null;
       const d = t.addon ? await addonInfo(t) : t.kind === 'movie' ? await S.src.movieInfo(ver) : await S.src.seriesInfo({ id: t.id, name: t.name, poster: t.poster });
@@ -244,8 +268,9 @@ export default {
       info = AD.englishInfo(d);   // (the owner's rule: descriptions in English, or none)
       if (!info.plot && !info.error) { const mi = info; AD.englishPlot(t.kind === 'movie' ? 'movie' : 'series', { name: t.name, year: +(d.year || t.year) || 0, imdb: String(t.id).startsWith('tt') ? String(t.id).split(':')[0] : '' }).then((p) => { if (p && mine === my && info === mi) { mi.plot = p; draw(); } }); }   // (none in English: Cinemeta's or TMDB's)
     } catch (e) { if (mine !== my) return; info = { error: e.message, seasons: [] }; }
-    tc.start(info);
+    const started = tc.start(info);
     draw();
+    if (auto) autoPlay(auto.ep, started, mine);
     loadMore(t, mine);
   },
   leave() { tc?.stopWait(); },
@@ -271,7 +296,7 @@ async function episodeCopiesMenu(e) {
   if (x !== tc || !isShown('detail')) return;
   const list = x.episodeCopies(row);
   if (!list.length) return toast('No copy of this episode yet');
-  menu(`Copies · S${row.season} · E${row.ep}`, copyRows(list, (c) => { x.playThis(c, { row }); }));
+  menu(`Copies · S${row.season} · E${row.ep}`, copyRows(list, (c) => { x.playThis(c, { row, rows: rowsNow() }); }));
 }
 function markWatched() {
   const p = { kind: t.kind === 'series' ? 'series' : 'movie', id: tc?.match?.id || t.id };

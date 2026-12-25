@@ -5,7 +5,7 @@
 // Where it departs from the SPEC: the profile is worked out on the main thread after the launch (it is a few
 // milliseconds for 2,000 plays, so a worker would cost more than it saves); the grip in Account > Home rows is left out
 // (rows are switched on and off; their order is the engine's).
-import { S, store, scoped, on, emit, continueRows, PERSON } from './state.js';
+import { S, store, scoped, on, emit, continueRows, justOpened, PERSON } from './state.js';
 import { forgetTaste as acctForget } from './account/sync.js';
 import { plays as unionPlays, newPlayId, migratedPlayId, withIds } from './account/rules.js';
 import { catalog } from './catalog.js';
@@ -238,7 +238,7 @@ export async function followed() {
   const now = Date.now(), last = new Map();
   const note = (imdb, s, e, at, name) => { const x = last.get(imdb) || { imdb, s: 0, e: 0, at: 0, name }; if (s > x.s || (s === x.s && e > x.e)) { x.s = s; x.e = e; } x.at = Math.max(x.at, at); x.name = x.name || name; last.set(imdb, x); };
   for (const p of plays) if (p.type === 'series' && now - p.at < 90 * DAY && p.season > 0) note(p.imdb, p.season, p.episode, p.at, p.name);
-  for (const p of Object.values(S.progress || {})) { const id = idOf(p.item); if (id?.type === 'series' && id.season > 0) note(id.imdb, id.season, id.episode, p.at, id.name); }
+  for (const p of Object.values(S.progress || {})) { const id = idOf(p.item); if (id?.type === 'series' && id.season > 0) note(id.imdb, id.season, justOpened(p) ? id.episode - 0.5 : id.episode, p.at, id.name); }   // (one only just opened is still to be seen)
   const list = [...last.values()].sort((a, b) => b.at - a.at).slice(0, 10);
   const out = [];
   await Promise.all(list.map(async (x) => {

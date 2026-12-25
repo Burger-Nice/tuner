@@ -23,7 +23,7 @@ import { hlsOf, tsOf, vlcUrl, infuseUrl, handOff, playsHere, limitReached } from
 import { subSettings } from '../tv/js/subs.js';
 import { langName, trackLang, NAME_ISO1 } from '../tv/js/subs/lang.js';
 import { parse } from '../tv/js/subs/parse.js';
-import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle } from '../tv/js/hostkit.js';
+import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, nextAsker } from '../tv/js/hostkit.js';
 
 const $p = () => document.getElementById('ph-player');
 const MIN = 60e3;
@@ -86,7 +86,8 @@ host.impl = {
       const q = j() || {};
       if (q.entry && P.mode === 'vod' && !P.entries[P.index + 1]) P.entries.push(q.entry);
       if (q.none) P.nextNone = q;
-      if (P.wantNext) { P.wantNext = false; if (q.entry) nextEpisode(); else { if (video?.ended) P.upnext = { cancelled: true, endCard: true }; say(q.say || (q.none === 'last' ? 'This is the last episode' : 'No copy of the next episode yet')); } }
+      P.asker?.answered();
+      if (P.wantNext) { P.wantNext = false; if (q.entry) nextEpisode(); else { if (video?.ended && q.none !== 'last') P.upnext = { cancelled: true, endCard: true }; say(q.say || (q.none === 'last' ? 'This is the last episode' : 'No copy of the next episode yet')); } }
       draw();
     }
   },
@@ -328,11 +329,18 @@ function onEnded() {
 // an episode's next one: lined up by the TV's code (queue), or asked for (an add-on episode: need next)
 const isEpisode = () => P?.mode === 'vod' && !P.R && /^episode:/.test(String(P.entries[P.index]?.id || ''));
 function askNext(now = false) {
-  if (!isEpisode() || P.entries[P.index + 1] || (P.asked === P.index && !now)) return;
-  P.asked = P.index;
+  if (!isEpisode() || P.entries[P.index + 1]) return;
+  P.asker ||= nextAsker();
+  if (!now && !P.asker.due(video?.duration ? video.duration - video.currentTime : 0)) return;
+  P.asker.asked();
   emitEvent({ type: 'need', session: P.s, what: 'next', index: P.index, binge: P.entries[P.index]?.binge || '' });
 }
-const hasNext = () => !!P && P.mode === 'vod' && !P.R && (!!P.entries[P.index + 1] || (isEpisode() && P.entries[P.index].sourceKind === 'addon' && !P.nextInfo?.last && P.nextNone?.none !== 'last'));
+// (each second: asked again while nothing is lined up; and one he asked for that never got an answer)
+function nextTick() {
+  if (P.wantNext && P.asker?.noAnswer()) { P.wantNext = false; P.asker.answered(); if (video?.ended) P.upnext = { cancelled: true, endCard: true }; say('No answer from your add-ons'); return; }
+  if (hasNext() && !P.wantNext && !video?.ended) askNext();
+}
+const hasNext = () => !!P && P.mode === 'vod' && !P.R && (!!P.entries[P.index + 1] || (isEpisode() && !P.nextInfo?.last && P.nextNone?.none !== 'last'));
 function goNext() {
   if (!P) return;
   sendProgress(true);
@@ -344,7 +352,7 @@ const nextLine = () => { const n = P.entries[P.index + 1]; return n ? { title: n
 function nextEpisode() {
   if (!P || !P.entries[P.index + 1]) return;
   P.index++;
-  Object.assign(P, { upnext: null, autoCopies: 0, done: {}, skipped: null, nextInfo: null, nextNone: null, played: false, retried: 0, subs: null });
+  Object.assign(P, { upnext: null, autoCopies: 0, done: {}, skipped: null, nextInfo: null, nextNone: null, asker: null, wantNext: false, played: false, retried: 0, subs: null });
   dropOnline();
   emitEvent({ type: 'track', session: P.s, index: P.index });
   if (P.segAhead) { P.seg[P.segAhead.id] = P.segAhead; P.segAhead = null; }

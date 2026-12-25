@@ -1,7 +1,8 @@
 // Actions several screens share: resume something, open a title's page.
 import { S } from './state.js';
 import { catalog, ensure } from './catalog.js';
-import { playVod, queueAfter } from './player.js';
+import { playVod } from './player.js';
+import { episodesFrom } from './nextep.js';
 import { push } from './router.js';
 import { gameById } from './games.js';
 import { resumeGame, watchFromTipoff, playProgramme, openVideoGame, chooseVideo, playVideoFor } from './replay.js';
@@ -29,9 +30,8 @@ export async function resumeItem(it, { restart } = {}) {
   const hit = seriesCache.get(it.seriesId);
   const known = hit && Date.now() - hit.at < 30 * 60e3 ? hit.eps : null;
   const ep = known?.find((e) => e.id === it.id);
-  if (ep) return playVod(ep, { queue: known, restart });
-  await playVod(it, { restart });
-  episodesOf(it).then((eps) => { const i = eps.findIndex((e) => e.id === it.id); if (i >= 0) queueAfter(it, eps.slice(i + 1)); }).catch(() => {});
+  if (ep) return playVod(ep, { queue: episodesFrom(known, ep), restart });
+  await playVod(it, { restart });   // (the episodes after it join by themselves: player.js)
 }
 
 // The title page for a library title, a provider item (a version) or an episode.

@@ -23,6 +23,24 @@ export function lagClock(send, now = () => Date.now()) {
 // every 30 s: the provider may still be counting this device's last stream.
 export const retryWait = (n, limit = false) => (limit ? Math.min(3, n + 1) * 10e3 : n >= 6 ? null : 2000 * 2 ** Math.min(n, 3));
 
+// An episode with nothing lined up after it: when the app is asked for the next one (Handover.java's tick). Soon after it
+// starts, again while there is none (1 min later, then 2, 4, at most 5) and once more in the last 3 min. An ask with no
+// answer in 30 s counts as none.
+export function nextAsker(now = () => Date.now()) {
+  let at = 0, wait = 0, late = false, open = false;
+  return {
+    asked() { at = now(); wait = wait ? Math.min(300e3, wait * 2) : 60e3; open = true; },
+    answered() { open = false; },
+    noAnswer: () => open && now() - at >= 30e3,
+    due(left) {   // left: seconds to the episode's end
+      if (!at) return true;
+      if (open && now() - at < 30e3) return false;
+      if (left > 0 && left <= 180 && !late) { late = true; return true; }
+      return now() - at >= wait;
+    },
+  };
+}
+
 // Sync: the app's `clocks` answer { seenAt, list: [{ label, at }], current, replay, played } as rows to pick from. Clocks
 // newer than the one set now stay behind a row of their own: they can be ahead of the picture.
 export function clockRows(d, all = false) {
