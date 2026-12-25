@@ -460,7 +460,7 @@ function pictureRect() {
 function whoHtml() {
   if (!film() || !M?.pause || P.upnext || P.dim) return '';
   const st = stageRect();
-  return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, w: st.w }) : '';
+  return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, deep: st.h - 172, w: st.w }) : '';
 }
 const personPage = (p) => openPerson({ film: holdFilm(), tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
 function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide); }

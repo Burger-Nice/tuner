@@ -117,6 +117,20 @@ final class Ui {
         });
         return d;
     }
+    /** The same scrim with its middle let through: for the faces between a title at the left and a clock at the right.
+     *  (Before Android 9 two gradients can't be combined on the screen: the whole scrim lighter instead.) */
+    static Drawable openScrim(int[] colors, float[] stops) {
+        if (android.os.Build.VERSION.SDK_INT < 28) { Drawable d = scrim(colors, stops); d.setAlpha(150); return d; }
+        ShapeDrawable d = new ShapeDrawable(new RectShape());
+        d.setShaderFactory(new ShapeDrawable.ShaderFactory() {
+            @Override public Shader resize(int w, int h) {
+                Shader down = new LinearGradient(0, 0, 0, h, colors, stops, Shader.TileMode.CLAMP);
+                Shader across = new LinearGradient(0, 0, w, 0, new int[] { 0xFF000000, 0xFF000000, 0x30000000, 0x30000000, 0xFF000000, 0xFF000000 }, new float[] { 0, 0.2f, 0.4f, 0.6f, 0.78f, 1 }, Shader.TileMode.CLAMP);
+                return new android.graphics.ComposeShader(down, across, android.graphics.PorterDuff.Mode.DST_IN);
+            }
+        });
+        return d;
+    }
     static View scrimView(Context c, int[] colors, float[] stops) { View v = new View(c); v.setBackground(scrim(colors, stops)); return v; }
 
     /** A transport disc (44): a glyph or "−10", chalk on glass with a 1 dp edge. */
@@ -223,14 +237,16 @@ final class Ui {
         t.setPadding(dp(icon != null ? 14 : 18), 0, dp(chevron ? 14 : 18), 0);
         return t;
     }
-    static void pillState(TextView t, boolean primary, boolean focused) {
+    static void pillState(TextView t, boolean primary, boolean focused) { pillState(t, primary, focused, false); }
+    /** quiet: at rest its edge is as thin as the discs' beside it. */
+    static void pillState(TextView t, boolean primary, boolean focused, boolean quiet) {
         GradientDrawable g;
         if (primary) {
             g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { PINK, ORCHID });
             g.setCornerRadius(dp(999));
         } else g = round(focused ? S3 : GLASS_PILL, 999);
         if (focused) g.setStroke(dp(3), FOCUS);
-        else if (!primary) g.setStroke(dp(2), BORDER_STRONG);
+        else if (!primary) g.setStroke(dp(quiet ? 1 : 2), quiet ? GLASS_EDGE : BORDER_STRONG);
         t.setBackground(g);
         int fg = primary ? INK : T1;
         t.setTextColor(fg);

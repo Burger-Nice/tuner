@@ -216,10 +216,19 @@ final class Hud {
         if (!p && faded) fade(false);
         touch();
     }
-    private void dimTo(boolean on) {
+    /** Who is that? has its names up: no dim, and the top scrim only behind the title and the clock, so the faces are seen. */
+    void clear(boolean on) {
+        if (on == clear) return;
+        clear = on;
+        scrimTop.setBackground(on ? Ui.openScrim(Ui.SCRIM_TOP, Ui.SCRIM_TOP_AT) : Ui.scrim(Ui.SCRIM_TOP, Ui.SCRIM_TOP_AT));
+        if (up && paused) dimTo(true);
+    }
+    private boolean clear;
+    private void dimTo(boolean want) {
+        boolean on = want && !clear;
         dim.animate().cancel();
         if (on) { if (dim.getVisibility() != View.VISIBLE) { dim.setAlpha(0); dim.setVisibility(View.VISIBLE); } dim.animate().alpha(1).setDuration(150).start(); }
-        else if (dim.getVisibility() == View.VISIBLE) dim.animate().alpha(0).setDuration(150).withEndAction(() -> { if (!(up && paused)) dim.setVisibility(View.GONE); }).start();
+        else if (dim.getVisibility() == View.VISIBLE) dim.animate().alpha(0).setDuration(150).withEndAction(() -> { if (!(up && paused) || clear) dim.setVisibility(View.GONE); }).start();
     }
     /** A key: the 2 min count starts again (while paused and up). */
     void touch() {

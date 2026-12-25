@@ -708,7 +708,7 @@ function castStrip() {
     whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.list = all.slice(0, 14); if (P === me && P.cast === c && c.list.length) draw(); }).catch(() => {});
   }
   if (!P.cast.list.length) return '';
-  return `<div class="pv-cast"><div class="h">Cast<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button></div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}" alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div></div>`;
+  return `<div class="pv-cast"><div class="h">Cast<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button></div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}" alt="" onload="this.classList.toggle('tall', this.naturalHeight > this.naturalWidth * 1.55)" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div></div>`;
 }
 // the cast (Who is that?): the film stands still meanwhile, and upright its picture stays in view above the list
 function cast() {

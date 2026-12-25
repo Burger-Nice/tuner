@@ -118,6 +118,7 @@ final class VodControls {
         draw();
         a.hintsChanged();
     }
+    void clear(boolean on) { hud.clear(on); }
     void focusWho() { if (whoBtn == null) return; row = 1; btn = btns.indexOf(whoBtn); draw(); a.hintsChanged(); }
     private void addWho() {
         if (spacer == null) return;
@@ -252,13 +253,13 @@ final class VodControls {
         for (int i = 0; i < btns.size(); i++) {
             TextView t = btns.get(i);
             boolean f = row == 1 && i == btn;
-            if ("pill".equals(t.getTag())) Ui.pillState(t, false, f);
+            if ("pill".equals(t.getTag())) Ui.pillState(t, false, f, t == whoBtn);
             else Ui.discState(t, f);
         }
         if (playBtn != null) Ui.discIcon(playBtn, paused() ? "play" : "pause");
         hud.track.focused = row == 0;
         hud.track.invalidate();
-        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && (whoLabel.contains("See the cast") || whoLabel.endsWith(" found"))) ? labelOf(btn) : null);   // (then it says so itself)
+        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && (whoLabel.contains("See the cast") || whoLabel.equals("No cast list"))) ? labelOf(btn) : null);   // (then it says so itself)
         hud.paused(paused());
     }
 

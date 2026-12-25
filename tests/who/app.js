@@ -133,6 +133,13 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     const clash = await ev(() => { const r = [...document.querySelectorAll('.who-tag')].map((e) => e.getBoundingClientRect()), b = document.querySelector('.pv-btns').getBoundingClientRect(); const hit = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom; return { each: r.some((a, i) => r.some((c, j) => i < j && hit(a, c))), btn: r.some((a) => hit(a, b)) }; });
     ok('close faces: names apart from each other and the buttons', !clash.each && !clash.btn, JSON.stringify(clash));
     await shot('close');
+    // four in a row, their names wider than the room between them: no name on anybody else's face
+    await ev(() => { window.__scene = [0, 1, 2, 6].map((n, i) => [n, 500 + i * 230, 390 + (i % 2) * 32, 205, 0.8]); });
+    await p.keyboard.press('ArrowRight');
+    await p.waitForTimeout(1500);
+    const over = await ev(async () => { const W = await import('/desktop/who.js'); const l = document.querySelector('.pv-stage').getBoundingClientRect(), k = Math.min(l.width / 1920, l.height / 1080), x0 = l.x + (l.width - 1920 * k) / 2, y0 = l.y + (l.height - 1080 * k) / 2; const f = window.__scene.map(([, x, y, h]) => ({ l: x0 + x * k, t: y0 + y * k, r: x0 + (x + h * 0.8) * k, b: y0 + (y + h) * k })); const t = [...document.querySelectorAll('.who-tag')].map((e) => e.getBoundingClientRect()); return { names: W.state().names.length, shown: t.length, hits: t.filter((a) => f.some((c) => a.left < c.r - 1 && c.l < a.right - 1 && a.top < c.b - 1 && c.t < a.bottom - 1)).length }; });
+    ok('four in a row: no name on a face', over.shown >= 3 && !over.hits, JSON.stringify(over));
+    await shot('four');
     await ev(() => window.TUNER_NATIVE.player.stop()); await p.waitForTimeout(500);
     // an episode: TVmaze, and its guests only when asked for
     await start(episode);

@@ -194,12 +194,13 @@ final class Who {
 
     /** The names, each with a line to its face, inside the safe area and clear of the title block and the buttons, or of the
      *  cast beside them. A name goes under its face, else over it, else beside it, and for a face that fills the picture low
-     *  on it (the chin); never on somebody else's face where that can be helped. When they would still land on each other
-     *  the parts go, so there is room for the names. Windows' rule is the same (app/desktop/who.js places). */
+     *  on it (the chin); else further off on a longer line. Never on somebody else's face or another name: without room the
+     *  parts go first, and then the name is left to the list. Windows' rule is the same (app/desktop/who.js places). */
     void draw() {
         tags.removeAllViews();
         boolean list = panel != null && a.isOpen(panel), on = named.length() > 0 && (list || a.controlsUp() && !a.panelOpen());
         tags.setVisibility(on ? View.VISIBLE : View.GONE);
+        a.whoClear(on && !list);
         if (list) { tags.animate().cancel(); tags.setAlpha(1); }
         int left = Ui.dp(list ? 48 + WIDE + 16 : 48);
         if (on && !place(true, list, left)) { tags.removeAllViews(); place(false, list, left); }
@@ -214,7 +215,7 @@ final class Who {
         int[] at = new int[2], base = new int[2];
         v.getLocationInWindow(at);
         tags.getLocationInWindow(base);
-        int th = Ui.dp(parts ? 46 : 30), gap = Ui.dp(16), top = Ui.dp(list ? 27 : 120), bottom = Ui.dp(list ? 480 : 342), right = Ui.dp(912), n = named.length();
+        int th = Ui.dp(parts ? 46 : 30), gap = Ui.dp(16), top = Ui.dp(list ? 27 : 120), bottom = Ui.dp(list ? 480 : 342), deep = Ui.dp(list ? 480 : 376), right = Ui.dp(912), n = named.length();
         int[][] faces = new int[n][];
         for (int i = 0; i < n; i++) {
             JSONArray b = named.optJSONObject(i) == null ? null : named.optJSONObject(i).optJSONArray("box");
@@ -233,26 +234,27 @@ final class Who {
             int mid = Math.max(left, Math.min(right - tw, cx - tw / 2)), side = Math.max(top, Math.min(bottom - th, f[1] + f[3] / 2 - th / 2));
             int[] low = { mid, bottom - th }, beside = { f[0] + f[2] + gap, side };
             boolean big = f[3] > v.getHeight() * 0.6;
-            int[][] spots = { { mid, y1 + gap }, { f[0], y1 + gap }, { f[0] + f[2] - tw, y1 + gap }, { mid, f[1] - gap - th }, big ? low : beside, beside, { f[0] - gap - tw, side }, low };
-            int[] best = null, some = null;
-            for (int[] s : spots) {
-                boolean ok = s[0] >= left && s[0] + tw <= right && s[1] >= top && s[1] + th <= bottom;
+            int[] across = { mid, f[0], f[0] + f[2] - tw };
+            List<int[]> spots = new ArrayList<>();
+            for (int sx : across) spots.add(new int[] { sx, y1 + gap });
+            for (int sx : across) spots.add(new int[] { sx, f[1] - gap - th });
+            if (big) spots.add(low);
+            spots.add(beside);
+            spots.add(new int[] { f[0] - gap - tw, side });
+            int near = spots.size();
+            for (int d = gap; d <= Ui.dp(140); d += Ui.dp(10)) for (int up = 0; up < 2; up++) for (int sx : across) spots.add(new int[] { sx, up == 0 ? y1 + d : f[1] - d - th });   // (further off, on a longer line)
+            if (big) spots.add(low);
+            int[] best = null;
+            for (int k = 0; best == null && k < spots.size(); k++) {
+                int[] s = spots.get(k);
+                boolean ok = s[0] >= left && s[0] + tw <= right && s[1] >= top && s[1] + th <= (k < near ? bottom : deep);
                 for (int[] p : put) ok &= !hits(s[0], s[1], tw, th, p, Ui.dp(6));
-                if (!ok) continue;
-                if (some == null) some = s;
                 for (int[] o : all) if (!java.util.Arrays.equals(o, f)) ok &= !hits(s[0], s[1], tw, th, o, 0);
-                for (int k = 0; k < n; k++) if (k != i && faces[k] != null) ok &= !hits(s[0], s[1], tw, th, faces[k], 0);
-                if (ok) { best = s; break; }
+                for (int q = 0; q < n; q++) if (q != i && faces[q] != null) ok &= !hits(s[0], s[1], tw, th, faces[q], 0);
+                if (ok) best = s;
             }
-            if (best == null) best = some != null ? some : low;
+            if (best == null) { clear = false; continue; }   // (never on another face: smaller names are tried next, and then the list has it)
             int x = best[0], y = best[1];
-            for (int k = 0; k < 8; k++) {
-                int[] hit = null;
-                for (int[] p : put) if (hits(x, y, tw, th, p, Ui.dp(4))) { hit = p; break; }
-                if (hit == null) break;
-                clear = false;
-                y = hit[1] - th - Ui.dp(6);
-            }
             put.add(new int[] { x, y, tw, th });
             boolean under = y >= y1;
             int from = under ? y1 : y + th, to = under ? y : f[1];
@@ -314,6 +316,7 @@ final class Who {
         a.emitNeed("cast");
         panel = new ListPanel(a, "Who is that?", true, WIDE);
         panel.countMore = true;
+        panel.foot.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), 0);   // (on the rows' edge)
         panel.backTo = () -> a.closeWho(button);
         panel.onClosed = () -> { panel = null; a.whoSide(0); a.subtitles(true); draw(); };
         panel.onMove = (i) -> { foot(); again(); draw(); };
@@ -322,7 +325,6 @@ final class Who {
         View pic = a.pictureView();
         pic.removeOnLayoutChangeListener(moved);
         pic.addOnLayoutChangeListener(moved);
-        a.whoSide(Ui.dp(48 + WIDE + 16));
         a.subtitles(false);   // (the hint bar stands where they do)
         draw();
         again();
@@ -370,6 +372,8 @@ final class Who {
             }
             if (!more.isEmpty() && guests) { items.add(ListPanel.Item.heading("Guests in this episode")); items.addAll(more); }
         }
+        boolean nobody = l != null && l.length() == 0 && named.length() == 0;
+        a.whoSide(nobody ? 0 : Ui.dp(48 + WIDE + 16));   // (a sentence alone doesn't need the room)
         int all = 0;
         for (int i = 0; l != null && i < l.length(); i++) if (!l.optJSONObject(i).optBoolean("guest")) all++;
         p.setCount(all > 0 ? all + " in the cast" : "");   // (the list goes on below)
@@ -395,7 +399,7 @@ final class Who {
         boolean someone = it != null && it.face;
         p.hintKeys = someone ? new String[][] { { "OK", "Their page (the film waits)" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
         a.hintsChanged();
-        p.setFoot(by.isEmpty() ? from : "Photo: " + by + ", Commons");
+        p.setFoot(by.isEmpty() ? from : "Photo: " + by);
     }
     private ListPanel.Item person(JSONObject o, boolean maybe) {
         ListPanel.Item it = new ListPanel.Item(o.optString("name"));

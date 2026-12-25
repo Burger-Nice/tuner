@@ -72,8 +72,8 @@ export function gone() { clearTimeout(t); at?.g?.off?.(); if (at) { at = null; r
 
 /**
  * The names over the picture, each with a line to its face. A name goes under its face, else over it, else beside it, and
- * for a face that fills the picture low on it (the chin); never on somebody else's face where that can be helped. When they
- * would still land on each other the parts go, so there is room for the names. The TV's rule is the same (Who.java place).
+ * for a face that fills the picture low on it (the chin); else further off on a longer line. Never on somebody else's face or
+ * another name: without room the parts go first, and then the name is left to the list. The TV's rule is the same (Who.java place).
  * r: where the picture itself is in the layer { x, y, w, h }; box: the free part { top, bottom, w }.
  */
 const SHEET = 440, GAP = 16;   // the sheet's width: the names stay clear of it
@@ -94,11 +94,12 @@ function places(r, box, parts) {
     if (cx > R) return '';
     const W = Math.round(Math.min(260, 28 + Math.max(wide(`${m.sure ? '' : 'Possibly '}${name}`, '650 15px'), part ? wide(role, '500 13px') : 0)));
     const mid = Math.max(L, Math.min(R - W, cx - W / 2)), side = Math.max(box.top, Math.min(box.bottom - H, me.t + me.h / 2 - H / 2));
-    const low = [mid, box.bottom - H];
-    const spots = [[mid, y1 + GAP], [me.l, y1 + GAP], [me.l + me.w - W, y1 + GAP], [mid, me.t - GAP - H], ...(me.h > r.h * 0.6 ? [low] : []), [me.l + me.w + GAP, side], [me.l - GAP - W, side], low]
-      .filter(([x, y]) => x >= L && x + W <= R && y >= box.top && y + H <= box.bottom && !put.some((o) => hits(x, y, W, o, 6)));
-    let [left, top] = spots.find(([x, y]) => !faces.some((o) => o !== me && hits(x, y, W, o, 0))) || spots[0] || low;
-    for (let n = 0; n < 8; n++) { const hit = put.find((o) => hits(left, top, W, o, 4)); if (!hit) break; clear = false; top = hit.t - H - 6; }
+    const low = [mid, box.bottom - H], big = me.h > r.h * 0.6, across = [mid, me.l, me.l + me.w - W];
+    const spots = [...across.map((x) => [x, y1 + GAP]), ...across.map((x) => [x, me.t - GAP - H]), ...(big ? [low] : []), [me.l + me.w + GAP, side], [me.l - GAP - W, side]], near = spots.length;
+    for (let d = GAP; d <= 160; d += 12) spots.push(...across.map((x) => [x, y1 + d]), ...across.map((x) => [x, me.t - d - H]));   // (further off, on a longer line)
+    const at = spots.find(([x, y], k) => x >= L && x + W <= R && y >= box.top && y + H <= (k < near ? box.bottom : box.deep) && !put.some((o) => hits(x, y, W, o, 6)) && !faces.some((o) => o !== me && hits(x, y, W, o, 0)));
+    if (!at) { clear = false; return ''; }   // (never on another face: smaller names are tried next, and then the list has it)
+    const [left, top] = at;
     put.push({ l: left, t: top, w: W, h: H });
     const under = top >= y1, from = under ? y1 : top + H, to = under ? top : me.t;
     const next = left >= me.l + me.w || left + W <= me.l, sx = left >= me.l + me.w ? me.l + me.w : left + W, sw = left >= me.l + me.w ? left - sx : me.l - sx;
@@ -108,7 +109,7 @@ function places(r, box, parts) {
 }
 /** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
-  const s = at?.state, says = at?.list.length ? '' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `No ${at.faces.length ? 'names' : 'faces'} · See the cast` : '';
+  const s = at?.state, says = sheetUp || at?.list.length ? '' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `No ${at.faces.length ? 'names' : 'faces'} · See the cast` : '';
   return `<button class="pv-act${sheetUp ? ' on' : ''}" data-act="who" data-tip="See the cast · W">${ic('user')}${says || 'Who is that?'}</button>`;
 }
 export const person = (i) => at?.list[i]?.person || null;
@@ -121,6 +122,6 @@ let lit = '', sheetUp = false, room = false;   // (the names stay by their faces
 export function castSheet(onPerson, beside) {
   sheetUp = true; room = beside(true); redraw();
   return openCast({ onClose: () => { sheetUp = room = false; lit = ''; beside(false); redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
-    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, picture: () => at && { list: at.list, say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
+    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, picture: () => at && { list: at.list, tip: at.state === 'done' ? 'Try pausing a moment earlier or later.' : '', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
 }
 const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'No faces found in this picture.', some: 'Nobody in this picture could be named for sure.', none: 'The picture could not be read, so here is the cast.' };

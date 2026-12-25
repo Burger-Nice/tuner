@@ -9,7 +9,7 @@ not been tried on a real TV or PC.
   name and the part they play. A seek while paused looks again, Play takes the names away, and they come and go with the
   controls.
 - **The button** (TV and Windows): a "Who is that?" pill stands in the buttons row while the picture is still, and on the TV ▲
-  goes to it. It says what became of the picture: "Finding names…", "No faces · See the cast", "No names · See the cast". It opens the cast
+  goes to it. It says what became of the picture: "Finding names…", "No faces · See the cast", "No names · See the cast", "No cast list". It opens the cast
   whatever it says, and Back returns to it.
 - **The cast sheet**: the button or ▼ Options > Who is that? on the TV (opened while it plays, it pauses first), W or the button
   on Windows, the cast under the buttons of the paused player (upright), a Cast button (sideways) or Options > Cast on the iPhone. Who is in the picture first, then the cast. When nobody is named it says why:
@@ -17,8 +17,9 @@ not been tried on a real TV or PC.
   read on this TV. While it is up the whole picture moves beside it, smaller (TV, and Windows from 1100 px), so nobody in it is
   behind the list; it isn't dimmed, and the names go with the faces.
 - **Where a name stands**: under its face with a line to it, else over it, else beside it, and for a face that fills the
-  picture low on it. On the TV the focused person's name is outlined. Not on somebody else's face where that can be helped. When names would still land on each other, the
-  parts are left out. "Possibly" is quieter than the name, and its edge is dashed.
+  picture low on it. On the TV the focused person's name is outlined. Never on somebody else's face or another name: it stands
+  further off on a longer line instead, then the parts are left out, and with no room at all the name is only in the list. On the TV the
+  dim goes and the top scrim opens in the middle while names are up, so the faces are seen. "Possibly" is quieter than the name, and its edge is dashed.
 - **The round photos** are cropped to the face once the app has read the photo; until then (and on the iPhone) the upper part
   shows. Without a photo: initials. The photographers: the footer for the focused person on the TV, "Photo credits" at the
   end of the sheet on Windows and the iPhone, each opening the photo's own page with its licence.
@@ -100,6 +101,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Second | 7.3 | 7.8 | 7.3 |
 | Third | 7.6 | 8.0 | 7.2 |
 | Fourth | | | 7.5 |
+| Fifth | 7.8 | 8.4 | 8.0 |
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
@@ -108,6 +110,8 @@ could name, and the subtitle hidden behind the TV's list.
 The fourth led to the iPhone's list opening under the picture, the film standing still meanwhile, and the word about the player
 closing at the top. Then Biggi asked for at least 8.5 on every app: the way back to the film, the cast on the paused iPhone, the photos' own pages,
 "7 more" under the TV's list, and a real photograph of people in the tests on CI, so that a reviewer sees real faces.
+The fifth led to names never on another face, the undimmed faces on the TV, the quieter button and steadier foot there; the close
+button, the words and the empty state on Windows; two rows of the cast and the line about names on the iPhone.
 
 ## 8. Not known yet
 
