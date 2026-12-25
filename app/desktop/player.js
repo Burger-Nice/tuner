@@ -12,6 +12,7 @@ import { problem, whyFacts } from '../tv/js/reports.js';
 import { S, on, emit, settings } from '../tv/js/state.js';
 import { catalog } from '../tv/js/catalog.js';
 import { gameById, shielded, isSeen } from '../tv/js/games.js';
+import { revealText } from '../tv/js/highlights.js';
 import { playLive } from '../tv/js/player.js';
 import { hm, leftText, fmtTime, teamPalette } from '../tv/js/util.js';
 import { ic, esc, menu, radio, confirm, sheet, tileOf, cleanCh, crestImg } from './ui.js';
@@ -994,7 +995,7 @@ export async function leave() {
 function reveal() {
   const g = P.game?.id ? gameById(P.game.id) : P.R?.gameId ? gameById(P.R.gameId) : null;
   if (!g) return;
-  confirm({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'Its score shows everywhere on this PC from now on.', no: 'Keep it hidden', yes: 'Reveal', onYes: () => emitEvent({ type: 'reveal', session: P.s, id: g.id }) });
+  confirm({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: revealText(), no: 'Keep hidden', yes: 'Reveal', risky: true, onYes: () => emitEvent({ type: 'reveal', session: P.s, id: g.id }) });
 }
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 function setSpeed(d) { const cur = M?.speed || 1; const i = Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(SPEEDS.reduce((a, b) => (Math.abs(b - cur) < Math.abs(a - cur) ? b : a))) + d)); mset('speed', SPEEDS[i]); if (M) M.speed = SPEEDS[i]; say(`Speed ${SPEEDS[i]}×`, 1200); }

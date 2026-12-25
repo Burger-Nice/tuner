@@ -10,7 +10,7 @@ import { focus } from '../focus.js';
 import { contextMenu, confirmMenu } from '../ui.js';
 import { findReplays, replaysOf, replaysLooked, replaysBusy, keptUntil, keepsReplays, nightLabel } from '../catchup.js';
 import { watchFromTipoff, resumeGame, backToLive, sourcesSheet, chooseVideo, lookAgain, pickChannel } from '../replay.js';
-import { hasHighlights, highlightsLead, highlightsOpened } from '../highlights.js';
+import { hasHighlights, highlightsLead, highlightsOpened, revealText } from '../highlights.js';
 import { highlightsFrom } from '../gamemenu.js';
 import { behindReplay, shielded, replayPick, liveByClock, replayProgress, holdGame, boxTable, teamStatsOf } from '../games.js';
 
@@ -88,8 +88,8 @@ function draw() {
     // nothing but its highlights: they have the big button, so this only says what's hidden
     // (once he has opened them, Reveal comes first: it asks)
     const lookB = `<span class="btn2 fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Checking…' : 'Check now'}</span>`, seen = highlightsOpened(g0);
-    const maybe = still ? `Your provider may still add the full game: Rapt checks until ${day}.` : 'Your provider may have added the full game since.';
-    if (highlightsLead(g0)) body = `<div class="state big cu-state hl-lead"><b>The score is hidden</b><p>${seen ? 'Seen the highlights? Reveal the score when you’re ready.' : maybe}</p><div class="row-flex" data-row data-entry="[data-act='${seen ? 'reveal' : 'look'}']">${seen ? revealB : lookB}<span class="btn2 fx" tabindex="-1" data-act="choose">${ic('search')}Pick from its videos</span>${seen ? lookB : revealB}</div>${seen ? `<div class="t-cap">${maybe}</div>` : ''}</div>`;
+    const maybe = lk ? `Your provider hadn’t added the full game at ${hm(lk.at)}.${still ? ` Rapt checks until ${day}.` : ''}` : still ? `Your provider may still add the full game: Rapt checks until ${day}.` : 'Your provider may have added the full game since.';
+    if (highlightsLead(g0)) body = `<div class="state big cu-state hl-lead"><b>The score is hidden</b><p>${seen ? `Seen the highlights? Reveal the score when you’re ready.<br><span class="t-cap">${maybe}</span>` : maybe}</p><div class="row-flex" data-row data-entry="[data-act='${seen ? 'reveal' : 'look'}']">${seen ? revealB : lookB}<span class="btn2 fx" tabindex="-1" data-act="choose">${ic('search')}Provider’s videos</span>${seen ? lookB : revealB}</div></div>`;
     else body = card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${still ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
       `<span class="btn fx" tabindex="-1" data-act="pickch">${ic('live')}Pick the channel</span><span class="btn2 fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Looking…' : 'Look again'}</span><span class="btn2 fx" tabindex="-1" data-act="choose">${ic('search')}Choose a video</span>${revealB}`,
       lk ? `Looked at ${hm(lk.at)} in ${lk.tables ? `${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ` : ''}${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : '');
@@ -119,7 +119,7 @@ export default {
       if (b.dataset.act === 'reveal') {
         // (it's for good, and one Down from Highlights: asked first)
         const g = gameById(id), it = id;
-        if (g) confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'The score, the clock and the records show everywhere.', yes: 'Reveal', no: 'Keep hidden', onYes: () => { reveal(it); draw(); focus(el.querySelector(`[data-tab-g="${tab}"]`)); } });
+        if (g) confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: revealText(), yes: 'Reveal', risky: true, no: 'Keep hidden', onYes: () => { reveal(it); draw(); focus(el.querySelector(`[data-tab-g="${tab}"]`)); } });
         return;
       }
       const gg = gameById(id);

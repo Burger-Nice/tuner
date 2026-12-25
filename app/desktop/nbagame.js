@@ -11,7 +11,7 @@ import { nba, gameById, show, clockText, ordinal, wantSummary, summaryOf, holdGa
 import { findReplays, canReplay, replaysOf, replaysLooked, replaysBusy, keptUntil, nightLabel, keptFor, keptWords, videosNaming, videoMask, matchVideo } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame, lookAgain, playVideoFor } from '../tv/js/replay.js';
 import { playLive, playGame } from '../tv/js/player.js';
-import { hasHighlights, highlightsLead, highlightsOpened } from '../tv/js/highlights.js';
+import { hasHighlights, highlightsLead, highlightsOpened, revealText } from '../tv/js/highlights.js';
 import { toast } from '../tv/js/ui.js';
 import { tipsIn, gameName } from '../tv/js/nba/common.js';
 import { esc, ic, push, back, isShown, menu, confirm, longPress } from './ui.js';
@@ -89,12 +89,18 @@ function shieldCard(g0, g) {
   }
   if (g.state === 'post' && reps) {
     const lk = replaysLooked(g0), day = new Date(g0.date + 3 * 864e5 - 6 * 3600e3).toLocaleDateString('en-GB', { weekday: 'short' });
-    return card(highlightsLead(g0) ? 'The score is hidden' : 'No replay of this game yet', highlightsLead(g0) ? (highlightsOpened(g0) ? 'Seen the highlights? Reveal the score when you’re ready.' : Date.now() < g0.date + 3 * 864e5 ? `Your provider may still add the full game: Rapt checks until ${day}.` : 'Your provider may have added the full game since.') : `Full games often reach Movies a few hours after the final. ${Date.now() < g0.date + 3 * 864e5 ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
-      `${canReplay(g0) ? `<button class="ghost sm" data-gact="pickch">${ic('live')}Pick the channel</button>` : ''}<button class="ghost sm" data-gact="look">${ic('refresh')}${highlightsLead(g0) ? (replaysBusy(g0) ? 'Checking…' : 'Check now') : replaysBusy(g0) ? 'Looking…' : 'Look again'}</button><button class="ghost sm" data-gact="choose">${ic('search')}${highlightsLead(g0) ? 'Pick from its videos' : 'Choose a video'}</button>${rv}`,
-      lk && !highlightsLead(g0) ? `Looked at ${hm(lk.at)} in ${lk.tables ? `${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ` : ''}${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : highlightsOpened(g0) && highlightsLead(g0) ? `Your provider may ${Date.now() < g0.date + 3 * 864e5 ? `still add the full game: Rapt checks until ${day}` : 'have added the full game since'}.` : '');
+    const still = Date.now() < g0.date + 3 * 864e5, look = (busy, idle) => `<button class="ghost sm" data-gact="look">${ic('refresh')}${replaysBusy(g0) ? busy : idle}</button>`;
+    if (highlightsLead(g0)) {
+      const more = `${lk ? `Your provider hadn’t added the full game at ${hm(lk.at)}.${still ? ` Rapt checks until ${day}.` : ''}` : still ? `Your provider may still add the full game: Rapt checks until ${day}.` : 'Your provider may have added the full game since.'}`;
+      return card('The score is hidden', highlightsOpened(g0) ? `Seen the highlights? Reveal the score when you’re ready.<small>${more}</small>` : more,
+        `${look('Checking…', 'Check now')}<button class="ghost sm" data-gact="choose">${ic('search')}Provider’s videos</button>${rv}`);
+    }
+    return card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${still ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
+      `${canReplay(g0) ? `<button class="ghost sm" data-gact="pickch">${ic('live')}Pick the channel</button>` : ''}${look('Looking…', 'Look again')}<button class="ghost sm" data-gact="choose">${ic('search')}Choose a video</button>${rv}`,
+      lk ? `Looked at ${hm(lk.at)} in ${lk.tables ? `${lk.tables} channel archive${lk.tables === 1 ? '' : 's'} and ` : ''}${lk.videos} NBA video${lk.videos === 1 ? '' : 's'}` : '');
   }
   if (g.state === 'post') return card(`${name} is hidden`, 'Looking for a replay of it…', rv);
-  return card('The box score and plays are hidden', `The spoiler shield covers ${name}. Revealing it shows its score everywhere on this PC, from now on.`, `<button class="ghost sm" data-act="back">Keep it hidden</button>${rv}`);
+  return card('The box score and plays are hidden', `The spoiler shield covers ${name}. ${revealText()}`, `<button class="ghost sm" data-act="back">Keep hidden</button>${rv}`);
 }
 
 function gameHtml() {
@@ -122,7 +128,7 @@ function gameHtml() {
   }
   if (g.state !== 'post') acts.push(['mv', `${ic('grid')}Multiview`]);
   if (hasHighlights(g0)) { const hl = ['highlights', `${ic('play')}Highlights${highlightsLead(g0) ? ' on YouTube' : ''}`, best ? 0 : 1]; if (best) acts.push(hl); else { acts.forEach((x) => { x[2] = 0; }); acts.unshift(hl); } }
-  if (hid && g.state !== 'pre') acts.push(['reveal', `${ic('eyeOff')}Reveal score`]);
+  if (hid && g.state !== 'pre') acts.push(['reveal', `${ic('eye')}Reveal score`]);
   const actHtml = acts.length ? `<div class="nb-act nbz gm-act">${acts.map(([a, l, p]) => `<button class="${p ? 'pill' : 'ghost'}" data-gact="${a}">${l}</button>`).join('')}</div>` : '';
   const tabs = TABS.filter(([k]) => !(hid && k === 'plays') && !(k === 'replays' && g.state === 'post' && !canReplay(g0)));
   if (!tabs.some(([k]) => k === gTab)) gTab = 'sum';

@@ -906,3 +906,16 @@ body.playing::before { display: none; }
 .nb-hero .act > *, .tp-head .nb-act > * { padding: 0 14px; }
 .gm-cov .act .ghost.sm { height: 44px; padding: 0 14px; }
 .nb-hero .ey svg { width: 14px; height: 14px; margin-left: -4px; flex: none; }   /* (the card's names open its game page) */
+.gm-cov p small { display: block; margin-top: 4px; font: var(--ph-cap); color: var(--a-text-3); }
+/* the game page's top: the teams' colours, as on Home */
+.gm-hero { position: relative; padding-bottom: 18px; overflow: hidden; }
+.gm-hero > :not(.field) { position: relative; }
+.gm-hero .ph-top { background: none; }
+.gm-hero .field .home, .gm-hero .field .edge { left: 58%; }
+.gm-hero .field .shade { height: 62%; }
+.gm-hero .gm-st, .gm-hero .gm-side > span { color: var(--a-text-1); }
+.gm-hero .gm-mid { padding: 10px; border-radius: 12px; background: rgba(21,19,29,.82); }
+.gm-hero .gm-hid { flex-direction: column; color: var(--a-text-1); }
+.gm-hero .crest { background: none; }
+.gm-hero .gm-act { justify-content: center; }
+.gm-hero .ph-back { color: var(--a-text-1); }

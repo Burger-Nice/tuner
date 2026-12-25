@@ -133,7 +133,7 @@ export function teamPage({ pushed = false } = {}) {
     if (highlightsLead(g)) return { btns: [['highlights', `${ic('play')}Highlights on YouTube`], highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', v.hidden ? 'Game page' : 'Box score']], cap: `Last game${dot}${s.word} ${esc(s.op.name)}<br>` + (v.hidden ? 'Score hidden' : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}`) };
     if (row) {
       const k = row.kind;
-      if (k === 'live-tipoff') return { btns: [['watch', `${ic('play')}Watch live`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], v.hidden ? ['reveal', `${ic('eyeOff', 'sm')}Reveal ${esc(gameName(g))}`] : ['game', 'Box score']], cap: '' };
+      if (k === 'live-tipoff') return { btns: [['watch', `${ic('play')}Watch live`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], v.hidden ? ['reveal', `${ic('eye', 'sm')}Reveal ${esc(gameName(g))}`] : ['game', 'Box score']], cap: '' };
       if (k === 'behind') return { btns: [['rp:resume', `${ic('play')}Resume`], ['rp:golive', 'Back to live'], ['game', 'Game page']], cap: '' };
       if (k === 'resume') return { btns: [['rp:resume', `${ic('play')}Resume`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], ['game', 'Game page']], cap: '' };
       if (k === 'morning') return { btns: [['rp:tipoff', `${ic('play')}Watch from tip-off`], ['game', 'Game page']], cap: sourceCaption(row.src) };
@@ -147,7 +147,7 @@ export function teamPage({ pushed = false } = {}) {
     }
     if (g.state === 'in') {
       return {
-        btns: [['watch', `${ic('play')}Watch live`], v.hidden ? ['reveal', `${ic('eyeOff', 'sm')}Reveal ${esc(gameName(g))}`] : ['game', 'Box score']],
+        btns: [['watch', `${ic('play')}Watch live`], v.hidden ? ['reveal', `${ic('eye', 'sm')}Reveal ${esc(gameName(g))}`] : ['game', 'Box score']],
         cap: v.hidden ? 'Score hidden' : `${esc(clockText(v.g))}${dot}${esc(s.me.score)}–${esc(s.op.score)}`,
       };
     }
@@ -465,7 +465,7 @@ export function teamPage({ pushed = false } = {}) {
       { icon: 'score', label: 'Open the game', run: () => push('game', { id: g.id }) },
     ];
     if (hasHighlights(g)) rows.unshift({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(tile, g) });
-    if (v.hidden) rows.push({ icon: 'eyeOff', label: 'Reveal score', run: () => reveal({ dataset: { g: g.id }, hasAttribute: () => true }, () => draw()) });
+    if (v.hidden) rows.push({ icon: 'eye', label: 'Reveal score', run: () => reveal({ dataset: { g: g.id }, hasAttribute: () => true }, () => draw()) });
     if (!rp) return contextMenu(tile, rows);
     // with a replay (catch-up 5.4): Watch from tip-off first (live: Watch live, From tip-off), the opponent's crest
     rows.find((r) => r.icon === 'chevR').lead = tc(s.op, 's24');

@@ -20,7 +20,7 @@ import { resumeItem, openTitle } from '../actions.js';
 import { launchOpen, launchDone } from '../launch.js';
 import { ringFor, ringName } from '../ring.js';
 import { gameMenu, highlightsFrom } from '../gamemenu.js';
-import { hasHighlights, highlightsLead, highlightsOpened } from '../highlights.js';
+import { hasHighlights, highlightsLead, highlightsOpened, revealText } from '../highlights.js';
 import { tipsIn } from '../nba/common.js';
 import { morningGame, WINDOW, findReplays, replaysOf, programmeView, heroRow, videoMask, sourceCaption } from '../catchup.js';
 import { heroAct, heroHold, resumeGame, watchFromTipoff, playProgramme } from '../replay.js';
@@ -747,7 +747,7 @@ function lineAct(l, act) {
   if (l.kind === 'ch') { if (act === 'ok') return tune(l.ch); return go('live', { ch: l.ch.id }); }
   if (l.kind === 'pick' && act === 'ok') return pickSheet();
 }
-const askReveal = (g) => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'The score, the clock and the records show everywhere.', yes: 'Reveal', no: 'Keep hidden', onYes: () => reveal(g.id) });
+const askReveal = (g) => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: revealText(), yes: 'Reveal', risky: true, no: 'Keep hidden', onYes: () => reveal(g.id) });
 function gameAct(g, v, act) {
   const kind = v.row;
   if (act === 'ok') {
@@ -801,7 +801,7 @@ function lineHold(l, node) {
     if (g.state === 'in') rowsM.push({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'live', label: 'Other channels', run: () => otherFeeds(g) });
     if (g.state === 'pre' && ch) rowsM.push({ icon: 'play', label: 'Watch pre-game', run: () => playGame(g) });
     if (hasHighlights(g)) rowsM.push({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(node, g) });
-    if (hid) rowsM.push({ icon: 'eyeOff', label: 'Reveal score', run: () => askReveal(g) });
+    if (hid) rowsM.push({ icon: 'eye', label: 'Reveal score', run: () => askReveal(g) });
     rowsM.push({ icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) }, { icon: 'chevR', label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) }, { icon: 'chevR', label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) });
     return contextMenu(node, rowsM);
   }

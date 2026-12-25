@@ -124,7 +124,10 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   const seen = () => ev(() => [...document.querySelectorAll('[data-act="reveal"], [data-gact="reveal"]')].some((x) => x.offsetParent));
   await p.keyboard.press('Escape'); await p.waitForTimeout(500);
   check('hidden: not opened yet', await ev((id) => !HL.highlightsOpened(GM.gameById(id)), G));
-  list = [vid('cut', 3)]; await openOn(); o = await last();
+  list = [vid('cut', 3)]; await openOn(); await p.waitForTimeout(900);
+  check('hidden, the first time: YouTube may show scores, said once', !opened.length && await ev(() => [...document.querySelectorAll('[data-act="yes"]')].filter((x) => x.offsetParent).pop()?.textContent === 'Open YouTube'));
+  await ev(() => [...document.querySelectorAll('[data-act="yes"]')].filter((x) => x.offsetParent).pop().click()); await last();
+  await openOn(); o = await last();
   check('hidden, its own video: it opens, and Rapt knows he has', o.join() === link('https://www.youtube.com/watch?v=cut________') && await ev((id) => HL.highlightsOpened(GM.gameById(id)), G) && await seen(), o);
   down = true; await openOn(); await p.waitForTimeout(900);
   const asks = (re) => ev((s) => [...document.querySelectorAll('[data-act="yes"], [data-act="alt"]')].filter((x) => x.offsetParent).map((x) => x.textContent).join() === s, re);

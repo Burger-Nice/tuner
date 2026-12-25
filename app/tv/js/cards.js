@@ -113,9 +113,10 @@ export function gameCard(g0, i) {
   else plate = `<span class="plate"><span class="x"><span class="score md"${g.state === 'post' && !awWin ? ' style="opacity:.7"' : ''}>${esc(g.away.score)}</span><span class="score md"${g.state === 'post' && !hwWin ? ' style="opacity:.7"' : ''}>${esc(g.home.score)}</span></span></span>`;
   const lose = (w) => (g.state === 'post' && !v.hidden && !w ? ' lose' : '');
   const rec = (t) => (v.hidden || behind ? '' : recText(t));   // (a hidden plate drops the records: 5.3)
+  const room = (r) => (/<svg/.test(r) ? 6 : 10);   // (the shield's mark after a record takes a letter or two)
   return `<div class="gc fx" tabindex="-1" data-i="${i}" data-g="${esc(g0.id)}" data-key="g:${esc(g0.id)}" data-hold><div class="st">${st}${tv}</div>
-    <div class="tr${lose(awWin)}${g.away.name.length > 10 ? ' long' : ''}">${edge(g.away)}${crest(g.away)}<span class="nm">${esc(g.away.name)}</span><span class="rc">${rec(g.away)}</span></div>
-    <div class="tr${lose(hwWin)}${g.home.name.length > 10 ? ' long' : ''}">${edge(g.home)}${crest(g.home)}<span class="nm">${esc(g.home.name)}</span><span class="rc">${rec(g.home)}</span></div>${plate}
+    <div class="tr${lose(awWin)}${g.away.name.length > room(rec(g.away)) ? ' long' : ''}">${edge(g.away)}${crest(g.away)}<span class="nm">${esc(g.away.name)}</span><span class="rc">${rec(g.away)}</span></div>
+    <div class="tr${lose(hwWin)}${g.home.name.length > room(rec(g.home)) ? ' long' : ''}">${edge(g.home)}${crest(g.home)}<span class="nm">${esc(g.home.name)}</span><span class="rc">${rec(g.home)}</span></div>${plate}
     <div class="pk ellipsis">${esc(g.away.name)} ${g.state === 'pre' || v.hidden ? 'at' : `${esc(g.away.score)} – ${esc(g.home.score)}`} ${esc(g.home.name)}</div></div>`;
 }
 

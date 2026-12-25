@@ -7,7 +7,7 @@ import { store, scoped, emit } from './state.js';
 import { show, behindReplay } from './games.js';
 import { toast } from './ui.js';
 import { canReplay } from './catchup.js';
-import { host } from './account/acct.js';
+import { host, me } from './account/acct.js';
 
 const MIN = 60e3, H = 60 * MIN;
 // A game's own video comes within hours of the final. Not later than 30 h after tip-off: the same teams can meet again two days later.
@@ -63,6 +63,9 @@ async function lookUp(g) {
   } catch { return { ...none, failed: true }; } finally { clearTimeout(t); }
 }
 
+// What the question before a reveal says, on all three apps. What he has seen follows his account to his other devices.
+export const revealText = (many) => `${many ? 'Their' : 'Its'} score${many ? 's' : ''}, records and stories show from now on${me() ? ', on all your devices' : ''}.`;
+
 export const videoUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
 export function searchUrl(g) {
   const day = new Date(g.date).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' });
@@ -86,7 +89,7 @@ async function openLink(url) {
 
 const mins = (x) => `${Math.round(x.seconds / 60)} min`;
 let busy = false;
-// ui, each app's own: menu(rows) asks which of the two cuts; ask({ title, text, yes, no, onYes, alt, onAlt, yesFirst }) a question; here() is he
+// ui, each app's own: menu(rows) asks which of the two cuts; ask({ title, text, yes, no, onYes, alt, onAlt, yesFirst, risky }) a question; here() is he
 // still where he pressed it (nothing opens over another page)
 export async function openHighlights(g, ui) {
   const { menu, ask, here = () => true } = ui;
@@ -113,13 +116,18 @@ export async function openHighlights(g, ui) {
       // (a search's titles, pictures and lengths can give the result away)
       if (!hid) return await go();
       const search = async () => { if (await go()) opened(g); };
-      const s = { no: 'Not now', yes: 'Search YouTube', onYes: search };
-      if (failed) return ask({ ...s, title: 'Couldn’t look for the highlights', text: 'Rapt couldn’t reach its list of videos. A YouTube search may show the score.', yes: 'Try again', yesFirst: true, onYes: () => openHighlights(g, ui), alt: 'Search YouTube', onAlt: search });
+      const s = { no: 'Not now', yes: 'Search YouTube', onYes: search, risky: true };
+      if (failed) return ask({ ...s, title: 'Couldn’t look for the highlights', text: 'Rapt couldn’t reach its list of videos. A YouTube search may show the score.', yes: 'Try again', yesFirst: true, risky: false, onYes: () => openHighlights(g, ui), alt: 'Search YouTube', onAlt: search });
       if (Date.now() - g.date > KEPT) return ask({ ...s, title: 'This game is over 30 days old', text: 'Rapt only knows the videos of the last 30 days. A YouTube search may show the score.' });
       if (Date.now() - g.date > TO) return ask({ ...s, title: 'No highlights found', text: 'Rapt has no NBA video of this game. A YouTube search may show the score.' });   // (none will come any more)
       return ask({ ...s, title: 'No highlights yet', text: 'They’re usually up a few hours after the game. A YouTube search may show the score.' });
     }
-    const play = async (x) => { if (await openLink(videoUrl(x.id))) opened(g); };
+    const start = async (x) => { if (await openLink(videoUrl(x.id))) opened(g); };
+    // (YouTube's own page is out of Rapt's hands: said once, the first time)
+    const play = (x) => {
+      if (!hid || store.get('hlTold')) return start(x);
+      ask({ title: 'YouTube isn’t covered by your shield', text: 'Its page shows the video’s length, and other videos there may show scores.', no: 'Not now', yes: 'Open YouTube', yesFirst: true, onYes: () => { store.set('hlTold', true); start(x); } });
+    };
     if (!cut || !longer) return await play(cut || longer);
     menu([
       { icon: 'play', label: `Highlights · ${hid ? 'the main plays' : mins(cut)}`, run: () => play(cut) },

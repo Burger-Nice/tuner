@@ -1613,3 +1613,5 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .tp-head > * { grid-column: 1 / -1; }
 .tp-head > .tp-plate { grid-column: 1; }
 .tp-head > .tp-rec { grid-column: 2; margin-top: 12px; }
+.gm-cov p small { display: block; margin-top: 4px; font: 500 14px/20px var(--a-font-text); color: var(--a-text-3); }
+html.pv-up #toast { bottom: 150px; }   /* (over the player's bar; on the root element, so the overlay window has it too) */

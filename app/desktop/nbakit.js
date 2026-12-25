@@ -4,7 +4,7 @@
 import { esc, ic, crestImg, confirm, menu, current } from './ui.js';
 import { unseenFor, markSeen, markSeenMany, revealAll, gameById, knownGames } from '../tv/js/games.js';
 import { gameName } from '../tv/js/nba/common.js';
-import { hasHighlights, openHighlights } from '../tv/js/highlights.js';
+import { hasHighlights, openHighlights, revealText } from '../tv/js/highlights.js';
 
 const { NBA } = window;
 // A crest in its disc: a team ({ abbr, logo }) or an abbreviation.
@@ -26,13 +26,13 @@ export function revealIds(ids, then) {
   if (!list.length) { then?.(); return; }
   if (list.length === 1 && !all) {
     const g = gameOf(list[0]);
-    confirm({ title: `Reveal ${g ? gameName(g) : 'this game'}?`, text: 'Its score, record and stories show in Rapt on this PC from now on.', no: 'Keep hidden', yes: 'Reveal', onYes: () => { markSeen(list[0]); then?.(); } });
+    confirm({ title: `Reveal ${g ? gameName(g) : 'this game'}?`, text: revealText(), no: 'Keep hidden', yes: 'Reveal', risky: true, onYes: () => { markSeen(list[0]); then?.(); } });
     return;
   }
-  confirm({ title: `Reveal ${list.length} results?`, text: all ? 'Every score, record and story up to now shows.' : 'Their scores, records and stories show.', no: 'Keep hidden', yes: 'Reveal', onYes: () => { if (all) revealAll(); else markSeenMany(list); then?.(); } });
+  confirm({ title: `Reveal ${list.length} results?`, text: all ? 'Every score, record and story up to now shows.' : revealText(true), no: 'Keep hidden', yes: 'Reveal', risky: true, onYes: () => { if (all) revealAll(); else markSeenMany(list); then?.(); } });
 }
 // A Reveal button naming its game (never the first button of a card).
-export const revealBtn = (games, cls = 'ghost sm') => (games?.length ? `<button class="${cls} nb-rv" data-reveal="${esc(games.map((g) => g.id).join(','))}">${ic('eyeOff')}<span class="ellipsis">${games.length === 1 ? `Reveal ${esc(gameName(games[0]))}` : `Reveal ${games.length} results`}</span></button>` : '');
+export const revealBtn = (games, cls = 'ghost sm') => (games?.length ? `<button class="${cls} nb-rv" data-reveal="${esc(games.map((g) => g.id).join(','))}">${ic('eye')}<span class="ellipsis">${games.length === 1 ? `Reveal ${esc(gameName(games[0]))}` : `Reveal ${games.length} results`}</span></button>` : '');
 // Taps on [data-reveal] inside root: the confirm, then redraw.
 export function onReveal(root, redraw) {
   root.addEventListener('click', (e) => {

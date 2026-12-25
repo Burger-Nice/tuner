@@ -53,6 +53,8 @@ or iPhone** (section 5). Reviewed independently: `REVIEW-independent-1.md`, `REV
 
 - Once he has opened a hidden game's highlights (or accepted a search for them), Reveal score stands beside them and always asks; the game page
   stays one step away: hold OK on the TV's card, a tap on the teams on the iPhone, the ⋯ on Windows.
+- What he has opened (`hlOpened`) stays on the device: it is a hint, not something seen, so it does not follow the account. What he
+  reveals does, and the question says so. The first time a hidden game goes to YouTube, Rapt says once that its shield does not reach there.
 - When the list can't be reached, Try again leads and has the focus, since it gives nothing away; the search is last. From 30 h after
   tip-off no video is expected any more, and the question says so.
 

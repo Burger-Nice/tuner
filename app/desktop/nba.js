@@ -151,6 +151,7 @@ function draw() {
   if (!el) return;
   paint(el, top() + `<div class="nb-body" data-sec-body="${sec}">${(BODY[sec] || gamesHtml)()}</div>`);
   if (sec === 'team' && favTeam()) placeRails(el, favTeam(), stOf(favTeam()));
+  else if (favTeam()) stOf(favTeam()).placed = false;   // (the next visit draws the schedule anew: on the game that matters again)
   if (sec === 'teamstats' && L.centre) {
     const r = el.querySelector(`.ts-row[data-team="${favTeam()}"]`);
     if (r) { L.centre = false; el.scrollTop = Math.max(0, r.offsetTop - el.clientHeight / 2); }
@@ -250,7 +251,7 @@ function cardMenu(g) {
         { label: `${g.away.name} page`, lead: crestImg(team(g.away), 28), run: () => push('team', { abbr: g.away.abbr }) },
         { label: `${g.home.name} page`, lead: crestImg(team(g.home), 28), run: () => push('team', { abbr: g.home.abbr }) },
         { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) },
-        hidden(g) ? { label: 'Reveal score', icon: 'eyeOff', run: () => revealIds([g.id], draw) } : null,
+        hidden(g) ? { label: 'Reveal score', icon: 'eye', run: () => revealIds([g.id], draw) } : null,
       ]);
 }
 function mountRest() {
