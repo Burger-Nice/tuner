@@ -838,7 +838,7 @@ export function posterMenu(node, x, r, extra = []) {
     { icon: 'close', label: 'Not interested', run: () => { R.notWanted(x); toast(`${x.name} won't be suggested for 30 days`); } },
   ];
   if (r && !r.live) list.push({ icon: 'info', label: 'Why this row?', run: () => whySheet(r) }, { icon: 'eyeOff', label: 'Hide this row', run: () => { R.hideRow(r); toast(`${r.name} is hidden. Account > Home rows brings it back`, 4000); } });
-  return contextMenu(node, [...list, ...extra], { title: x.name });
+  return contextMenu(node, Object.assign([...extra, ...list], { focus: extra.length }), { title: x.name });
 }
 async function whySheet(r) {
   const w = await R.whyRow(r);

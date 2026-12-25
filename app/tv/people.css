@@ -36,6 +36,7 @@ html.rep .d-page{transition:none}
 .pn-half .t-body{color:var(--a-text-2)}
 .rowtitle.on .pn-keys{display:flex}
 .d-page>.pn-h{position:absolute;left:168px;top:27px;width:744px}
+.d-page>.pn-h>.t-display{padding-bottom:6px;margin-bottom:-6px}   /* (room for a g or a y) */
 .pn-f{margin-top:4px;color:var(--a-text-2)}
 .pn-b{display:flex;align-items:flex-end;gap:16px;margin-top:8px;width:max-content}
 .pn-b .t-body{width:640px;flex:none}

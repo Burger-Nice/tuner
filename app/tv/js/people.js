@@ -166,6 +166,8 @@ export const underPoster = (it, row) => [when(it, row), it.as].filter(Boolean).j
 const when = (it, row) => it.year || (row === 'soon' ? 'No date yet' : '');
 // In Top rated: the rating it is sorted by, after the year
 export const withRating = (it) => (+it.rating ? { ...it, year: [it.year, `★ ${(+it.rating).toFixed(1)}`].filter(Boolean).join(' · ') } : it);
+// In Known for, which has both: which are series
+export const withKind = (it) => (it.kind === 'series' ? { ...it, year: [it.year, 'Series'].filter(Boolean).join(' · ') } : it);
 // … on the TV and the iPhone, whose posters are narrow: the part has a line of its own
 export const underNarrow = (it, row) => [it.as, when(it, row)].filter(Boolean).join('\n');
 // A title's people in one line, for a page where their row is far down: "Creator Ava Lind · Ida Holt, Theo Vance"
