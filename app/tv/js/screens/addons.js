@@ -179,9 +179,9 @@ function full(html, opts = {}) { return openOverlay(`<div class="ad-full">${html
 
 // ---------- new to Stremio (no-provider SPEC 2.2): what to do on another screen, with its sign-up page as a QR code ----------
 function stremioNew() {
-  const ov = full(`<div class="abs" style="left:48px;top:27px"><img src="tv/brand/assets/lockup.svg" height="40" alt="Rapt"></div><div class="abs t-head" style="left:48px;top:84px">New to Stremio</div><div class="abs t-body" style="left:48px;top:120px">${WORDS.need}</div>
+  const ov = full(`<div class="abs" style="left:48px;top:27px"><img src="tv/brand/assets/lockup.svg" height="40" alt="Rapt"></div><div class="abs t-head" style="left:48px;top:84px">New to Stremio</div><div class="abs t-body" style="left:48px;top:120px">${WORDS.films[1]}</div>
     <div class="abs" style="left:48px;top:148px;width:450px">${stepsHtml()}</div>
-    <div class="abs st-qrs">${[[1, 0, 'stremio.com/register'], [2, 1, 'web.stremio.com, Add-ons']].map(([no, i, at]) => `<div><span class="qr">${qrSvg(WORDS.steps[i][2], 172)}</span><b>${no}</b><span class="t-cap">${at}</span></div>`).join('')}</div>
+    <div class="abs st-qrs">${[[1, 0, 'Sign up', 'stremio.com/register'], [3, 2, 'Add-ons', 'web.stremio.com']].map(([no, i, what, at]) => `<div><span class="qr">${qrSvg(WORDS.steps[i][2], 172)}</span><b>${no}</b><span class="t-body">${what}</span><span class="t-cap" style="display:block;margin-top:4px">${at}</span></div>`).join('')}</div>
     <div class="abs row-flex org-l" data-row style="left:48px;top:452px;gap:22px"><span class="btn fx" tabindex="-1" data-act="have">Done, sign in</span><span class="btn2 fx" tabindex="-1" data-act="no">Back</span></div>`, {
     focusSel: '[data-act="have"]', onClick: (act) => { ov.close(); if (act === 'have') stremioCode(); },
   });

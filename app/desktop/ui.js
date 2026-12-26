@@ -227,7 +227,7 @@ export const facts = (list) => list.filter(Boolean).map((x) => (typeof x === 'st
 export const crestImg = (t, size = 26) => `<span class="crest" style="width:${size}px;height:${size}px"><img src="${esc(t?.logo || window.NBA?.logoFor?.(t?.abbr) || '')}" alt="" onerror="this.style.opacity=0"></span>`;
 export const tileOf = (ch) => `<span class="tile">${ch?.logo ? `<img src="${esc(ch.logo)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${esc(initialsOf(ch.name)).replace(/'/g, '')}'))">` : esc(initialsOf(ch?.name))}</span>`;
 export const initialsOf = (n) => String(n || '').replace(/^[A-Z]{2,4}\s*[:|]\s*/, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase().slice(0, 3);
-export const avatar = () => { const n = (window.__dkAcc?.() || '').match(/\p{L}/u)?.[0]?.toUpperCase(); return `<button class="avatar" data-act="account" aria-label="Account" data-tip="Account · Ctrl ,">${n ? esc(n) : ic('user')}</button>`; };
+export const avatar = () => { const n = (window.__dkAcc?.() || '').match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase(); return `<button class="avatar${n ? '' : ' none'}" data-act="account" aria-label="Account" data-tip="Account · Ctrl ,">${n ? esc(n) : ic('user')}</button>`; };
 export { cleanCh, cleanGroup } from '../tv/js/names.js';
 // a key cap
 export const kc = (k) => `<span class="k">${esc(k)}</span>`;

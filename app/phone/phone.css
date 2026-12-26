@@ -1281,3 +1281,5 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .st-more [data-act="link"] { color: var(--a-pink-text); } .ag-link.quiet { color: var(--a-text-2) !important; }
 .state.st-live .ghost { margin: 10px auto 0; }
 .st-nopw { display: block;  font-size: 14px; color: var(--a-pink-text); margin: 10px 0 0; padding: 6px 0; text-align: left; } .st-wait { display: flex; align-items: center; gap: 10px; } .st-wait[hidden] { display: none; }
+.state .st-paid.soft { color: var(--a-text-2); } .state.st-live p:has(+ .soft) { color: var(--a-text-1); }
+.avatar.none i { background: var(--a-surface-3); } .avatar.none i svg { stroke: var(--a-text-2); }

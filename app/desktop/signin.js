@@ -41,7 +41,7 @@ function drawPage() {
   {
     const x = mode === 'xtream';
     card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>${refused ? 'Your provider' : 'Add an IPTV provider'}</h2>${refused || err ? '' : `<p>${WORDS.prov}</p>`}
-      ${refused ? `<div class="si-err st-ref" role="alert">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${refused.type === 'm3u' ? WORDS.refusedLink : WORDS.refused} ${WORDS.meanwhile}</span></div>` : err ? `<div class="si-err st-ref" role="alert">${ic('bang')}<span>${esc(err)}</span></div>` : ''}
+      ${refused ? `<div class="si-err st-ref" role="alert">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${refused.type === 'm3u' ? WORDS.refusedLink : WORDS.refused}</span></div>` : err ? `<div class="si-err st-ref" role="alert">${ic('bang')}<span>${esc(err)}</span></div>` : ''}
       <div class="chips"><button type="button" class="chip${x ? ' sel' : ''}" data-mode="xtream">Server and login</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">One link (M3U)</button></div>
       ${x ? '<p class="st-small">Some call it an Xtream Codes login.</p>' : ''}
       <form id="siForm" autocomplete="on" onsubmit="return false">${x
@@ -49,7 +49,7 @@ function drawPage() {
           + field('siUser', 'Username', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="next"')
           + `<label for="siPass">Password</label><div class="si-in"><input id="siPass" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" enterkeyhint="go"><button type="button" class="show" data-act="show">Show</button></div>`
         : field('siUrl', 'Playlist link', 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="http://…/get.php?username=…" enterkeyhint="go"')}
-      <div class="st-btns"><button type="button" class="ghost" data-act="skipprov">Not now</button><button type="submit" class="pill${busy ? '' : ''} noicon" data-act="go" id="siGo">${busy ? 'Signing in…' : 'Sign in'}</button></div></form><p class="st-small st-goes">${acct.me() ? 'It is kept in your Rapt account too, locked.' : 'Your login goes only to that provider.'}</p></div>`;
+      <div class="st-btns"><button type="button" class="ghost" data-act="skipprov">Not now</button><button type="submit" class="pill${busy ? '' : ''} noicon" data-act="go" id="siGo">${busy ? 'Signing in…' : 'Sign in'}</button></div></form><p class="st-small st-goes">${refused ? WORDS.meanwhile : acct.me() ? 'It is kept in your Rapt account too, locked.' : 'Your login goes only to that provider.'}</p></div>`;
   }
   el.innerHTML = `${window.tuner ? wallHtml() : ''}<div class="si si-form">${topHtml()}${card}</div>`;
 }

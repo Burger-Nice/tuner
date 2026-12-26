@@ -56,7 +56,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await go('nba'); await p.waitForTimeout(1500);
   check('NBA: scores work and nothing says a channel is missing', !/No channel|Looking for the channel|Choose channel/.test(await text())); await shot('nba');
   await ev(async () => { const P = await import(new URL('tv/js/player.js', location.href)), G = await import(new URL('tv/js/games.js', location.href)); P.playGame(G.myGame() || G.nba.games?.[0]); });
-  check('Watch live asks for a provider', await wait(() => /Games play from an IPTV provider/.test(document.body.innerText))); await shot('watch');
+  check('Watch live asks for a provider', await wait(() => /To watch games here, add an IPTV provider/.test(document.body.innerText))); await shot('watch');
   await act('[data-act="yes"]'); check('Add a provider: its login', await vis('[data-act="later"], [data-act="skipprov"]'));
   await act('[data-act="later"], [data-act="skipprov"]'); check('and Not now goes back to where it was', await screen() === 'nba', await screen());
   // (from a page opened on top of a tab too; and a finished game never speaks of replays a provider would keep)
