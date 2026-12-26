@@ -2,7 +2,7 @@
 // full-game videos in the provider's Movies), matching videos to games, the shield's masks for guide text and video
 // titles, the hero state rows and the one "replays until" formatter. No DOM in here; replay.js plays what this finds.
 import { esc, dateText } from './util.js';
-import { S, settings, emit, on } from './state.js';
+import { S, settings, emit, on, store, scoped } from './state.js';
 import { catalog, ensure, qualityOf, langOf, prefLangs, prettyCat } from './catalog.js';
 import { pastFor, pastNow } from './guide.js';
 import { launchDone } from './launch.js';
@@ -336,11 +336,15 @@ export function heroRow(g) {
   return src && Date.now() - g.date < WINDOW + 12 * H ? { kind: 'seen', src } : null;
 }
 // Does the provider keep recordings of any channel? (false: no replay can come from a channel. Unknown until its list is here.)
+// (what it was last time stands in until then, so a button doesn't change under his thumb)
 let keeps = { of: null, any: true };
 export function keepsReplays() {
   const items = catalog.live?.items;
-  if (!items?.length) return true;
-  if (keeps.of !== items) keeps = { of: items, any: items.some((ch) => ch.archive > 0 && !ch._sep) };
+  if (!items?.length) return store.get(scoped('keepsReplays')) !== false;
+  if (keeps.of !== items) {
+    keeps = { of: items, any: items.some((ch) => ch.archive > 0 && !ch._sep) };
+    if (store.get(scoped('keepsReplays')) !== keeps.any) store.set(scoped('keepsReplays'), keeps.any);
+  }
   return keeps.any;
 }
 // There may be a replay of it to watch, or a channel to pick for one

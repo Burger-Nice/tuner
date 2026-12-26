@@ -216,7 +216,7 @@ function cinemetaMeta(id, host) {
   return {
     id: x.imdb, imdb_id: x.imdb, type: x.type, name: x.name, year: String(x.year), releaseInfo: x.type === 'series' ? `${x.year}–` : String(x.year), runtime: `${x.runtime} min`,
     description: x.overview, genres: x.genres, genre: x.genres, country: x.country, imdbRating: x.rating.toFixed(1), moviedb_id: x.tmdb, director: [], cast: [],
-    poster: poster(x) ? img(poster(x)) : '', background: backdrop(x) ? img(backdrop(x)) : '', logo: has(`${x.slug}-logo.png`) ? img(`/${x.slug}-logo.png`) : '',
+    trailerStreams: x.slug === 'freesolo' ? [] : [{ title: x.name, ytId: `${x.slug.slice(0, 7)}cin`.padEnd(11, '_') }], poster: poster(x) ? img(poster(x)) : '', background: backdrop(x) ? img(backdrop(x)) : '', logo: has(`${x.slug}-logo.png`) ? img(`/${x.slug}-logo.png`) : '',
     ...(x.type === 'series' ? { videos: videos(x) } : {}),
   };
 }
@@ -303,7 +303,7 @@ function answer(req, res, u, p) {
     return true;
   }
   if ((m = /^\/(movie|tv)\/(\d+)\/recommendations$/.exec(rest))) { const x = byTmdb.get(`${m[1] === 'tv' ? 'series' : 'movie'}:${m[2]}`); J(res, { page: 1, results: x ? recommendations(x).map(result) : [], total_results: 0, total_pages: 1 }); return true; }
-  if ((m = /^\/(movie|tv)\/(\d+)$/.exec(rest))) { const x = byTmdb.get(`${m[1] === 'tv' ? 'series' : 'movie'}:${m[2]}`); if (!x) { J(res, { success: false, status_code: 34 }, 404); return true; } J(res, { ...details(x), ...(x.type === 'series' && /aggregate_credits/.test(q.get('append_to_response') || '') ? { created_by: makerOf(x) ? [personOf(makerOf(x))] : [], aggregate_credits: { cast: credits(x).cast.map((y) => ({ ...y, roles: [{ character: y.character, episode_count: 12 }] })), crew: [] } } : {}) }); return true; }
+  if ((m = /^\/(movie|tv)\/(\d+)$/.exec(rest))) { const x = byTmdb.get(`${m[1] === 'tv' ? 'series' : 'movie'}:${m[2]}`); if (!x) { J(res, { success: false, status_code: 34 }, 404); return true; } J(res, { ...details(x), ...(/videos/.test(q.get('append_to_response') || '') ? { videos: { results: ytVideos(x) } } : {}), ...(x.type === 'series' && /aggregate_credits/.test(q.get('append_to_response') || '') ? { created_by: makerOf(x) ? [personOf(makerOf(x))] : [], aggregate_credits: { cast: credits(x).cast.map((y) => ({ ...y, roles: [{ character: y.character, episode_count: 12 }] })), crew: [] } } : {}) }); return true; }
   if ((m = /^\/movie\/(\d+)\/credits$/.exec(rest))) { const x = byTmdb.get(`movie:${m[1]}`); if (x) J(res, credits(x)); else J(res, { success: false, status_code: 34 }, 404); return true; }
   if ((m = /^\/person\/(\d+)$/.exec(rest))) { const x = PEOPLE.find((y) => y.id === +m[1]); if (x) J(res, personPage(x)); else J(res, { success: false, status_code: 34 }, 404); return true; }
   if (rest === '/search/person') { const n = String(q.get('query') || '').toLowerCase(), l = PEOPLE.filter((y) => y.name.toLowerCase().includes(n.split(' ')[0])); J(res, { page: 1, results: l.map(personOf), total_results: l.length, total_pages: 1 }); return true; }
@@ -311,6 +311,19 @@ function answer(req, res, u, p) {
   if ((m = /^\/find\/(tt\d+)$/.exec(rest))) { const x = byImdb.get(m[1]); J(res, { movie_results: x?.type === 'movie' ? [result(x)] : [], tv_results: x?.type === 'series' ? [result(x)] : [] }); return true; }
   J(res, { success: false, status_code: 34, status_message: 'The resource you requested could not be found.' }, 404);
   return true;
+}
+// A title's videos as TMDB lists them, in no useful order. Icelandic titles have none in English; Boardwalk Empire only a later season's; Free Solo none.
+const vid = (key, name, type, at, more = {}) => ({ iso_639_1: 'en', iso_3166_1: 'US', name, key: key.padEnd(11, '_').slice(0, 11), site: 'YouTube', size: 1080, type, official: true, published_at: `${at}T15:00:00.000Z`, ...more });
+function ytVideos(x) {
+  const s = x.slug.slice(0, 7), y = x.year;
+  if (x.slug === 'freesolo') return [];
+  if (x.slug === 'boardwalk') return [vid(`${s}s5`, 'Season 5: Official Trailer', 'Trailer', '2014-08-01')];
+  if (x.lang === 'is') return [vid(`${s}is`, 'Stikla', 'Trailer', `${y}-01-10`, { iso_639_1: 'is' }), vid(`${s}de`, 'Trailer (Deutsch)', 'Trailer', `${y}-01-05`, { iso_639_1: 'de' })];
+  return [
+    vid(`${s}cl`, 'Clip: The beginning', 'Clip', `${y}-01-01`), vid(`${s}sp`, 'TV Spot', 'Trailer', `${y}-01-02`), vid(`${s}te`, 'Official Teaser', 'Teaser', `${y}-01-03`), vid(`${s}t2`, 'Final Trailer', 'Trailer', `${y}-05-01`),
+    vid(`${s}fr`, 'Bande-annonce', 'Trailer', `${y}-01-04`, { iso_639_1: 'fr' }), vid(`${s}vm`, 'Official Trailer', 'Trailer', `${y}-01-05`, { site: 'Vimeo' }), vid(`${s}t1`, 'Official Trailer', 'Trailer', `${y}-02-01`),
+    ...(x.type === 'series' ? [vid(`${s}s2`, 'Season 2 Official Trailer', 'Trailer', `${y}-01-01`)] : []),
+  ];
 }
 module.exports.TITLES = TITLES;
 module.exports.cinemetaMeta = cinemetaMeta;

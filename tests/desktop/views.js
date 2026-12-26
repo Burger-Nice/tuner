@@ -70,6 +70,9 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   await p.waitForTimeout(1500);
   const home = await ev(() => ({ lines: document.querySelectorAll('.hm-lineup > *').length, card: !!document.querySelector('.hm-card'), rows: document.querySelectorAll('.pg-home .row').length, nav: [...document.querySelectorAll('#dk-tbar .tb-i > span:first-child')].map((x) => x.textContent).join(' '), sel: document.querySelector('.tb-i.sel')?.dataset.sec, side: !!document.getElementById('dk-side'), clear: getComputedStyle(document.getElementById('dk-tbar')).backgroundColor }));
   check('Home: the lineup with its lit card, the rows, the six sections along the top', home.card && home.lines >= 1 && home.rows >= 1 && home.nav === 'Home Live NBA Movies Series Saved' && home.sel === 'home' && !home.side, JSON.stringify(home));
+  // (the short messages once sat in the hidden TV frame: none was ever seen on Windows)
+  const say = await ev(async () => { (await import('/tv/js/ui.js')).toast('A short message'); const t = document.querySelector('#toast .toast'), r = t.getBoundingClientRect(); return { w: r.width, h: r.height, seen: r.bottom <= innerHeight && r.top > 0, mirrored: !!t.closest('#floats') }; });
+  check('a short message is seen, and goes to the overlay with the floats', say.w > 60 && say.h > 20 && say.seen && say.mirrored, JSON.stringify(say));
   check('Home: the bar is clear over the picture', /, 0\)$/.test(home.clear), home.clear);
   // Continue watching: the first row, whole on the first screen, each card saying where you are; Remove takes a card away
   await ev(async () => {

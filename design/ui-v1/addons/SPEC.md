@@ -700,11 +700,10 @@ rows, a `Best` tag), with every copy from every source in **one** list, in RANKI
 | a Likely match | under `FROM ADD-ONS · MIGHT BE ANOTHER FILM`: `4K · HDR10 · web copy` | `Northlight · for The Invite (2026) · the name says` |
 | still looking | spinner, `Kestrel is still looking` | `Its copies join this list as they come` |
 | other apps | `[ext] Watch in another app` | `HBO Max, Prime Video and 6 more · WatchHub` (5.6) |
-| trailer | `[play] Trailer` | `Opens YouTube` |
 
 - **The header's right side:** `matched on IMDb · 9 so far`, or `matched by name and year` (Likely).
 - **The foot** (shared): `Mb/s is the picture's share. Picking a copy keeps it for this film.` Below it, out of view,
-  are 4 more copies, Watch in another app and the trailer.
+  are 4 more copies, and Watch in another app. (The trailer was a row here until 25 Dec 2026; it is the title page's button now: `../trailers/SPEC.md`.)
 - **Picking a Likely copy** (band c) makes the match Sure for this title, so it ranks on equal terms from then on. The
   Likely menu's foot says so: `…, and tells airglow it's the same film`.
 - **A copy that failed** or wasn't ready this session sits at the bottom, dimmed: `wasn't ready yet` / `didn't play on
@@ -755,7 +754,7 @@ There is no browser fallback: the Google TV usually has none.
   `stremio://` links are dropped.
 - **Info-only answers** (an `externalUrl` to a web page, or no link at all, as AfterCredits sends) go to the full
   description sheet as one line per add-on: `AfterCredits: No stingers found`.
-- **Trailers:** `ytId` opens `vnd.youtube:<id>`.
+- **Trailers:** `ytId` joins the title page's Trailer button (`../trailers/SPEC.md`).
 
 ### 5.7 A title only add-ons have (`detail-addon-only`)
 

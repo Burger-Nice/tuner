@@ -71,6 +71,10 @@ async function run(b, app) {
   // a series: its people are under the episodes, a line at the top says who and goes there
   await open('severance'); const cl = await wait((s) => /^Creator .+ · .+ \+\d+$/.test(document.querySelector(`${s} .dt-cl .tx`)?.textContent || ''), D);
   await tap(`${D} .dt-cl`, 1200); check('a series: a line at the top goes to its people', cl && await ev((s) => { const r = document.querySelector(`${s} .dt-who`).getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; }, D)); await ev((s) => document.querySelector(s).scrollTo(0, 0), D); await shot('series');
+  if (await ev((s) => !!document.querySelector(`${s}.pg-detail`), D)) {   // (Windows, by the keyboard: it goes along)
+    await ev((s) => document.querySelector(`${s} .dt-cl`).focus(), D); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+    check('and by the keyboard the focus goes there too', await ev((s) => !!document.activeElement.closest(`${s} .dt-who .pp`), D)); await ev((s) => document.querySelector(s).scrollTo(0, 0), D);
+  }
 
   // which credits count
   const rows = await ev(async () => { const P = await import('/tv/js/people.js'); const d = await P.person({ tmdb: 5000 }); return Object.fromEntries(d.rows.map((r) => [r.key, r.items.map((x) => `${x.name}|${x.as}`)])); });

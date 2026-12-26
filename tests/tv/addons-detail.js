@@ -36,7 +36,7 @@ module.exports = async ({ p, shot, key }) => {
   check('the French copy (countryWhitelist fra) dropped in Iceland', !rows.some((r) => /3\.3 GB/.test(r)));
   check('line 2: its name says Dolby Vision, then the sound, size and language', /Northlight · its name says Dolby Vision · Atmos · 51.6 GB · English/.test(rows[1]), rows[1]);
   check('Kestrel is still looking', rows.some((r) => /Kestrel is still looking/.test(r)));
-  check('trailer and other apps rows', rows.some((r) => /Trailer/.test(r)) && rows.some((r) => /Watch in another app/.test(r)));
+  check('other apps row (the trailer is the page\'s own button)', !rows.some((r) => /Trailer/.test(r)) && rows.some((r) => /Watch in another app/.test(r)));
   check('no secret on screen', !(await ev(() => document.body.innerText)).includes('eyJ'));
   await p.waitForTimeout(5000); await shot('detail-sources-sheet-kestrel');
   const rows2 = await menuRows();
@@ -84,7 +84,7 @@ module.exports = async ({ p, shot, key }) => {
   await key('Escape', 1, 600); await open('series', 'The Bear'); await p.waitForTimeout(3000); await shot('detail-series');
   const chips = await ev(() => [...document.querySelectorAll('[data-screen="detail"] [data-season]')].map((c) => c.textContent));
   check('seasons: 1 to 5 and Specials last', chips.join(',') === 'Season 1,Season 2,Season 3,Season 4,Season 5,Specials', chips.join(','));
-  check('series pill: S1 · E1', /S1 · E1/.test(await pill()), await pill());
+  { const said = await ev(() => document.querySelector('[data-screen="detail"] [data-act="version"]').textContent); check('series pill: S1 · E1 (or the row was full, and Play says it)', /S1 · E1/.test(said) && /S1 · E1/.test(await ev(() => document.querySelector('[data-screen="detail"] .d-col').innerText)), said); }
   for (let i = 0; i < 4; i++) { if (/data-season|chip/.test(await C.where(p))) break; await key('ArrowDown', 1, 300); }
   await ok(p, 'a season chip', 'chip');
   // the episode row holds still when the page redraws (copies, progress): no slide back to the start and over again

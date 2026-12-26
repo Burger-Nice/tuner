@@ -279,8 +279,8 @@ svg.ic.fill{fill:currentColor;stroke:none}
 
 /* ---------- NBA game detail ---------- */
 .gd-head{position:absolute;left:48px;right:48px;top:80px;height:88px;border-radius:16px;background:var(--a-surface-1);border:1px solid var(--a-border);overflow:hidden}
-.gd-tabs{position:absolute;left:48px;right:48px;top:174px;height:36px;display:flex;gap:8px;align-items:center}
-.gd-body{position:absolute;left:48px;right:48px;top:220px}
+.gd-tabs{position:absolute;left:48px;right:48px;top:178px;height:36px;display:flex;gap:8px;align-items:center}
+.gd-body{position:absolute;left:48px;right:48px;top:224px}
 table.box{width:100%;border-collapse:collapse;font:500 var(--a-size-caption)/var(--a-lh-caption) var(--a-font-text);color:var(--a-text-1)}
 table.box th{font:650 var(--a-size-caption)/var(--a-lh-caption) var(--a-font-text);color:var(--a-text-3);text-align:right;padding:2px 12px 4px;letter-spacing:.06em}
 table.box thead th{transform:translateY(var(--sy,0));background:var(--a-bg-0);box-shadow:0 4px 0 var(--a-bg-0);position:relative;z-index:1}   /* the column names stay at the top while the table scrolls */
