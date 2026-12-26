@@ -40,7 +40,7 @@ function door() {
     ${line ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(line)}</span></div>`
     : `<div class="t-body" style="margin-top:10px;width:640px;text-wrap:balance;color:var(--a-text-1)">${WORDS.hello[1]}</div>`}
     <div class="row-flex" data-row style="gap:20px;margin-top:34px">${line ? phone('btn') + start('btn2') : start('btn') + phone('btn2')}</div>
-    <div class="t-cap" style="margin-top:16px;color:var(--a-text-1)">No account needed. With one, your setup follows you to every device.</div>
+    <div class="t-cap" style="margin-top:16px;color:var(--a-text-1)">No account needed. Got an invite? Your setup follows you to every device.</div>
   </div>`;
 }
 // The setup page (SPEC 2): three things, in any order, none of them needed
@@ -51,7 +51,7 @@ export function hubState() {
 }
 function hubPage() {
   const h = hubState(), any = !!(h.live || h.films || h.team);
-  const card = (act, icon, t, text, done, line) => `<div class="hb-card fx" tabindex="-1" data-act="${act}">${cardArt[act](favTeam())}<span class="hb-ic${done ? ' ok' : ''}">${ic(done ? 'check' : icon)}</span><b>${t}</b><span class="tx">${esc(text)}</span><span class="st">${esc(line)}${ic('chevR', 'sm')}</span></div>`;
+  const card = (act, icon, t, text, done, line) => `<div class="hb-card fx" tabindex="-1" data-act="${act}">${cardArt[act](favTeam())}<span class="hb-ic${done ? ' ok' : ''}">${ic(done ? 'check' : icon)}</span><b>${t}${act === 'hubteam' && !done ? `<i class="st-free">${WORDS.hubFree}</i>` : ''}</b><span class="tx">${esc(text)}</span><span class="st">${esc(line)}${ic('chevR', 'sm')}</span></div>`;
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
     <div class="abs t-head" style="left:48px;top:84px">${hubWords(h.live, h.films, h.team)[0]}</div>
     <div class="abs" data-row style="right:48px;top:33px"><span class="hb-you fx" tabindex="-1" data-act="hubname"><span class="avatar${initial() ? '' : ' none'}">${initial() || ic('user', 'sm')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></span></div>

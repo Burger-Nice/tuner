@@ -28,7 +28,7 @@ export const helloHtml = () => `${wallHtml()}<div class="si st-hello"><div class
 
 export function hubHtml() {
   const live = !!S.acc && !noProvider(), films = anyPlayingAddon(), n = AD.enabled().length, team = window.NBA.team(favTeam());
-  const card = (act, t, text, done, line) => `<button class="st-card" data-act="${act}">${cardArt[act](favTeam())}${done ? `<span class="ok">${ic('tick')}</span>` : ''}<span class="col"><b>${t}</b><span class="tx">${esc(text)}</span></span><span class="go">${esc(line)}${ic('chevR')}</span></button>`;
+  const card = (act, t, text, done, line) => `<button class="st-card" data-act="${act}">${cardArt[act](favTeam())}${done ? `<span class="ok">${ic('tick')}</span>` : ''}<span class="col"><b>${t}${act === 'hubteam' && !done ? `<i class="st-free">${WORDS.hubFree}</i>` : ''}</b><span class="tx">${esc(text)}</span></span><span class="go">${esc(line)}${ic('chevR')}</span></button>`;
   return `${PC ? wallHtml() : ''}<div class="si st-hub"><div class="st-top">${acct.me() || settings().setupDone ? '' : `<button class="st-back" data-act="stback" aria-label="Back">${ic(PC ? 'back' : 'chevL')}</button>`}${lockup}<span class="sp"></span><button class="st-you" data-act="hubname"><span class="avatar${initial() ? '' : ' none'}">${initial() || ic('user')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></button></div>
     <h1>${hubWords(live, films, team)[0]}</h1><p>${hubWords(live, films, team)[1]}</p>
     <div class="st-cards">
@@ -136,11 +136,11 @@ function codeSheet(done, back) {
       if (a === 'no') { close(); stremioSignIn(done, back); return; }
       if (a !== 'page' || t.disabled) return;
       if (!code) { make(); return; }
-      openLink(code.link); ov.el.querySelector('.st-wait').hidden = false; t.textContent = 'Open it again';
+      openLink(code.link); ov.el.querySelector('.st-wait').hidden = false; t.textContent = 'Open it again'; t.className = 'ghost';
     },
   });
   const page = ov.el.querySelector('[data-act="page"]'), err = ov.el.querySelector('#cerr');
-  const failed = (text) => { err.hidden = false; err.textContent = text; ov.el.querySelector('.st-wait').hidden = true; code = null; clearTimeout(timer); page.disabled = false; page.textContent = 'Try again'; };
+  const failed = (text) => { err.hidden = false; err.textContent = text; ov.el.querySelector('.st-wait').hidden = true; code = null; clearTimeout(timer); page.disabled = false; page.textContent = 'Try again'; page.className = 'pill noicon'; };
   async function make() {
     page.disabled = true; err.hidden = true;
     try { code = await AD.stremioCreateCode(); made = Date.now(); } catch { if (alive) failed('Stremio didn\'t answer. Check the internet, then try again.'); return; }

@@ -378,3 +378,4 @@ input.field[readonly]{caret-color:transparent}
 .row-flex.org-l>.btn.fx:first-child{margin-right:10px}.menu .row-flex>.btn.fx:first-child{margin-right:8px}
 .menu .ad-why{padding-bottom:12px}
 .st-tried .tr{display:flex;gap:12px;margin-top:6px}.st-tried .tr span{flex:none;width:92px;margin:0}.st-tried .tr b{margin:0;min-width:0}
+.st-free { display: inline-block; margin-left: 10px; padding: 0 8px; border-radius: 999px; background: rgba(71,211,148,.16); color: var(--a-ok); font: 700 13px/22px var(--a-font-text); vertical-align: 2px; }

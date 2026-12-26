@@ -332,7 +332,7 @@ on('provider-switched', (a) => { stayPlaying = true; go('home'); stayPlaying = f
 on('acct-sync', drawBar);
 for (const e of ['acct', 'username', 'acct-data']) on(e, drawBar);
 // Play or Watch without a provider (player.js, replay.js, multiview.js)
-on('need-provider', () => confirm({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.add, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
+on('need-provider', () => confirm({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.addTv, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
 on('add-provider', () => go('signin', { add: true, from: nav.tab, fromParams: nav.tabParams }));
 on('acct', drawBar);
 on('nba', () => rem.trayNext());

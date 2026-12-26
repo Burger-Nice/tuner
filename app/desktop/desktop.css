@@ -2002,3 +2002,4 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .state .st-paid.soft { color: var(--a-text-2); } .state.st-live p:has(+ .soft) { color: var(--a-text-1); }
 .state.sr-miss { max-width: none; }
 .avatar.none > svg { stroke: var(--a-text-2); }
+.st-free { display: inline-block; margin-left: 10px; padding: 0 8px; border-radius: 999px; background: rgba(71,211,148,.16); color: var(--a-ok); font: 700 13px/22px var(--a-font-text); vertical-align: 2px; }

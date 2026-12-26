@@ -71,7 +71,7 @@ on('signed-out', (e) => go('signin', { provider: true, error: e.text, acc: e.acc
 // airglow accounts: signed out (here or from elsewhere), a provider that left with the account, airglow://tv links
 on('acct-out', (r) => { if (!S.acc) go('signin', { error: r?.line || '' }); });
 // Play or Watch without a provider (player.js, replay.js)
-on('need-provider', () => confirm({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.add, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
+on('need-provider', () => confirm({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.addTv, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
 on('add-provider', () => go('signin', { add: true, from: nav.tab, fromParams: nav.tabParams }));
 on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin', { provider: true }); });
 // (account/flow.js: a provider added or changed on another device is open here now)

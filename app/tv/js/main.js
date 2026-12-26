@@ -176,7 +176,7 @@ on('acct-provider-gone', () => { store.del('active'); endSession(); go('first', 
 on('provider-switched', (a) => { go('home'); toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
 for (const e of ['acct', 'username', 'acct-data']) on(e, () => { if (S.acc) setBar({ avatar: initial() }); });
 // Play or Watch without a provider (player.js)
-on('need-provider', () => confirmMenu({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.add, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
+on('need-provider', () => confirmMenu({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.addTv, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
 on('add-provider', () => go('first', { add: true, from: nav.tab }));
 setBusy(() => watching());
 // Offline: a slim bar that stays while the provider can't be reached (a toast went by unseen under the launch),

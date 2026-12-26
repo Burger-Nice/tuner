@@ -26,7 +26,7 @@ export const WORDS = {
   addTv: 'Add a provider',   // (where the button is narrow)
   addWatch: 'Add a provider to watch',   // (on a game, in place of Watch live)
   refusedBy: (name) => `${name || 'Your provider'} didn't accept this login.`,
-  refused: 'Check the username and password. If they are right, ask your provider whether the login has ended.',
+  refused: 'Check the username and type the password again. If they are right, ask your provider whether the login has ended.',
   refusedLink: 'Check the link, or ask your provider for a new one.',
   meanwhile: 'NBA scores and news work without a provider.',
   toHome: ['Skip for now', 'Go to Home'],   // (nothing brought yet, something brought)
@@ -34,22 +34,22 @@ export const WORDS = {
   // (which kind of provider: a cable company's login is the first thing people try)
   prov: 'IPTV is TV over the internet, from a service you pay for. Its welcome email has a server, a username and a password, or one long link (M3U). A cable or satellite login won\'t work, and Rapt doesn\'t sell or recommend a service.',
   // (the setup page: nothing in yet, only a team, something to watch, all of it)
-  hub: [['Bring what you have', 'Rapt has no channels or films of its own: it plays what you add.'], ['Good start', 'Add the rest now, or later in Account.', 'Scores are ready. To watch something, add live TV or films.'], ['Ready to watch', 'The rest can wait. Add it now, or later in Account.'], ['You\'re all set', 'You can change any of it in Account.']],
+  hub: [['Bring what you have', 'Rapt has no channels or films of its own: it plays what you add. Nothing yet? Start with your NBA team.'], ['Good start', 'Add the rest now, or later in Account.', 'Scores are ready. To watch something, add live TV or films.'], ['Ready to watch', 'The rest can wait. Add it now, or later in Account.'], ['You\'re all set', 'You can change any of it in Account.']],
   hubTv: 'Channels and a guide, from a paid IPTV service.',
-  hubFilms: 'Through Stremio. Most need a paid service too.',
+  hubFilms: 'Through a free Stremio account. Most add\u2060-\u2060ons also need a paid service.',
   setFilms: 'Set up films and series', setShort: 'Set up films',   // (short: where the button is narrow)
   hubFilmsNone: 'You have add-ons, but none that plays films yet.',
-  hubTeam: 'Free scores, stats and news. Its games lead Home.',
+  hubTeam: 'Scores, stats and news. Its games lead Home.', hubFree: 'Free',
   films: ['Films and series come through Stremio', 'Stremio is a free service. Its add\u2060-\u2060ons find films and series, and play them here in Rapt.', 'Most need a paid service too, such as Real\u2060-\u2060Debrid.', 'Stremio is a free service. Its add\u2060-\u2060ons play films and series here, most with a paid service.'],
   // someone new to Stremio: what to do there, step by step (where: its page for the step, opened in the browser)
   steps: [['Make a free Stremio account', 'On its site. You don\'t need its app.', 'https://www.stremio.com/register'],
-    ['Get a paid service', 'Most add\u2060-\u2060ons need one to play films, such as Real\u2060-\u2060Debrid.', ''],
-    ['Install an add\u2060-\u2060on that plays films', 'Pick one whose page asks for your paid service. Without that, few play here.', 'https://web.stremio.com/#/addons'],
+    ['Get a paid service', 'It streams the films your add\u2060-\u2060ons find, such as Real\u2060-\u2060Debrid. Most add\u2060-\u2060ons need one.', ''],
+    ['Install an add\u2060-\u2060on that plays films', 'Pick one whose set\u2060-\u2060up page takes your paid service. Few play films here without one.', 'https://web.stremio.com/#/addons'],
     ['Come back and sign in', 'Rapt checks that one of your add\u2060-\u2060ons can play films.', '']],
   openStep: ['Open Stremio\'s sign-up page', '', 'Open Stremio\'s add-ons page'],
   // (the two answers: used by the PC's and the phone's question)
   use: ['I use Stremio', 'Sign in and bring your add\u2060-\u2060ons'],
-  noPw: 'Forgot it, or no password?',   // (Google, Apple and Facebook accounts have none)
+  noPw: 'Joined with Google or Facebook, or forgot it?',   // (Google, Apple and Facebook accounts have none)
   code: ['Sign in on Stremio\'s page', 'It opens in your browser. Sign in there any way you like, then come back here.', 'Waiting for you to sign in'],
   fresh: ['I\'m new to Stremio', 'What it takes, step by step'],
   filmsNone: ['None of your add\u2060-\u2060ons plays films yet', 'Choose one that does in Stremio, then check again.'],
