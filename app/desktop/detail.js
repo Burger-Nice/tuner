@@ -258,7 +258,7 @@ export default {
       if (!b) return;
       const a = b.dataset.act;
       if (a === 'back') return back();
-      if (a === 'people') { root.querySelector('.dt-who')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); return; }
+      if (a === 'people') { if (!e.detail) root.querySelector('.dt-who .pp')?.focus({ preventScroll: true });   /* (by the keyboard: it goes along) */ root.querySelector('.dt-who')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); return; }
       if (a === 'plot') { open = !open; draw(); return; }
       if (a === 'play') return play(false);
       if (a === 'trailer') { if (Date.now() - trailerAt < 500) return; const mine = my; tc?.stopWait(); openTrailer({ name: t.name, year: t.year || info?.year, kind: t.kind, get: trailers, here: () => mine === my && isShown('detail') }); return; }

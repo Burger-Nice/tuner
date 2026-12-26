@@ -300,12 +300,13 @@ body.playing::before { display: none; }
 .lb-more { display: flex; justify-content: center; margin: 18px 0; }
 
 /* ---- the title page ---- */
-.dt-pic { position: absolute; left: 0; right: 0; top: 0; height: 400px; overflow: hidden; z-index: 0; }
+[data-screen="detail"] { --dh: clamp(150px, 26vh, 270px); }   /* (the picture above the words: less of it on a smaller phone, so the people and the episodes show) */
+.dt-pic { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--dh, 270px) + 130px); overflow: hidden; z-index: 0; }
 .dt-pic img { width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 60% 20%); }
 .dt-pic .sb { position: absolute; left: 0; right: 0; bottom: 0; height: 260px; background: linear-gradient(180deg, rgba(21,19,29,0), rgba(21,19,29,.86) 55%, var(--a-bg-0)); }
 .dt-pic .st { position: absolute; left: 0; right: 0; top: 0; height: 130px; background: linear-gradient(180deg, rgba(21,19,29,.72), rgba(21,19,29,0)); }
 .dt-pic .cap { position: absolute; inset: 0; background: rgba(21,19,29,.22); }
-.dt-head { position: relative; z-index: 2; padding: 270px 16px 0; }
+.dt-head { position: relative; z-index: 2; padding: var(--dh, 270px) 16px 0; }
 .dt-head .ey { font: var(--ph-label); letter-spacing: .12em; text-transform: uppercase; color: var(--a-pink-text); }
 .dt-head .logo { height: 54px; max-width: 280px; width: auto; object-fit: contain; object-position: left center; margin: 10px 0 8px; }
 .dt-head h1 { margin: 6px 0 8px; font: 700 28px/32px var(--a-font-display); letter-spacing: -.01em; }
