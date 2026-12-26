@@ -68,14 +68,16 @@ export async function refreshHighlights(env) {
       if (g && s >= 240 && s <= 3600) put.push(DB.prepare('INSERT OR REPLACE INTO highlights (id, away, home, at, seconds, longer) VALUES (?, ?, ?, ?, ?, ?)').bind(v.id, g.away, g.home, g.at, s, g.longer));
     }
   }
-  await DB.batch([...put, DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('hl:upto', ?)").bind(String(upto)), DB.prepare('DELETE FROM highlights WHERE at < ?').bind(t - 30 * DAY)]);
+  await DB.batch([...put, DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('hl:upto', ?)").bind(String(upto)), DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('hl:read', ?)").bind(String(t)), DB.prepare('DELETE FROM highlights WHERE at < ?').bind(t - 30 * DAY)]);
   return put.length;
 }
 
-// GET /v1/highlights?from=<ms>&to=<ms>: the games' videos published in between (4 days at most), oldest first
+// GET /v1/highlights?from=<ms>&to=<ms>: the games' videos published in between (4 days at most), oldest first. read: when the channel was last
+// read (0: never), so the apps can tell "not up yet" from "nobody has looked"
 export async function listHighlights(req, env) {
   const q = new URL(req.url).searchParams, from = +q.get('from'), to = +q.get('to');
   if (!(from > 0) || !(to > from) || to - from > 4 * DAY) return { status: 400, body: { error: 'bad_request' } };
   const { results } = await env.DB.prepare('SELECT id, away, home, at, seconds, longer FROM highlights WHERE at >= ? AND at < ? ORDER BY at LIMIT 200').bind(from, to).all();
-  return { list: results.map((r) => ({ ...r, longer: !!r.longer })) };
+  const read = +(await env.DB.prepare("SELECT value FROM meta WHERE key = 'hl:read'").first('value')) || 0;
+  return { read, list: results.map((r) => ({ ...r, longer: !!r.longer })) };
 }

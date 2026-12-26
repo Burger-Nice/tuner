@@ -173,6 +173,7 @@ input.field[readonly]{caret-color:transparent}
 
 .ctxmenu.cu-w{width:292px}
 .ctxhead{text-transform:none;letter-spacing:0;padding:8px 12px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl-main{margin-right:8px}   /* the widest button grows the most: its ring keeps clear of the next one */
 .ctxmenu .lr .team.s24{flex:none}
 /* the app's focus (SPEC 2.4): the watched bar inside the inset ring; an outlined past cell reads chalk when focused */
 .g-cell.fx:focus .cu-wp{left:3px;right:3px;bottom:3px}
@@ -220,6 +221,14 @@ input.field[readonly]{caret-color:transparent}
 .pillbtn .ad-of+.ad-ep{margin-left:-8px}.d-col .row-flex.tight .pillbtn .ad-of+.ad-ep{margin-left:0}
 .pillbtn .st-pre{white-space:pre}
 .d-col .row-flex.tighter [data-act="subs"] .st-pre{display:none}
+.pillbtn .st-no,.d-s{display:none}.d-col .row-flex.tighter .st-no{display:inline}
+.d-from{font-style:normal}.d-col .row-flex.least .d-from{display:none}
+.d-sn,.d-s{font-style:normal}.d-col .row-flex.abbr .d-sn{display:none}.d-col .row-flex.abbr .d-s{display:inline}
+.ad-rs{display:none}.d-col .row-flex.kind .pillbtn .ad-kd{display:none}
+.d-col .row-flex.abbr .ad-rg{display:none}.d-col .row-flex.abbr .ad-rs{display:inline}.d-col .row-flex.bare .ad-rs{display:none}
+.d-col .row-flex.short .pillbtn :is(.ad-ep,.ad-src){display:none}
+.d-col .row-flex.close{gap:12px!important}.d-col .row-flex.close>.btn{margin-right:10px}
+.d-col .row-flex.tight .ad-wlead{display:none}
 /* Search: the results' box (y 82 to 513) scrolls its list; the scope chips over it */
 .s-box{overflow:hidden}
 .s-in{padding:8px 8px 12px;transition:transform 200ms var(--a-ease)}
@@ -298,3 +307,11 @@ input.field[readonly]{caret-color:transparent}
 .sf-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .sf-keys .key{height:48px}
 .sf-edge{--sf:#fff;position:fixed;inset:0;z-index:90;pointer-events:none;opacity:0;background:linear-gradient(180deg,var(--sf),transparent) top/100% 77px no-repeat,linear-gradient(0deg,var(--sf),transparent) bottom/100% 77px no-repeat,linear-gradient(90deg,var(--sf),transparent) left/77px 100% no-repeat,linear-gradient(270deg,var(--sf),transparent) right/77px 100% no-repeat}
+.state.big.cu-state.hl-lead{padding:24px 24px 20px}
+.hl-more{margin-top:22px;padding-top:14px;border-top:1px solid var(--a-border);display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left}
+.cu-state .hl-more .t-cap{margin:0;line-height:18px}
+.hl-more .row-flex{gap:16px;flex:none}
+.state.big.cu-state.hl-lead{width:720px}
+.hl-more [data-act=look]{min-width:172px;justify-content:center;box-sizing:border-box}
+.cu-state .hl-more .t-cap b{display:block;margin:0;font:650 16px/20px var(--a-font-text);color:var(--a-text-1)}
+.hl-more .t-cap.lit{color:var(--a-text-1)}

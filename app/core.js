@@ -261,7 +261,7 @@
           year: yearOf(i.releasedate, i.release_date, m.year), duration: i.duration || '', rating: rating(i.rating) || m.rating,
           backdrop: arr(i.backdrop_path)[0] || i.cover_big || i.movie_image || m.poster,
           tmdb: tmdbOf(i.tmdb_id, i.tmdb, m.tmdb), imdb: imdbIn(i.imdb_id, i.imdb, i.kinopoisk_url, i.imdb_url, i.description),
-          durationSecs: +i.duration_secs || 0,
+          durationSecs: +i.duration_secs || 0, trailer: String(i.youtube_trailer || ''),
         };
       },
       async seriesInfo(s) {
