@@ -121,6 +121,10 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   (which basket is due, never early, only on a synced channel), `Ambilight.java` (Philips' JointSpace v6, this device only),
   `Lights.java`, `Glow.java`. Tests: `CheerTest`, `AmbilightTest`, `tests/tv/score-flash.js`, `tests/mock-philips.js` (a fake
   Philips TV; the emulator reaches it with `adb reverse`). Not tried on the real TV yet.
+- Without a TV provider (`design/ui-v1/no-provider/SPEC.md`): `js/noprov.js` (a session of its own, all the words, what moves to a
+  provider added later), `js/username.js` (the letter in the corner), `js/suggest.js` (the add-on suggested after a Stremio sign-in: never one
+  that finds copies, never the owner's own links), `js/startart.js`; the welcome and setup page: TV `screens/first.js`, Windows and iPhone
+  `starter.js` (one file, copied). `imdb.js` `anyPlayingAddon()`: an add-on that plays films is in. Test: `tests/no-provider.js tv|desktop|phone <outdir>`.
 - Rapt accounts (`design/ui-v1/accounts-v1/SPEC.md`, its "As built"): `app/tv/js/account/` shared by all three apps:
   `crypto.js` (WebCrypto: KDF with floor/ceiling, wraps, records, the TV handover, recovery keys), `acct.js` (session,
   tokens, the per-platform secure store: TV Keystore `Secret.java`, iPhone Keychain plugin, Windows safeStorage),
