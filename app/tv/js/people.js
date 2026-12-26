@@ -4,6 +4,7 @@
 import * as TM from './tmdb.js';
 import * as AD from './addons.js';
 import * as SH from './shelves.js';
+import { loadRatings, imdbScore } from './catalog.js';
 import { on } from './state.js';
 import { esc } from './util.js';
 
@@ -73,7 +74,8 @@ function weight(r) {
   return seen * (o <= 2 ? 1 : o <= 5 ? 0.85 : o <= 10 ? 0.6 : 0.35);
 }
 // For Top rated: by the rating as the card shows it, the more rated first of two alike; those only a few have rated come last
-const rated = (r) => { const n = +r.vote_count || 0; return n ? (n >= 200 ? 100 : 0) + Math.round((+r.vote_average || 0) * 10) / 10 + Math.min(n, 1e6) / 1e8 : 0; };
+const byRating = (r, n, known) => (n ? (known ? 100 : 0) + Math.round(r * 10) / 10 + Math.min(n, 1e6) / 1e8 : 0);
+const rated = (r) => byRating(+r.vote_average || 0, +r.vote_count || 0, +r.vote_count >= 200);
 // Credits -> items, one per title (two parts in it: both named), those with neither a poster nor a rating left out
 function items(list, role) {
   const by = new Map();
@@ -84,6 +86,14 @@ function items(list, role) {
     by.set(k, { it: TM.item(r, r.media_type), as: as ? [as] : [], w: weight(r), top: rated(r), date: dateOf(r) });
   }
   return [...by.values()].map((x) => ({ ...x.it, as: x.as.slice(0, 2).join(' / '), w: x.w, top: x.top, date: x.date }));
+}
+// The rating a title's own page shows is IMDb's, so a person's page shows the same one: from the ratings file the app
+// keeps. A title that isn't in it (few have rated it) keeps TMDB's, and comes after the others in Top rated.
+export function imdbRatings(rows, score) {
+  const seen = new Set(rows.flatMap((r) => r.items)), got = new Map([...seen].map((x) => [x, score(x.kind, x.name, +x.year || 0)]));
+  if (![...got.values()].some(Boolean)) return false;
+  for (const [x, e] of got) { if (e) { x.rating = e.r; x.top = byRating(e.r, e.n, true); } else x.top %= 100; }
+  return true;
 }
 export function filmography(d) {
   const cr = d.combined_credits || {}, now = today();
@@ -117,7 +127,8 @@ export function age(born, until = today()) {
 }
 export function facts(d) {
   const b = day(d.birthday), x = day(d.deathday);
-  return [b ? `Born ${b}${!x && age(d.birthday) ? ` (age ${age(d.birthday)})` : ''}` : '', x ? `Died ${x}${age(d.birthday, d.deathday) ? ` (age ${age(d.birthday, d.deathday)})` : ''}` : '', d.place_of_birth ? String(d.place_of_birth).trim() : ''].filter(Boolean);
+  // (where from stands by the birth: after the death it would read as where they died)
+  return [b ? `Born ${b}${!x && age(d.birthday) ? ` (age ${age(d.birthday)})` : ''}` : '', d.place_of_birth ? String(d.place_of_birth).trim() : '', x ? `Died ${x}${age(d.birthday, d.deathday) ? ` (age ${age(d.birthday, d.deathday)})` : ''}` : ''].filter(Boolean);
 }
 // The TMDB id: the one given, the IMDb person's, or the same name (never somebody whose name only looks like it)
 async function tmdbOf(p) {
@@ -149,10 +160,13 @@ export async function person(p) {
   if (TM.hasKey()) try { id = await tmdbOf(p); } catch (e) { fault = e; }
   if (id) try {
     const d = await TM.get(`/person/${id}`, { append_to_response: 'combined_credits', language: 'en-US' }, { ttl: WEEK });
-    const rows = filmography(d), bio = String(d.biography || '').replace(/^\s*From Wikipedia, the free encyclopedia\.?\s*/i, '').trim();
+    const rows = filmography(d);
+    const inTime = await Promise.race([loadRatings().catch(() => false), new Promise((r) => setTimeout(() => r(false), 1500))]);   // (kept on the device: a moment, but for the very first time)
+    if (inTime) imdbRatings(rows, imdbScore);
+    const bio = String(d.biography || '').replace(/^\s*From Wikipedia, the free encyclopedia\.?\s*/i, '').trim();
     const out = { name: window.Titles.latinName(d.name || p.name || ''), photo: d.profile_path ? face(d.profile_path).replace('/w185/', '/h632/') : p.photo || '', job: DEPT[d.known_for_department] || '', facts: facts(d),
       bio: AD.looksEnglish(bio) ? bio : '', rows, back: rows[0]?.items.find((x) => x.background)?.background || '', full: true };
-    return keep(people, personKey(p), out, 30);
+    return inTime ? keep(people, personKey(p), out, 30) : out;
   } catch (e) { fault = e; }
   const rows = p.name ? await byName(p.name).catch((e) => { fault ||= e; return []; }) : [];
   if (fault && !rows.length) throw fault;
@@ -161,18 +175,19 @@ export async function person(p) {
 }
 // (a key was set or taken away: everything is asked again)
 on('tmdb', () => { casts.clear(); people.clear(); });
-const when = (it, row) => it.year || (row === 'soon' ? 'No date yet' : '');
-// In Top rated: the rating it is sorted by, after the year
-export const withRating = (it) => (+it.rating ? { ...it, year: [it.year, `★ ${(+it.rating).toFixed(1)}`].filter(Boolean).join(' · ') } : it);
-// Outside Movies and Series, where both stand together: which are series
-export const withKind = (it, row) => (!['movies', 'series'].includes(row) && it.kind === 'series' ? { ...it, year: [it.year, 'Series'].filter(Boolean).join(' · ') } : it);
-// Under a poster on a person's page: who they played, and on a line of its own the year
-export const underNarrow = (it, row) => [it.as, when(it, row)].filter(Boolean).join('\n');
-// A title's people in one line, for a page where their row is far down: "Creator Ava Lind · Ida Holt, Theo Vance"
-export function castLine(list) {
-  const lead = list.filter((p) => LEAD.test(p.role)), cast = list.filter((p) => !lead.includes(p)).slice(0, 3).map((p) => p.name).join(', ');
+// (Coming up: the day, as far as TMDB knows it)
+const when = (it, row) => (row !== 'soon' ? it.year || '' : /^\d{4}-\d\d-\d\d$/.test(it.date || '') ? new Date(`${it.date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : it.year || 'No date yet');
+// Under a poster on a person's page: who they played, and on a line of its own the year, which are series (outside Movies
+// and Series, where both stand together; the TV's narrow cards say "TV") and the rating
+export const under = (it, row, series = 'Series') => [it.as, [when(it, row), !['movies', 'series'].includes(row) && it.kind === 'series' ? series : '', +it.rating && row !== 'soon' ? `★ ${(+it.rating).toFixed(1)}` : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
+// A title's people in one line, for a page where their row is far down: "Creator Ava Lind · Ida Holt, Theo Vance +11" (n: how many of the cast by name)
+export function castLine(list, n = 3) {
+  const lead = list.filter((p) => LEAD.test(p.role)), rest = list.filter((p) => !lead.includes(p)), cast = rest.length ? `${rest.slice(0, n).map((p) => p.name).join(', ')}${rest.length > n ? ` +${rest.length - n}` : ''}` : '';
   return [lead.length ? `${lead[0].role.match(LEAD)[0]}${lead.length > 1 ? 's' : ''} ${lead.map((p) => p.name).join(', ')}` : '', cast].filter(Boolean).join(' · ');
 }
+// (as many whole names as the line has room for)
+export function fitLine(x, list) { for (let n = 3; x && n; n--) { x.textContent = castLine(list, n); if (x.scrollWidth <= x.clientWidth) return; } }
+export const facesHtml = (list) => list.filter((p) => p.photo).slice(0, 3).map((p) => `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">`).join('');
 // Why a page has only names, in words
 // (the page could only be filled from the film search: TMDB may answer when he tries again)
 export const half = (d) => !!d && !d.full && TM.hasKey() && d.fault;
@@ -180,7 +195,7 @@ export const HALF = 'TMDB didn\'t answer, so the biography and some titles are m
 export const noAnswer = () => (TM.hasKey() ? 'TMDB didn\'t answer.' : 'The film search didn\'t answer.');
 export const notFound = () => (TM.hasKey() ? 'TMDB may not know them, or spells the name another way.' : 'Nothing was found under this name.');
 /** Nothing to show of what they were in: without a key that is why. */
-export const nothing = (name) => { const n = esc(name).replace(/ /g, '&nbsp;'); return TM.hasKey() ? `<b>No movies or series found for ${n}</b><p>${notFound()}</p>` : `<b>See what else ${n} was in</b><p>Add your free TMDB key in Account > Provider for their films and biography.</p>`; };
+export const nothing = (name) => { const n = name.replace(/ /g, '\u00a0'); return (TM.hasKey() ? [`No movies or series found for ${n}`, notFound()] : [`See what else ${n} was in`, 'Add a free TMDB key in Account > Provider to see their films.']); };
 export const whyPlain = () => (TM.hasKey() ? '' : 'Add your free TMDB key in Account > Provider to see photos and a biography here.');
 // The row's heading says who is in it: "Director and cast", "Creators and cast", "Cast"
 export function castTitle(list) {

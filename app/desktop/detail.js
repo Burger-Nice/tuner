@@ -18,7 +18,7 @@ import { ic, esc, push, back, current, isShown, menu, longPress, facts } from '.
 import { playsHere, handOff, infuseUrl, vlcUrl } from './streams.js';
 import { posterCard } from './cards.js';
 import { moreLike } from '../tv/js/morelike.js';
-import { castOf, castTitle, castLine } from '../tv/js/people.js';
+import { castOf, castTitle, castLine, fitLine, facesHtml } from '../tv/js/people.js';
 import { openPerson, personCard } from './person.js';
 
 // The version line in words (the design's: `4K · Dolby Vision · 5.1`): the best copy's quality, never its add-on or count
@@ -179,7 +179,7 @@ function draw() {
   }).join('') : '';
   const left = sea ? sea.eps.filter((e) => { const p = epProg(e); return !p?.done && !(p && !inProgress(p) && p.t >= p.d * 0.94); }).length : 0;
   // a series' people are under its episodes: a line up here says who, and goes there
-  const people = creditsHtml(), line = seasons.length && who.length ? `<button class="dt-cl" data-act="people"><span class="fs">${who.filter((p) => p.photo).slice(0, 3).map((p) => `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">`).join('')}</span><span class="tx">${esc(castLine(who))}</span>${ic('chevD')}</button>` : '';
+  const people = creditsHtml(), line = seasons.length && who.length ? `<button class="dt-cl" data-act="people"><span class="fs">${facesHtml(who)}</span><span class="tx">${esc(castLine(who))}</span>${ic('chevD')}</button>` : '';
   const seasonsHtml = seasons.length ? `<div class="dt-seasons"><div class="chips">${seasons.map((s) => `<button class="chip${s.n === season ? ' sel' : ''}" data-season="${esc(s.n)}">${+s.n === 0 ? 'Specials' : `Season ${esc(s.n)}`}</button>`).join('')}</div><div class="note">${sea ? `${sea.eps.length} episode${sea.eps.length === 1 ? '' : 's'} · ${left} left` : ''}</div></div><div class="dt-eps">${eps}</div>` : '';
   const loadingSeries = !movie && !info ? '<div class="sk" style="height:200px;margin:16px"></div>' : '';
   const y = el.scrollTop;
@@ -190,6 +190,7 @@ function draw() {
     <div class="dt-head"><div class="ey">${esc([movie ? 'Film' : 'Series', ...genres].join(' · '))}</div>${logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(t.name)}" onerror="this.outerHTML='<h1>${esc(t.name).replace(/'/g, '')}</h1>'">` : `<h1>${esc(t.name)}</h1>`}
     <div class="facts">${facts(fs)}</div>${info?.plot ? `<div class="plot${open ? ' open' : ''}" data-act="plot">${esc(info.plot)}</div>` : info?.error ? `<div class="note" style="margin:8px 0 0">${esc(info.error)}</div>` : ''}
     <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in its own window</button>` : `<button class="pill" data-act="play">${ic(dl ? 'download' : 'play')}${esc(verb)}</button>`}<button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${all.length > 1 ? `<button class="ghost" data-act="copies">${ic('film')}Copies · ${all.length}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More" data-tip="More">${ic('more')}</button></div>${copy}${line}</div>${seasonsHtml}${loadingSeries}${people}${moreHtml()}`;
+  fitLine(el.querySelector('.dt-cl .tx'), who);
   el.scrollTop = y;
   for (const [q, x] of sx) if (x) { const c = el.querySelector(q); if (c) c.scrollTo({ left: x, behavior: 'instant' }); }
   if (a) el.querySelector(`[${a.name}="${CSS.escape(a.value)}"]`)?.focus({ preventScroll: true });

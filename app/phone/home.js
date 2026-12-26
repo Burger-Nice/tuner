@@ -24,7 +24,7 @@ import * as TM from '../tv/js/tmdb.js';
 import { analyse, capFor, glowOf } from '../tv/js/art.js';
 import { avatar, ic, esc, push, go, isShown, menu, sheet, longPress, facts, crestImg, tileOf, cleanCh } from './ui.js';
 import { gameCard, posterCard, dayWord } from './cards.js';
-import { openTitle } from './detail.js';
+import { openTitle, playNow } from './detail.js';
 import { tipsIn } from '../tv/js/nba/common.js';
 
 let el, lines = [], lit = 0, rows = [], page = null, film = null, shows = [], picT = 0, picKey = '', hist = null;
@@ -336,6 +336,7 @@ function rowMenu(r, x) {
   if (r.live === 'channels' || r.type === 'channel') return menu(cleanCh(x.name), [{ label: 'Tune', icon: 'play', run: () => tune(x) }, { label: isFav(x) ? 'Remove from Saved' : 'Save', icon: 'star', run: () => toggleFav(x) }]);
   const t = SH.asTitle(x, x.imdb || x.id);
   menu(x.name, [
+    { label: 'Play now', icon: 'play', run: () => playNow(x) },
     { label: 'Details', icon: 'chevR', run: () => openTitle(x) },
     { label: isFav(t) ? 'Remove from Saved' : 'Save', icon: 'heart', run: () => toggleFav(t) },
     r.live ? null : { label: 'Not interested', icon: 'close', run: () => { R.notWanted(x); r.items = (r.items || []).filter((y) => y !== x); draw(); } },

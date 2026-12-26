@@ -18,7 +18,7 @@ import { SPIN } from '../ui.js';
 import { savedMatch } from '../imdb.js';
 import * as SH from '../shelves.js';
 import { moreLike } from '../morelike.js';
-import { castOf, castTitle } from '../people.js';
+import { castOf, castTitle, castLine, fitLine, facesHtml } from '../people.js';
 import { openPerson, personCard, tooLong } from './person.js';
 
 let el, t = null, ver = null, info = null, season = null, epFocus = null, my = 0;
@@ -150,7 +150,7 @@ function moreLikeThis() {
 // The people of this title (people.js): who directed it and who is in it, a row under a film's facts and under a series'
 // episodes. Rows lower than the screen slide the page up while the remote is on them (placeTracks).
 const WHO_Y = 312;   // a film's row of people: its heading
-const cue = (s) => `<div class="nb-cue d-cue">${ic('chevD')}${s}</div>`;   // what stands under the screen's edge
+const cue = (s, c = '') => `<div class="nb-cue d-cue${c}">${ic('chevD')}${s}</div>`;   // what stands under the screen's edge
 let who = [], low = 0, whoAt = '';   // whoAt: the one he was on last, also after a redraw
 const peopleNow = () => { const mine = t; return castOf(t.kind, { imdb: tc?.match?.id || savedMatch(t)?.id || (/^tt\d+$/.test(String(t.id)) ? String(t.id) : ''), tmdb: info?.tmdb }, info?.error ? null : info, () => { if (t === mine && !el.hidden) draw(); }); };
 const whoRow = (top, shift) => (who.length ? `<div class="abs rowtitle" data-who-h style="left:48px;right:48px;top:${top}px;font-size:20px">${castTitle(who)}<span class="pn-now ellipsis"></span></div><div class="rail abs" data-low data-who-r style="top:${top + 38}px;left:0;right:0"><div class="track pp-tr" data-row data-who data-entry='${whoAt ? `[data-key="${CSS.escape(whoAt).replace(/'/g, '&#39;')}"]` : '.pp'}'${shift ? ` style="transform:${shift}"` : ''}>${who.map(personCard).join('')}</div></div>` : '');
@@ -224,7 +224,7 @@ function draw() {
     // (many seasons: the chips slide so the focused one stays on screen, see placeTracks)
     below = `<div class="abs seas" data-row data-entry=".sel" style="left:48px;right:48px;top:264px;clip-path:inset(-12px -12px -12px -8px)"><div class="seas-in" style="display:flex;gap:8px;transition:transform 200ms var(--a-ease)${seasShift ? `;transform:${seasShift}` : ''}">${all.map((x) => `<span class="chip lg fx${x.n === season ? ' sel' : ''}" tabindex="-1" data-season="${esc(x.n)}">${esc(seasonName(x.n))}</span>`).join('')}<span class="t-cap" style="align-self:center;margin-left:8px;white-space:nowrap">${s.eps.length} episode${s.eps.length > 1 ? 's' : ''}</span></div></div>
       <div class="rail abs" style="top:308px;left:0;right:0"><div class="track" data-row data-eps data-entry='[data-ep="${s.eps.indexOf(fe)}"]' style="gap:24px${epsShift ? `;transform:${epsShift}` : ''}">${eps}</div></div>
-      <div class="abs epsyn" data-syn style="left:48px;top:469px;width:864px">${synLine(fe)}</div>${who.length ? cue(castTitle(who)) : ''}${whoRow(544, whoShift)}`;
+      <div class="abs epsyn" data-syn style="left:48px;top:469px;width:864px">${synLine(fe)}</div>${who.length ? cue(`<span class="fs">${facesHtml(who)}</span><span class="tx">${esc(castLine(who))}</span>`, ' d-cast') : ''}${whoRow(544, whoShift)}`;
   } else if (info?.error) below = `<div class="abs t-body" style="left:48px;top:300px">${esc(info.error)}</div>`;
   else if (!movie) below = `<div class="abs t-cap" style="left:48px;top:300px">Loading episodes…</div>`;
   setHtml(el, `<div class="d-back"><div class="art">${img(backdrop, 1280)}</div><div class="d-scrim"></div></div><div class="d-scrim2"${movie ? '' : ' style="height:300px"'}></div><div class="pn-stick ellipsis">${esc(t.name)}</div><div class="d-page"${low ? ` style="transform:translateY(${-low}px)"` : ''}>
@@ -340,6 +340,7 @@ function fitCol(movie) {
   const syn = el.querySelector('.epsyn');
   if (syn) syn.hidden = push > 24;
   const c = el.querySelector('.d-cue');
+  fitLine(c?.querySelector('.tx'), who);
   if (!movie) { if (c) c.hidden = push > 2; return; }
   // a film's people stand under a column of any height: a tall one takes the line about the next row, then the bigger faces
   const h = el.querySelector('[data-who-h]'), r = el.querySelector('[data-who-r]');

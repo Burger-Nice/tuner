@@ -49,7 +49,7 @@ export function posterCard(it, i, { q = '', mkv = false, sub } = {}) {
   const mk = videoMask(it);
   if (mk) return `<button class="poster" data-i="${i}"><div class="box"><div class="noart">${ic('eyeOff')}<br>${esc(mk.title)}</div></div><div class="cap">${esc(mk.title)}<small>${esc(mk.kind === 'game' ? mk.meta : 'Name hidden')}</small></div></button>`;
   const p = it.kind === 'movie' ? progressOf({ kind: 'movie', id: it.imdb || it.id }) : null;
-  const meta = sub ?? [it.year || '', it.runtime ? `${Math.floor(it.runtime / 60) ? `${Math.floor(it.runtime / 60)}h ` : ''}${it.runtime % 60}m` : '', it.rating ? (+it.rating).toFixed(1) : ''].filter(Boolean).join(' · ');
+  const meta = sub ?? [it.year || '', it.runtime ? `${Math.floor(it.runtime / 60) ? `${Math.floor(it.runtime / 60)}h ` : ''}${it.runtime % 60}m` : '', it.rating ? `★ ${(+it.rating).toFixed(1)}` : ''].filter(Boolean).join(' · ');
   const art = it.poster ? `<img src="${esc(sized(String(it.poster).replace(/\/poster\/(medium|large)\//, '/poster/small/'), 342))}" alt="" loading="lazy" decoding="async">` : `<div class="noart">${esc(it.name)}</div>`;
   return `<button class="poster" data-i="${i}"><div class="box">${art}${q ? `<span class="q">${esc(q)}</span>` : ''}${p && inProgress(p) ? `<div class="pb"><i style="--p:${pct(p)}%"></i></div>` : ''}<span class="hv"><span class="d" data-pd="play" data-tip="Play now · Shift Enter">${ic('play')}</span><span class="d" data-pd="more" data-tip="More · right-click">${ic('more')}</span></span></div><div class="cap">${esc(it.name)}<small>${esc(meta)}</small></div></button>`;
 }

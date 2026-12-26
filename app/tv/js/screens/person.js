@@ -8,7 +8,8 @@ import { photoBy } from '../who/who.js';
 import { push, pop, mayFocus } from '../router.js';
 import { resumeFilm } from '../player.js';
 import { focus } from '../focus.js';
-import { readSheet } from '../ui.js';
+import { readSheet, radioMenu } from '../ui.js';
+import { stateCard } from '../nba/common.js';
 import { poster } from '../cards.js';
 import * as P from '../people.js';
 import * as SH from '../shelves.js';
@@ -17,7 +18,7 @@ let el, who = null, d = null, fail = false, my = 0, film = '', by = '', order = 
 export const personCard = (p, i) => P.cardHtml(p, i, true);
 export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '', ...(p.film ? { film: p.film, role: p.role || '' } : {}) } }); };
 
-const TOP = 182, STEP = 304, NEXT = 308, UP = 71;   // the first row, the second under it, the others under that (a line more), and where a lower row stands when he is on it
+const TOP = 212, STEP = 330, NEXT = 308, UP = 71;   // the first row, the second under it (off the screen: the first's heading says what is there), the others under that (a line more), and where a lower row stands when he is on it
 const topOf = (i) => TOP + (i ? STEP + (i - 1) * NEXT : 0);
 const long = (r) => r.items.length > 24 && !['known', 'soon'].includes(r.key) && r.items.some((x) => x.top);
 const rowsOf = () => (d?.rows || []).map((r) => (order === 'top' && long(r) ? (r.best ||= { ...r, top: true, items: [...r.items].sort((a, b) => (b.top || 0) - (a.top || 0)) }) : r));
@@ -31,22 +32,30 @@ function draw() {
   const name = d?.name || who.name, photo = d?.photo || who.photo, facts = [d?.job, ...(d?.facts || [])].filter(Boolean).map(esc).join(dot) || ((d || fail) && film && who.role ? esc(`${who.role} in ${film}`) : '');
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
-    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? `<span class="pn-keys">${long(r) ? `<i>Hold OK</i>Sort and more` : ''}<i>P+</i><b></b><i>P−</i><b></b></span>` : ''}</div>
-      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.underNarrow(r.top ? P.withRating(it) : P.withKind(it, r.key), r.key) }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
+    return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? `<span class="pn-keys"><i>P+</i><b></b><i>P−</i><b></b></span>` : ''}${long(r) ? `<span class="pn-srt" data-row><span class="pillbtn fx" tabindex="-1" data-act="sort" data-r="${r.key}">${ic('sort')}Sort<b>${r.top ? 'Top rated' : 'Newest'}</b></span></span>` : ''}${i === 0 && rowsOf().length > 1 ? `<span class="pn-ix">${ic('chevD')}${rowsOf().slice(1).map((x) => `${esc(x.title)} ${x.items.length}`).join(dot)}</span>` : ''}</div>
+      <div class="rail abs" data-n="${i}" style="top:${topOf(i) + 38}px;left:0;right:0"><div class="track" data-row data-r="${r.key}"${x ? ` style="transform:${x}"` : ''}>${r.items.map((it, k) => poster(asPoster(it), `${i}:${k}`, { sub: P.under(it, r.key, 'TV') }).replace('data-key="t:', `data-key="${r.key}:t:`).replace('<div class="box">', watched(it) ? `<div class="box"><span class="pn-seen">${ic('check')}</span>` : '<div class="box">')).join('')}</div></div>`;
   }).join('');
-  const state = fail ? `<div class="abs pn-st" style="top:${TOP + 20}px"><div class="t-body"><b>Couldn't get ${esc(name)}'s movies.</b> ${P.noAnswer()}</div><div data-row style="margin-top:14px"><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div></div>`
+  const state = fail ? stateCard({ title: `Couldn't get ${name}'s movies and series`, text: P.noAnswer(), btn: ['again', 'Try again'], top: TOP + 20 })
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`
-    : !rows ? `<div class="abs pn-st t-body" style="top:${TOP + 20}px">${P.nothing(name)}<div data-row style="margin-top:22px"><span class="btn2 fx" tabindex="-1" data-act="back">${film ? `Back to ${esc(film)}` : 'Go back'}</span></div></div>` : '';
+    : !rows ? stateCard({ icon: 'search', title: P.nothing(name)[0], text: P.nothing(name)[1], btn: ['back', film ? `Back to ${film}` : 'Go back'], top: TOP + 20 }) : '';
   const note = d && !d.full && rows ? P.whyPlain() : '', half = P.half(d);
   setHtml(el, `${d?.back ? `<div class="d-back pn-back"><div class="art"><img src="${esc(d.back)}" alt="" decoding="async"></div><div class="d-scrim"></div></div>` : ''}${film && !(d && !rows) ? `<div class="pn-fb"><kbd>Back</kbd><span class="ellipsis">to ${esc(film)}</span></div>` : ''}<div class="pn-stick ellipsis">${esc(name)}</div><div class="d-page"${y ? ` style="transform:${y}"` : ''}>
   <div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div>
-  <div class="pn-h">${by && photo === who.photo ? `<div class="pn-by ellipsis">Photo: ${esc(by)}</div>` : ''}<div class="t-display ellipsis" data-ttl>${esc(name)}</div>${facts ? `<div class="t-cap ellipsis pn-f">${facts}</div>` : !d && !fail ? '<div class="pn-lines"><i></i><i></i><i></i><i></i></div>' : ''}
-    ${d?.bio ? `<div data-row><div class="pn-b plotfx" data-act="bio"><div class="t-body clamp3">${esc(d.bio)}</div><span class="pn-more">More</span></div></div>` : half ? `<div data-row class="pn-half"><div class="t-body">${P.HALF}</div><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div>` : note ? `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${esc(note)}</div>` : ''}</div>${rows}${state}</div>`);
+  <div class="pn-h">${by && photo === who.photo ? `<div class="pn-by ellipsis">Photo: ${esc(by)}</div>` : ''}<div class="t-display ellipsis" data-ttl>${esc(name)}</div>${facts ? `<div class="t-cap ellipsis pn-f">${facts}</div>` : !d && !fail ? '<div class="pn-lines"><i></i><i></i><i></i><i></i><i></i></div>' : ''}
+    ${d?.bio ? `<div data-row><div class="pn-b plotfx" data-act="bio"><div class="t-body clamp4">${esc(d.bio)}</div><span class="pn-more">More</span></div></div>` : half ? `<div data-row class="pn-half"><div class="t-body">${P.HALF}</div><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div>` : note ? `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${esc(note)}</div>` : ''}</div>${rows}${state}</div>`);
   fit();
+  // Up and Down go from row to row; a long row's Sort button is between them only on the way up
+  const tracks = [...el.querySelectorAll('.track')], sorts = tracks.map((t) => el.querySelector(`.pn-srt [data-r="${t.dataset.r}"]`));
+  tracks.forEach((t, i) => {
+    const to = (k, from) => { const x = tracks[k], c = x && (x._mem?.isConnected ? x._mem : nearest(x, from)); return c ? focus(c) : undefined; };
+    t.navHook = (dir, cur) => (dir === 'down' ? to(i + 1, cur) : dir === 'up' && sorts[i] ? focus(sorts[i]) : dir === 'up' ? to(i - 1, cur) : undefined);
+    if (sorts[i]) sorts[i].parentElement.navHook = (dir, cur) => (dir === 'down' ? to(i, cur) : dir === 'up' ? to(i - 1, cur) : undefined);
+  });
   place();
 }
 // (a photo that came with the cast: the photographer's licence asks for the name)
 function credit() { const mine = who; by = ''; if (who.photo) photoBy(who.photo).then((s) => { if (who === mine && s) { by = s; draw(); } }); }
+const nearest = (tr, from) => { const x = from.getBoundingClientRect(), d = (c) => Math.abs(c.getBoundingClientRect().left - x.left); return [...tr.children].reduce((a, c) => (d(c) < d(a) ? c : a)); };
 // A name too long for one line is set smaller; a biography opens only when there is more of it than fits
 function fit() {
   const n = el.querySelector('[data-ttl]'), b = el.querySelector('[data-act="bio"]');
@@ -59,27 +68,27 @@ function fit() {
 // (measured to the fraction: a line half a pixel too long is cut as well)
 export const tooLong = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().width > x.getBoundingClientRect().width + 0.1; };
 // The focused card third from the left. A lower row slides up under the person's name, the ones above it out of sight. Beside
-// the row's heading: a title or part the card had to cut, written out; in Known for the
-// title with its rating. A long row says where in it he is, and which keys jump
+// the row's heading: a title or part the card had to cut, written out. A long row says where in it he is, and which keys jump
 function place() {
-  const a = document.activeElement, rail = a?.closest?.('.rail[data-n]'), page = el.querySelector('.d-page');
+  const a = document.activeElement, rail = a?.closest?.('[data-n]'), page = el.querySelector('.d-page');
   if (page && el.contains(a)) { const n = rail ? +rail.dataset.n : 0; page.style.transform = n ? `translateY(${-(topOf(n) - UP)}px)` : ''; el.classList.toggle('pn-low', n > 0); page.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('gone', +x.dataset.n < n)); }
   const tr = a?.closest?.('.track[data-r]');
   el.querySelectorAll('.pn-now').forEach((x) => { x.textContent = ''; });
   el.querySelectorAll('.rowtitle[data-n] small').forEach((x) => { x.textContent = x.dataset.of; });
+  el.querySelectorAll('.rowtitle').forEach((x) => x.classList.toggle('on', !!tr && x.dataset.n === rail.dataset.n));   // (the keys jump only from a poster)
   if (!tr || !el.contains(tr)) return;
   const c = a.closest('.pc'), it = c && rowsOf()[+c.dataset.i.split(':')[0]]?.items[+c.dataset.i.split(':')[1]];
   const now = el.querySelector(`.rowtitle[data-n="${rail.dataset.n}"] .pn-now`);
   const n = now?.previousElementSibling;
   const at = [...tr.children].indexOf(c), row = rowsOf()[+rail.dataset.n];
-  if (n?.dataset.of > 12) n.textContent = `${row?.top ? 'Top rated · ' : ''}${at + 1} of ${n.dataset.of}`;
+  if (n?.dataset.of > 12) n.textContent = `${at + 1} of ${n.dataset.of}`;
   now?.nextElementSibling?.querySelectorAll('b').forEach((x, k) => {   // (the decade a press goes to)
-    const y = +row.items[jump(row, at, k ? 1 : -1)]?.year;
+    const to = jump(row, at, k ? 1 : -1), y = +row.items[to]?.year;
+    x.style.visibility = x.previousElementSibling.style.visibility = to === at ? 'hidden' : '';   // (nothing further that way)
     x.textContent = row.top ? (k ? 'Lower' : 'Higher') : y ? `${Math.floor(y / 10)}0s` : k ? 'Older' : 'Newer';
   });
   const cut = (s) => { const x = a.querySelector(s); return x && tooLong(x); };
-  if (it && now) now.textContent = [...[(cut('.cap') || (tr.dataset.r === 'known' && +it.rating)) && it.name, cut('.cm') && it.as], ...(tr.dataset.r === 'known' ? [+it.rating ? `★ ${(+it.rating).toFixed(1)}` : ''] : [])].filter(Boolean).join(' · ');
-  el.querySelectorAll('.rowtitle').forEach((x) => x.classList.toggle('on', x.dataset.n === rail.dataset.n));
+  if (it && now) now.textContent = [cut('.cap') && it.name, cut('.cm') && it.as].filter(Boolean).join(' · ');
   const i = Math.min([...tr.children].indexOf(a.closest('.pc')), Math.max(2, tr.children.length - 4));
   tr.style.transform = i > 2 ? `translateX(${-(i - 2) * 148}px)` : '';
 }
@@ -114,7 +123,7 @@ async function load() {
 }
 const entry = () => el.querySelector('.track[data-r] .pc') || el.querySelector('[data-act]');
 
-export default {
+const me = {
   name: 'person',
   bar: false,
   mount(root) {
@@ -124,14 +133,15 @@ export default {
       if (c) { const [r, k] = c.dataset.i.split(':'), it = rowsOf()[+r]?.items[+k]; if (it) SH.openItem(it); return; }
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (act === 'again') load();
-      if (act === 'back') pop();
+      if (act === 'back') { if (!me.back()) pop(); }
+      if (act === 'sort') { const key = e.target.closest('[data-act]').dataset.r; radioMenu({ title: 'Sort', value: order, rows: [{ v: 'new', l: 'Newest' }, { v: 'top', l: 'Top rated' }], onPick: (v) => setOrder(v, key) }); }
       if (act === 'bio') readSheet(esc(d.name), [d.job, ...d.facts].filter(Boolean).map(esc).join(dot), `<div class="t-body" style="white-space:pre-line">${esc(d.bio)}</div>`);
     });
     root.addEventListener('tvhold', async (e) => {   // (as on Home: Play now, Save, …)
       const c = e.target.closest('.pc'), [r, k] = c?.dataset.i.split(':') || [], it = rowsOf()[+r]?.items[+k];
       if (!it) return;
       await Promise.race([SH.imdbOfItem(it).catch(() => ''), new Promise((ok) => setTimeout(ok, 800))]);   // (Saved knows it by its IMDb id)
-      if (document.activeElement === c && !el.hidden) (await import('./home.js')).posterMenu(c, it, null, long(rowsOf()[+r]) ? [{ icon: 'sort', label: order === 'top' ? 'Newest first' : 'Top rated first', run: () => setOrder(order === 'top' ? 'new' : 'top', d.rows[+r].key) }] : []);
+      if (document.activeElement === c && !el.hidden) (await import('./home.js')).posterMenu(c, it, null);
     });
     root.addEventListener('tvfocus', place);
     on('progress', () => { if (!el.hidden && d) draw(); });
@@ -149,3 +159,4 @@ export default {
     return true;
   },
 };
+export default me;

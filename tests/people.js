@@ -69,7 +69,7 @@ async function run(b, app) {
   check('Back: the film', await ev((s) => !!document.querySelector(`${s} .dt-who`), D));
 
   // a series: its people are under the episodes, a line at the top says who and goes there
-  await open('severance'); const cl = await wait((s) => /^Creator .+ · .+, .+/.test(document.querySelector(`${s} .dt-cl .tx`)?.textContent || ''), D);
+  await open('severance'); const cl = await wait((s) => /^Creator .+ · .+ \+\d+$/.test(document.querySelector(`${s} .dt-cl .tx`)?.textContent || ''), D);
   await tap(`${D} .dt-cl`, 1200); check('a series: a line at the top goes to its people', cl && await ev((s) => { const r = document.querySelector(`${s} .dt-who`).getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; }, D)); await ev((s) => document.querySelector(s).scrollTo(0, 0), D); await shot('series');
 
   // which credits count
@@ -88,17 +88,18 @@ async function run(b, app) {
     check('a chip there opens its list from the start', at.sel === 'series' && at.gap >= 0 && at.gap < 60, JSON.stringify(at)); await p.setViewportSize({ width: 1440, height: 900 });
   }
   await person({ name: 'Ava Lind' }); check('a director by the name alone: Directed first', await ev((s) => document.querySelector(`${s} .pn-one`).textContent.startsWith('Directed') && !document.querySelector(`${s} .chip`), N)); await shot('director');
+  const sortTo = async (l) => { if (app === 'desktop') return ev(({ s, l }) => [...document.querySelectorAll(`${s} [data-sort]`)].find((x) => x.textContent === l).click(), { s: N, l }); await tap(`${N} .pn-sort .chip`, 500); await ev((l) => [...document.querySelectorAll('.lr')].find((x) => x.offsetParent && x.textContent.includes(l)).click(), l); await p.waitForTimeout(500); };
   // a long career: the top rated first when he asks, each poster still its own film; a watched one has a check
   await ev(async (x) => (await import('/tv/js/state.js')).markWatched({ kind: 'movie', id: x.imdb, name: x.name, _title: x.name, year: x.year }), T.bySlug('heat'));
   await person({ tmdb: 5009, name: 'Victor Holt' }); const caps = () => ev((s) => [...document.querySelectorAll(`${s} .lb-grid .cap`)].slice(0, 6).map((x) => x.firstChild.textContent).join(), N), c0 = await caps();
-  await ev((s) => document.querySelector(`${s} [data-sort="top"]`).click(), N); const c1 = await caps(); const rt = await ev((s) => [...document.querySelectorAll(`${s} .lb-grid .cap small`)].slice(0, 6).map((x) => +(/★ ([\d.]+)/.exec(x.textContent) || [])[1]).every((v, i, l) => v && (!i || v <= l[i - 1])), N);
-  check('Top rated: another order, with the rating', rt && c0 !== c1 && await ev((s) => document.querySelector(`${s} [data-sort].sel`).dataset.sort === 'top', N), c1);
+  await sortTo('Top rated'); const c1 = await caps(); const rt = await ev((s) => [...document.querySelectorAll(`${s} .lb-grid .cap small`)].slice(0, 6).map((x) => +(/★ ([\d.]+)/.exec(x.textContent) || [])[1]).every((v, i, l) => v && (!i || v <= l[i - 1])), N);
+  check('Top rated: another order, with the rating', rt && c0 !== c1 && await ev((s) => /Top rated/.test((document.querySelector(`${s} [data-sort].sel`) || document.querySelector(`${s} .pn-sort .chip`)).textContent), N), c1);
   check('a film he has watched has a check', await ev((s) => { const l = [...document.querySelectorAll(`${s} .pn-seen`)]; return l.some((x) => x.closest('.poster').querySelector('.cap').firstChild.textContent === 'Heat'); }, N));
   if (app === 'phone') {   // far down the list: the order is in the bar
     await ev((s) => document.querySelector(s).scrollTo({ top: 3000, behavior: 'instant' }), N); await p.waitForTimeout(400);
     await tap(`${N} .pn-so`, 600); await shot('order'); await ev(() => [...document.querySelectorAll('.lr')].find((x) => x.offsetParent && /Newest/.test(x.textContent)).click()); await p.waitForTimeout(600);
     const ob = await ev((s) => { const t = document.querySelector(`${s} .lb-grid`).getBoundingClientRect().top, b = document.querySelector(`${s} .pn-bar`).getBoundingClientRect().bottom; return Math.round(t - b); }, N); check('the order from the bar: the list from its start', await caps() === c0 && ob >= 0 && ob < 120, `${ob} ${await caps() === c0}`);
-    await ev((s) => document.querySelector(`${s} [data-sort="top"]`).click(), N);
+    await sortTo('Top rated');
   }
   await ev((s) => document.querySelector(`${s} .lb-grid .poster:nth-child(2) .cap`).click(), N);
   check('… and the poster opens its own film', await wait(({ s, n }) => document.querySelector(s)?.innerText.includes(n) || document.querySelector(`${s} img.logo`)?.alt === n, { s: D, n: c1.split(',')[1] }, 5000), c1.split(',')[1]);
@@ -112,11 +113,24 @@ async function run(b, app) {
     check('the keyboard: the ring is round the photo, also after a redraw', k.pi === '2' && k.kb && k.ring !== 'none' && k.card === 'none', JSON.stringify(k)); await shot('keyboard');
   }
 
+  // the ratings are IMDb's, as on a title's own page
+  const im = await ev(async () => { const C = await import('/tv/js/catalog.js'), P = await import('/tv/js/people.js'); await C.loadRatings();
+    const x = { kind: 'movie', name: 'The Long Night', year: 2001, rating: 6.1, top: 106.1 }, y = { kind: 'movie', name: 'Unheard Of', year: 2001, rating: 9.9, top: 109.9 };
+    P.imdbRatings([{ items: [x, y] }, { items: [x] }], C.imdbScore); return [x.rating, y.rating, x.top > y.top, C.imdbScore('movie', 'The Long Night', 0)]; });
+  check('the ratings are IMDb\'s where Rapt has them, the others last', im[0] === 7.4 && im[1] === 9.9 && im[2] && im[3] === null, JSON.stringify(im));
+
+  const wd = await ev(async () => { const P = await import('/tv/js/people.js'); return [P.facts({ birthday: '1974-11-11', deathday: '2020-03-02', place_of_birth: 'Bergen, Norway' }).join(' | '), P.under({ date: '2027-05-14', year: 2027, as: 'Ray' }, 'soon'), P.under({ as: '' }, 'soon')]; });
+  check('where from stands by the birth, and Coming up says the day', wd[0] === 'Born 11 November 1974 | Bergen, Norway | Died 2 March 2020 (age 45)' && wd[1] === 'Ray\n14 May 2027' && wd[2] === 'No date yet', JSON.stringify(wd));
+
   // from inside the player
   await ev(async () => { const C = await import('/tv/js/catalog.js'); await C.ensure('movie'); const t = C.catalog.movie.titles.find((x) => x.name === 'The Long Night'); (await import('/tv/js/player.js')).playVod(t.versions[0]); });
   const playing = () => ev(async (app) => { const m = await import(`/${app}/player.js`); return app === 'phone' ? m.playerOpen() : m.theater(); }, app);
   for (let i = 0; i < 40 && !(await playing()); i++) await p.waitForTimeout(150);
   check('a film plays', await playing());
+  if (app === 'phone') { await ev(async () => (await import('/phone/player.js')).leavePlayer()); await p.waitForTimeout(3300);   // (the same film within 3 s counts as a double press)
+    await ev(async () => { const C = await import('/tv/js/catalog.js'); (await import('/phone/detail.js')).playNow(C.catalog.movie.titles.find((x) => x.name === 'The Long Night')); });
+    for (let i = 0; i < 60 && !(await playing()); i++) await p.waitForTimeout(150);
+    check('Play now from a poster\'s menu: its page opens and plays', await playing()); }
   await person({ tmdb: 5003, name: 'Theo Holt' }); await p.waitForTimeout(600);
   check('opened from inside the player: the film stops, the page is on top', !(await playing()) && await name() === 'Theo Holt');
 

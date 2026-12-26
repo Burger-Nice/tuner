@@ -18,7 +18,7 @@ import { ic, esc, push, back, current, isShown, menu, longPress, facts } from '.
 import { playsHere, handOff, infuseUrl, vlcUrl } from './streams.js';
 import { posterCard } from './cards.js';
 import { moreLike } from '../tv/js/morelike.js';
-import { castOf, castTitle, castLine } from '../tv/js/people.js';
+import { castOf, castTitle, castLine, fitLine, facesHtml } from '../tv/js/people.js';
 import { openPerson, personCard } from './person.js';
 
 // The version line in words (the design's: `4K · Dolby Vision · 5.1`): the best copy's quality, never its add-on or count
@@ -62,23 +62,27 @@ function phoneRanking(x) {
 }
 
 // Open a title from a row, the library, search: an add-on item (its IMDb id first) or a provider title.
+let autoplay = null;   // Play now, from a poster's menu: the page opens, and plays by itself
+export const playNow = (it, ep = null) => openTitle(it, { ep });
 let opening = 0;
-export async function openTitle(it) {
+export async function openTitle(it, auto = null) {
   if (!it) return;
   const mine = ++opening, from = current();
-  if (it.versions) return showTitle(it);
+  if (it.versions) return showTitle(it, auto);
   const slow = setTimeout(() => toast(`Opening ${it.name}…`, 1500), 600);
   const tt = await SH.titleOf(it).catch(() => null);
   clearTimeout(slow);
   if (mine !== opening) return;
   if (current() !== from) return;   // (another title was pressed, or he went elsewhere: this one doesn't pop up late)
   if (!tt) { toast(`Rapt couldn't find ${it.name}'s details right now`, 3500); return; }
-  showTitle(tt);
+  showTitle(tt, auto);
 }
-function showTitle(tt) {
+function showTitle(tt, auto) {
   const mk = videoMask(tt);
   if (mk?.kind === 'game') return openVideoGame(mk.g, tt.versions?.[0] || tt);   // a hidden game's full game: its game page
+  autoplay = auto;
   push('detail', { title: tt });
+  autoplay = null;   // (it is for this opening alone)
 }
 async function addonInfo(x) {
   const m = await AD.meta(x.addon.type || x.kind, x.id);
@@ -171,7 +175,7 @@ function draw() {
   }).join('') : '';
   const left = sea ? sea.eps.filter((e) => { const p = epProg(e); return !p?.done && !(p && !inProgress(p) && p.t >= p.d * 0.94); }).length : 0;
   // a series' people are under its episodes: a line up here says who, and goes there
-  const people = creditsHtml(), line = seasons.length && who.length ? `<button class="dt-cl" data-act="people"><span class="fs">${who.filter((p) => p.photo).slice(0, 3).map((p) => `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">`).join('')}</span><span class="tx">${esc(castLine(who))}</span>${ic('chevD')}</button>` : '';
+  const people = creditsHtml(), line = seasons.length && who.length ? `<button class="dt-cl" data-act="people"><span class="fs">${facesHtml(who)}</span><span class="tx">${esc(castLine(who))}</span>${ic('chevD')}</button>` : '';
   const seasonsHtml = seasons.length ? `<div class="dt-seasons"><div class="chips">${seasons.map((s) => `<button class="chip${s.n === season ? ' sel' : ''}" data-season="${esc(s.n)}">${+s.n === 0 ? 'Specials' : `Season ${esc(s.n)}`}</button>`).join('')}</div><div class="note">${sea ? `${sea.eps.length} episode${sea.eps.length === 1 ? '' : 's'} · ${left} left` : ''}</div></div><div class="dt-eps">${eps}</div>` : '';
   const loadingSeries = !movie && !info ? '<div class="sk" style="height:200px;margin:16px"></div>' : '';
   const y = el.scrollTop;
@@ -181,6 +185,7 @@ function draw() {
     <div class="dt-head"><div class="ey">${esc([movie ? 'Film' : 'Series', ...genres].join(' · '))}</div>${logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(t.name)}" onerror="this.outerHTML='<h1>${esc(t.name).replace(/'/g, '')}</h1>'">` : `<h1>${esc(t.name)}</h1>`}
     <div class="facts">${facts(fs)}</div>${info?.plot ? `<div class="plot${open ? ' open' : ''}" data-act="plot">${esc(info.plot)}</div>` : info?.error ? `<div class="note" style="margin:8px 0 0">${esc(info.error)}</div>` : ''}
     <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in Infuse</button>` : `<button class="pill" data-act="play">${ic(dl ? 'download' : 'play')}${esc(verb)}</button>`}<button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${noHere ? '<button class="ghost" data-act="vlc">VLC</button>' : ''}</div>${copy}${line}</div>${seasonsHtml}${loadingSeries}${people}${moreHtml()}`;
+  fitLine(el.querySelector('.dt-cl .tx'), who);
   el.scrollTop = y;
   for (const [q, x] of sx) if (x) { const c = el.querySelector(q); if (c) c.scrollTo({ left: x, behavior: 'instant' }); }
 }
@@ -211,6 +216,15 @@ function play(restart) {
   if (tc?.active) { if (tc.waiting()) { tc.stopWait(); return tc.play({ now: true, restart }); } return tc.play({ restart }); }
   const v = t.versions?.length ? defaultVersion(t) : null;
   if (v) playVod(v, { restart });
+}
+// (the episodes, and a film's copies, come a moment after the page: playing before them did nothing)
+async function autoPlay(want, started, mine) {
+  const here = () => mine === my && isShown('detail'), x = tc;
+  await Promise.race([started, new Promise((r) => setTimeout(r, 10000))]);
+  if (t.kind === 'movie') for (let i = 0; i < 60 && here() && !x.best() && x.asking().length; i++) await new Promise((r) => setTimeout(r, 200));
+  if (!here()) return;
+  const e = want && seasonsList().flatMap((s) => s.eps).find((y) => +y.season === +want.season && +y.ep === +want.episode);
+  if (e) playEpisode(e); else play(false);
 }
 export default {
   name: 'detail',
@@ -248,6 +262,8 @@ export default {
     tc = phoneRanking(titleCopies(t, (x, why) => { if (x !== tc) return; if (why === 'tick') { const b = el.querySelector('[data-act="play"]'); const w = tc.waiting(); if (b && w) b.innerHTML = `${ic('play')}Playing in ${w.left()} s`; return; } soon(); }));
     const mine = ++my;
     draw();
+    const auto = autoplay;
+    autoplay = null;
     try {
       const ver = t.versions?.length ? defaultVersion(t) : null;
       const d = t.addon ? await addonInfo(t) : t.kind === 'movie' ? await S.src.movieInfo(ver) : await S.src.seriesInfo({ id: t.id, name: t.name, poster: t.poster });
@@ -255,8 +271,9 @@ export default {
       info = AD.englishInfo(d);   // (the owner's rule: descriptions in English, or none)
       if (!info.plot && !info.error) { const mi = info; AD.englishPlot(t.kind === 'movie' ? 'movie' : 'series', { name: t.name, year: +(d.year || t.year) || 0, imdb: String(t.id).startsWith('tt') ? String(t.id).split(':')[0] : '' }).then((p) => { if (p && mine === my && info === mi) { mi.plot = p; draw(); } }); }   // (none in English: Cinemeta's or TMDB's)
     } catch (e) { if (mine !== my) return; info = { error: e.message, seasons: [] }; }
-    tc.start(info);
+    const started = tc.start(info);
     draw();
+    if (auto) autoPlay(auto.ep, started, mine);
     loadMore(t, mine);
   },
   leave() { tc?.stopWait(); },
