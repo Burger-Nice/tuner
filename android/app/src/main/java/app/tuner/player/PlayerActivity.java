@@ -1345,6 +1345,7 @@ public class PlayerActivity extends AppCompatActivity {
         player.seekTo(d != C.TIME_UNSET && d > 0 ? Math.min(d - 1000, to) : to);
         recordSeek();
     }
+    String whoTime() { return player == null ? "" : Timeline.clock(player.getCurrentPosition()); }
     void whoDraw() { if (who != null) who.draw(); }
     /** The names on the picture take the focus, from the buttons under them. */
     int whoNames() { return who == null ? 0 : who.names(); }
@@ -4081,6 +4082,11 @@ public class PlayerActivity extends AppCompatActivity {
             widest = Math.min(widest + Ui.dp(7), w * 0.9f);
             if (w / 2f + widest / 2f >= left) f = Math.min(0.5f, (h - (top - Ui.dp(8))) / (float) h);
         }
+        // (an MP4's own subtitles come with a place of their own, which the padding doesn't move: the whole view steps up)
+        float up = 0;
+        if (left >= 0 && h > 0 && (subs == null || subs.on == null)) for (androidx.media3.common.text.Cue c : player.getCurrentCues().cues)
+            if (c.lineType == androidx.media3.common.text.Cue.LINE_TYPE_FRACTION && c.line > 0.6f && c.line <= 1) up = Math.min(up, top - Ui.dp(8) - (c.line * h + (c.lineAnchor == androidx.media3.common.text.Cue.ANCHOR_TYPE_END ? 0 : Ui.dp(38))));
+        if (view.getSubtitleView() != null) view.getSubtitleView().setTranslationY(up);
         if (f == liftNow) return;
         liftNow = f;
         if (view.getSubtitleView() != null) view.getSubtitleView().setBottomPaddingFraction(f);

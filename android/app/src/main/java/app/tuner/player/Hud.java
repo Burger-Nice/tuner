@@ -196,7 +196,7 @@ final class Hud {
         a.handler.removeCallbacks(fadeR);
         if (faded) { faded = false; a.hintAlpha(1); a.whoAlpha(1); }
     }
-    private float target(View v) { return faded && v != scrimTop && v != scrimBottom ? 0.35f : 1f; }
+    private float target(View v) { return (faded || quiet) && v != scrimTop && v != scrimBottom ? 0.35f : 1f; }
 
     /** The title block on or off (live paused shows the channel's banner there instead; the corner moves under its tags). */
     void topBlock(boolean on) {
@@ -246,6 +246,13 @@ final class Hud {
         a.whoAlpha(f ? 0.35f : 1f);
         if (!f) touch();
     }
+    /** A name in the picture has the focus: the buttons, the bar and the title step back. */
+    void quiet(boolean on) {
+        if (on == quiet) return;
+        quiet = on;
+        if (up) for (View v : parts) if (v.getVisibility() == View.VISIBLE && !(scrub && v == row)) { v.animate().cancel(); v.animate().alpha(target(v)).setDuration(150).start(); }
+    }
+    private boolean quiet;
     /** Any key while faded: back to full; true when it was faded (the caller decides whether the key also acts). */
     boolean wake() { if (!faded) return false; fade(false); return true; }
 

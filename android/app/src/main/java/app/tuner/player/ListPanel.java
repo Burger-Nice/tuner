@@ -133,6 +133,8 @@ class ListPanel extends Overlay {
         lp.setMarginStart(Ui.dp(8));
         count.setLayoutParams(lp);
         above.setVisibility(View.VISIBLE);
+        more.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);   // (on the rows' edge, as the line under it)
+        more.setPadding(Ui.dp(12), 0, 0, 0);
     }
     void setCaption(String s) { caption.setText(s); caption.setVisibility(s == null || s.isEmpty() ? View.GONE : View.VISIBLE); }
     private int extraDp;

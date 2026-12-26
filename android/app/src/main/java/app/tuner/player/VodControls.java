@@ -270,7 +270,7 @@ final class VodControls {
             boolean f = row == 1 && i == btn;
             if ("pill".equals(t.getTag())) Ui.pillState(t, false, f, t == whoBtn);
             else Ui.discState(t, f);
-            if (t == whoBtn) { t.setAlpha(told() ? 0.8f : 1); if (told()) { t.setBackground(null); continue; } }
+            if (t == whoBtn && told()) { t.setBackground(Ui.round(0xCC15131D, 999)); t.setTextColor(Ui.T2); continue; }
             if (whoBtn != null && !f) ((GradientDrawable) t.getBackground()).setColor(0xCC15131D);   // (the picture isn't dimmed then: solid enough to stand on any of it)
         }
         if (playBtn != null) Ui.discIcon(playBtn, paused() ? "play" : "pause");
@@ -278,6 +278,7 @@ final class VodControls {
         hud.track.invalidate();
         hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && (whoLabel.contains("See the cast") || whoLabel.equals("No cast list"))) ? labelOf(btn) : null);   // (then it says so itself)
         hud.paused(paused());
+        hud.quiet(row == 2);
         a.whoDraw();   // (the names keep clear of the button's own)
     }
 
@@ -432,6 +433,6 @@ final class VodControls {
         if (row == 2) return a.whoNames() > 1 ? new String[][] { { "OK", "Open their page (the film waits)" }, { "◀ ▶", "Next face" }, { "▼", "Buttons" }, { "Back", "Hide" } } : new String[][] { { "OK", "Open their page (the film waits)" }, { "▼", "Buttons" }, { "Back", "Hide" } };
         if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", hintOf(btn) }, { "▲", "Pick a face" }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
         if (row == 1 && btn < btns.size()) return new String[][] { { "OK", hintOf(btn) }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
-        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, a.whoNames() > 0 ? new String[] { "▲ ▲", "Pick a face" } : new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? "Cast" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
+        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, a.whoNames() > 0 ? new String[] { "▲ twice", "Pick a face" } : new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? "Cast" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
     }
 }

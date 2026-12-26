@@ -43,14 +43,14 @@ export async function event(e) {
   if (e.type === 'who-person') {   // someone in the panel was pressed: their page (screens/person.js), once the player is closed
     const q = await query(), p = q && (await castFor(q))?.people.find((x) => x.key === e.key);
     const film = p && hold();
-    if (p) leave(async () => (await import('../screens/person.js')).openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0], face: photoFace(p.photos?.[0]), film, role: p.role }));
+    if (p) leave(async () => (await import('../screens/person.js')).openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0], face: photoFace(p.photos?.[0]), film, role: p.role, about: p.about, born: p.born }));
     return;
   }
   if (e.type === 'need') {   // what: 'cast', the panel opened
     const q = await query(), c = q ? await castFor(q) : { people: [], from: '' };
     const l = c?.people.slice(0, 60);
     if (l) await photoFaces(l);
-    const tell = (by) => send({ do: 'cast', people: l?.map((p) => ({ key: p.key, name: p.name, role: p.role, guest: !!p.guest, photo: smallPhoto(p), face: photoFace(p.photos?.[0]), by: by?.get(p.photos?.[0]) || '' })), credit: c ? TELL[c.from] || '' : '' });
+    const tell = (by) => send({ do: 'cast', people: l?.map((p) => ({ key: p.key, name: p.name, role: p.role, about: p.about || '', guest: !!p.guest, photo: smallPhoto(p), face: photoFace(p.photos?.[0]), by: by?.get(p.photos?.[0]) || '' })), credit: c ? TELL[c.from] || '' : '' });
     tell();
     if (c?.from === 'wikidata') tell(await photoCredits(l));   // (the photographers: Commons' licences ask for them)
   }

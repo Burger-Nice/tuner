@@ -2,7 +2,7 @@
 // are free to use, CC0) with the photos of Wikimedia Commons. Series: TVmaze (CC BY-SA, credited on the sheet), which has
 // each episode's guests and pictures in the part. Never TMDB: its terms keep its data out of anything that matches faces.
 // Asked only when a title is paused or its cast is opened; only the title's IMDb id (or an actor's name) is sent.
-// Results: { people: [{ key, name, role, imdb, tmdb, photos: [url], guest }], from: 'wikidata' | 'tvmaze' | '' }
+// Results: { people: [{ key, name, role, about, imdb, tmdb, photos: [url], guest }], from: 'wikidata' | 'tvmaze' | '' }
 
 const WD = 'https://query.wikidata.org/sparql', TM = 'https://api.tvmaze.com';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -23,15 +23,18 @@ async function json(url, o = {}, tries = 2) {
   return null;
 }
 
-const QUERY = (tt) => `SELECT ?p ?name ?img ?nm ?tmdb ?born ?role ?part ?ord ?known WHERE {
+const QUERY = (tt) => `SELECT ?p ?name ?about ?img ?nm ?tmdb ?born ?role ?part ?ord ?known WHERE {
   ?f wdt:P345 "${tt}" . ?f p:P161 ?s . ?s ps:P161 ?p .
   ?p rdfs:label ?name . FILTER(LANG(?name) IN ("en", "mul"))
+  OPTIONAL { ?p schema:description ?about . FILTER(LANG(?about) = "en") }
   OPTIONAL { ?p wdt:P18 ?img } OPTIONAL { ?p wdt:P345 ?nm } OPTIONAL { ?p wdt:P4985 ?tmdb } OPTIONAL { ?p wdt:P569 ?born }
   OPTIONAL { ?s pq:P4633 ?role } OPTIONAL { ?s pq:P453 ?c . ?c rdfs:label ?part . FILTER(LANG(?part) = "en") } OPTIONAL { ?s pq:P1545 ?ord } OPTIONAL { ?p wikibase:sitelinks ?known }
 } LIMIT 2000`;
 // a Commons file at a width Commons keeps ready (other widths are refused or slow)
 export const commons = (file, w = 500) => `${String(file).replace(/^http:/, 'https:')}?width=${w}`;
 
+// "American astronaut and lunar explorer (1930–2012)" -> "American astronaut and lunar explorer"
+export const aboutOf = (s) => { const x = String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim(); return x && x[0].toUpperCase() + x.slice(1); };
 export function wikidataPeople(j) {
   const by = new Map();
   for (const b of j?.results?.bindings || []) {
@@ -40,6 +43,7 @@ export function wikidataPeople(j) {
     if (!by.has(key)) by.set(key, { key, name: v('name'), role: '', imdb: '', tmdb: 0, born: '', photos: [], guest: false, ord: 999, known: 0, at: by.size });
     const p = by.get(key);
     p.role ||= v('role') || v('part');
+    p.about ||= aboutOf(v('about'));
     if (/^nm\d+$/.test(v('nm'))) p.imdb ||= v('nm');
     p.tmdb ||= +v('tmdb') || 0;
     p.born ||= v('born').slice(0, 10);

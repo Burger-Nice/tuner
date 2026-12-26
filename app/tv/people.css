@@ -43,6 +43,8 @@ html.rep .d-page{transition:none}
 .pn-srt{flex:none;align-self:center;margin:-6px 0 -6px 4px}
 .pn-b .clamp4{-webkit-line-clamp:4;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .pn-half{display:flex;align-items:center;gap:20px;margin-top:12px}
+.pn-plain{left:184px;right:48px;display:flex;flex-direction:column;align-items:flex-start;gap:20px}
+.pn-plain .t-cap{color:var(--a-text-3)}
 .pn-half .t-body{color:var(--a-text-2)}
 .rowtitle.on .pn-keys{display:flex}
 .d-page>.pn-h{position:absolute;left:184px;top:27px;width:728px}
