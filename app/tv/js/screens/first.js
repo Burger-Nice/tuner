@@ -56,11 +56,11 @@ function hubPage() {
   const card = (act, icon, t, text, done, line) => `<div class="hb-card fx" tabindex="-1" data-act="${act}">${cardArt[act](favTeam())}<span class="hb-ic${done ? ' ok' : ''}">${ic(done ? 'check' : icon)}</span><b>${t}</b><span class="tx">${esc(text)}</span><span class="st">${esc(line)}${ic('chevR', 'sm')}</span></div>`;
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
     <div class="abs t-head" style="left:48px;top:84px">${WORDS.hub[0]}</div>
-    <div class="abs" data-row style="right:48px;top:29px"><span class="hb-you fx" tabindex="-1" data-act="hubname"><span class="avatar">${initial() || ic('user', 'sm')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></span></div>
-    <div class="abs t-body" style="left:48px;top:120px;width:800px">${WORDS.hub[any ? 2 : 1]}</div>
+    <div class="abs" data-row style="right:48px;top:33px"><span class="hb-you fx" tabindex="-1" data-act="hubname"><span class="avatar${initial() ? '' : ' none'}">${initial() || ic('user', 'sm')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></span></div>
+    <div class="abs t-body" style="left:48px;top:120px;width:864px">${WORDS.hub[h.live && h.films && h.team ? 3 : any ? 2 : 1]}</div>
     <div class="abs hb-row" data-row>
       ${card('hubtv', 'tv', 'Live TV', h.live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, h.live, h.live ? 'Added' : WORDS.add)}
-      ${card('hubfilms', 'film', 'Films and series', h.films ? `${h.ads} add-on${h.ads === 1 ? '' : 's'} on this TV` : h.ads ? WORDS.hubFilmsNone : WORDS.hubFilms, h.films, h.films ? 'Add more' : h.ads ? 'Add one that plays' : 'Bring your add-ons')}
+      ${card('hubfilms', 'film', 'Films and series', h.films ? `${h.ads} add-on${h.ads === 1 ? '' : 's'} on this TV` : h.ads ? WORDS.hubFilmsNone : WORDS.hubFilms, h.films, h.films ? 'Add more' : h.ads ? 'Add one that plays' : WORDS.setFilms)}
       ${card('hubteam', 'ball', 'Your team', h.team || WORDS.hubTeam, !!h.team, h.team ? 'Change' : 'Pick a team')}
     </div>
     <div class="abs row-flex" data-row style="left:48px;top:444px;gap:16px"><span class="${any ? 'btn' : 'btn2'} fx" tabindex="-1" data-act="done" style="transform-origin:0 50%">${WORDS.toHome[any ? 1 : 0]}</span></div>`;
@@ -105,8 +105,8 @@ function welcome() {
     <div class="t-head" style="margin-top:34px">${refused ? `${esc(refused.name || 'Your provider')} didn't take your login` : add && S.accounts.length ? 'Add another provider' : 'Add your TV provider'}</div>
     <div class="t-body" style="margin-top:8px;width:560px;text-align:center">${refused ? WORDS.refused : 'Its channels and guide show up in Rapt. Type the login it gave you, or load its playlist link.'}</div>
     ${err && !refused ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}
-    <div class="row-flex" data-row style="gap:20px;margin-top:30px"><span class="btn fx" tabindex="-1" data-act="type">${ic('edit')}${refused ? 'Fix the login' : 'Type the login'}</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Load an M3U link</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div>
-    ${acct.me() || refused ? '' : `<div class="row-flex" data-row style="gap:14px;margin-top:22px"><span class="btn2 sm fx" tabindex="-1" data-act="phone">${ic('phone')}Sign in on your phone</span><span class="t-cap">Use Rapt on a phone or PC? Your account brings its provider here.</span></div>`}
+    <div class="row-flex" data-row style="gap:20px;margin-top:30px"><span class="btn fx" tabindex="-1" data-act="type">${ic('edit')}${refused ? 'Fix the login' : 'Type the login'}</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Use a playlist link (M3U)</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div>
+    ${acct.me() || refused ? '' : `<div class="t-cap" style="margin-top:34px">Use Rapt on a phone or PC already? Your account brings its provider here.</div><div class="row-flex" data-row style="margin-top:12px"><span class="btn2 sm fx" tabindex="-1" data-act="phone">${ic('phone')}Sign in on your phone</span></div>`}
     ${saved.length ? `<div class="t-label" style="margin-top:28px">Saved accounts</div><div class="row-flex" data-row style="gap:12px;margin-top:10px;max-width:864px">${saved.slice(0, 3).map((a) => `<span class="btn2 fx" tabindex="-1" data-acc="${S.accounts.indexOf(a)}" style="max-width:260px"><span class="ellipsis">${esc(a.name)}</span></span>`).join('')}</div>` : ''}
   </div>`;
 }

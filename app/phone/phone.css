@@ -1163,7 +1163,7 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .st-card { position: relative; width: 100%; display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 16px; align-content: center; min-height: 124px; padding: 14px 44px 14px 0; border-radius: 18px; overflow: hidden; text-align: left; background: var(--a-surface-1); box-shadow: inset 0 0 0 1px var(--a-border); }
 .st-card:active { background: var(--a-surface-2); }
 .st-card .st-art { position: absolute; left: 0; top: 0; width: 96px; height: 100%; }
-.st-card .ok { position: absolute; right: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--a-grad); color: var(--a-ink); }
+.st-card .ok { position: absolute; right: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(71,211,148,.16); color: var(--a-ok); }
 .st-card .ok svg { width: 16px; height: 16px; }
 .st-card .col { grid-column: 2; }
 .st-card b { display: block; font: var(--ph-title); }
@@ -1174,7 +1174,7 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .st-teams { padding-bottom: 0; }
 .st-tgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 18px; }
 .st-t { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; height: 60px; padding: 0 10px 0 14px; border: 0; border-radius: 12px; overflow: hidden; text-align: left; background: var(--a-surface-1); color: var(--a-text-1); }
-.st-t::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--tp); box-shadow: 1px 0 0 rgba(243,239,230,.32); }
+.st-t::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ts); }
 .st-t.sel::before { display: none; }
 .st-t.sel { background: var(--tp); color: var(--tc); }
 .st-t .col { flex: 1; min-width: 0; }
@@ -1236,3 +1236,12 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .ac-row.off .t, .ac-row.off .ico { opacity: .5; }
 .ac-row[data-act="reportnow"] .s { align-items: flex-start; }
 .ac-row[data-act="reportnow"] .rp-bad { margin-top: 1px; }
+.pill.noicon { padding: 0 20px; }
+.st-card .go { color: var(--a-pink-text); }
+.st-card:disabled:active { background: var(--a-surface-1); } .st-card:disabled .go { color: var(--a-ok); }
+.st-you .avatar.none { background: var(--a-surface-3); color: var(--a-text-2); }
+.state.st-live { margin-top: 13vh; padding: 28px 20px; } .state.st-live p, .state.sr-miss p { text-wrap: balance; }
+.state .st-paid { margin-top: 10px; color: var(--a-text-1); }
+.si-err.st-ref { border: 0; background: rgba(255,180,212,.1); box-shadow: inset 0 0 0 1px rgba(255,180,212,.35); }
+.st-ref ~ form #siPass { box-shadow: 0 0 0 2px var(--a-pink-text); }
+.st-allh { margin: 22px 16px 0; padding: 0; } .si-card .st-small { font: var(--ph-sub); } .sr-res .st-tgrid { margin: 10px 16px 24px; }

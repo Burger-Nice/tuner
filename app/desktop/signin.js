@@ -39,10 +39,10 @@ function drawPage() {
   let card;
   {
     const x = mode === 'xtream';
-    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Your provider</h2><p>Type or paste the login your TV provider gave you. ${acct.me() ? 'It is kept in your Rapt account too, locked.' : 'It goes only to them.'}</p>
+    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Your provider</h2><p>Type or paste the login your TV provider gave you. ${acct.me() ? 'It is kept in your Rapt account too, locked.' : 'It goes only to that provider.'}</p>
       ${refused ? `<div class="si-err st-ref">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${WORDS.refused}</span></div>` : ''}
       <div class="chips"><button type="button" class="chip${x ? ' sel' : ''}" data-mode="xtream">Server and login</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">One link (M3U)</button></div>
-      <p class="st-small">${x ? 'For an Xtream Codes login: a server, a username and a password.' : 'For one long link from your provider.'}</p>
+      <p class="st-small">${x ? 'A server, a username and a password (an Xtream Codes login). They are usually in your provider\'s welcome email.' : 'One long link from your provider, usually in its welcome email.'}</p>
       <form id="siForm" autocomplete="on" onsubmit="return false">${x
         ? field('siServer', 'Server', 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="line.provider.tv:8080" enterkeyhint="next"')
           + field('siUser', 'Username', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="next"')

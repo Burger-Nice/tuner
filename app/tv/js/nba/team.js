@@ -4,7 +4,7 @@
 // section's title sits at y 52 (the bar and the row above step away). Under the shield nothing here tells the result of
 // a game you haven't seen: the record counts seen finals, the tile says `Result hidden`, Season ranks are the copy from
 // before tip-off, the roster hides points and shooting, and so does the player sheet.
-import { noProvider, WORDS } from '../noprov.js';
+import { noProvider, WORDS, watchWord } from '../noprov.js';
 import { esc, ic, dot, liveP, hm, teamVars, setHtml, dateText } from '../util.js';
 import { on, emit, saveSettings } from '../state.js';
 import { nba, favTeam, bestChannel, findFeeds, unseenFor, recordFor, show, clockText, storyCover, shielded, behindReplay, liveByClock, replayProgress } from '../games.js';
@@ -473,7 +473,7 @@ export function teamPage({ pushed = false } = {}) {
     // with a replay (catch-up 5.4): Watch from tip-off first (live: Watch live, From tip-off), the opponent's crest
     rows.find((r) => r.icon === 'chevR').lead = tc(s.op, 's24');
     if (g.state === 'in') {
-      rows.unshift({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
+      rows.unshift({ icon: noProvider() ? 'plus' : 'play', label: watchWord(), run: () => playGame(g) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
     } else rows.unshift({ icon: 'play', label: 'Watch from tip-off', run: () => watchFromTipoff(g) });
     contextMenu(tile, rows, { cls: 'cu-w', ...head });
   }

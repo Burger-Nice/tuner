@@ -39,10 +39,10 @@ function drawPage() {
   let card;
   {
     const x = mode === 'xtream';
-    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Your provider</h2><p>Type the login your TV provider gave you. ${acct.me() ? 'It is kept in your Rapt account too, locked.' : 'It goes only to them.'}</p>
+    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Your provider</h2><p>Type the login your TV provider gave you. ${acct.me() ? 'It is kept in your Rapt account too, locked.' : 'It goes only to that provider.'}</p>
       ${refused ? `<div class="si-err st-ref">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${WORDS.refused}</span></div>` : ''}
       <div class="chips"><button type="button" class="chip${x ? ' sel' : ''}" data-mode="xtream">Server and login</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">One link (M3U)</button></div>
-      <p class="st-small">${x ? 'For an Xtream Codes login: a server, a username and a password.' : 'For one long link from your provider.'}</p>
+      <p class="st-small">${x ? 'A server, a username and a password (an Xtream Codes login). They are usually in your provider\'s welcome email.' : 'One long link from your provider, usually in its welcome email.'}</p>
       <form id="siForm" autocomplete="on" onsubmit="return false">${x
         ? field('siServer', 'Server', 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="line.provider.tv:8080" enterkeyhint="next"')
           + field('siUser', 'Username', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="next"')
@@ -121,7 +121,7 @@ export default {
       const m = e.target.closest('[data-mode]');
       if (m) { mode = m.dataset.mode; err = ''; draw(); return; }
       const tm = e.target.closest('[data-team]');
-      if (tm) { saveSettings({ nbaTeam: tm.dataset.team === settings().nbaTeam ? 'none' : tm.dataset.team }); emit('nba'); const y = el.scrollTop; draw(); el.scrollTop = y; if (window.tuner) el.querySelector(`[data-team="${tm.dataset.team}"]`)?.focus({ preventScroll: true }); return; }
+      if (tm) { saveSettings({ nbaTeam: tm.dataset.team === settings().nbaTeam ? 'none' : tm.dataset.team }); emit('nba'); const y = el.scrollTop; draw(); el.scrollTop = y; const on = el.querySelector('.st-t.sel'), foot = el.querySelector('.st-foot'); if (on && foot) { const over = on.getBoundingClientRect().bottom + 10 - foot.getBoundingClientRect().top; if (over > 0) el.scrollTop += over; } if (window.tuner) el.querySelector(`[data-team="${tm.dataset.team}"]`)?.focus({ preventScroll: true }); return; }
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const a = b.dataset.act;

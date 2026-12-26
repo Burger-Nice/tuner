@@ -5,7 +5,7 @@
 // tap: the player sheet). Under the shield nothing here tells the result of a game you haven't seen: the record counts
 // seen finals, a tile says `Result hidden`, Season ranks are the copy from before tip-off, the roster hides points and
 // shooting, and so does the player sheet. The data and the rules are the TV's (league.js, games.js, nba/*).
-import { noProvider, WORDS } from '../tv/js/noprov.js';
+import { noProvider, WORDS, watchWord } from '../tv/js/noprov.js';
 import { hm, teamVars } from '../tv/js/util.js';
 import { on, emit, saveSettings } from '../tv/js/state.js';
 import { nba, favTeam, bestChannel, findFeeds, unseenFor, recordFor, show, clockText, shielded, behindReplay, liveByClock, replayProgress, storyCover } from '../tv/js/games.js';
@@ -304,7 +304,7 @@ function tileMenu(abbr, tile, redraw) {
   if (!g) return;
   const s = sideOf(g, abbr), v = show(g), rp = g.state !== 'pre' && replaysOf(g)?.length;
   menu(gameName(g), [
-    g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null,
+    g.state === 'in' ? { label: watchWord(), icon: noProvider() ? 'plus' : 'play', run: () => playGame(g) } : null,
     rp ? { label: g.state === 'in' ? 'From tip-off' : 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
     hlRow(g),
     { label: `${s.op.name} page`, lead: crest(s.op, 28), run: () => push('team', { abbr: s.op.abbr }) },

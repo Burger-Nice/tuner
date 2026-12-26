@@ -120,7 +120,7 @@ export default function lib(kind) {
   const lastTag = () => B.tags(view.f, kind).pop();
   function drawGrid(focusIdx) {
     if (!anyStreamAddon()) {
-      setState(`<div class="state big" style="position:relative;margin:0 auto;left:0;width:680px"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]} ${WORDS.films[2]}</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="addons">Bring your add-ons</span></span></div>`);
+      setState(`<div class="state big" style="position:relative;margin:0 auto;left:0;width:680px"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p><p class="st-paid">${WORDS.films[2]}</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="addons">${WORDS.setFilms}</span></span></div>`);
       grid.style.transform = `translateY(${TOP0}px)`;
       return;
     }

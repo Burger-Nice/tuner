@@ -7,7 +7,7 @@
 // goes through games.js; the seen store is this phone's own (SPEC 0.9: it starts empty and over-hides).
 import { hm, teamPalette } from '../tv/js/util.js';
 import { on, emit, settings, saveSettings } from '../tv/js/state.js';
-import { noProvider, WORDS } from '../tv/js/noprov.js';
+import { noProvider, WORDS, watchWord } from '../tv/js/noprov.js';
 import { ensure } from '../tv/js/catalog.js';
 import { nba, startNba, myGame, favTeam, isMine, clockVars, show, bestChannel, findFeeds, feedsNow, dayGames, dayLabel, recordFor, hidden, shielded, behindReplay, heldLive, retryScores, gameById, ordinal, liveByClock, setShield, shieldMode } from '../tv/js/games.js';
 import { peek, want, failed, fetchedAt } from '../tv/js/league.js';
@@ -220,9 +220,9 @@ export default {
       const g = gameById(card.dataset.g) || games.find((x) => x.id === card.dataset.g);
       if (!g) return;
       menu(gameName(g), [
-        g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null,
+        g.state === 'in' ? { label: watchWord(), icon: noProvider() ? 'plus' : 'play', run: () => playGame(g) } : null,
         hlRow(g),
-        g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
+        !noProvider() && (g.state === 'in' || (g.state === 'post' && canReplay(g))) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
         { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) },
         { label: `${g.away.name} page`, lead: crestImg(team(g.away), 28), run: () => push('team', { abbr: g.away.abbr }) },
         { label: `${g.home.name} page`, lead: crestImg(team(g.home), 28), run: () => push('team', { abbr: g.home.abbr }) },

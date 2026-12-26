@@ -14,6 +14,8 @@ export const source = () => ({
   movieInfo: async () => ({}), seriesInfo: async () => ({ seasons: [] }), epg: async () => [], table: async () => [], catchup: () => null,
 });
 
+// (without a provider nothing can be watched live: the menus say what it takes instead)
+export const watchWord = () => (noProvider() ? WORDS.addWatch : 'Watch live');
 // ---------- the words, one place for the three apps ----------
 export const WORDS = {
   live: ['Live TV needs a provider', 'Add the login your TV provider gave you, and its channels and guide show up here.'],
@@ -21,19 +23,21 @@ export const WORDS = {
   watchText: 'Add the login your TV provider gave you, and Rapt finds the channel with the game. Scores, stats and news work without one.',
   replay: 'The full game would come from a TV provider that keeps replays.',
   add: 'Add a provider',
+  addTv: 'Add TV provider',   // (where the button is narrow)
   addWatch: 'Add a provider to watch',   // (on a game, in place of Watch live)
   refusedBy: (name) => `${name || 'Your provider'} didn't take this login.`,
   refused: 'Check the username and password. If they are right, ask your provider whether the login has ended.',
   toHome: ['Skip for now', 'Go to Home'],   // (nothing brought yet, something brought)
   hello: ['Good to have you here', 'Your films, series, live TV and NBA team in one place. No ads from Rapt, ever.'],
-  hub: ['Bring what you have', 'Rapt plays what you already have. It has no channels or films of its own. Start anywhere, or skip it all.', 'Good start. Add the rest now, or later in Account.'],
-  hubTv: 'Channels and the guide, with the login from your TV provider.',
-  hubFilms: 'Add\u2060-\u2060ons find films and series. Sign in to Stremio to bring yours.',
+  hub: ['Bring what you have', 'Rapt has no channels or films of its own: it plays what you add. NBA scores and news work right away.', 'Good start. Add the rest now, or later in Account.', 'You\'re all set. You can change any of it in Account.'],
+  hubTv: 'Channels and their guide, with your TV provider\'s login.',
+  hubFilms: 'From add\u2060-\u2060ons in Stremio, a free app. Playing them often needs a paid service.',
+  setFilms: 'Set up films',
   hubFilmsNone: 'You have add-ons, but none that plays films yet.',
-  hubTeam: 'Its NBA games come first. Scores can stay hidden until you watch.',
-  films: ['Films and series come from your add-ons', 'Add\u2060-\u2060ons are small services that find films and series. Stremio is a free app that keeps yours: sign in to it and they come with you.', 'Add\u2060-\u2060ons that play films often need a paid service of your own, like Real\u2060-\u2060Debrid.'],
+  hubTeam: 'Your team\'s NBA games come first on Home.',
+  films: ['Films and series come from your add-ons', 'Add\u2060-\u2060ons find films and series, and some play them. You choose them in Stremio, a free app. Sign in to it here and they come with you.', 'Add\u2060-\u2060ons that play films often need a paid service of your own, like Real\u2060-\u2060Debrid.'],
   search: 'Channels need a TV provider.',
-  searchNone: ['NBA teams, for now', 'Search NBA teams'],
+  searchNone: ['Only NBA teams so far', 'Search NBA teams'],
   saved: ['Nothing saved yet', `Films and series come from your add\u2060-\u2060ons. Save one from its page and it waits here.`],
   home: ['Finish setting up', 'Add live TV or films'],   // (Home's card with neither a provider nor an add-on that plays)
 };

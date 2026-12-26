@@ -4,7 +4,7 @@ import { hm } from '../tv/js/util.js';
 import { on, emit } from '../tv/js/state.js';
 import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
-import { filmsSheet } from './starter.js';
+import { filmsSheet, teamGrid } from './starter.js';
 import { ensure, searchAll } from '../tv/js/catalog.js';
 import { guideNow, onNow } from '../tv/js/guide.js';
 import { nba } from '../tv/js/games.js';
@@ -37,7 +37,7 @@ function askAddons() {
 function missing() {
   if (!noProvider()) return '';
   const films = anyStreamAddon();
-  return `<div class="state sr-miss"><b>${films ? 'Channels need a TV provider' : WORDS.searchNone[0]}</b><p>${films ? 'Teams, films and series are here already.' : 'Films and series come from your add-ons, channels from a TV provider.'}</p><div class="st-btns">${films ? '' : '<button class="ghost" data-act="films">Bring your add-ons</button>'}<button class="ghost" data-act="addprov">${WORDS.add}</button></div></div>`;
+  return `<div class="state sr-miss"><b>${films ? 'Channels need a TV provider' : WORDS.searchNone[0]}</b><p>${films ? 'Teams, films and series are here already.' : 'Films and series come from your add-ons, channels from a TV provider.'}</p><div class="st-btns">${films ? '' : `<button class="ghost" data-act="films">${WORDS.setFilms}</button>`}<button class="ghost" data-act="addprov">${WORDS.add}</button></div></div>${q.trim() ? '' : teamGrid()}`;
 }
 function drawRes() {
   const box = el?.querySelector('.sr-res');
@@ -65,6 +65,8 @@ export default {
       const ms = e.target.closest('[data-act]')?.dataset.act;
       if (ms === 'films') return filmsSheet(drawRes);
       if (ms === 'addprov') return emit('add-provider');
+      const tm = e.target.closest('[data-team]');
+      if (tm) return push('team', { abbr: tm.dataset.team });
       const c = e.target.closest('[data-ch]');
       if (c) { const ch = chans[+c.dataset.ch]; if (ch) playLive(ch, chans, 'All channels'); return; }
       const t = e.target.closest('[data-t]');

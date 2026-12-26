@@ -33,7 +33,7 @@ export function gameCard(g0, { wide = true } = {}) {
   const rec = (t) => (v.hidden || behind ? '' : recText(t));
   const row = (t, lose) => `<div class="tr${t.abbr === favTeam() ? ' mine' : ''}${lose ? ' lose' : ''}"><span class="tedge" style="--te:${edge(t)}"></span>${crestImg(team(t), 26)}<span class="nm">${esc(t.name)}</span><span class="rc">${rec(t)}</span></div>`;
   const only = onlyHighlights(g0);
-  const discs = `<span class="hv"><span class="d" data-gd="watch" data-tip="${only ? 'Highlights on YouTube' : 'Watch'} · Shift Enter">${ic('play')}</span>${g0.state === 'post' || noProvider() ? '' : `<span class="d" data-gd="mv" data-tip="Add to multiview · Ctrl M">${ic('grid')}</span>`}<span class="d" data-gd="more" data-tip="More · right-click">${ic('more')}</span></span>`;
+  const discs = `<span class="hv">${noProvider() && !only ? '' : `<span class="d" data-gd="watch" data-tip="${only ? 'Highlights on YouTube' : 'Watch'} · Shift Enter">${ic('play')}</span>`}${g0.state === 'post' || noProvider() ? '' : `<span class="d" data-gd="mv" data-tip="Add to multiview · Ctrl M">${ic('grid')}</span>`}<span class="d" data-gd="more" data-tip="More · right-click">${ic('more')}</span></span>`;
   return `<button class="gcard${wide ? '' : ' sm'}" data-g="${esc(g0.id)}" draggable="true"><div class="st${mine ? ' mine' : ''}">${st}${tv}</div><div class="teams">${row(g.away, fin && aw < hw)}${row(g.home, fin && hw < aw)}</div>${plate}${discs}</button>`;
 }
 // 'TONIGHT 02:00' words for a game day (the night rule: a tip-off before 06:00 is the evening before)

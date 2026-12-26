@@ -250,3 +250,6 @@ html.rep .lb-grid{transition:none}
 .bw-tx p{margin:8px 0 0;font:500 15px/21px var(--a-font-text);color:var(--a-text-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .bw-wait{height:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 60px;box-sizing:border-box;text-align:center;font:500 16px/24px var(--a-font-text);color:var(--a-text-2)}
 .bw-card>.row-flex{padding:0 20px}
+.hf-e .t.plus .nm{display:inline-flex;align-items:center;gap:8px;color:var(--a-text-1)}
+.hf-e .t.plus .nm .ic{width:22px;height:22px}
+.hf-e:has(.t.plus):not(.on){opacity:.88}

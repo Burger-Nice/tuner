@@ -228,10 +228,10 @@ export function usernameScreen(done = draw) {   // (done: what opened it draws i
   const ov = openOverlay(`<div class="ad-full"><div class="abs" style="left:48px;top:27px"><img src="tv/brand/assets/lockup.svg" height="40" alt="Rapt"></div><div class="abs t-head" style="left:48px;top:96px">Your username</div>
     <div class="abs t-body" style="left:48px;top:136px;width:620px;color:var(--a-text-2)">What Rapt calls you. Its first letter is your picture in the corner. ${acct.me() ? 'It follows your account to every device.' : 'It stays on this TV until you have a Rapt account.'}</div>
     <div class="abs" data-col style="left:48px;top:208px;width:520px"><div class="fld" data-row><input class="field fx" tabindex="-1" id="unField" type="text" maxlength="${MAX}" readonly spellcheck="false" autocomplete="off" style="width:100%"></div></div>
-    <div class="abs row-flex" data-row style="left:48px;top:288px;gap:14px"><span class="btn fx" tabindex="-1" data-act="go" style="transform-origin:0 50%">Save</span><span class="t-cap">OK on the field opens the keyboard. It is optional: Back keeps things as they were.</span></div>
+    <div class="abs row-flex" data-row style="left:48px;top:288px;gap:14px"><span class="btn fx" tabindex="-1" data-act="go" style="transform-origin:0 50%">Save</span><span class="btn2 fx" tabindex="-1" data-act="no">Not now</span><span class="t-cap">OK on the field opens the keyboard</span></div>
     <div class="abs un-you"><span class="avatar" data-you></span><span class="t-cap">In the corner of every screen</span></div></div>`, {
     scrim: false, focusSel: '#unField',
-    onClick: (x) => { if (x !== 'go') return; const n = clean(f.value); if (!n && acct.me()) return toast('Type a username first'); setUsername(n); ov.close(); done(); },
+    onClick: (x) => { if (x === 'no') { ov.close(); return; } if (x !== 'go') return; const n = clean(f.value); if (!n && acct.me()) return toast('Type a username first'); setUsername(n); ov.close(); done(); },
   });
   const f = ov.el.querySelector('#unField'); f.value = username();
   const you = () => { const c = (clean(f.value).match(/[\p{L}\p{N}]/u)?.[0] || '').toUpperCase(); ov.el.querySelector('[data-you]').innerHTML = c ? esc(c) : ic('user', 'lg'); };

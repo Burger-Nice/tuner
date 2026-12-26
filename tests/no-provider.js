@@ -62,7 +62,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   if (TV) await go('movie'); else await go('lib', { seg: 'movie' });
   check('Movies says where films come from', /add-ons/.test(await text())); await shot('movies');
   await go('search'); await shot('search'); await go('saved').catch(() => {});
-  await go('account'); await shot('account');
+  await go('account'); if (TV) await act('[data-g="acct"]'); await shot('account');
   if (PC) await act('[data-grp="provider"]'); if (TV) await act('[data-g="provider"]');
   check('Account: Add a provider, no sign out of one', await vis('[data-act="add"], [data-act="addprov"]') && !await vis('[data-act="signout"]')); await shot('account-provider');
 

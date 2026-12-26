@@ -160,7 +160,7 @@ function ways() {
     ${row('list', ic('search'), 'Pick from Stremio\'s list', 'Official and community add-ons, chosen with the remote')}
     ${row('phone', ic('phone'), 'Send a link from your phone', phone ? 'For one you set up on a web page. Same home network' : 'Comes with the next Rapt update', '', !phone)}
     ${row('type', KEYS, 'Type the link', 'On the TV keyboard')}</div>
-    <div class="t-cap" style="padding:10px 12px 0;line-height:20px">Copies of films come from add-ons set up with a service like Real-Debrid. Add-ons that play torrents directly won't show anything here.</div></div>`, {
+    <div class="t-cap" style="padding:10px 12px 0;line-height:20px">Films and series play from add-ons set up with a service like Real-Debrid. Add-ons that play torrents directly won't show anything here.</div></div>`, {
     focusSel: '[data-act="stremio"]',
     onClick: (act) => {
       if (act === 'stremio') { if (A.stremioSignedIn()) { ov.close(); found(); } else stremioCode(); }   // (focus back on the opener first: Back from the list returns there)
@@ -332,7 +332,7 @@ function stremioList() {
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:40px">Stremio's add-ons</div>
       <div class="abs t-cap" style="left:300px;top:52px">${all ? `${esc(src === 'official' ? 'Official' : 'Community')} · ${all.length}${out.length ? ` · ${out.length} for other languages left out` : ''}` : ''}</div>
       <div class="abs chips" data-row style="left:48px;top:88px">${chip('src', 'official', 'Official', src === 'official')}${chip('src', 'community', 'Community', src === 'community')}<span class="ad-cut" style="width:1px;height:24px;background:var(--a-border-strong);align-self:center;margin:0 6px"></span>${chip('kind', 'catalogs', 'Catalogs', kind === 'catalogs')}${chip('kind', 'subs', 'Subtitles', kind === 'subs')}${chip('kind', 'extras', 'Extras', kind === 'extras')}</div>
-      <div class="abs t-cap" style="left:48px;top:134px">Copies of films come from add-ons set up with a service like Real-Debrid, not from this list.</div>
+      <div class="abs t-cap" style="left:48px;top:134px">Add-ons that play films are set up with a service like Real-Debrid, and aren't in this list.</div>
       <div class="abs sheet-body" style="left:40px;top:160px;width:880px;height:353px;padding:4px 8px"><div class="inner" data-col style="display:flex;flex-direction:column;gap:6px">
         ${!all ? `<div class="t-body" style="display:flex;gap:10px;align-items:center;padding:12px">${failed ? `${BANG}Stremio's list didn't come. <span class="btn2 sm fx" tabindex="-1" data-act="retry">Try again</span>` : `${SPIN}Reading Stremio's list…`}</div>`
         : rows.length ? rows.map((x, i) => `<div class="ad-row ad-lr fx" tabindex="-1" data-act="row" data-i="${i}" data-key="sl:${esc(A.hashOf(x.url))}" style="height:52px;margin:0"><span class="ad-lg">${esc(A.initialsOf({ manifest: x.manifest }))}</span><span class="grow"><span class="a">${esc(A.decode(x.manifest.name))}</span><span class="b" data-desc>${esc(x.desc)}</span></span>${right(x)}</div>`).join('')

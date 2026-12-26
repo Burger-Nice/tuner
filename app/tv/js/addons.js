@@ -201,7 +201,7 @@ export function gives(a) {
     if (k.n >= 1 && !k.d && k.t && !k.e && !k.i) out.push(['A catalog only: its films come as torrents', 'torrents']);
     else if (k.n >= 1 && !k.d && k.e && !k.i) out.push(['Where else to watch it: rent, buy or subscribe', 'apps']);
     else if (k.n >= 1 && !k.d && k.i) out.push(['Extras: notes about films', 'info']);
-    else out.push([m.types?.includes('series') ? 'Copies of films and series' : 'Copies of films', 'copies']);
+    else out.push([m.types?.includes('series') ? 'Plays films and series' : 'Plays films', 'copies']);
   }
   if (resources(m).some((r) => r.name === 'subtitles')) out.push([m.types?.includes('series') ? 'Subtitles for films and series' : 'Subtitles for films', 'subtitles']);
   const cats = (m.catalogs || []).filter((c) => catalogRole(c) === 'chip');

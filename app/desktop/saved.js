@@ -26,7 +26,7 @@ const watched = () => S.recents.map((id) => catalog.live?.byId.get(id)).filter((
 // what he watched, or else the start of his own list, so there is always something to star
 const recent = () => { const w = watched(); return w.length ? w : (catalog.live?.items || []).filter((c) => !c._sep && !isFav(c)).slice(0, 12); };
 // (with no add-on that plays, the Movies page is empty too: the way to one instead)
-const browse = (k) => (anyStreamAddon() ? [k, k === 'movie' ? 'Browse movies' : 'Browse series'] : ['bring', 'Bring your add-ons']);
+const browse = (k) => (anyStreamAddon() ? [k, k === 'movie' ? 'Browse movies' : 'Browse series'] : ['bring', WORDS.setFilms]);
 const card = (art, b, p, act, verb) => `<div class="state st-live"><div class="st-strip">${art()}</div><b>${b}</b><p>${p}</p><button class="pill noicon" data-act="${act}">${verb}</button></div>`;
 function emptyChannels() {
   if (noProvider()) return card(cardArt.hubtv, WORDS.live[0], WORDS.live[1], 'addprov', WORDS.add);

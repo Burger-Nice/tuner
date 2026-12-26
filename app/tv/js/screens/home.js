@@ -28,7 +28,7 @@ import { resumeAddonItem } from '../titlecopies.js';
 import { checkCopies } from '../subs.js';
 import { anyStreamAddon } from '../imdb.js';
 import * as R from '../rows.js';
-import { noProvider, WORDS } from '../noprov.js';
+import { noProvider, WORDS, watchWord } from '../noprov.js';
 import { findBackdrop } from '../backdrop.js';
 import { removeFromHome, lineData, resetLineData, loadLineData, buildLines, shownRows, rowItems, lastChannel, imdbOfItem } from '../homeplan.js';
 import * as SH from '../shelves.js';
@@ -292,7 +292,7 @@ function lineView(l) {
     return v;
   }
   if (l.kind === 'setup') {
-    v.name = WORDS.home[0]; v.facts = [WORDS.home[1]]; v.ey = 'New here'; v.big = WORDS.home[0];
+    v.name = WORDS.home[0]; v.plus = true; v.facts = [WORDS.home[1]]; v.ey = 'New here'; v.big = WORDS.home[0];
     v.meta = ['Films and series', 'Live TV', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
     v.verb = 'Set up'; v.play = false; v.right = ''; v.hold = ''; v.picture = null;
     return v;
@@ -311,7 +311,7 @@ function compactHtml(v) {
   const w = () => width(v.name, NAME_F) + 12 + width(fs.map((x) => (typeof x === 'string' ? x : '3 new')).join(' · '), FACT_F) + fs.length * 4;
   if (w() > room) v = { ...v, name: R.shortName(v.name) };   // (Always Sunny, not It's Always Sunny in Philadelphia)
   while (fs.length > 1 && w() > room) fs = fs.slice(0, -1);
-  return `<div class="t"><span class="nm">${esc(v.name)}</span><small>${fs.map((x) => (typeof x === 'string' ? `<span>${esc(x)}</span>` : x.html)).join(D).replace(`${D}<span class="count">`, '<span class="count">')}</small></div>`;
+  return `<div class="t${v.plus ? ' plus' : ''}"><span class="nm">${v.plus ? ic('plus') : ''}${esc(v.name)}</span><small>${fs.map((x) => (typeof x === 'string' ? `<span>${esc(x)}</span>` : x.html)).join(D).replace(`${D}<span class="count">`, '<span class="count">')}</small></div>`;
 }
 function cardHtml(v) {
   const title = okLogo(v.logo) ? logoHtml(v.logo, v.big, 56, 340, 'hf-lg') : `<div class="big${String(v.big).length > 18 ? ' long' : ''}">${esc(v.big)}</div>`;
@@ -810,7 +810,7 @@ function lineHold(l, node) {
     const hid = show(g).hidden;
     const rowsM = [];
     const ch = bestChannel(g);
-    if (g.state === 'in') rowsM.push({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, ...(noProvider() ? [] : [{ icon: 'live', label: 'Other channels', run: () => otherFeeds(g) }]));
+    if (g.state === 'in') rowsM.push({ icon: noProvider() ? 'plus' : 'play', label: watchWord(), run: () => playGame(g) }, ...(noProvider() ? [] : [{ icon: 'live', label: 'Other channels', run: () => otherFeeds(g) }]));
     if (g.state === 'pre' && ch) rowsM.push({ icon: 'play', label: 'Watch pre-game', run: () => playGame(g) });
     if (hasHighlights(g)) rowsM.push(highlightsItem(node, g));
     rowsM.push({ icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) }, { icon: 'chevR', label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) }, { icon: 'chevR', label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) });
