@@ -385,6 +385,7 @@ window.TUNER_TEST = true;
           await press(['DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_UP'], 'who-cast-miss-top', 600);
           got.length = 0;
           await press(['DPAD_DOWN', 'DPAD_CENTER'], 'who-cast-miss-looking', 0);
+          report('info', { lookedAgain: !!find('who-faces') });
           await until(() => find('who-faces'), 30000);
           const f2 = find('who-faces');
           check('who is that: another moment from the cast is looked at too', f2?.look > f?.look && Array.isArray(f2?.faces), { answer: String(JSON.stringify(f2)).slice(0, 120) });

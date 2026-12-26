@@ -397,7 +397,7 @@ final class Who {
         for (int i = 0; was != null && i < items.size(); i++) if (was.equals(items.get(i).data)) { at = i; break; }
         int top = p.top;
         p.source(ListPanel.of(items), at);
-        if (was != null && top >= 0) p.top = Math.min(top, Math.max(0, at));
+        p.top = was != null && top >= 0 ? Math.min(top, Math.max(0, at)) : 0;   // (opens at its start: what became of the picture is said there)
         while (p.sel < items.size() - 1 && (items.get(p.sel).disabled || was == null && items.get(p.sel).data instanceof Integer)) p.sel++;   // (people first; another moment is one press up)
         if (items.get(p.sel).disabled) for (int i = 0; i < items.size(); i++) if (!items.get(i).disabled) { p.sel = i; break; }
         foot();

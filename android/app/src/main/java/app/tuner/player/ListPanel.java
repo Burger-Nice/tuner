@@ -160,6 +160,7 @@ class ListPanel extends Overlay {
             while (top > 0 && top - 1 + visibleFrom(top - 1, n, avail) >= n) top--;   // (near the end: fill the room left with the rows above)
         }
         if (li >= 0 && li < top) top = li;
+        if (countMore && li == top) while (top > 0 && src.get(top - 1).disabled) top--;   // (what stands over the first row, a heading or a sentence, comes back with it)
         while (li >= 0 && li >= top + visibleFrom(top, n, avail)) top++;
         int shown = visibleFrom(top, n, avail);
         while (pool.size() < shown) { Row r = new Row(a); pool.add(r); rows.addView(r); }
