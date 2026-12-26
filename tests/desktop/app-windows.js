@@ -120,6 +120,13 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     await page.mouse.move(500, 300); await page.mouse.move(520, 310);
     await shot('10-who-names');
     await key('w'); await sleep(4000); await shot('11-who-sheet');
+    // only who is in the picture, until the full cast is asked for
+    const sheetText = () => ev(() => document.querySelector('.sheet .body')?.innerText || '');
+    const few = await sheetText();
+    await ev(() => document.querySelector('.who-all')?.click()); await sleep(2500);
+    const lots = await sheetText();
+    await shot('12-who-full-cast');
+    check('app: who is that: the rest of the cast only when asked for', !named?.names?.length || (!/Rest of the cast/.test(few) && /Rest of the cast/.test(lots)), JSON.stringify({ few: few.length, lots: lots.length }));
     // (it closes at once, in the window that draws it too, by its own key as well: Biggi's report of 26 Dec 2026)
     const drawn = async () => { for (const w of app.windows()) if (/overlay\.html\?win=main/.test(w.url())) return w.evaluate(() => document.querySelectorAll('.sheet').length); return -1; };
     const shuts = async (k) => { const up = await drawn(), t0 = Date.now(); await key(k); while (Date.now() - t0 < 5000 && (await drawn()) > 0) await sleep(20); return { up, left: await drawn(), ms: Date.now() - t0 }; };

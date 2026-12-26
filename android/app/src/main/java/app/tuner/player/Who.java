@@ -272,7 +272,7 @@ final class Who {
         int[] at = new int[2], base = new int[2];
         v.getLocationInWindow(at);
         tags.getLocationInWindow(base);
-        int gap = Ui.dp(16), top = Ui.dp(list ? 27 : 120), bottom = Ui.dp(list ? 480 : 368), right = Ui.dp(912), n = named.length();
+        int gap = Ui.dp(16), top = Ui.dp(list ? 27 : 120), bottom = Ui.dp(list ? 480 : 371), right = Ui.dp(912), n = named.length();
         int[][] faces = new int[n][];
         for (int i = 0; i < n; i++) {
             JSONArray b = named.optJSONObject(i) == null ? null : named.optJSONObject(i).optJSONArray("box");
