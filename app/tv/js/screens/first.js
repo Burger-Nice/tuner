@@ -50,21 +50,21 @@ export function hubState() {
   return { live, films, ads: ads.length, team: team ? `${team.city} ${team.name}` : '' };
 }
 function hubPage() {
-  const h = hubState(), got = [h.live, h.films, h.team].filter(Boolean).length, any = got > 0;
+  const h = hubState(), any = !!(h.live || h.films || h.team);
   const card = (act, icon, t, text, done, line) => `<div class="hb-card fx" tabindex="-1" data-act="${act}">${cardArt[act](favTeam())}<span class="hb-ic${done ? ' ok' : ''}">${ic(done ? 'check' : icon)}</span><b>${t}</b><span class="tx">${esc(text)}</span><span class="st">${esc(line)}${ic('chevR', 'sm')}</span></div>`;
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
-    <div class="abs t-head" style="left:48px;top:84px">${hubWords(got)[0]}</div>
+    <div class="abs t-head" style="left:48px;top:84px">${hubWords(h.live, h.films, h.team)[0]}</div>
     <div class="abs" data-row style="right:48px;top:33px"><span class="hb-you fx" tabindex="-1" data-act="hubname"><span class="avatar${initial() ? '' : ' none'}">${initial() || ic('user', 'sm')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></span></div>
-    <div class="abs t-body" style="left:48px;top:120px;width:864px">${hubWords(got)[1]}</div>
+    <div class="abs t-body" style="left:48px;top:120px;width:864px">${hubWords(h.live, h.films, h.team)[1]}</div>
     <div class="abs hb-row" data-row>
       ${card('hubtv', 'tv', 'Live TV', h.live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, h.live, h.live ? 'Change' : WORDS.add)}
-      ${card('hubfilms', 'film', 'Films and series', h.films ? `${h.ads} add-on${h.ads === 1 ? '' : 's'} on this TV` : h.ads ? WORDS.hubFilmsNone : WORDS.hubFilms, h.films, h.films ? 'Add more' : h.ads ? 'Add one that plays' : WORDS.setFilms)}
+      ${card('hubfilms', 'film', 'Films and series', h.films ? `${h.ads} add-on${h.ads === 1 ? '' : 's'} on this TV` : h.ads ? WORDS.hubFilmsNone : WORDS.hubFilms, h.films, h.films ? 'Add more' : h.ads ? 'Add one that plays' : 'Set up')}
       ${card('hubteam', 'ball', 'Your team', h.team || WORDS.hubTeam, !!h.team, h.team ? 'Change' : 'Pick a team')}
     </div>
-    <div class="abs row-flex" data-row style="left:48px;top:444px;gap:16px"><span class="${any ? 'btn' : 'btn2'} fx" tabindex="-1" data-act="done" style="transform-origin:0 50%">${WORDS.toHome[any ? 1 : 0]}</span></div>`;
+    <div class="abs row-flex" data-row style="left:48px;top:444px;gap:16px"><span class="${h.live || h.films ? 'btn' : 'btn2'} fx" tabindex="-1" data-act="done" style="transform-origin:0 50%">${WORDS.toHome[any ? 1 : 0]}</span></div>`;
 }
 const drawHub = (keep) => { step = 'hub'; draw(); if (keep) focus(el.querySelector(`[data-act="${keep}"]`)); };
-const hubGo = () => { const h = hubState(); return h.live || h.films || h.team ? 'done' : ''; };   // (something is in: on to Home)
+const hubGo = () => { const h = hubState(); return h.live || h.films ? 'done' : 'hubtv'; };   // (something to watch is in: on to Home; else the first thing that brings it)
 const LETTER = (c) => `<span>${esc(c)}</span>`;
 // 01: the code, the QR, the three steps, the waiting card (SPEC 3.1)
 function codeScreen() {
@@ -100,8 +100,8 @@ function acctVerify(st) {
 function welcome() {
   const saved = refused ? S.accounts.filter((a) => a.id !== refused.id) : S.accounts;
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
-    <div class="abs st-side-art">${cardArt.hubtv()}</div>
-    <div class="abs" style="left:48px;top:84px;width:540px"><div class="t-head">${refused ? `${esc(refused.name || 'Your provider')} didn't take your login` : add && S.accounts.length ? 'Add another provider' : 'Add your IPTV provider'}</div>
+    ${refused ? '' : `<div class="abs st-side-art">${cardArt.hubtv()}</div>`}
+    <div class="abs" style="left:48px;top:84px;width:540px"><div class="t-head"${refused ? ' style="display:flex;align-items:center;gap:12px"' : ''}>${refused ? `${ic('info')}<span>${esc(refused.name || 'Your provider')} didn't take your login</span>` : add && S.accounts.length ? 'Add another provider' : 'Add your IPTV provider'}</div>
       <div class="t-body" style="margin-top:8px">${refused ? WORDS.refused : WORDS.prov}</div>
       ${err && !refused ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}</div>
     <div class="abs" style="left:48px;top:252px;width:864px">
@@ -140,13 +140,13 @@ function teamPage() {
   const me = favTeam(), hid = settings().shield === 'mine' || settings().shield === 'all';
   const teams = [...TEAMS].sort((a, b) => a.name.localeCompare(b.name));
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
-    <div class="abs t-head" style="left:48px;top:84px">Your team</div><div class="abs t-body" style="left:48px;top:120px">Its NBA games come first on Home. You can change it in Account.</div>
+    <div class="abs t-head" style="left:48px;top:84px">Your NBA team</div><div class="abs t-body" style="left:48px;top:120px">Its games come first on Home. You can change it in Account.</div>
     <div class="abs tm-grid" data-grid data-cols="5">${teams.map((t) => `<span class="tm fx${t.abbr === me ? ' sel' : ''}" tabindex="-1" data-team="${t.abbr}" style="${teamVars(t)};--ts:${teamStrip(t)}">${tc(t.abbr, 's24')}<b>${esc(t.name)}</b>${t.abbr === me ? ic('check', 'sm') : ''}</span>`).join('')}</div>
-    <div class="abs row-flex org-l" data-row style="left:48px;top:463px;gap:22px">${me ? `<span class="btn fx" tabindex="-1" data-act="chosen">Done</span><span class="btn2 fx" tabindex="-1" data-act="hidescores">${ic(hid ? 'eyeOff' : 'eye')}${hid ? 'Its scores stay hidden until you watch' : 'Hide its scores until you watch'}</span>` : '<span class="btn2 fx" tabindex="-1" data-act="chosen">No team for now</span>'}</div>`;
+    <div class="abs row-flex org-l" data-row style="left:48px;top:463px;gap:22px">${me ? `<span class="btn fx" tabindex="-1" data-act="chosen">Done</span><span class="btn2 fx" tabindex="-1" data-act="hidescores">${ic(hid ? 'eyeOff' : 'eye')}Hide its scores until you watch<b class="onoff${hid ? ' on' : ''}">${hid ? 'On' : 'Off'}</b></span>` : '<span class="btn2 fx" tabindex="-1" data-act="chosen">No team for now</span>'}</div>`;
 }
 
 // (the setup page opens on the first thing not done yet, else on Go to Home)
-const hubEntry = () => { const h = hubState(); return h.live || h.films || h.team ? '[data-act="done"]' : '[data-act="hubtv"]'; };
+const hubEntry = () => `[data-act="${hubGo()}"]`;
 function draw(state) {
   const html = step === 'type' ? typeIt() : step === 'm3u' ? m3u() : step === 'verify' ? verifying(state || {}) : step === 'team' ? teamPage()
     : step === 'hub' ? hubPage() : step === 'door' ? door() : step === 'code' ? codeScreen() : step === 'acctType' ? acctTypeScreen() : step === 'acctVerify' ? acctVerify(state || {}) : welcome();
@@ -306,7 +306,7 @@ export default {
       if (a === 'hubfilms') { addWays(() => { if (step === 'hub' && current() === 'first') drawHub(hubState().films ? 'done' : 'hubfilms'); }); return; }
       if (a === 'hubname') { import('./account.js').then((A2) => A2.usernameScreen(() => { if (step === 'hub' && current() === 'first') drawHub('hubname'); })); return; }
       if (a === 'hubteam') { step = 'team'; draw(); return; }
-      if (a === 'chosen') { saveSettings({ teamPicked: true }); drawHub(hubGo() || 'hubteam'); return; }
+      if (a === 'chosen') { saveSettings({ teamPicked: true }); drawHub(hubGo()); return; }
       if (a === 'later') { notNow(); return; }
       if (a === 'acctType') { step = 'acctType'; err = ''; draw(); return; }
       if (a === 'acctGo') { signInTypedAcct(); return; }

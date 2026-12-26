@@ -3,7 +3,7 @@
 // page (shelves.js Pager). Saved titles are the Saved page's.
 // The library is the add-ons', never the provider's VOD (the owner's rule).
 import { cardArt } from '../tv/js/startart.js';
-import { WORDS, stepsHtml } from '../tv/js/noprov.js';
+import { WORDS } from '../tv/js/noprov.js';
 import { filmsSheet } from './starter.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
 import * as SH from '../tv/js/shelves.js';
@@ -42,7 +42,7 @@ const LISTS = 6;   // the lists shown as words; the rest under More
 function draw() {
   if (!el) return;
   const name = seg === 'movie' ? 'Movies' : 'Series';
-  if (!anyStreamAddon()) { el.innerHTML = `<div class="lb-top"><h1>${name}</h1></div><div class="state st-live"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p>${stepsHtml()}<p class="st-paid">${WORDS.films[2]}</p><button class="pill noicon" data-act="bring">${WORDS.setFilms}</button></div>`; return; }
+  if (!anyStreamAddon()) { el.innerHTML = `<div class="lb-top"><h1>${name}</h1></div><div class="state st-live"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p><p class="st-paid">${WORDS.films[2]}</p><button class="pill noicon" data-act="bring">${WORDS.setFilms}</button></div>`; return; }
   const sh = shelfNow(), lists = shelfList(seg), n = B.count(view.f);
   const first = lists.slice(0, LISTS), rest = lists.slice(LISTS), out = rest.find((s) => s.key === sh.key);
   const tab = (s) => `<button class="lb-t${s.key === sh.key ? ' sel' : ''}" data-shelf="${esc(s.key)}"${s.key === sh.key ? ' aria-current="true"' : ''}>${esc(s.label)}</button>`;

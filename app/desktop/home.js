@@ -172,7 +172,7 @@ function lineView(l) {
   }
   if (l.kind === 'setup') {
     v.name = WORDS.home[0]; v.facts = [WORDS.home[1]]; v.ey = 'New here'; v.big = WORDS.home[0];
-    v.meta = ['Films and series', 'Live TV', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
+    v.meta = ['Live TV', 'Films and series', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
     v.verb = 'Set up'; v.noplay = true; v.right = null; v.pic = { kind: 'wall' };
     return v;
   }

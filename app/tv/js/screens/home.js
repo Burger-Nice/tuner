@@ -260,7 +260,7 @@ function lineView(l) {
       v.facts = ['On now', chName, hid ? 'Score hidden' : ''];
       v.meta = ['On now', chName, hid ? { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` } : ''];   // (the score is on the plate beside the crests, once)
       v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : noProvider() ? 'Teams, more' : 'Sources, more';
-      if (noProvider()) { v.facts = ['On now', hid ? 'Score hidden' : '']; v.meta.splice(1, 1); v.meta[0] = 'Watching needs an IPTV provider'; v.verb = 'Game page'; v.play = false; v.right = WORDS.addWatch; v.hold = ''; }
+      if (noProvider()) { v.facts = ['On now', hid ? 'Score hidden' : '']; v.meta.splice(1, 1); v.meta[0] = 'Scores, stats and plays on its page'; v.verb = 'Game page'; v.play = false; v.right = WORDS.addWatch; v.hold = ''; }
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden'];
       v.meta = ['Replay', row.kind === 'looking' ? 'Looking for a replay' : 'From tip-off, no spoilers', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }];
@@ -293,7 +293,7 @@ function lineView(l) {
   }
   if (l.kind === 'setup') {
     v.name = WORDS.home[0]; v.plus = true; v.facts = [WORDS.home[1]]; v.ey = 'New here'; v.big = WORDS.home[0];
-    v.meta = ['Films and series', 'Live TV', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
+    v.meta = ['Live TV', 'Films and series', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
     v.verb = 'Set up'; v.play = false; v.right = ''; v.hold = ''; v.picture = null;
     return v;
   }

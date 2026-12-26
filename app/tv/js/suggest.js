@@ -12,7 +12,7 @@ export const SUGGESTED = [{
   id: 'pw.ers.netflix-catalog',
   url: 'https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json',
   name: 'Streaming Catalogs',
-  why: 'A community add-on that lists what\'s on Netflix, Disney+, HBO Max, Prime Video and Apple TV+ in Movies and Series. It only lists them: your other add\u2060-\u2060ons play what they can.',
+  why: 'It lists what\'s on Netflix, Disney+, HBO Max, Prime Video and Apple TV+ in Movies and Series. Your other add\u2060-\u2060ons do the playing.',
   useful: () => anyPlayingAddon() && !hasKey(),
 }];
 const list = () => store.get('suggestList', null) || SUGGESTED;   // (the tests' own add-on)
@@ -30,6 +30,6 @@ export function offer(confirm, say, done) {
   const asked = store.get('suggestAsked', {}), s = missing().find((x) => !asked[x.id]);
   if (!s) return false;
   store.set('suggestAsked', { ...asked, [s.id]: Date.now() });
-  confirm({ title: `Rapt suggests ${s.name}`, text: `${s.why} It's free and needs no setup.`, yes: 'Add it', no: 'Not now', yesFirst: true, onYes: () => add(s).then((r) => { say(r.text); done?.(); }) });
+  confirm({ title: `Rapt suggests ${s.name}`, text: `${s.why} A free community add\u2060-\u2060on, no setup needed.`, yes: 'Add it', no: 'Not now', yesFirst: true, onYes: () => add(s).then((r) => { say(r.text); done?.(); }) });
   return true;
 }

@@ -28,16 +28,15 @@ export const helloHtml = () => `${wallHtml()}<div class="si st-hello"><div class
 
 export function hubHtml() {
   const live = !!S.acc && !noProvider(), films = anyPlayingAddon(), n = AD.enabled().length, team = window.NBA.team(favTeam());
-  const got = [live, films, team].filter(Boolean).length;
   const card = (act, t, text, done, line) => `<button class="st-card" data-act="${act}">${cardArt[act](favTeam())}${done ? `<span class="ok">${ic('tick')}</span>` : ''}<span class="col"><b>${t}</b><span class="tx">${esc(text)}</span></span><span class="go">${esc(line)}${ic('chevR')}</span></button>`;
   return `${PC ? wallHtml() : ''}<div class="si st-hub"><div class="st-top">${acct.me() || settings().setupDone ? '' : `<button class="st-back" data-act="stback" aria-label="Back">${ic(PC ? 'back' : 'chevL')}</button>`}${lockup}<span class="sp"></span><button class="st-you" data-act="hubname"><span class="avatar${initial() ? '' : ' none'}">${initial() || ic('user')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></button></div>
-    <h1>${hubWords(got)[0]}</h1><p>${hubWords(got)[1]}</p>
+    <h1>${hubWords(live, films, team)[0]}</h1><p>${hubWords(live, films, team)[1]}</p>
     <div class="st-cards">
       ${card('hubtv', 'Live TV', live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, live, live ? 'Change' : WORDS.add)}
-      ${card('hubfilms', 'Films and series', films ? `${n} add-on${n === 1 ? '' : 's'}` : n ? WORDS.hubFilmsNone : WORDS.hubFilms, films, films ? 'Add more' : n ? 'Add one that plays' : WORDS.setFilms)}
+      ${card('hubfilms', 'Films and series', films ? `${n} add-on${n === 1 ? '' : 's'}` : n ? WORDS.hubFilmsNone : WORDS.hubFilms, films, films ? 'Add more' : n ? 'Add one that plays' : 'Set up')}
       ${card('hubteam', 'Your team', team ? `${team.city} ${team.name}` : WORDS.hubTeam, !!team, team ? 'Change' : 'Pick a team')}
     </div>
-    <button class="${live || films || team ? 'pill noicon' : 'ghost'} st-go" data-act="done">${WORDS.toHome[live || films || team ? 1 : 0]}</button></div>`;
+    <button class="${live || films ? 'pill noicon' : 'ghost'} st-go" data-act="done">${WORDS.toHome[live || films || team ? 1 : 0]}</button></div>`;
 }
 // One team in its colours (Search shows them too)
 export const teamTile = (t, on = null) => `<button class="st-t${on ? ' sel' : ''}" data-team="${t.abbr}"${on == null ? '' : ` aria-pressed="${on}"`} style="${teamVars(t)};--ts:${teamStrip(t)}">${crestImg({ abbr: t.abbr }, 30)}<span class="col"><small>${esc(t.city)}</small><b>${esc(t.name)}</b></span>${on ? ic('tick') : ''}</button>`;
@@ -46,31 +45,32 @@ export const teamGrid = () => `<div class="sec-h st-allh">NBA teams</div><div cl
 export function teamHtml() {
   const me = favTeam(), hid = settings().shield === 'mine' || settings().shield === 'all';
   const teams = [...window.NBA.TEAMS].sort((a, b) => `${a.city} ${a.name}`.localeCompare(`${b.city} ${b.name}`));
-  return `${PC ? wallHtml() : ''}<div class="si st-teams">${topHtml()}<h1>Your team</h1><p>Its NBA games come first on Home. You can change it in Account.</p>
+  return `${PC ? wallHtml() : ''}<div class="si st-teams">${topHtml()}<h1>Your NBA team</h1><p>Its games come first on Home. You can change it in Account.</p>
     <div class="st-tgrid">${teams.map((t) => teamTile(t, t.abbr === me)).join('')}</div>
     <div class="st-foot">${me ? `<button class="ac-row st-hide" data-act="hidescores" aria-pressed="${hid}"><span class="col"><span class="t">Hide its scores</span><span class="s">Until you have watched the game</span></span><span class="tog ${hid ? 'on' : 'off'}"></span></button>` : '<span class="sp"></span>'}
     <button class="${me ? 'pill noicon' : 'ghost'}" data-act="teamok">${me ? 'Done' : 'No team for now'}</button></div></div>`;
 }
 
 const openLink = (url) => (window.tuner?.openExternal ? window.tuner.openExternal(url) : window.open(url, '_blank'));
-// Films and series: the Stremio account, or one add-on by its link; both stay on this page. For someone new to it, the three
-// steps; with add-ons that don't play films, what is missing and a way to look again
+// Films and series: someone with Stremio signs in, someone new to it gets the steps (newSheet), and one add-on can come by
+// its link. With add-ons that don't play films: what is missing, and a way to look again
 export function filmsSheet(done) {
   const inn = AD.stremioSignedIn(), plays = anyPlayingAddon(), again = inn && !plays;
-  const words = plays ? `<p class="tx">Your add-ons are in. Add another one, or see them all in Account.</p>`
+  const words = plays ? '<p class="tx">Your add-ons are in. Add another one, or see them all in Account.</p>'
     : again ? `<p class="tx"><b>${WORDS.filmsNone[0]}.</b> ${WORDS.filmsNone[1]}</p><p class="tx">${WORDS.films[2]}</p>`
-      : `<p class="tx">${WORDS.films[1]}</p>${stepsHtml()}<p class="tx">${WORDS.films[2]}</p>`;
-  const main = plays ? ['all', 'See them in Account'] : again ? ['again', 'Check Stremio again'] : ['stremio', 'Sign in to Stremio'];
+      : `<p class="tx">${WORDS.films[1]}</p><p class="tx">${WORDS.films[2]}</p>`;
+  const main = plays ? ['all', 'See them in Account'] : again ? ['again', 'Check Stremio again'] : ['stremio', 'I use Stremio'];
   return sheet(`<h3>${plays ? 'Films and series' : WORDS.setFilms}</h3>${words}
-    <div class="act2 st-two"><button class="pill noicon" data-act="${main[0]}">${main[1]}</button>${plays ? '' : `<button class="ghost" data-act="new">${again ? 'Open Stremio' : 'Make a Stremio account'}</button>`}</div>
+    <div class="act2 st-two"><button class="pill noicon" data-act="${main[0]}">${main[1]}</button>${plays ? '' : `<button class="ghost" data-act="${again ? 'step1' : 'new'}">${again ? 'Open Stremio' : 'I\'m new to Stremio'}</button>`}</div>
     <div class="st-more"><button class="ag-link" data-act="link">Add one by its link</button><button class="ag-link" data-act="no">Not now</button></div>`, {
     center: true, cls: 'st-films', focusSel: `[data-act="${main[0]}"]`,
     onClick: async (a, t, close) => {
       if (a === 'no') close();
-      else if (a === 'new') openLink(again ? 'https://web.stremio.com' : 'https://www.stremio.com/register');
+      else if (a === 'new') { close(); newSheet(done); }
+      else if (a === 'step1') openLink(WORDS.steps[1][2]);
       else if (a === 'all') { close(); go('account', { open: 'addons' }); }
       else if (a === 'link') { close(); linkSheet(done); }
-      else if (a === 'stremio') { close(); stremioSignIn(done); }
+      else if (a === 'stremio') { close(); stremioSignIn(done, () => filmsSheet(done)); }
       else if (a === 'again') {
         t.disabled = true; t.textContent = 'Checking…';
         const r = await AD.stremioSync({ force: true });
@@ -80,12 +80,21 @@ export function filmsSheet(done) {
     },
   });
 }
+function newSheet(done) {
+  return sheet(`<h3>New to Stremio</h3>${stepsHtml(true)}<p class="tx">${WORDS.films[2]}</p>
+    <div class="act2"><button class="ghost" data-act="no">Back</button><button class="pill noicon" data-act="stremio">Sign in</button></div>`, {
+    center: true, cls: 'st-films', focusSel: '[data-act="step0"]',
+    onClick: (a, t, close) => {
+      if (a === 'no') { close(); filmsSheet(done); } else if (a === 'stremio') { close(); stremioSignIn(done, () => newSheet(done)); } else if (/^step\d$/.test(a)) openLink(WORDS.steps[+a[4]][2]);
+    },
+  });
+}
 const urlIn = 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go" placeholder="https://…/manifest.json"';
 function linkSheet(done) {
   const ov = sheet(`<h3>Add an add-on</h3><p class="tx">Paste the link from the add-on's own page. It ends in manifest.json.</p><div class="st-f"><div class="si-in"><input id="stl" ${urlIn}></div><div class="si-err" id="stle" hidden></div></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Add</button></div>`, {
     center: PC,
     onClick: async (a, t, close) => {
-      if (a === 'no') return close();
+      if (a === 'no') { close(); filmsSheet(done); return; }
       if (a !== 'ok' || t.disabled) return;
       const err = ov.el.querySelector('#stle'); err.hidden = true; t.disabled = true; t.textContent = 'Adding…';
       const r = await AD.readManifest(ov.el.querySelector('#stl').value.trim()).catch(() => ({ ok: false, why: 'no answer' }));
@@ -98,14 +107,14 @@ function linkSheet(done) {
   setTimeout(() => i.focus(), PC ? 30 : 300);
 }
 
-export function stremioSignIn(done) {
+export function stremioSignIn(done, back) {   // (back: the question it came from, for Cancel)
   const f = (id, label, attrs) => `<label class="st-lb" for="${id}">${label}</label><div class="si-in"><input id="${id}" ${attrs}>${/password"/.test(attrs) ? '<button type="button" class="show" data-act="show">Show</button>' : ''}</div>`;
   const body = `${f('se', 'Email', 'type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username"')}${f('sp', 'Password', 'type="password" autocomplete="current-password" enterkeyhint="go"')}<div class="si-err" id="serr" hidden></div>`;
   const ov = sheet(`<h3>Sign in to Stremio</h3><p class="tx">Your add-ons come from your Stremio account. Your password goes only to Stremio.</p><div class="st-f">${body}</div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Sign in</button></div>`, {
     center: PC,
     onClick: async (a, t, close) => {
       if (a === 'show') { const i = ov.el.querySelector('#sp'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; t.textContent = on ? 'Hide' : 'Show'; return; }
-      if (a === 'no') return close();
+      if (a === 'no') { close(); back?.(); return; }
       if (a !== 'ok' || t.disabled) return;
       const err = ov.el.querySelector('#serr');
       try {

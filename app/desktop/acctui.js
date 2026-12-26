@@ -33,7 +33,7 @@ export function cardHtml(mode, st) {
   }
   if (mode === 'up') {
     return `<div class="si-steps"><span class="cur">1 · Account</span><span>2 · Recovery</span><span>3 · Set up</span></div><div class="si-card"><h2><span class="ico">${ic('user')}</span>Create an account</h2>
-      <form onsubmit="return false" autocomplete="on">${field('agInv', 'Invite code', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"')}<p class="st-small">From the friend who invited you: they make it in Account › Rapt account.</p>${field('agEmail', 'Email', EMAIL)}${field('agName', 'Username', `type="text" maxlength="${MAX}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="nickname" placeholder="What Rapt calls you" value="${esc(username())}"`)}${field('agPw', 'Password · 12 characters or more', 'type="password" autocomplete="new-password"')}
+      <form onsubmit="return false" autocomplete="on">${field('agInv', 'Invite code', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"')}<p class="st-small">From the friend who invited you.</p>${field('agEmail', 'Email', EMAIL)}${field('agName', 'Username', `type="text" maxlength="${MAX}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="nickname" placeholder="What Rapt calls you" value="${esc(username())}"`)}${field('agPw', 'Password · 12 characters or more', 'type="password" autocomplete="new-password"')}
       ${err}<button class="pill noicon" data-act="agUp" style="width:100%;margin-top:14px">${st.busy ? 'Making your keys…' : 'Continue'}</button></form>
       <div class="ag-cap" style="margin-top:10px">Your password never leaves this ${ON}: it unlocks everything here. Rapt's server keeps only locked copies it can't open.</div>
       <button class="ag-link" data-act="agIn">I have an account · Sign in</button></div>`;
@@ -44,7 +44,7 @@ export function cardHtml(mode, st) {
       ${err}<button class="pill noicon" data-act="agRec" style="width:100%;margin-top:14px">${st.busy ? 'Working…' : 'Set the new password'}</button></form>
       <button class="ag-link" data-act="agIn">Back to Sign in</button></div>`;
   }
-  return `<div class="si-card"><h2><span class="ico">${ic('user')}</span>Sign in</h2><p>Your provider login, Stremio add-ons, Saved and history come to this ${ON} by themselves. No other sign-in.</p>
+  return `<div class="si-card"><h2><span class="ico">${ic('user')}</span>Sign in to Rapt</h2><p>Your provider login, Stremio add-ons, Saved and history come to this ${ON} by themselves. You won't need to sign in to anything else.</p>
     <form onsubmit="return false" autocomplete="on">${field('agEmail', 'Email', EMAIL)}${field('agPw', 'Password', 'type="password" autocomplete="current-password" enterkeyhint="go"')}
     ${err}<button class="pill noicon" data-act="agGo" style="width:100%;margin-top:14px">${st.busy ? 'Signing in…' : 'Sign in'}</button></form>
     <button class="ag-link" data-act="agForgot">Forgot it? Use your recovery key</button></div>
@@ -121,7 +121,7 @@ export async function approveSheet(code, k = '') {
 // ---------- Account's group (SPEC 3.2) ----------
 const userRow = (row) => row({ icon: 'edit', t: 'Username', s: 'What Rapt calls you, and the letter in the corner', v: esc(username() || 'Not set'), act: 'agUser' });
 export function usernameSheet(redraw) {
-  const s = sheet(`<h3>Your username</h3><div class="un-row"><span class="avatar" id="unyou"></span><p class="tx">What Rapt calls you. Your picture in the corner is its first letter. ${acct.me() ? 'It follows your account to every device. You still sign in with your email.' : `It stays on this ${ON} until you have a Rapt account.`}</p></div><div style="padding:0 ${PC ? 24 : 20}px"><div class="si-in"><input id="agun" maxlength="${MAX}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="nickname" value="${esc(username())}"></div><div class="si-err" id="agune" hidden>Type a username first</div></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Save</button></div>`, {
+  const s = sheet(`<h3>Your username</h3><div class="un-row"><span class="avatar" id="unyou"></span><p class="tx">What Rapt calls you. Rapt shows its first letter in the corner. ${acct.me() ? 'It follows your account to every device. You still sign in with your email.' : `It stays on this ${ON} until you have a Rapt account.`}</p></div><div style="padding:0 ${PC ? 24 : 20}px"><div class="si-in"><input id="agun" placeholder="Username" aria-label="Username" maxlength="${MAX}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="nickname" value="${esc(username())}"></div><div class="si-err" id="agune" hidden>Type a username first</div></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Save</button></div>`, {
     center: PC,
     onClick: (a, t, close) => {
       if (a === 'no') return close();

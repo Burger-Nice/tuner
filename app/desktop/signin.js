@@ -40,8 +40,8 @@ function drawPage() {
   let card;
   {
     const x = mode === 'xtream';
-    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Your provider</h2><p>${WORDS.prov}</p>
-      ${refused ? `<div class="si-err st-ref">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${WORDS.refused}</span></div>` : ''}
+    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Your provider</h2>${refused || err ? '' : `<p>${WORDS.prov}</p>`}
+      ${refused ? `<div class="si-err st-ref">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${WORDS.refused}</span></div>` : err ? `<div class="si-err st-ref">${ic('bang')}<span>${esc(err)}</span></div>` : ''}
       <div class="chips"><button type="button" class="chip${x ? ' sel' : ''}" data-mode="xtream">Server and login</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">One link (M3U)</button></div>
       <p class="st-small">${x ? 'Look in its welcome email. Some call it an Xtream Codes login.' : 'Look for it in its welcome email.'}</p>
       <form id="siForm" autocomplete="on" onsubmit="return false">${x
@@ -49,7 +49,6 @@ function drawPage() {
           + field('siUser', 'Username', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="next"')
           + `<label for="siPass">Password</label><div class="si-in"><input id="siPass" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" enterkeyhint="go"><button type="button" class="show" data-act="show">Show</button></div>`
         : field('siUrl', 'Playlist link', 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="http://…/get.php?username=…" enterkeyhint="go"')}
-      ${err && !refused ? `<div class="si-err">${esc(err)}</div>` : ''}
       <div class="st-btns"><button type="button" class="ghost" data-act="skipprov">Not now</button><button type="submit" class="pill${busy ? '' : ''} noicon" data-act="go" id="siGo">${busy ? 'Signing in…' : 'Sign in'}</button></div></form><p class="st-small st-goes">${acct.me() ? 'It is kept in your Rapt account too, locked.' : 'Your login goes only to that provider.'}</p></div>`;
   }
   el.innerHTML = `${window.tuner ? wallHtml() : ''}<div class="si si-form">${topHtml()}${card}</div>`;
@@ -106,7 +105,7 @@ async function submit() {
     await signIn(a);
     busy = false; ensure('live').catch(() => {});
     if (fromHub || !settings().setupDone) { fromHub = false; am = 'hub'; draw(); } else go('home');
-  } catch (e) { busy = false; err = e.message || 'That didn\'t work'; draw(); restore(keep); }
+  } catch (e) { busy = false; err = e.message || 'That didn\'t work'; draw(); restore(keep); seat(mode !== 'xtream' ? '#siUrl' : /password/i.test(err) ? '#siPass' : '#siServer'); }
 }
 function restore(k) { const set = (id, v) => { const i = el.querySelector(`#${id}`); if (i && v) i.value = v; }; set('siServer', k.s); set('siUser', k.u); set('siPass', k.p); set('siUrl', k.l); }
 export default {

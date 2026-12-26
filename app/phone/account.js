@@ -1,6 +1,8 @@
 // Account (SPEC 3.8, 08): a pushed page with Back (no avatar on it), the TV's groups as grouped lists: Provider (the
 // line, Active, expiry, Connections, Check streams on this iPhone, Refresh), Playback, NBA (your team, the shield),
 // Films and series (add-ons and the Stremio account, the TMDB key), App (version: AltStore refreshes it; Sign out).
+import { filmsSheet } from './starter.js';
+import { anyPlayingAddon } from '../tv/js/imdb.js';
 import { S, on, settings, saveSettings } from '../tv/js/state.js';
 import { accountFacts, signOut, switchTo } from '../tv/js/session.js';
 import { refreshNow, cacheAt } from '../tv/js/catalog.js';
@@ -56,6 +58,7 @@ function mainHtml() {
     ${group('Rapt account', groupRows(row))}
     ${noProvider() ? group('Provider', [
       row({ icon: 'server', g: true, t: WORDS.add, s: 'Live TV, its guide and the games you watch come from your IPTV provider', act: 'addprov' }),
+      anyPlayingAddon() ? '' : row({ icon: 'film', t: WORDS.setFilms, s: 'Through Stremio, a free app, and its add-ons', act: 'setfilms' }),
       S.accounts.length ? row({ icon: 'server', t: 'Use a saved one', s: esc(S.accounts.map((a) => a.name).join(' · ')), act: 'switchprov' }) : '',
     ]) : group('Provider', [
       row({ icon: 'server', g: true, t: esc(host || 'Provider'), s: esc(exp), v: f ? (f.active ? `${ic('tick')}${esc(f.status === 'Playlist' ? 'Playlist' : 'Active')}` : esc(f.status)) : '', vcls: f?.active ? 'ok' : 'bad', chev: false }),
@@ -163,6 +166,7 @@ export default {
       if (a === 'switchprov') return menu('Switch provider', S.accounts.filter((x) => x.id !== S.acc?.id).map((x) => ({ label: x.name || 'Provider', sub: x.username || '', icon: 'server', run: () => switchTo(x).then(() => { toast(`Now using ${x.name || 'the other provider'}`); draw(); }).catch((er) => toast(er.message, 5000)) })));
       if (a === 'check') { if (!checking) runCheck(); return; }
       if (a === 'refresh') { toast('Refreshing channels…'); refreshNow().then(() => { resetGuides(); toast('Channels are up to date'); draw(); }).catch((er) => toast(er?.message || 'Couldn\'t refresh the channels')); return; }
+      if (a === 'setfilms') return filmsSheet(draw);
       if (a === 'team') return teamSheet(draw);
       // (the TV's Subtitle languages, its first pick: the one found first shows, the rest wait in the player)
       if (a === 'sublangs') { const cur = subSettings().langs || []; return radio('Subtitles first in', SUB_LANGS.map((l) => ({ v: l, l, sub: l === cur[0] && cur[1] ? `then ${cur.slice(1).join(', ')}` : '' })), cur[0], (v) => { saveSubSettings({ subLangs: [v, ...cur.filter((x) => x !== v)].slice(0, 3) }); draw(); }, { sub: 'The first one found shows. The others wait in the player' }); }

@@ -3,7 +3,7 @@
 // context line and the TV's grid 3 across, read page by page (shelves.js Pager).
 // The library is the add-ons', never the provider's VOD (the owner's rule).
 import { cardArt } from '../tv/js/startart.js';
-import { WORDS, stepsHtml } from '../tv/js/noprov.js';
+import { WORDS } from '../tv/js/noprov.js';
 import { filmsSheet } from './starter.js';
 import { on, favList } from '../tv/js/state.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
@@ -26,12 +26,12 @@ function draw() {
   if (!el) return;
   const segs = [['movie', 'Movies'], ['series', 'Series'], ['saved', 'Saved']].map(([k, l]) => `<button class="${k === seg ? 'sel' : ''}" data-seg="${k}">${l}</button>`).join('');
   const top = `<div class="ph-top"><h1>Library</h1><span class="sp"></span><button class="ib" data-act="search" aria-label="Search">${ic('search')}</button>${avatar()}</div><div class="lb-seg">${segs}</div>`;
-  if (seg !== 'saved' && !anyStreamAddon()) { el.innerHTML = `${top}<div class="state st-live"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p>${stepsHtml()}<p class="st-paid">${WORDS.films[2]}</p><button class="pill noicon" data-act="bring">${WORDS.setFilms}</button></div>`; return; }
+  if (seg !== 'saved' && !anyStreamAddon()) { el.innerHTML = `${top}<div class="state st-live"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p><p class="st-paid">${WORDS.films[2]}</p><button class="pill noicon" data-act="bring">${WORDS.setFilms}</button></div>`; return; }
   const sh = seg === 'saved' ? null : shelfNow(), n = sh ? B.count(view.f) : 0;
   const chips = sh ? `<div class="chips lb-lists" style="margin-top:14px">${shelfList(seg).map((s) => `<button class="chip${s.key === sh.key ? ' sel' : ''}" data-shelf="${esc(s.key)}">${esc(s.label)}</button>`).join('')}</div>
     ${strip(seg, view.f, `<button class="ghost sm" data-act="filters">${ic('sliders')}Filters${n ? `<span class="cnt">${n}</span>` : ''}</button><button class="ghost sm" data-act="surprise" aria-label="Surprise me">${B.DICE}${n ? '' : 'Surprise me'}</button>`)}` : '';
   const list = items();
-  const ctx = sh ? `<div class="lb-ctx"><b>${esc(B.words({ ...B.blank(), mood: view.f.mood }, seg) || sh.label)}</b><span>${esc(B.countText(pager, view.f, seg))}</span></div>${n > (view.f.mood ? 1 : 0) ? `<div class="lb-say">${esc(B.words({ ...view.f, mood: '' }, seg))}</div>` : ''}` : `<div class="lb-ctx"><b>Saved</b><span>${list.length} title${list.length === 1 ? '' : 's'}</span></div>`;
+  const ctx = sh ? `<div class="lb-ctx"><b>${esc(B.words({ ...B.blank(), mood: view.f.mood }, seg) || sh.label)}</b><span>${esc(B.countText(pager, view.f, seg))}</span></div>${n > (view.f.mood ? 1 : 0) ? `<div class="lb-say">${esc(B.words({ ...view.f, mood: '' }, seg))}</div>` : ''}` : `<div class="lb-ctx"><b>Saved</b><span>${list.length ? `${list.length} title${list.length === 1 ? '' : 's'}` : ''}</span></div>`;
   const grid = list.length ? `<div class="lb-grid">${list.map((it, i) => posterCard(it, i)).join('')}</div>` : seg === 'saved' ? `<div class="state st-live">${anyStreamAddon() ? `<span class="ico">${ic('heart')}</span>` : `<div class="st-strip">${cardArt.hubfilms()}</div>`}<b>${WORDS.saved[0]}</b><p>${anyStreamAddon() ? 'Save a film or a series from its page.' : WORDS.saved[1]}</p>${anyStreamAddon() ? '' : `<button class="ghost" data-act="bring">${WORDS.setFilms}</button>`}</div>` : pager?.failed ? '<div class="state"><b>This shelf didn\'t load</b><button class="ghost" data-act="retry">Try again</button></div>' : pager?.end ? emptyHtml() : `<div class="lb-grid">${Array.from({ length: 9 }, () => '<div class="poster"><div class="box sk"></div></div>').join('')}</div>`;
   // what the debrid service is still fetching, above what is saved
   const dl = seg === 'saved' ? DL.waitingFor() : [];

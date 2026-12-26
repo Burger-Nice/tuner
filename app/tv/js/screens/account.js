@@ -69,7 +69,7 @@ function acctBody() {
   const syncT = y.state === 'syncing' ? 'Syncing…' : y.state === 'offline' ? `Last synced ${y.lastSync ? ago(y.lastSync) : 'never'} · offline` : y.state === 'error' ? Y.problemText(y) : y.lastSync ? `Synced ${ago(y.lastSync)}` : 'Not synced yet';
   return `<div class="t-title" style="margin-bottom:10px">Rapt account</div>
     ${row('acctdevices', esc(acct.displayName() || m.email), `<span class="pill-ok">${ic('check', 'sm')}Signed in</span>`, esc(m.email))}
-    ${row('username', 'Username', more(username()), 'What Rapt calls you. Your picture in the corner is its first letter. You sign in with your email')}
+    ${row('username', 'Username', more(username()), 'What Rapt calls you. Rapt shows its first letter in the corner. You sign in with your email')}
     ${row('acctsync', esc(syncT), more(y.state === 'offline' ? '' : 'Sync now'), WHAT, y.state === 'offline')}
     ${y.held ? row('acctheld', 'Some changes weren\'t synced', more(`${y.held} deletions wait for a confirm`), 'Sync them, or Undo them') : ''}
     ${row('acctdevices', 'Devices', more(devCount == null ? '' : String(devCount)), esc(acct.deviceInfo().name + ' · this TV'))}
@@ -225,8 +225,8 @@ function draw() {
 
 // The username (username.js): one field, the TV keyboard on OK
 export function usernameScreen(done = draw) {   // (done: what opened it draws itself again; the setup page as well, first.js)
-  const ov = openOverlay(`<div class="ad-full"><div class="abs" style="left:48px;top:27px"><img src="tv/brand/assets/lockup.svg" height="40" alt="Rapt"></div><div class="abs t-head" style="left:48px;top:96px">Your username</div>
-    <div class="abs t-body" style="left:48px;top:136px;width:620px;color:var(--a-text-2)">What Rapt calls you. Your picture in the corner is its first letter. ${acct.me() ? 'It follows your account to every device.' : 'It stays on this TV until you have a Rapt account.'}</div>
+  const ov = openOverlay(`<div class="ad-full"><div class="abs" style="left:48px;top:27px"><img src="tv/brand/assets/lockup.svg" height="40" alt="Rapt"></div><div class="abs t-head" style="left:48px;top:84px">Your username</div>
+    <div class="abs t-body" style="left:48px;top:124px;width:620px;color:var(--a-text-2)">What Rapt calls you. Rapt shows its first letter in the corner. ${acct.me() ? 'It follows your account to every device.' : 'It stays on this TV until you have a Rapt account.'}</div>
     <div class="abs" data-col style="left:48px;top:208px;width:520px"><div class="fld" data-row><input class="field fx" tabindex="-1" id="unField" type="text" maxlength="${MAX}" readonly spellcheck="false" autocomplete="off" style="width:100%"></div></div>
     <div class="abs row-flex" data-row style="left:48px;top:288px;gap:14px"><span class="btn fx" tabindex="-1" data-act="go" style="transform-origin:0 50%">Save</span><span class="btn2 fx" tabindex="-1" data-act="no">Not now</span><span class="t-cap">OK on the field opens the keyboard</span></div>
     <div class="abs un-you"><span class="avatar" data-you></span><span class="t-cap">In the corner of every screen</span></div></div>`, {

@@ -76,7 +76,7 @@ const bigLoad = { failed: {} };
 function missing() {
   const live = !noProvider(), films = anyStreamAddon();
   if (live) return '';
-  return `<div class="state" style="margin-top:34px;width:340px"><div class="st-strip">${films ? cardArt.hubtv() : cardArt.hubfilms()}</div><b>${films ? 'Teams, films and series' : WORDS.searchNone[0]}</b><p>${films ? WORDS.search : WORDS.searchText}</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${films ? '' : `<span class="btn2 sm fx" tabindex="-1" data-act="addons">${WORDS.setFilms}</span>`}<span class="btn2 sm fx" tabindex="-1" data-act="addprov">${WORDS.add}</span></div></div>`;
+  return `<div class="state" style="margin-top:0;width:340px"><div class="st-strip">${films ? cardArt.hubtv() : cardArt.hubteam()}</div><b>${films ? 'Teams, films and series' : WORDS.searchNone[0]}</b><p>${films ? WORDS.search : WORDS.searchText}</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${films ? '' : `<span class="btn2 sm fx" tabindex="-1" data-act="addons">${WORDS.setShort}</span>`}<span class="btn2 sm fx" tabindex="-1" data-act="addprov">${WORDS.add}</span></div></div>`;
 }
 function results() {
   if (!q.trim()) {
@@ -114,7 +114,7 @@ function results() {
   const waiting = (scope === 'live' ? [] : scope === 'all' ? ['movie', 'series'] : [scope]).filter((k) => !catalog[k]);
   const none = (what) => waiting.length ? `<div class="state" style="margin-top:34px;width:340px"><div class="ico">${waiting.some((k) => bigLoad.failed[k]) ? ic('wifiOff') : SPIN}</div><b>${waiting.some((k) => bigLoad.failed[k]) ? `${waiting.length > 1 ? 'Movies and series' : waiting[0] === 'movie' ? 'Movies' : 'Series'} didn’t load` : `Looking through ${waiting.length > 1 ? 'movies and series' : waiting[0] === 'movie' ? 'movies' : 'series'}…`}</b><p>${waiting.some((k) => bigLoad.failed[k]) ? 'The provider didn’t answer. Search again in a moment.' : 'Results show as soon as the list is here.'}</p></div>`
     : missing() ? missing()
-    : `<div class="state" style="margin-top:34px;width:340px"><div class="ico">${ic('search')}</div><b style="overflow-wrap:anywhere">No ${what} for “${esc(q.length > 24 ? q.slice(0, 23) + '…' : q)}”</b><p>Check the spelling, or try fewer letters.</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${scope !== 'all' ? '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="clear">Clear</span></div></div>`;
+    : `<div class="state" style="margin-top:34px"><div class="ico">${ic('search')}</div><b style="overflow-wrap:anywhere">No ${what} for “${esc(q.length > 24 ? q.slice(0, 23) + '…' : q)}”</b><p>Check the spelling, or try fewer letters.</p><div data-row class="s-none" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">${scope !== 'all' ? '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="clear">Clear</span></div></div>`;
   let html = chips + '<div data-col class="s-list">';
   if (scope === 'movie' || scope === 'series') {
     const list = res[scope];
