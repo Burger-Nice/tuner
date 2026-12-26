@@ -46,6 +46,9 @@ html.rep .d-page{transition:none}
 .pn-half .t-body{color:var(--a-text-2)}
 .rowtitle.on .pn-keys{display:flex}
 .d-page>.pn-h{position:absolute;left:184px;top:27px;width:728px}
+.pn-fb{position:absolute;right:48px;top:32px;z-index:3;display:flex;align-items:center;gap:8px;max-width:270px;font:600 14px/22px var(--a-font-text);color:var(--a-text-2)}
+.pn-fb kbd{flex:none;padding:0 8px;border-radius:6px;background:var(--a-surface-2);color:var(--a-text-1);font:600 14px/22px var(--a-font-text)}
+.pn-fb~.d-page>.pn-h>[data-ttl]{max-width:460px}
 .d-page>.pn-h>.t-display{padding-bottom:6px;margin-bottom:-6px}   /* (room for a g or a y) */
 .pn-f{margin-top:4px;color:var(--a-text-2)}
 .pn-b{display:flex;align-items:flex-end;gap:16px;margin-top:8px;width:max-content}
@@ -68,3 +71,5 @@ html.rep .d-page{transition:none}
 .pn-lines i{height:12px;border-radius:6px;background:var(--a-surface-1);width:640px;max-width:100%}
 .pn-lines i:first-child{width:46%}.pn-lines i:last-child{width:72%}
 [data-screen="person"] .pn-back{opacity:.2}
+.d-page .pn-by{position:absolute;right:0;top:5px;max-width:270px;font:500 13px/18px var(--a-font-text);color:var(--a-text-3)}
+.pn-fb~.d-page .pn-by{top:32px}

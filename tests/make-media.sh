@@ -28,4 +28,9 @@ for c in 0x8a2be2 0xe0553a 0x2a9d8f 0xe9c46a 0x264653 0xf4a261 0x6d597a 0x3a86ff
   i=$((i+1))
 done
 ffmpeg -loglevel error -y -f lavfi -i "color=c=0x1d2a44:s=1280x720" -frames:v 1 "$M/img/bd.jpg"
+# real faces for Who is that? (CI only: PEOPLE=1): NASA's portrait of the Apollo 11 crew (public domain), as a film
+if [ -n "$PEOPLE" ] && curl -sfL -o "$M/people.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Apollo%2011%20Crew.jpg?width=1280"; then
+  ffmpeg -loglevel error -y -loop 1 -i "$M/people.jpg" -f lavfi -i sine=frequency=330 -t 120 -vf "scale=1280:-2,crop=1280:720:0:(ih-720)*0.25" -r 25 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -movflags +faststart "$M/people.mp4" || true
+  node "$(dirname "$0")/who/people-film.js" "$M/people.json" || true
+fi
 echo "test media ready in $M"

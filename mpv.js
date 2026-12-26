@@ -61,6 +61,7 @@ class MpvInstance extends EventEmitter {
       '--stream-lavf-o=reconnect=1,reconnect_streamed=1,reconnect_delay_max=5',
       // the house subtitle style (chalk, a soft edge, 5.3 % of the picture; mpv scales sub-font-size to 720 lines)
       '--sub-font=Segoe UI', '--sub-bold=yes', '--sub-font-size=38', '--sub-color=#F2EFE9', '--sub-border-size=2.2', '--sub-border-color=#C0000000', '--sub-shadow-offset=1', '--sub-margin-y=34',
+      '--screenshot-jpeg-quality=92', '--screenshot-tag-colorspace=no',   // (Who is that?: an HDR picture in ordinary colours)
       `--volume=${Math.round(o.volume ?? 100)}`, `--mute=${o.mute ? 'yes' : 'no'}`,
     ];
     if (o.wid) a.push(`--wid=${o.wid >>> 0}`);

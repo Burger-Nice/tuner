@@ -4,7 +4,9 @@
 import { esc, setHtml, dot, ic } from '../util.js';
 import { on } from '../state.js';
 import { isSeen, loadSeen } from '../browse.js';
+import { photoBy } from '../who/who.js';
 import { push, pop, mayFocus } from '../router.js';
+import { resumeFilm } from '../player.js';
 import { focus } from '../focus.js';
 import { readSheet, radioMenu } from '../ui.js';
 import { stateCard } from '../nba/common.js';
@@ -12,9 +14,9 @@ import { poster } from '../cards.js';
 import * as P from '../people.js';
 import * as SH from '../shelves.js';
 
-let el, who = null, d = null, fail = false, my = 0, order = 'new';   // (a long row: the newest first, or the top rated)
+let el, who = null, d = null, fail = false, my = 0, film = '', by = '', order = 'new';   // film: the title he came from, in the player; Back plays on. order: a long row, the newest first or the top rated
 export const personCard = (p, i) => P.cardHtml(p, i, true);
-export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '' } }); };
+export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '', ...(p.face ? { face: p.face } : {}), ...(p.film ? { film: p.film, role: p.role || '' } : {}) } }); };
 
 const TOP = 212, STEP = 330, NEXT = 308, UP = 71;   // the first row, the second under it (off the screen: the first's heading says what is there), the others under that (a line more), and where a lower row stands when he is on it
 const topOf = (i) => TOP + (i ? STEP + (i - 1) * NEXT : 0);
@@ -27,7 +29,7 @@ function draw() {
   const same = el._who === who, old = (k) => (same ? el.querySelector(`.track[data-r="${k}"]`)?.style.transform || '' : '');
   const y = same ? el.querySelector('.d-page')?.style.transform || '' : '';
   el._who = who;
-  const name = d?.name || who.name, photo = d?.photo || who.photo, facts = [d?.job, ...(d?.facts || [])].filter(Boolean).map(esc).join(dot);
+  const name = d?.name || who.name, photo = d?.photo || who.photo, facts = d || fail ? [film ? `${who.role || 'In'} ${who.role ? 'in ' : ''}${film}` : d?.job, ...(d?.facts || [])].filter(Boolean).map(esc).join(dot) : '';
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
     return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? `<span class="pn-keys"><i>P+</i><b></b><i>P−</i><b></b></span>` : ''}${long(r) ? `<span class="pn-srt" data-row><span class="pillbtn fx" tabindex="-1" data-act="sort" data-r="${r.key}">${ic('sort')}Sort<b>${r.top ? 'Top rated' : 'Newest'}</b></span></span>` : ''}${i === 0 && rowsOf().length > 1 ? `<span class="pn-ix">${ic('chevD')}${rowsOf().slice(1).map((x) => `${esc(x.title)} ${x.items.length}`).join(dot)}</span>` : ''}</div>
@@ -35,12 +37,14 @@ function draw() {
   }).join('');
   const state = fail ? stateCard({ title: `Couldn't get ${name}'s movies and series`, text: P.noAnswer(), btn: ['again', 'Try again'], top: TOP + 20 })
     : !d ? `<div class="abs pn-wait" style="top:${TOP + 38}px" aria-label="Looking up their films and series">${'<i></i>'.repeat(6)}</div>`
-    : !rows ? stateCard({ icon: 'search', title: `No movies or series found for ${name}`, text: P.notFound(), btn: ['back', 'Go back'], top: TOP + 20 }) : '';
-  const note = d && !d.full ? P.whyPlain() : '', half = P.half(d);
-  setHtml(el, `${d?.back ? `<div class="d-back pn-back"><div class="art"><img src="${esc(d.back)}" alt="" decoding="async"></div><div class="d-scrim"></div></div>` : ''}<div class="pn-stick ellipsis">${esc(name)}</div><div class="d-page"${y ? ` style="transform:${y}"` : ''}>
-  <div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div>
-  <div class="pn-h"><div class="t-display ellipsis" data-ttl>${esc(name)}</div>${facts ? `<div class="t-cap ellipsis pn-f">${facts}</div>` : !d && !fail ? '<div class="pn-lines"><i></i><i></i><i></i><i></i><i></i></div>' : ''}
+    : !rows ? stateCard({ icon: 'search', title: P.nothing(name)[0], text: P.nothing(name)[1], btn: ['back', film ? `Back to ${film}` : 'Go back'], top: TOP + 20 }) : '';
+  const note = d && !d.full && rows ? P.whyPlain() : '', half = P.half(d);
+  setHtml(el, `${d?.back ? `<div class="d-back pn-back"><div class="art"><img src="${esc(d.back)}" alt="" decoding="async"></div><div class="d-scrim"></div></div>` : ''}${film && !(d && !rows) ? `<div class="pn-fb"><kbd>Back</kbd><span class="ellipsis">to ${esc(film)}</span></div>` : ''}<div class="pn-stick ellipsis">${esc(name)}</div><div class="d-page"${y ? ` style="transform:${y}"` : ''}>
+  <div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" decoding="async" onerror="this.remove()"${who.face && photo === who.photo ? ' data-face' : ''}>` : ''}</div>
+  <div class="pn-h">${by && photo === who.photo ? `<div class="pn-by ellipsis">Photo: ${esc(by)}</div>` : ''}<div class="t-display ellipsis" data-ttl>${esc(name)}</div>${facts ? `<div class="t-cap ellipsis pn-f">${facts}</div>` : !d && !fail ? '<div class="pn-lines"><i></i><i></i><i></i><i></i><i></i></div>' : ''}
     ${d?.bio ? `<div data-row><div class="pn-b plotfx" data-act="bio"><div class="t-body clamp4">${esc(d.bio)}</div><span class="pn-more">More</span></div></div>` : half ? `<div data-row class="pn-half"><div class="t-body">${P.HALF}</div><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div>` : note ? `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${esc(note)}</div>` : ''}</div>${rows}${state}</div>`);
+  const im = el.querySelector('.pn-ph img[data-face]');
+  if (im) { if (im.complete) onFace(im); else im.addEventListener('load', () => onFace(im)); }
   fit();
   // Up and Down go from row to row; a long row's Sort button is between them only on the way up
   const tracks = [...el.querySelectorAll('.track')], sorts = tracks.map((t) => el.querySelector(`.pn-srt [data-r="${t.dataset.r}"]`));
@@ -51,6 +55,15 @@ function draw() {
   });
   place();
 }
+// A photo from the cast is often a whole person: the face, where that is known, about a third of the frame's height
+function onFace(im) {
+  const [x, y, w, h] = who?.face || [], W = im.naturalWidth, H = im.naturalHeight, fw = im.parentElement.clientWidth, fh = im.parentElement.clientHeight;
+  if (!h || !W || !H) return;
+  const cover = Math.max(fw / W, fh / H), k = Math.max(cover, Math.min((0.36 * fh) / (h * H), cover * 3)), at = (v, most, size) => Math.min(0, Math.max(size - most, v));
+  im.style.cssText = `inset:auto;object-fit:fill;max-width:none;width:${W * k}px;height:${H * k}px;left:${at(fw / 2 - (x + w / 2) * W * k, W * k, fw)}px;top:${at(fh * 0.42 - (y + h / 2) * H * k, H * k, fh)}px`;
+}
+// (a photo that came with the cast: the photographer's licence asks for the name)
+function credit() { const mine = who; by = ''; if (who.photo) photoBy(who.photo).then((s) => { if (who === mine && s) { by = s; draw(); } }); }
 const nearest = (tr, from) => { const x = from.getBoundingClientRect(), d = (c) => Math.abs(c.getBoundingClientRect().left - x.left); return [...tr.children].reduce((a, c) => (d(c) < d(a) ? c : a)); };
 // A name too long for one line is set smaller; a biography opens only when there is more of it than fits
 function fit() {
@@ -119,7 +132,7 @@ async function load() {
 }
 const entry = () => el.querySelector('.track[data-r] .pc') || el.querySelector('[data-act]');
 
-export default {
+const me = {
   name: 'person',
   bar: false,
   mount(root) {
@@ -129,7 +142,7 @@ export default {
       if (c) { const [r, k] = c.dataset.i.split(':'), it = rowsOf()[+r]?.items[+k]; if (it) SH.openItem(it); return; }
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (act === 'again') load();
-      if (act === 'back') pop();
+      if (act === 'back') { if (!me.back()) pop(); }
       if (act === 'sort') { const key = e.target.closest('[data-act]').dataset.r; radioMenu({ title: 'Sort', value: order, rows: [{ v: 'new', l: 'Newest' }, { v: 'top', l: 'Top rated' }], onPick: (v) => setOrder(v, key) }); }
       if (act === 'bio') readSheet(esc(d.name), [d.job, ...d.facts].filter(Boolean).map(esc).join(dot), `<div class="t-body" style="white-space:pre-line">${esc(d.bio)}</div>`);
     });
@@ -142,8 +155,9 @@ export default {
     root.addEventListener('tvfocus', place);
     on('progress', () => { if (!el.hidden && d) draw(); });
   },
+  back() { if (!film) return false; film = ''; pop(); resumeFilm(); return true; },
   enter(root, params) {
-    if (params.p && params.p !== who) { who = params.p; order = 'new'; root._last = null; load(); } else if (!d && !fail) load(); else draw();
+    if (params.p && params.p !== who) { who = params.p; film = who.film || ''; credit(); order = 'new'; root._last = null; load(); } else if (!d && !fail) load(); else draw();
   },
   entry,
   key(k) {   // P- and P+ (jump)
@@ -154,3 +168,4 @@ export default {
     return true;
   },
 };
+export default me;

@@ -126,6 +126,7 @@ function restore(s, fresh = false) {
 // Back: the top float first (a menu, a sheet, the palette), then the page history
 export function back() {
   if (closeTopFloat()) return true;
+  if (defs.get(current())?.back?.()) return true;
   const s = hist.pop();
   if (!s) return false;
   nav.fwd.push(snap());
@@ -181,9 +182,9 @@ export const floatOpen = () => floats.length > 0;
 export const sheetOpen = floatOpen;
 export const closeTopSheet = closeTopFloat;
 // a sheet: at the right, 440 px (full: 560), the scrim behind it
-export function sheet(html, { full = false, onClick, onClose, cls = '', center = false, focusSel } = {}) {
+export function sheet(html, { full = false, onClick, onClose, cls = '', center = false, clear = false, focusSel } = {}) {   // clear: what's behind isn't dimmed (it's what the sheet is about)
   const say = document.getElementById('toast'); if (say) say.hidden = true;   // (a message never lies over a question)
-  return mountFloat(`<div class="sheet${full ? ' full' : ''}${center ? ' center' : ''} ${cls}">${html}</div>`, center ? 'dlg' : 'rs', { onClick, onClose, focusSel });
+  return mountFloat(`<div class="sheet${full ? ' full' : ''}${center ? ' center' : ''} ${cls}">${html}</div>`, center ? 'dlg' : clear ? 'rs clear' : 'rs', { onClick, onClose, focusSel });
 }
 // rows: [{ label, sub, icon, lead (markup), run, dis, info, key }]: at the pointer when the pointer opened it (a
 // right-click, a ⋯ button), else as a small dialog

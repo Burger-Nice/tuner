@@ -194,6 +194,8 @@ export const half = (d) => !!d && !d.full && TM.hasKey() && d.fault;
 export const HALF = 'TMDB didn\'t answer, so the biography and some titles are missing.';
 export const noAnswer = () => (TM.hasKey() ? 'TMDB didn\'t answer.' : 'The film search didn\'t answer.');
 export const notFound = () => (TM.hasKey() ? 'TMDB may not know them, or spells the name another way.' : 'Nothing was found under this name.');
+/** Nothing to show of what they were in: without a key that is why. */
+export const nothing = (name) => { const n = name.replace(/ /g, '\u00a0'); return (TM.hasKey() ? [`No movies or series found for ${n}`, notFound()] : [`${n}\'s other films need a TMDB key`, 'It is free. Add it in Account > Provider.']); };
 export const whyPlain = () => (TM.hasKey() ? '' : 'Add your free TMDB key in Account > Provider to see photos and a biography here.');
 // The row's heading says who is in it: "Director and cast", "Creators and cast", "Cast"
 export function castTitle(list) {

@@ -73,6 +73,16 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     await sleep(1000);
     const paused = await app.evaluate(() => [...global.__airglow.hosts.values()][0]?.mpv.state.pause);
     check('app: a real click on the picture pauses', paused === true, `pause=${paused}`);
+    // Who is that? (design/ui-v1/who/SPEC.md): mpv's own copy of the paused picture, and the helper process with the models
+    const seen = await page.evaluate(async (id) => {
+      const F = window.tuner.faces, t0 = performance.now(), jpg = await F.frame(id);
+      if (!jpg?.length) return { ready: await F.ready(), jpg: 0 };
+      const b = await createImageBitmap(new Blob([jpg], { type: 'image/jpeg' })), c = new OffscreenCanvas(b.width, b.height), x = c.getContext('2d');
+      x.drawImage(b, 0, 0);
+      const l = await F.look({ data: x.getImageData(0, 0, b.width, b.height).data, width: b.width, height: b.height });
+      return { ready: await F.ready(), jpg: jpg.length, w: b.width, h: b.height, faces: Array.isArray(l) ? l.length : null, ms: Math.round(performance.now() - t0) };
+    }, await app.evaluate(() => [...global.__airglow.hosts.keys()][0]));
+    check('app: who is that: the paused picture is copied and looked at', seen.jpg > 1000 && seen.w > 300 && seen.faces !== null, JSON.stringify(seen));
     await key('Space');
     // Options over the picture (drawn by the overlay)
     await key('o'); await shot('04-player-options'); await key('Escape');
@@ -97,6 +107,20 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     check('app: Ctrl P brings it back', await app.evaluate(() => [...global.__airglow.hosts.values()][0]?.win === 'main'));
     await key('Control+w');
     await sleep(800);
+
+    // Who is that? with real faces and the real cast (NASA's portrait of the Apollo 11 crew as the film, make-media.sh): the
+    // sites can be slow or refuse, so who was named is reported, not checked
+    const film = { id: 'tt8760684', name: 'Apollo 11', ...(await fetch(`${H}/addon-media/k/people.json`).then((r) => r.json()).catch(() => ({}))) };
+    await ev(async ([film, url]) => { (await import('./tv/js/player.js')).playVod({ ...film, kind: 'movie', _title: film.name, url }); }, [film, `${H}/addon-media/k/people.mp4`]);
+    await sleep(5000);
+    await key('Space');
+    let named = null;
+    for (let i = 0; i < 25; i++) { named = await ev(async () => (await import('./desktop/who.js')).state()); if (named?.done || named?.names?.length >= 3) break; await sleep(2000); }
+    report('info', { who: named, film: film.name });
+    await page.mouse.move(500, 300); await page.mouse.move(520, 310);
+    await shot('10-who-names');
+    await key('w'); await sleep(4000); await shot('11-who-sheet'); await key('Escape');
+    await key('Escape'); await sleep(1500);
 
     // multiview: two mpv, the audio follows the click
     await key('Control+Shift+M');

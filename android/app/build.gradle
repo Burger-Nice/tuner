@@ -20,6 +20,9 @@ android {
         buildConfigField 'String', 'REPORTS_ENV', '"' + (project.findProperty('reportsEnv') ?: 'dev') + '"'
         buildConfigField 'String', 'GIT_SHA', '"' + ((System.getenv('GITHUB_SHA') ?: '').take(7)) + '"'
         buildConfigField 'boolean', 'REPORTS_TEST', project.hasProperty('reportsTest') ? 'true' : 'false'
+        // Who is that? waits on the TV until its design is there (design/ui-v1/who/SPEC.md 7): -PwhoTv builds it in, with its library
+        // and (scripts/fetch-faces.js) its models; without it the app has neither, and nothing of it shows
+        buildConfigField 'boolean', 'WHO_TV', project.hasProperty('whoTv') ? 'true' : 'false'
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -38,6 +41,7 @@ android {
         }
     }
     buildFeatures { buildConfig true }
+    androidResources { noCompress 'onnx' }   // (Who is that?: the models are read in place, FaceReader)
     lint {
         // Media3 marks parts of its API as 'unstable'; that's fine for this app.
         checkReleaseBuilds false
@@ -49,6 +53,13 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+    }
+}
+
+// Who is that?'s library is large, and TVs are ARM: the PC kinds are for the emulator's test build only
+androidComponents {
+    onVariants(selector().withBuildType('release')) { v ->
+        v.packaging.jniLibs.excludes.addAll('lib/x86/libonnxruntime*.so', 'lib/x86_64/libonnxruntime*.so')
     }
 }
 
@@ -69,6 +80,9 @@ dependencies {
     implementation "androidx.media3:media3-ui:1.11.1"
     // the clock test (ClockTest): reads the words on the picture on the device, its model inside the app
     implementation "com.google.mlkit:text-recognition:16.0.1"
+    // Who is that? (FaceReader): runs the two face models, assets/faces (scripts/fetch-faces.js)
+    if (project.hasProperty('whoTv')) implementation "com.microsoft.onnxruntime:onnxruntime-android:1.31.1"
+    else compileOnly "com.microsoft.onnxruntime:onnxruntime-android:1.31.1"
     // error reports: Sentry's core Android SDK only (no NDK, no replay, no Gradle plugin: SPEC D2)
     implementation "io.sentry:sentry-android-core:8.63.0"
     testImplementation "junit:junit:$junitVersion"

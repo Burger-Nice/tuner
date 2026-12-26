@@ -12,8 +12,8 @@ import { problem, whyFacts } from '../tv/js/reports.js';
 import { S, on, emit, settings } from '../tv/js/state.js';
 import { catalog } from '../tv/js/catalog.js';
 import { gameById, shielded, isSeen } from '../tv/js/games.js';
+import { playLive, holdFilm } from '../tv/js/player.js';
 import { revealText } from '../tv/js/highlights.js';
-import { playLive } from '../tv/js/player.js';
 import { hm, leftText, fmtTime, teamPalette } from '../tv/js/util.js';
 import { ic, esc, menu, radio, confirm, sheet, tileOf, cleanCh, crestImg } from './ui.js';
 import { floatRoot, setMirror, setPictures, setCursor, onPointerMove, sizeRoot } from './float.js';
@@ -23,6 +23,8 @@ import { tip } from './keys.js';
 import { langName, trackLang } from '../tv/js/subs/lang.js';
 import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, fileSub, insteadOf, pickedOwn, nextAsker, metaAsker } from '../tv/js/hostkit.js';
 import { isPlaceholder } from '../tv/js/copies.js';
+import * as who from './who.js';
+import { openPerson } from './person.js';
 
 const T = window.tuner || null;
 const MPV = T?.mpv || null;
@@ -144,7 +146,7 @@ MPV?.onEvent((e) => {
     const k = { 'track-list': 'tracks', width: 'w', height: 'h', 'hwdec-current': 'hwdec', 'eof-reached': 'eof', 'paused-for-cache': 'buffering' }[e.name] || e.name;
     if (e.name === 'track-list') M.tracks = trackRows(e.value); else M[k] = e.value;
     if (P?.recon?.pending) M.pause = false;   // (mpv pauses itself at the end of a stream, keep-open: that isn't him pausing)
-    if (e.name === 'pause') { pausedAt = M.pause ? Date.now() : 0; mediaKeys(); }
+    if (e.name === 'pause') { pausedAt = M.pause ? Date.now() : 0; mediaKeys(); stands(); }
     if (e.name === 'eof-reached' && e.value) onEnded();
     if (['pause', 'mute', 'volume', 'width', 'hwdec-current', 'track-list', 'paused-for-cache'].includes(e.name)) draw();
     if (e.name === 'track-list' && P) { ownSubs(); applySubPick(); }
@@ -439,11 +441,45 @@ function tick() {
   if (!P) return;
   if (P.mode === 'vod' && M.t > 0 && Date.now() - (P.lastProg || 0) > 5000) sendProgress(false);
   if (P.playing && !P.err) nextTick();
+  if (film() && P.playing && !M.pause && mid) who.playing(P.entries[P.index]?.id, M.t);
   if (P.mode === 'live') askMeta([chNow().id]);
   segments();
   if (++progN % 2 === 0) drawTrack();
   if (P.waiting && P.playing === false && M.t > 0) { P.waiting = false; P.playing = true; draw(); }
   if (pausedAt && Date.now() - pausedAt > 120e3 && !P.dim) { P.dim = true; draw(); mediaKeys(); }   // (the OLED rule: paused 2 min, the controls fade)
+}
+// Who is that? (who.js): a film or an episode that stands still is looked at, and again after a seek while paused
+const film = () => P?.mode === 'vod' && !P.R && !P.err && !P.clip;
+function stands(now = false) { if (mid && film() && M?.pause && !M.eof && !P.ended && !layout.mini) who.paused(mid, { now }); else who.gone(); }
+who.onRedraw(() => { if (P && !layout.mini) draw(); });
+// where the picture itself is inside the layer (the black bars around it left out; Fill has none)
+function pictureRect() {
+  const st = stageRect(), vw = M?.w, vh = M?.h;
+  if (!st || !vw || !vh) return null;
+  const r = besideRect(st), k = (P.fill ? Math.max : Math.min)(r.w / vw, r.h / vh), w = vw * k, h = vh * k;
+  return { x: r.x - st.x + (r.w - w) / 2, y: r.y - st.y + (r.h - h) / 2, w, h };
+}
+// beside the cast the picture stands between the title and the buttons, a little smaller where it has to be, so that its edge
+// doesn't cut through them; not where that would cost it a fifth of its size
+const ABOVE = 80, BELOW = 178, SIDE = 48;   // (its sides are the bar's)
+function besideRect(st) {
+  if (!document.body.classList.contains('who-side') || P.fill || !M?.w || !M?.h) return st;
+  const free = st.h - ABOVE - BELOW, w = st.w - 2 * SIDE, h = Math.min(st.h, (w * M.h) / M.w);
+  return free < h * 0.8 ? st : { x: st.x + SIDE, y: st.y + ABOVE, w, h: free };
+}
+function whoHtml() {
+  if (!film() || !M?.pause || upnextHtml() || P.dim) return '';
+  const st = stageRect();
+  return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, deep: st.h - 172, w: st.w }) : '';
+}
+const personPage = (p) => openPerson({ film: holdFilm(), role: p.role, tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
+function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide, seekBy); }
+// the picture beside the cast instead of under it, where the window has the room
+function whoSide(on) {
+  const side = on && innerWidth >= 1020;
+  document.body.classList.toggle('who-side', side);
+  if (P && !layout.mini) place();
+  return side;
 }
 function sendProgress(final) {
   if (!P || P.mode !== 'vod' || !M || !maySave()) return;
@@ -521,7 +557,7 @@ function enterTheater() {
   showUi();
 }
 function exitTheater() {
-  document.body.classList.remove('playing', 'docked', 'fs');
+  document.body.classList.remove('playing', 'docked', 'fs', 'who-side');
   document.documentElement.classList.remove('theater');
   layout.docked = false;
   if (layout.fs) { T?.win?.fullscreen(false); layout.fs = false; }
@@ -541,8 +577,9 @@ function stageRect() {
 }
 function place() {
   if (!P || layout.mini) return;
-  const r = stageRect();
-  if (!r) return;
+  const st = stageRect();
+  if (!st) return;
+  const r = besideRect(st);
   if (mid && MPV) T.host.rect(mid, r);
   setPictures('main', [{ id: mid || 'pv', ...r }], onPicture);
   setMirror('main', !!(mid && MPV));
@@ -685,13 +722,16 @@ function hintLine() {
   if (!hintDue(k)) return '';
   if (!P.hinted) { P.hinted = true; hintSeen(k); }
   const H = {
-    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · ? All shortcuts',
-    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · ? All shortcuts',
+    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W Cast · ? All shortcuts',
+    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W Cast · ? All shortcuts',
     game: 'Space Pause · End Back to live · G Game panel · P Mini player · PgUp PgDn Feeds · ? All shortcuts',
     live: 'PgUp PgDn Zap · 0–9 Channel · L Channels · F Full screen · P Mini player · ? All shortcuts',
     replay: 'Space Pause · ← → 1 min · End Back to live · G Game panel · ? All shortcuts',
   };
-  return `<div class="pv-hint">${esc(H[k])}</div>`;
+  // one line: what is said on the buttons too goes first
+  const keep = H[k].split(' · '), room = (floatRoot('main').querySelector('.pv-bottom')?.offsetWidth || innerWidth - 96) / 7;
+  for (const x of [/^F /, /^P /, /^↑/, /^C /]) if (keep.join(' · ').length > room) { const i = keep.findIndex((s) => x.test(s)); if (i > 0) keep.splice(i, 1); }
+  return `<div class="pv-hint">${esc(keep.join(' · ').replace('Space Pause', M?.pause ? 'Space Play' : 'Space Pause'))}</div>`;
 }
 const disc = (act, icon, label, key, cls = '') => `<button class="pv-k ${cls}" data-act="${act}" aria-label="${esc(label)}" data-tip="${esc(tip(label, key))}">${icon}</button>`;
 function buttonsHtml() {
@@ -710,6 +750,7 @@ function buttonsHtml() {
     if (v.nextCh) acts.push(`<button class="pv-act" data-act="skipch">Skip to ${esc(v.nextCh.label === 'Halftime' ? 'Half' : v.nextCh.label)} ${ic('chevR')}</button>`);
     if (v.live && P.R.live) acts.push(`<button class="pv-act" data-act="tolive"><span class="a-live compact">Live</span>Back to live</button>`);
   } else if (live && P.game?.kept && P.game?.started) acts.push(`<button class="pv-act" data-act="tipoff">${ic('tipoff')}From tip-off</button>`);
+  if (film() && paused) acts.push(who.button());
   if (hasNext()) acts.push(`<button class="pv-act" data-act="next" data-tip="${esc(tip('Next episode', 'p-next'))}">Next episode ${ic('chevR')}</button>`);
   if (P.mode === 'vod' && !P.R && P.entries.length > 1) acts.push(`<button class="pv-act" data-act="eps" data-tip="${esc(tip('Episodes', 'p-eps'))}">${ic('list')}Episodes</button>`);
   if (game) acts.push(`<button class="pv-act${layout.docked ? ' sel' : ''}" data-act="panel" data-tip="${esc(tip(layout.docked ? 'Hide the panel' : 'Game panel', 'p-panel'))}">${ic('panel')}Game panel</button>`);
@@ -721,7 +762,8 @@ function buttonsHtml() {
     disc('mini', ic('pip'), 'Mini player', 'p-mini'),
     disc('full', ic(layout.fs ? 'unfull' : 'full'), layout.fs ? 'Leave full screen' : 'Full screen', 'p-full'),
   ];
-  return `<div class="pv-btns">${left.join('')}<span class="pv-acts">${acts.join('')}</span><span class="sp"></span>${right.join('')}</div>`;
+  const tight = document.body.classList.contains('who-side') && innerWidth < 1100;   // (a class of its own: the overlay window doesn't have the page's body)
+  return `<div class="pv-btns${tight ? ' tight' : ''}">${left.join('')}<span class="pv-acts">${acts.join('')}</span><span class="sp"></span>${right.join('')}</div>`;
 }
 function trackHtml() {
   const m = trackModel();
@@ -783,12 +825,12 @@ function draw() {
   const tb = titleBlock();
   const [c1, c2] = corner();
   const chip = skipChipHtml();
-  const html = `<div class="pass pv-layer${uiUp || M?.pause || P.err ? ' up' : ''}${P.dim ? ' dim' : ''}${layout.docked ? ' docked' : ''}${layout.fs ? ' fs' : ''}">
+  const html = `<div class="pass pv-layer${uiUp || M?.pause || P.err ? ' up' : ''}${P.dim ? ' dim' : ''}${layout.docked ? ' docked' : ''}${layout.fs ? ' fs' : ''}${M?.pause && who.state()?.names.length ? ' names' : ''}${document.body.classList.contains('who-side') && pictureRect()?.y >= ABOVE ? ' beside' : ''}">
     <div class="nohit pv-scrim-t"></div><div class="nohit pv-scrim-b"></div>
     <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span></div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
     <div class="pv-corner"><b>${c1}</b><span>${c2 || ''}</span></div>
-    <div class="pv-bottom">${buttonsHtml()}${trackHtml()}${hintLine()}</div>
-    ${bannerHtml()}${upnextHtml() || chip}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}
+    <div class="pv-bottom">${buttonsHtml()}${trackHtml()}${document.body.classList.contains('who-side') && innerWidth < 1100 ? '' : hintLine()}</div>
+    ${bannerHtml()}${upnextHtml() || chip}${whoHtml()}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}
   </div>`;
   const layer = floatRoot('main').querySelector('.pv-layer');
   if (html === lastHtml && layer) return;
@@ -898,6 +940,8 @@ function act(a, e, b) {
   if (a === 'upnow') return goNext();
   if (a === 'upstay') return stayHere();
   if (a === 'upcancel') return cancelNext();
+  if (a === 'who') return whoSheet();
+  if (/^who-\d+$/.test(a)) { const p = who.person(+a.slice(4)); if (p) personPage(p); return; }
   if (a === 'close') return end({});
   if (a === 'skipback') { const b0 = P.skipped; P.skipped = null; if (b0) seekTo(b0.from); return; }
   if (a === 'seekbar') return;
@@ -922,6 +966,7 @@ function seekTo(sec) {
   to = Math.max(0, to);
   if (M) M.t = to;
   mcmd(['seek', to, 'absolute+exact']);
+  if (M?.pause) stands();
   if (upCounts()) P.upnext = null;
   if (P.upnext?.endCard) { P.upnext = { cancelled: true }; P.ended = false; draw(); }   // (back into this one: the card at its end comes again there)
   drawTrack();
@@ -987,6 +1032,7 @@ export function key(id, e) {
     case 'p-mini': return toMini();
     case 'p-next': if (hasNext()) goNext(); return;
     case 'p-eps': return episodesSheet();
+    case 'p-who': return whoSheet();
     case 'p-skip': if (skipNow()) return doSkip('press'); if (upCounts() || P.upnext?.endCard) return tooSoon() ? undefined : goNext(); return false;   // (not after Stay here)
     case 'p-esc': return escape();
     case 'p-close': return end({});
@@ -1044,6 +1090,7 @@ function options(at) {
     isGame() ? { label: layout.docked ? 'Hide the game panel' : 'Game panel', icon: 'panel', key: 'G', run: () => dock() } : null,
     P.rp && P.R.gameId && rSrc().kind === 'channel' ? { label: 'Not the game?', sub: 'Move this channel\'s replays by an hour', icon: 'hist', run: () => radio('The replay starts', [{ v: 1, l: 'Too early', sub: 'Start 1 hour later' }, { v: -1, l: 'Too late', sub: 'Start 1 hour earlier' }], null, (h) => { say(+h > 0 ? 'Moving the replay 1 hour later…' : 'Moving the replay 1 hour earlier…'); emitEvent({ type: 'not-the-game', session: P.s, source: P.R.source, hours: +h }); }) } : null,
     seg0()?.show ? { label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[seg0().mode] || 'Same as Account', icon: 'tipoff', run: introMenu } : null,
+    film() ? { label: 'Who is that?', sub: 'The cast, and who is on screen', icon: 'user', key: 'W', run: whoSheet } : null,
     { label: 'Connection', sub: connLine(), icon: 'globe', info: true },
     { label: 'Open in its own window', icon: 'ext', run: () => handOff(P.src?.url) },
   ];
