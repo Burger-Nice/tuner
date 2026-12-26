@@ -197,7 +197,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await ev(() => document.querySelector('#ph-player video').pause());
     ok('paused: the cast under the buttons', await wait(() => document.querySelectorAll('#ph-player .pv-cast .pp').length === 4), String(await ev(() => document.querySelectorAll('#ph-player .pv-cast .pp').length)));
     await shot('paused');
-    await ev(() => document.querySelector('#ph-player .pv-cast :is(.h button, .cr)').click()); await wait(() => !!document.querySelector('.who-row'));
+    await ev(() => document.querySelector('#ph-player .pv-cast :is(.h button, .cr button)').click()); await wait(() => !!document.querySelector('.who-row'));
     await p.locator('.who-row').first().tap();
     ok('a name opens the person\'s page', await wait(() => /Ada Holm/.test([...document.querySelectorAll('.pn-h h1')].find((e) => e.offsetParent)?.innerText || '')) && !(await ev(() => !document.getElementById('ph-player').hidden)));
     await shot('person');

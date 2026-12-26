@@ -5,8 +5,8 @@ import { whoQuery } from '../player.js';
 import { castFor, photoCredits, photoPage, photoFace, photoFaces, smallPhoto } from './who.js';
 import { initials } from '../people.js';
 
-const FROM = { tvmaze: 'Cast and photos from TVmaze (CC BY-SA)', wikidata: 'Cast from Wikidata, photos from Wikimedia Commons' };
-export const SPOT = 'Spot who\'s on screen. Tap for their page.';   // (the iPhone: no names on its picture)
+export const FROM = { tvmaze: 'Cast and photos from TVmaze (CC BY-SA)', wikidata: 'Cast from Wikidata, photos from Wikimedia Commons' };
+export const SPOT = 'Find the face: iPhone can\'t name it.';   // (the iPhone: no names on its picture)
 let open = null;
 // a photo in its circle: the face when it's known where it is, about 70 % of the height; else the upper part (the CSS)
 export function crop(img) {
@@ -19,7 +19,7 @@ export function crop(img) {
 
 /**
  * ui: the app's own { ic, esc, sheet }. picture(): what is known of the paused picture, { list: [{ person, sure }], say }
- * (say: why nobody is), or null. onPerson(person): a row was pressed; without it rows are plain. onPlay: a Play button that stays on the picture (the iPhone's list covers the player's). atCredits: opens at the photographers. names: the app names the faces in the picture (Windows); the iPhone can't.
+ * (say: why nobody is; more: faces nobody could name), or null. onPerson(person): a row was pressed; without it rows are plain. onPlay: a Play button that stays on the picture (the iPhone's list covers the player's). atCredits: opens at the photographers. names: the app names the faces in the picture (Windows); the iPhone can't.
  */
 export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture = () => null, onPerson = null, onClose = null, onLit = null, openUrl = null, full = false, find = null, onPlay = null, atCredits = false }) {
   let cast, cr = null, guests = false, credits = atCredits, shown = [];
@@ -36,11 +36,11 @@ export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture 
     shown = [];
     const pic = picture(), on = pic?.list || [], keys = new Set(on.map((m) => m.person.key));
     const rest = cast.people.filter((p) => !keys.has(p.key)), main = rest.filter((p) => !p.guest).slice(0, 40), g = rest.filter((p) => p.guest);
-    return `${on.length ? `<div class="who-h">In this picture</div>${on.map((m) => row(m.person, m.sure ? '' : 'Possibly')).join('')}` : pic?.say ? `<p class="who-say none">${esc(pic.say)}${pic.tip ? ` <span>${esc(pic.tip)}</span>` : ''}</p>` : ''}
-      ${main.length ? `${on.length ? '<div class="who-h">Rest of the cast</div>' : pic?.say ? '<div class="who-h">The cast</div>' : ''}${main.map((p) => row(p)).join('')}` : ''}
+    return `${on.length ? `<div class="who-h">In this picture</div><div class="who-on">${on.map((m) => row(m.person, m.sure ? '' : 'Possibly')).join('')}</div>${pic.more ? `<p class="who-say more">${pic.more} more face${pic.more > 1 ? 's' : ''}, not sure who</p>` : ''}` : pic?.say ? `<p class="who-say none">${esc(pic.say)}${pic.tip ? ` <span>${esc(pic.tip)}</span>` : ''}</p>` : ''}
+      ${main.length ? `${on.length ? '<div class="who-h">Rest of the cast</div>' : pic?.say ? '<div class="who-h">The cast</div>' : ''}<div class="who-rows">${(names ? main : [...main].sort((a, b) => !a.photos?.length - !b.photos?.length)).map((p) => row(p)).join('')}</div>` : ''}
       ${g.length ? (guests ? `<div class="who-h">Guests in this episode</div>${g.map((p) => row(p)).join('')}` : `<button class="lr" data-act="guests">${ic('eye')}<span class="col">Show this episode's guests<small>It can give away who turns up</small></span></button>`) : ''}
       ${on.length && !main.length && !g.length ? '<p class="who-say">Nobody else is listed for this title.</p>' : ''}
-      <p class="who-from">${FROM[cast.from] || ''}${names ? '' : '.<br>Apps can\'t read the picture on iPhone, so the faces in it have no names.'}</p>
+      <p class="who-from">${FROM[cast.from] || ''}</p>
       ${by().length ? (`<button class="lr who-more" data-act="credits" aria-expanded="${credits}">${ic('info')}<span class="col">Photo credits</span>${ic(credits ? 'chevU' : 'chevD')}</button>${credits ? by().map((p, i) => `<button class="lr who-cr" data-act="c${i}"><span class="col">${esc(p.name)}<small>${esc(cr.get(p.photos[0]))}</small></span>${openUrl ? ic('ext') : ''}</button>`).join('') : ''}`) : ''}`;
   };
   const s = sheet(`${onPlay ? `<button class="who-play" data-act="play" aria-label="Play">${ic('play')}</button>` : ''}<button class="who-x" data-act="shut" aria-label="Close" data-tip="Close · Esc">${ic('close')}</button><h3>Cast <small></small></h3>${onPerson ? `<div class="sub">${names ? 'Pick a name to see their page. The film keeps your place.' : SPOT}</div>` : ''}<div class="body">${body()}</div>`, {

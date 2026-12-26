@@ -111,14 +111,14 @@ function places(r, box, parts) {
     const hair = (x, y) => faces.some((o) => o !== me && hits(x, y, W, { l: o.l - o.w * 0.12, t: o.t - o.h * 0.3, w: o.w * 1.24, h: o.h * 1.3 }, 4));   // (nor against somebody else's hair, where there's a choice)
     const fits = ([x, y], k) => x >= L && x + W <= R && y >= box.top && y + H <= (k < near ? box.bottom : box.deep) && !put.some((o) => hits(x, y, W, o, 4)) && !faces.some((o) => o !== me && hits(x, y, W, o, 0));
     const clean = (s, k) => k < near && fits(s, k) && !body(...s);
-    const at = spots.find((s, k) => clean(s, k) && !hair(...s)) || spots.find(clean) || spots.find(fits);
-    if (!at) { clear = false; return ''; }   // (never on another face: smaller names are tried next, and then the list has it)
-    const [left, top] = at;
+    const spot = spots.find((s, k) => clean(s, k) && !hair(...s)) || spots.find(clean) || spots.find(fits);
+    if (!spot) { clear = false; return ''; }   // (never on another face: smaller names are tried next, and then the list has it)
+    const [left, top] = spot;
     put.push({ l: left, t: top, w: W, h: H });
     if (top + H <= me.t) over++;
     const under = top >= y1, from = under ? y1 : top + H, to = under ? top : me.t;
     const next = left >= me.l + me.w || left + W <= me.l, sx = left >= me.l + me.w ? me.l + me.w : left + W, sw = left >= me.l + me.w ? left - sx : me.l - sx;
-    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${lit && m.person.key === lit ? ' lit' : ''}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px;font-size:${px}px">${words}</button>`;
+    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${lit && m.person.key === lit ? ' lit' : lit && at.list.some((x) => x.person.key === lit) ? ' off' : ''}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px;font-size:${px}px">${words}</button>`;
   }).join('');
   return { html, clear, over };
 }
@@ -137,6 +137,6 @@ let lit = '', sheetUp = false, room = false;   // (the names stay by their faces
 export function castSheet(onPerson, beside) {
   sheetUp = true; room = beside(true); redraw();
   return openCast({ onClose: () => { sheetUp = room = false; lit = ''; beside(false); redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
-    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, picture: () => at && { list: at.list, tip: at.state === 'done' ? 'Try pausing a moment earlier or later.' : '', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
+    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'Try pausing a moment earlier or later.' : '', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
 }
 const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'Couldn\'t make out a face here.', some: 'Nobody in this picture could be named for sure.', none: 'The picture could not be read, so here is the cast.' };
