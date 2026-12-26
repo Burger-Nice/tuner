@@ -21,7 +21,15 @@ export const WORDS = {
   watchText: 'Add the login your TV provider gave you, and Rapt finds the channel with the game. Scores, stats and news work without one.',
   replay: 'The full game would come from a TV provider that keeps replays.',
   add: 'Add a provider',
-  home: ['Get set up', 'Live TV, films and series, your team'],   // (Home's card with neither a provider nor an add-on that plays)
+  hello: ['Good to have you here', 'Films, series, live TV and your NBA team in one place. No ads, ever.'],
+  hub: ['Bring what you have', 'Start with any of these, or skip them all. They wait for you in Account.'],
+  hubTv: 'Channels and the guide, with the login from your TV provider.',
+  hubFilms: 'Sign in to Stremio and your add-ons come with you.',
+  hubFilmsNone: 'You have add-ons, but none that plays films yet.',
+  hubTeam: 'Its NBA games come first. Scores can stay hidden until you watch.',
+  films: ['Films and series come from your add-ons', 'Sign in to Stremio and yours come with you. Rapt brings the posters, details, ratings and subtitles.'],
+  search: 'Channels need a TV provider.',
+  home: ['Finish setting up', 'Add what you watch'],   // (Home's card with neither a provider nor an add-on that plays)
 };
 
 // ---------- a provider takes over what was kept without one ----------

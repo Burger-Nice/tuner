@@ -167,7 +167,7 @@ on('session', () => {
   setBar({ avatar: initial() });   // (your username's first letter, never the provider's: username.js)
   startNba();
 });
-on('signed-out', (msg) => go('first', { provider: true, error: msg }));   // (the provider refused its login: that login again, with why)
+on('signed-out', (e) => go('first', { provider: true, error: e.text, acc: e.acc }));   // (the provider refused its login: that login again, with why)
 // airglow accounts: signed out here or from elsewhere (design/ui-v1/accounts-v1 3.5). A provider that came with the
 // account leaves with it; then the first screen comes back with the one-time line.
 on('acct-out', (r) => { if (!S.acc) go('first', { error: r?.line || '' }); else if (r?.line) toast(r.line, 6000); });

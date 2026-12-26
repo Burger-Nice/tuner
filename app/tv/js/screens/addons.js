@@ -267,7 +267,7 @@ async function found() {
     const fake = { manifest: null };
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:48px">Your Stremio add-ons</div>
       <div class="abs t-body" style="left:48px;top:88px;color:var(--a-text-2)">${got.total} in your account. Rapt can use ${got.usable.length} of them.</div>
-      <div class="abs ad-imp" style="left:48px;top:128px;width:520px;bottom:27px"><div class="sheet-body" style="max-height:${left ? 300 : 370}px;padding:0"><div class="inner" data-col style="display:flex;flex-direction:column;gap:4px">
+      <div class="abs ad-imp" style="left:48px;top:128px;width:520px;bottom:27px"><div class="sheet-body" style="max-height:${left ? 276 : 370}px;padding:0"><div class="inner" data-col style="display:flex;flex-direction:column;gap:4px">
         ${picks.map((p, i) => { fake.manifest = p.manifest; return `<div class="ad-lr fx${p.have ? ' dis' : ''}" tabindex="-1" data-act="tick" data-i="${i}"><span class="ck${p.on || p.have ? ' on' : ''}">${p.on || p.have ? ic('check') : ''}</span><span class="ad-lg">${esc(A.initialsOf(fake))}</span><span class="grow"><span class="a">${esc(A.decode(p.manifest.name))}</span><span class="b">${esc(p.have ? 'Already added' : A.givesLine({ manifest: p.manifest, kind: {} }))}</span></span></div>`; }).join('')}
       </div></div>${left ? `<div class="ad-why" style="padding:8px 12px 0;line-height:20px">${left}</div>` : ''}</div>
       <div class="abs card" data-col style="left:600px;top:128px;width:312px;padding:18px;box-sizing:border-box">

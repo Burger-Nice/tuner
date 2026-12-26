@@ -77,6 +77,8 @@ function buildLines() {
   if (out.length < 3) { const ch = lastChannel(); if (ch) out.push({ kind: 'ch', ch }); }
   // a first evening (no history, no picks): Pick what you like starts the rows (the TV's cold start)
   if (hist === false && !cont && !R.picked().length && anyStreamAddon()) out.splice(Math.min(out.length, 2), 0, { kind: 'pick' });
+  // nothing to watch from yet: setting up (it opens the setup page)
+  if (noProvider() && !anyStreamAddon()) out.splice(Math.min(out.length, 2), 0, { kind: 'setup' });
   const base = out.slice(0, 3);
   if (g) { if (lead) base.unshift({ kind: 'game', g }); else base.push({ kind: 'game', g }); }
   if (!base.length) base.push({ kind: 'browse' });
@@ -164,6 +166,12 @@ function lineView(l) {
     v.ey = `On now · ${cn}`; v.big = v.name;
     v.meta = [cn, pr ? `${hm(pr.start)} – ${hm(pr.end)}` : '', pr ? leftText((pr.end - Date.now()) / 1000) : ''];
     v.verb = 'Watch'; v.right = ['guide', 'Guide']; v.pic = { kind: 'flat', logo: ch.logo, ch };
+    return v;
+  }
+  if (l.kind === 'setup') {
+    v.name = WORDS.home[0]; v.facts = [WORDS.home[1]]; v.ey = 'New here'; v.big = WORDS.home[0];
+    v.meta = ['Films and series', 'Live TV', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
+    v.verb = 'Set up'; v.noplay = true; v.right = null; v.pic = { kind: 'flat' };
     return v;
   }
   if (l.kind === 'pick') {
@@ -302,7 +310,7 @@ function rowItems(r) {
     S.recents.forEach((id) => add(live.byId.get(id)));
     return out.slice(0, 16);
   }
-  if (r.live === 'noaddons') return [{ note: true }];
+  if (r.live === 'noaddons') return noProvider() ? [] : [{ note: true }];   // (without a provider: a line above, buildLines)
   if (r.live === 'library') return [];
   return r.items || [];
 }
@@ -322,8 +330,8 @@ function rowsMarkup() {
     const tmp = [{ id: 'yourshows', type: 'wide', live: 'yourshows' }, { id: 'nba', type: 'game', live: 'nba' }, { id: 'channels', type: 'channel', live: 'channels' }];
     rows = tmp.map((r) => { const items = rowItems(r); return items.length ? { ...r, name: NAMES[r.live], reason: reasonOf(r, items), list: items } : null; }).filter(Boolean);
   }
-  return rows.map((r, ri) => `<div class="row" data-ri="${ri}" data-id="${esc(r.id)}"><div class="sec-h"><span class="ellipsis">${esc(r.name)}</span>${r.isNew ? '<span class="badge">New row</span>' : ''}<span class="sp"></span>${ri === 0 ? `<button class="more" data-act="index">All rows ${ic('chevD')}</button>` : ''}</div>${r.reason && r.reason !== 'Popular now' ? `<div class="why">${esc(r.reason)}</div>` : ''}<div class="cards">${r.list.slice(0, 30).map((x, i) => cardOf(r, x, i)).join('')}</div><button class="ra l" data-ra="-1" aria-label="Scroll back">${ic('chevL')}</button><button class="ra r" data-ra="1" aria-label="Scroll on">${ic('chevR')}</button></div>`).join('') + (anyStreamAddon() ? '' : noProvider() ? `<div class="state"><b>Bring your channels, films and team</b><p>${WORDS.home[1]}. Each one can wait.</p><button class="pill noicon" data-act="hub">${WORDS.home[0]}</button></div>` : '<div class="state"><b>Films and series</b><p>Add a Stremio add-on for films and series.</p><button class="ghost" data-act="addons">Account › Add-ons</button></div>')
-    + (anyStreamAddon() && !TM.hasKey() ? '<div class="state"><b>More rows with your TMDB key</b><p>Trending, top rated, the streaming services and rows for what you like come from TMDB. Type the key from the TV here once.</p><button class="ghost" data-act="tmdb">Account › TMDB key</button></div>' : '')
+  return rows.map((r, ri) => `<div class="row" data-ri="${ri}" data-id="${esc(r.id)}"><div class="sec-h"><span class="ellipsis">${esc(r.name)}</span>${r.isNew ? '<span class="badge">New row</span>' : ''}<span class="sp"></span>${ri === 0 ? `<button class="more" data-act="index">All rows ${ic('chevD')}</button>` : ''}</div>${r.reason && r.reason !== 'Popular now' ? `<div class="why">${esc(r.reason)}</div>` : ''}<div class="cards">${r.list.slice(0, 30).map((x, i) => cardOf(r, x, i)).join('')}</div><button class="ra l" data-ra="-1" aria-label="Scroll back">${ic('chevL')}</button><button class="ra r" data-ra="1" aria-label="Scroll on">${ic('chevR')}</button></div>`).join('') + (anyStreamAddon() ? '' : noProvider() ? '' : '<div class="state"><b>Films and series</b><p>Add a Stremio add-on for films and series.</p><button class="ghost" data-act="addons">Account › Add-ons</button></div>')
+    + (anyStreamAddon() && !TM.hasKey() && !settings().newHere ? '<div class="state"><b>More rows with your TMDB key</b><p>Trending, top rated, the streaming services and rows for what you like come from TMDB. Type the key from the TV here once.</p><button class="ghost" data-act="tmdb">Account › TMDB key</button></div>' : '')
     + (anyStreamAddon() && hist === false && !R.picked().length ? '<div class="state"><b>Pick what you like</b><p>Three genres start your own rows.</p><button class="pill noicon" data-act="pick">Pick genres</button></div>' : '');
 }
 export const CW = { metaOf, done: () => soon(), crest: (t, n) => crestImg({ ...t, logo: t.logo || window.NBA?.logoFor?.(t.abbr) || '' }, n), get over() { return `<span class="go">${ic('play')}</span><span class="mo" data-pd="more" data-tip="More · right-click">${ic('more')}</span>`; } };
@@ -425,6 +433,7 @@ function lineAct(act) {
   if (l.kind === 'ch') { if (act === 'guide') return go('live'); return tune(l.ch); }
   if (l.kind === 'browse') return act === 'nba' ? go('nba') : go('live');
   if (l.kind === 'pick') return pickSheet();
+  if (l.kind === 'setup') return go('signin', { hub: true });
 }
 const toastNoChannel = () => import('../tv/js/ui.js').then((u) => u.toast('No channel found for this game yet. Pick it in Live and it will be remembered.', 4500));
 function openTitleOf(it) {

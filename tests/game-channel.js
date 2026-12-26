@@ -53,7 +53,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   const ev = (f, a) => p.evaluate(f, a);
   const until = async (f, ms = 15000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await f().catch(() => null); if (v) return v; await p.waitForTimeout(150); } return v; };
   await p.goto(`http://127.0.0.1:8777/${which}.html`);
-  await p.click('[data-act="noacct"]'); await p.click('[data-act="hubtv"]');
+  await p.evaluate(() => localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }))); await p.click('[data-act="noacct"]'); await p.click('[data-act="hubtv"]');
   await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo'); await p.click('#siGo');
   await until(() => ev(() => window.__tunerTest?.state().acc));
   const G = '401909850';

@@ -67,7 +67,7 @@ onNav(() => { tabsEl.classList.remove('mini'); lastY = 0; });
 busy.showing = (k) => current() === (k === 'live' ? 'live' : 'lib');
 busy.gameOn = () => !nba.stale && myGame()?.state === 'in';
 on('session', () => { S.offline = false; offline(false); if (S.acc) startNba(); drawTabs(); });
-on('signed-out', (msg) => go('signin', { provider: true, error: msg }));
+on('signed-out', (e) => go('signin', { provider: true, error: e.text, acc: e.acc }));
 // airglow accounts: signed out (here or from elsewhere), a provider that left with the account, airglow://tv links
 on('acct-out', (r) => { if (!S.acc) go('signin', { error: r?.line || '' }); });
 // Play or Watch without a provider (player.js, replay.js)

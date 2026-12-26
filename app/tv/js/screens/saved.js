@@ -1,7 +1,8 @@
 // Saved: your channels (in the order that drives On now, the guide's Saved group and the zap ring), movies, series,
 // and history. On Channels, hold OK lifts a row; ▲▼ move it, OK drops it, Back puts it back.
 import { esc, ic, dot, logo, setHtml, leftText } from '../util.js';
-import { S, on, favList, setFavOrder, toggleFav, continueRows } from '../state.js';
+import { noProvider, WORDS } from '../noprov.js';
+import { S, on, emit, favList, setFavOrder, toggleFav, continueRows } from '../state.js';
 import { checkCopies } from '../subs.js';
 import { byName } from '../quality.js';
 import { catalog, ensure } from '../catalog.js';
@@ -47,6 +48,7 @@ function draw() {
       // (the instructions stay put above the list; the list's clip leaves room for the focus ring and a lifted row)
       ? `<div class="abs t-cap" style="left:48px;top:134px">${lift != null ? '<b style="color:var(--a-text-1)">Move with Up and Down. OK drops it.</b> Back puts it back.' : 'OK plays. Hold OK to reorder.'}</div><div class="abs" style="left:36px;top:158px;width:584px;height:355px;padding:6px 12px 0;box-sizing:border-box;overflow:hidden"><div class="inner" data-col style="transform:translateY(${-gridTop}px);transition:transform 200ms var(--a-ease)">${rows}</div></div>
          <div class="abs card" style="left:640px;top:134px;width:272px;padding:16px"><b style="font:700 18px/24px var(--a-font-display)">This order is used by</b><ul class="ul"><li>On now on Home</li><li>The guide's Saved group</li><li>Up and Down in the player when you tune from Saved</li></ul></div>`
+      : noProvider() ? `<div class="center-col" style="top:180px"><div class="state big"><div class="ico">${ic('tv')}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><span class="row-flex" data-row style="justify-content:center"><span class="btn fx" tabindex="-1" data-act="addprov">${WORDS.add}</span></span></div></div>`
       : `<div class="center-col" style="top:180px"><div class="state big"><div class="ico">${ic('star')}</div><b>No saved channels yet</b><p>In the guide, hold OK on a channel to save it. Saved channels lead On now on Home and the guide's Saved group.</p></div></div>`;
   } else if (tab === 'movie' || tab === 'series') {
     const list = titles(tab);
@@ -74,7 +76,7 @@ function draw() {
       return `<div class="rrow fx" tabindex="-1" data-hi="${i}" style="margin-bottom:8px"><div class="mini2" style="height:40px;width:28px"><div class="art">${it.poster && !mk ? `<img src="${esc(it.poster)}" alt="">` : ''}</div></div><div class="grow" style="min-width:0"><div class="t-sub ellipsis">${esc(title)}</div><div class="t-cap">${done ? 'Watched' : left}${dot}${new Date(p.at).toLocaleDateString([], { day: 'numeric', month: 'short' })}</div></div></div>`;
     }).join('')}</div></div>` : `<div class="center-col" style="top:180px"><div class="state big"><div class="ico">${ic('clock')}</div><b>Nothing watched yet</b><p>Films and episodes you start show up here.</p></div></div>`;
   }
-  setHtml(el, `<div class="lib-head" data-row><span class="t-head">Saved</span><span class="grow"></span>${chip('channels', 'Channels', counts.channels)}${chip('movie', 'Movies', counts.movie)}${chip('series', 'Series', counts.series)}${chip('history', 'History')}${tab === 'downloading' || DL.waitingFor().length ? chip('downloading', 'Downloading', DL.waitingFor().length) : ''}</div>${body}`);
+  setHtml(el, `<div class="lib-head" data-row><span class="t-head">Saved</span><span class="grow"></span>${noProvider() ? '' : chip('channels', 'Channels', counts.channels)}${chip('movie', 'Movies', counts.movie)}${chip('series', 'Series', counts.series)}${noProvider() ? chip('channels', 'Channels') : ''}${chip('history', 'History')}${tab === 'downloading' || DL.waitingFor().length ? chip('downloading', 'Downloading', DL.waitingFor().length) : ''}</div>${body}`);
 }
 // Keep the focused row inside the visible list.
 function place() {
@@ -99,6 +101,7 @@ export default {
         const ch = order[i]; if (ch) playLive(ch, order, 'Saved');
         return;
       }
+      if (e.target.closest('[data-act="addprov"]')) return emit('add-provider');
       const p = e.target.closest('.pc'); if (p) { const x = el._list?.[+p.dataset.i]; if (x) openDetail(x); return; }
       const d = e.target.closest('[data-di]'); if (d) { const r = el._dl?.[+d.dataset.di]; if (r) openItem(DL.itemOf(r)); return; }
       const h = e.target.closest('[data-hi]'); if (h) { const x = el._hist?.[+h.dataset.hi]; if (x) resumeItem(x.item); }
@@ -122,7 +125,7 @@ export default {
     // open on a tab that has something (an empty Channels beside "Movies 1" reads as nothing saved)
     // (a tab you moved to yourself stays while it has something)
     const n = { channels: favList('live').length, movie: favList('movie').length, series: favList('series').length, history: history().length, downloading: DL.waitingFor().length };
-    if (!picked || !n[tab]) tab = ['channels', 'movie', 'series', 'history', 'downloading'].find((k) => n[k]) || 'channels';
+    if (!picked || !n[tab]) tab = ['channels', 'movie', 'series', 'history', 'downloading'].find((k) => n[k]) || (noProvider() ? 'movie' : 'channels');
     if (tab === 'downloading') DL.check().catch(() => {});
     ensure('live').then(() => { if (current() === 'saved') { draw(); warm(chans(), { still: () => current() === 'saved' }).then((n) => { if (n) draw(); }); } }).catch(() => {});
     draw();

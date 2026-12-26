@@ -162,7 +162,7 @@ document.addEventListener('keydown', (e) => {
     if (floatOpen()) return closeTopFloat();
     if (mv.isOpen()) return mv.escape();
     if (player.open()) return player.escape();
-    if (inField) return document.activeElement.blur();
+    if (inField) { document.activeElement.blur(); if (current() !== 'signin') return; }
     back();
     return;
   }
@@ -323,7 +323,7 @@ document.addEventListener('click', (e) => {
 busy.showing = (k) => current() === (k === 'live' ? 'live' : 'lib');
 busy.gameOn = () => !nba.stale && myGame()?.state === 'in';
 on('session', () => { S.offline = false; offline(false); if (S.acc) startNba(); redraw(); rem.trayNext(); });
-on('signed-out', (msg) => go('signin', { provider: true, error: msg }));
+on('signed-out', (e) => go('signin', { provider: true, error: e.text, acc: e.acc }));
 // airglow accounts: signed out here or from elsewhere; a provider that left with the account
 on('acct-out', (r) => { if (!S.acc) go('signin', { error: r?.line || '' }); });
 on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin', { provider: true }); });

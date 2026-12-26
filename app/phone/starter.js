@@ -9,48 +9,79 @@ import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { offer } from '../tv/js/suggest.js';
 import { favTeam } from '../tv/js/games.js';
 import { toast } from '../tv/js/ui.js';
-import { ic, esc, sheet, confirm, go } from './ui.js';
+import { username, initial } from '../tv/js/username.js';
+import { teamVars } from '../tv/js/util.js';
+import { wallHtml, cardArt } from '../tv/js/startart.js';
+import { ic, esc, sheet, confirm, go, crestImg } from './ui.js';
 
 const PC = !!window.tuner;
 const lockup = '<img src="tv/brand/assets/lockup.svg" alt="Rapt">';
+// The top of every page after the welcome: the way back, and the logo
+export const topHtml = (back = true) => `<div class="st-top">${back ? `<button class="st-back" data-act="stback" aria-label="Back">${ic(PC ? 'back' : 'chevL')}</button>` : ''}${lockup}</div>`;
 
-export const helloHtml = () => `<div class="si st-hello"><div class="si-lockup">${lockup}</div>
-  <h1>Welcome to Rapt</h1><p>Films, series, live TV and your NBA team in one place. No ads, ever.</p>
-  <button class="pill noicon" data-act="noacct">Get started</button>
+export const helloHtml = () => `${wallHtml()}<div class="si st-hello"><div class="st-mid"><div class="si-lockup">${lockup}</div>
+  <h1>${WORDS.hello[0]}</h1><p>${WORDS.hello[1]}</p></div>
+  <div class="st-acts"><button class="pill noicon" data-act="noacct">Get started</button>
   <button class="ghost" data-act="agIn">I have a Rapt account</button>
-  <button class="ag-link" data-act="agUpOpen">Got an invite? Create an account</button></div>`;
+  <button class="ag-link" data-act="agUpOpen">Got an invite? Create an account</button></div></div>`;
 
 export function hubHtml() {
-  const live = !!S.acc && !noProvider(), films = anyStreamAddon(), n = AD.enabled().length;
-  const team = window.NBA.team(favTeam()), picked = !!settings().teamPicked || !!settings().setupDone;
-  const card = (act, icon, t, text, done, line) => `<button class="st-card" data-act="${act}"><span class="ico${done ? ' ok' : ''}">${ic(done ? 'tick' : icon)}</span><span class="col"><b>${t}</b><span class="tx">${esc(text)}</span></span><span class="go">${esc(line)}${ic('chevR')}</span></button>`;
-  return `<div class="si st-hub"><div class="si-lockup">${lockup}</div>
-    <h1>Bring what you have</h1><p>Start with any of these, or none. It can all wait: you find it again in Account.</p>
+  const live = !!S.acc && !noProvider(), films = anyStreamAddon(), n = AD.enabled().length, team = window.NBA.team(favTeam());
+  const card = (act, t, text, done, line) => `<button class="st-card" data-act="${act}">${cardArt[act](favTeam())}${done ? `<span class="ok">${ic('tick')}</span>` : ''}<span class="col"><b>${t}</b><span class="tx">${esc(text)}</span></span><span class="go">${esc(line)}${ic('chevR')}</span></button>`;
+  return `<div class="si st-hub"><div class="st-top">${lockup}<span class="sp"></span><button class="st-you" data-act="hubname"><span class="avatar">${initial() || ic('user')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></button></div>
+    <h1>${WORDS.hub[0]}</h1><p>${WORDS.hub[1]}</p>
     <div class="st-cards">
-      ${card('hubtv', 'tv', 'Live TV', live ? S.acc.name || 'Your provider is in' : 'Channels and the guide, with the login from your TV provider.', live, live ? 'Added' : WORDS.add)}
-      ${card('hubfilms', 'film', 'Films and series', films ? `${n} add-on${n === 1 ? '' : 's'}` : n ? 'Your add-ons tell you about films, but none of them plays one yet.' : 'From your Stremio add-ons. At least one has to play films.', films, films ? 'Added' : n ? 'Add one that plays' : 'Bring your add-ons')}
-      ${card('hubteam', 'ball', 'Your team', picked ? team?.name || 'No team' : 'Its games lead Home. Scores can wait until you have watched.', picked, picked ? 'Change' : 'Pick a team')}
+      ${card('hubtv', 'Live TV', live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, live, live ? 'Added' : WORDS.add)}
+      ${card('hubfilms', 'Films and series', films ? `${n} add-on${n === 1 ? '' : 's'}` : n ? WORDS.hubFilmsNone : WORDS.hubFilms, films, films ? 'Add more' : n ? 'Add one that plays' : 'Bring your add-ons')}
+      ${card('hubteam', 'Your team', team ? `${team.city} ${team.name}` : WORDS.hubTeam, !!team, team ? 'Change' : 'Pick a team')}
     </div>
     <button class="pill noicon" data-act="done">Go to Home</button></div>`;
 }
+// Your team: every team in its colours, and whether its scores wait
+export function teamHtml() {
+  const me = favTeam(), hid = settings().shield === 'mine' || settings().shield === 'all';
+  const teams = [...window.NBA.TEAMS].sort((a, b) => `${a.city} ${a.name}`.localeCompare(`${b.city} ${b.name}`));
+  return `<div class="si st-teams">${topHtml()}<h1>Your team</h1><p>Its NBA games come first on Home. You can change it in Account.</p>
+    <div class="st-tgrid">${teams.map((t) => `<button class="st-t${t.abbr === me ? ' sel' : ''}" data-team="${t.abbr}" style="${teamVars(t)}">${crestImg({ abbr: t.abbr }, 30)}<span class="col"><small>${esc(t.city)}</small><b>${esc(t.name)}</b></span>${t.abbr === me ? ic('tick') : ''}</button>`).join('')}</div>
+    <div class="st-foot">${me ? `<button class="ac-row st-hide" data-act="hidescores" aria-pressed="${hid}"><span class="col"><span class="t">Hide its scores</span><span class="s">Until you have watched the game</span></span><span class="tog ${hid ? 'on' : 'off'}"></span></button>` : '<span class="sp"></span>'}
+    <button class="pill noicon" data-act="teamok">${me ? 'Done' : 'No team for now'}</button></div></div>`;
+}
 
-// Films and series: the Stremio account, or one add-on by its link (Account's own page for add-ons)
+// Films and series: the Stremio account, or one add-on by its link; both stay on this page
 export function filmsSheet(done) {
-  if (AD.stremioSignedIn()) return go('account', { open: 'addons' });
-  const s = sheet(`<h3>Films and series</h3><p class="tx">They come from Stremio add-ons. Rapt brings the posters, details, ratings and subtitles. For something to play you need an add-on that finds copies, usually one you set up with a service like Real-Debrid.</p>
-    <div class="act2 st-two"><button class="ghost" data-act="link">Add one by its link</button><button class="pill noicon" data-act="stremio">Sign in to Stremio</button></div>`, {
-    center: true,
-    onClick: (a, t, close) => { if (a === 'link') { close(); go('account', { open: 'addons' }); } else if (a === 'stremio') { close(); stremioSignIn(done); } },
+  const inn = AD.stremioSignedIn();
+  return sheet(`<h3>Films and series</h3><p class="tx">${inn ? 'Your Stremio add-ons are in. Add another one, or see them all in Account.' : WORDS.films[1]}</p>
+    ${inn || anyStreamAddon() ? '' : '<p class="tx st-small">No Stremio yet? Add-ons that play films are usually ones you set up yourself, with a service like Real-Debrid.</p>'}
+    <div class="act2 st-two"><button class="ghost" data-act="link">Add one by its link</button>${inn ? '<button class="pill noicon" data-act="all">See them in Account</button>' : '<button class="pill noicon" data-act="stremio">Sign in to Stremio</button>'}</div>`, {
+    center: true, focusSel: inn ? '[data-act="link"]' : '[data-act="stremio"]',
+    onClick: (a, t, close) => { if (a === 'all') { close(); go('account', { open: 'addons' }); } else if (a === 'link') { close(); linkSheet(done); } else if (a === 'stremio') { close(); stremioSignIn(done); } },
   });
-  return s;
+}
+const urlIn = 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go" placeholder="https://…/manifest.json"';
+function linkSheet(done) {
+  const ov = sheet(`<h3>Add an add-on</h3><p class="tx">Paste the link from the add-on's own page. It ends in manifest.json.</p><div class="st-f"><div class="si-in"><input id="stl" ${urlIn}></div><div class="si-err" id="stle" hidden></div></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Add</button></div>`, {
+    center: PC,
+    onClick: async (a, t, close) => {
+      if (a === 'no') return close();
+      if (a !== 'ok' || t.disabled) return;
+      const err = ov.el.querySelector('#stle'); err.hidden = true; t.disabled = true; t.textContent = 'Adding…';
+      const r = await AD.readManifest(ov.el.querySelector('#stl').value.trim()).catch(() => ({ ok: false, why: 'no answer' }));
+      if (r.ok) { AD.addAddon(r); close(); toast(`${r.manifest.name || 'Add-on'} added`); done?.(); return; }
+      err.hidden = false; err.textContent = r.why === 'not a link Rapt can open' ? 'That isn\'t a link Rapt can open' : `That link gave ${r.why}`; t.disabled = false; t.textContent = 'Add';
+    },
+  });
+  const i = ov.el.querySelector('#stl');
+  i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ov.el.querySelector('[data-act="ok"]').click(); } });
+  setTimeout(() => i.focus(), PC ? 30 : 300);
 }
 
 export function stremioSignIn(done) {
-  const f = (id, label, attrs) => (PC ? `<label class="fld"><span>${label}</span><input id="${id}" ${attrs}></label>` : `<label for="${id}" style="display:block;margin-top:12px;font:var(--ph-label);color:var(--a-text-2)">${label}</label><div class="si-in"><input id="${id}" ${attrs}></div>`);
+  const f = (id, label, attrs) => `<label class="st-lb" for="${id}">${label}</label><div class="si-in"><input id="${id}" ${attrs}>${/password"/.test(attrs) ? '<button type="button" class="show" data-act="show">Show</button>' : ''}</div>`;
   const body = `${f('se', 'Email', 'type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username"')}${f('sp', 'Password', 'type="password" autocomplete="current-password" enterkeyhint="go"')}<div class="si-err" id="serr" hidden></div>`;
-  const ov = sheet(`<h3>Sign in to Stremio</h3><p class="tx">Your add-ons come from your Stremio account. Your password goes only to Stremio.</p>${PC ? body : `<div style="padding:0 16px">${body}</div>`}<div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Sign in</button></div>`, {
+  const ov = sheet(`<h3>Sign in to Stremio</h3><p class="tx">Your add-ons come from your Stremio account. Your password goes only to Stremio.</p><div class="st-f">${body}</div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Sign in</button></div>`, {
     center: PC,
     onClick: async (a, t, close) => {
+      if (a === 'show') { const i = ov.el.querySelector('#sp'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; t.textContent = on ? 'Hide' : 'Show'; return; }
       if (a === 'no') return close();
       if (a !== 'ok' || t.disabled) return;
       const err = ov.el.querySelector('#serr');

@@ -90,7 +90,7 @@ function mainHtml() {
       ...(reportsAvailable() ? [row({ icon: 'shield', t: 'Send error reports', s: 'Errors only. Never your passwords, links or what you watch', tog: !settings().reportsOff, act: 'reports' }),
         row({ icon: 'send', t: 'Send a report now', s: rr.s, v: rr.v || null, vcls: rr.ok ? 'ok' : '', chev: false, act: 'reportnow', off: rr.off })] : []),
       noProvider() ? '' : row({ icon: 'out', t: 'Sign out', act: 'signout' }),
-    ], 'Rapt · an ad-free player for your own provider.')}
+    ], 'Rapt · films, series, live TV and the NBA. No ads.')}
   </div>`;
 }
 function addonsHtml() {

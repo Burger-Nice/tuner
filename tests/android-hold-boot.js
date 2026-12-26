@@ -24,6 +24,7 @@ window.TUNER_TEST = true;
       report('boot', { ua: navigator.userAgent, state: state() });
       // sign in to the fake provider, by clicks on the page itself (no remote: the emulator's home screen can swallow a key)
       const tap = async (sel, ms = 700) => { await until(() => $(sel), 15000); $(sel)?.click(); await wait(ms); };
+      localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }));   // (a fan of the Grizzlies: someone new has no team until they pick one)
       await tap('[data-act="noacct"]'); await tap('[data-act="hubtv"]');
       await tap('[data-act="type"]');
       await until(() => $('#fServer'), 10000);

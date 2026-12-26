@@ -32,7 +32,7 @@ async function run(b, name, { days, answer, pill, row, msg, checkLine }) {
   const text = (sel) => p.evaluate((s) => document.querySelector(s)?.textContent || '', sel);
   const until = async (f, ms = 12000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await f(); if (v) return v; await p.waitForTimeout(150); } return v; };
   await p.goto(APP);
-  await p.click('[data-act="noacct"]'); await p.click('[data-act="hubtv"]');
+  await p.evaluate(() => localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }))); await p.click('[data-act="noacct"]'); await p.click('[data-act="hubtv"]');
   await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo');
   await p.click('#siGo');
   await p.waitForFunction(() => window.__tunerTest?.state().acc, null, { timeout: 15000 });

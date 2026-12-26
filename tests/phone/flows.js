@@ -250,9 +250,9 @@ const OVERFLOW = (sel) => {
   await p.waitForTimeout(1500);
   check('starts on sign in', (await state())?.screen === 'signin');
   // airglow accounts (design/ui-v1/accounts-v1 05): the welcome (no-provider/SPEC.md), the setup page, then the provider card
-  check('the welcome: Get started, or a Rapt account', await ev(() => /Welcome to Rapt/.test(document.querySelector('.st-hello')?.textContent || '') && !!document.querySelector('[data-act="noacct"]') && !!document.querySelector('[data-act="agIn"]')));
+  check('the welcome: Get started, or a Rapt account', await ev(() => /Good to have you here/.test(document.querySelector('.st-hello')?.textContent || '') && !!document.querySelector('[data-act="noacct"]') && !!document.querySelector('[data-act="agIn"]')));
   await shot('signin-account');
-  await tap('[data-act="noacct"]'); await tap('[data-act="hubtv"]'); await p.waitForTimeout(400);
+  await ev(() => localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }))); await tap('[data-act="noacct"]'); await tap('[data-act="hubtv"]'); await p.waitForTimeout(400);
   // the fields as an iPhone types them (review 2, S4)
   const attrs = await ev(() => { const s = document.querySelector('#siServer'), u = document.querySelector('#siUser'), pw = document.querySelector('#siPass'); return { s: [s.getAttribute('autocapitalize'), s.getAttribute('autocorrect'), s.getAttribute('inputmode')], u: [u.getAttribute('autocapitalize'), u.getAttribute('autocomplete')], pw: pw.getAttribute('autocomplete'), labels: [...document.querySelectorAll('.si-card label')].map((l) => l.textContent) }; });
   check('sign-in fields: labels and iPhone attributes', attrs.s.join() === 'off,off,url' && attrs.u.join() === 'off,username' && attrs.pw === 'current-password' && attrs.labels.join() === 'Server,Username,Password', JSON.stringify(attrs));

@@ -37,14 +37,15 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   const store = (k) => ev((x) => JSON.parse(localStorage.getItem(`tuner.${x}`) || 'null'), k);
 
   await p.goto(URL_); await up(); await p.waitForTimeout(500);
-  check('it opens on the welcome', /Welcome to Rapt/.test(await text())); await shot('welcome');
+  check('it opens on the welcome', /Good to have you here/.test(await text())); await shot('welcome');
   await act('[data-act="noacct"]');
   check('Get started: the setup page', /Bring what you have/.test(await text())); await shot('setup');
   await act('[data-act="hubtv"]');
   check('Live TV: the provider\'s login, with a Not now', await vis('[data-act="later"], [data-act="skipprov"]')); await shot('provider');
   await act('[data-act="later"], [data-act="skipprov"]');
   check('Not now: back on the setup page', /Bring what you have/.test(await text()));
-  await act('[data-act="hubteam"]'); await shot('team'); await act('[data-act="chosen"], [data-act="teamok"]');
+  check('no team is picked for them', !await vis('[data-act="hubteam"] .ok'));
+  await act('[data-act="hubteam"]'); await act('[data-c="team"][data-v="MEM"], [data-team="MEM"]'); await shot('team'); await act('[data-act="chosen"], [data-act="teamok"]');
   check('Your team is ticked', await vis('[data-act="hubteam"] .ok')); await shot('setup-team');
   await act('[data-act="done"]', 2500);
   check('Go to Home', await screen() === 'home'); await shot('home');
@@ -68,7 +69,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   // the username's letter
   if (PC) await act('[data-grp="acct"]'); if (TV) await act('[data-g="acct"]');
   await act('[data-act="username"], [data-act="agUser"]');
-  await ev(() => { const f = document.querySelector('#unField, #agun'); f.value = '  ögmundur  '; }); await shot('username');
+  await ev(() => { const f = document.querySelector('#unField, #agun'); f.value = '  ögmundur  '; f.dispatchEvent(new Event('input', { bubbles: true })); }); await shot('username');
   await act(TV ? '#overlays [data-act="go"]' : '[data-act="ok"]');
   await go('home'); check('the corner letter is the username\'s', await letter() === 'Ö', await letter());
 
@@ -110,12 +111,12 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await go('live'); await ev(async () => { (await import(new URL('tv/js/state.js', location.href))).emit('add-provider'); }); await p.waitForTimeout(500);
   check('a second one says so', !TV || /Add another provider/.test(await text())); await act('[data-act="later"], [data-act="skipprov"]');
   check('Not now goes back to where it was asked for', await screen() === 'live', await screen());
-  if (PC) { await go('home'); await ev(() => history.length); await p.keyboard.press('Escape'); await p.waitForTimeout(400); check('Back never opens the welcome again', !/Welcome to Rapt|Bring what you have/.test(await text())); }
+  if (PC) { await go('home'); await ev(() => history.length); await p.keyboard.press('Escape'); await p.waitForTimeout(400); check('Back never opens the welcome again', !/Good to have you here|Bring what you have/.test(await text())); }
 
   // the provider refuses its login: that login again, with why; and Rapt works on without it
   await ev(() => { const a = JSON.parse(localStorage.getItem('tuner.accounts')); a[0].password = 'changed'; localStorage.setItem('tuner.accounts', JSON.stringify(a)); });
   await p.reload();
-  check('a refused login: the provider\'s page says why', await wait(() => /password/i.test([...document.querySelectorAll('[data-act="later"], [data-act="skipprov"]')].filter((x) => x.getClientRects().length).length ? document.body.innerText : '') && /Wrong username or password/i.test(document.body.innerText), 0, 15000), (await text()).slice(0, 200)); await shot('refused');
+  check('a refused login: the provider\'s page says why', await wait(() => /password/i.test([...document.querySelectorAll('[data-act="later"], [data-act="skipprov"]')].filter((x) => x.getClientRects().length).length ? document.body.innerText : '') && /didn't take your login/i.test(document.body.innerText), 0, 15000), (await text()).slice(0, 200)); if (TV) await wait(() => !document.getElementById('app').classList.contains('l-on')); await shot('refused');
   await act('[data-act="later"], [data-act="skipprov"]', 1200);
   check('Not now: Home, without a provider', await screen() === 'home' && await ev(() => window.__tunerTest.state().acc === false), await screen());
   check('no errors on the page', !errs.length, errs.slice(0, 4).join(' | '));

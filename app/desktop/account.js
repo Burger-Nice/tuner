@@ -138,7 +138,7 @@ function updatesGroup() {
 function about() {
   const rr = reportRow();
   return box('', [
-    row({ icon: 'bang', t: 'Rapt', s: 'An ad-free player for your own provider', v: esc(desktopInfo().version || 'dev'), chev: false }),
+    row({ icon: 'bang', t: 'Rapt', s: 'Films, series, live TV and the NBA. No ads', v: esc(desktopInfo().version || 'dev'), chev: false }),
     ...(reportsAvailable() ? [row({ icon: 'bang', t: 'Send error reports', s: 'Errors only. Never your passwords, links or what you watch', tog: !settings().reportsOff, act: 'reports' }),
       row({ icon: 'send', t: 'Send a report now', s: rr.s, v: rr.v || null, vcls: rr.ok ? 'ok' : '', chev: false, act: 'reportnow', off: rr.off })] : []),
     row({ icon: 'film', t: 'TMDB', s: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', chev: false }),

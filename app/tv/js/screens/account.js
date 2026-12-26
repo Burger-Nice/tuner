@@ -224,15 +224,18 @@ function draw() {
 }
 
 // The username (username.js): one field, the TV keyboard on OK
-function usernameScreen() {
+export function usernameScreen(done = draw) {   // (done: what opened it draws itself again; the setup page as well, first.js)
   const ov = openOverlay(`<div class="ad-full"><div class="abs t-head" style="left:48px;top:64px">Your username</div>
     <div class="abs t-body" style="left:48px;top:104px;width:620px;color:var(--a-text-2)">What Rapt calls you, and the letter in the corner. ${acct.me() ? 'It follows your account to every device.' : 'It stays on this TV until you have a Rapt account.'}</div>
-    <div class="abs" data-col style="left:48px;top:160px;width:520px"><div class="fld" data-row><div class="fl">Username</div><input class="field fx" tabindex="-1" id="unField" type="text" maxlength="${MAX}" readonly spellcheck="false" autocomplete="off" style="width:100%"></div></div>
-    <div class="abs row-flex" data-row style="left:48px;top:262px;gap:14px"><span class="btn fx" tabindex="-1" data-act="go" style="transform-origin:0 50%">Save</span><span class="t-cap">OK on the field opens the keyboard. Back leaves it as it was</span></div></div>`, {
+    <div class="abs" data-col style="left:48px;top:176px;width:520px"><div class="fld" data-row><input class="field fx" tabindex="-1" id="unField" type="text" maxlength="${MAX}" readonly spellcheck="false" autocomplete="off" style="width:100%"></div></div>
+    <div class="abs row-flex" data-row style="left:48px;top:256px;gap:14px"><span class="btn fx" tabindex="-1" data-act="go" style="transform-origin:0 50%">Save</span><span class="t-cap">OK on the field opens the keyboard. Back leaves it as it was</span></div>
+    <div class="abs un-you"><span class="avatar" data-you></span><span class="t-cap">In the corner of every screen</span></div></div>`, {
     scrim: false, focusSel: '#unField',
-    onClick: (x) => { if (x !== 'go') return; const n = clean(f.value); if (!n && acct.me()) return toast('Type a username first'); setUsername(n); ov.close(); draw(); },
+    onClick: (x) => { if (x !== 'go') return; const n = clean(f.value); if (!n && acct.me()) return toast('Type a username first'); setUsername(n); ov.close(); done(); },
   });
   const f = ov.el.querySelector('#unField'); f.value = username();
+  const you = () => { const c = (clean(f.value).match(/[\p{L}\p{N}]/u)?.[0] || '').toUpperCase(); ov.el.querySelector('[data-you]').innerHTML = c ? esc(c) : ic('user', 'lg'); };
+  you(); f.addEventListener('input', you);
   fieldKeys(ov.el, ['unField'], () => ov.el.querySelector('[data-act="go"]'));
 }
 // A toggle row's sound: on is bright, off is dim (replaces the OK sound for that press).

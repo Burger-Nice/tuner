@@ -41,9 +41,9 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
   check('the shell loads', await wait(() => window.__desktopReady && window.__tunerTest), JSON.stringify(await state().catch(() => null)));
   // sign in
   // airglow accounts (design/ui-v1/accounts-v1): the welcome (no-provider/SPEC.md), the setup page, then the provider card
-  check('the welcome: Get started, or a Rapt account', await wait(() => /Welcome to Rapt/.test(document.querySelector('.st-hello')?.textContent || '') && !!document.querySelector('[data-act="agIn"]')));
+  check('the welcome: Get started, or a Rapt account', await wait(() => /Good to have you here/.test(document.querySelector('.st-hello')?.textContent || '') && !!document.querySelector('[data-act="agIn"]')));
   await shot('signin-account');
-  await click('[data-act="noacct"]'); await click('[data-act="hubtv"]');
+  await p.evaluate(() => localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }))); await click('[data-act="noacct"]'); await click('[data-act="hubtv"]');
   await wait(() => document.querySelector('#siServer'));
   await shot('signin');
   await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo');

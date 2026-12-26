@@ -64,6 +64,7 @@ window.TUNER_TEST = true;
       await shot('account-code');
       await press(['BACK'], 'account-back', 600);
       check('Back returns to the choices', !!$('[data-act="phone"]'));
+      localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }));   // (a fan of the Grizzlies: someone new has no team until they pick one)
       await press(['DPAD_CENTER'], 'setup-page', 600);
       check('Get started: the setup page, on Live TV', document.activeElement?.dataset?.act === 'hubtv');
       await press(['DPAD_CENTER'], 'without-an-account', 600);

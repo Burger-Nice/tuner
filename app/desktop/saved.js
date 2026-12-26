@@ -1,7 +1,8 @@
 // Saved (desktop SPEC 5.7): the TV's chips (Channels · Movies · Series · History) as a segmented control; favourite
 // channels reorder by dragging the grip (Alt ↑ ↓ from the keyboard); the side card says what the order drives.
 import { hm } from '../tv/js/util.js';
-import { S, on, favList, setFavOrder, isFav, toggleFav, continueRows } from '../tv/js/state.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
+import { S, on, emit, favList, setFavOrder, isFav, toggleFav, continueRows } from '../tv/js/state.js';
 import { catalog } from '../tv/js/catalog.js';
 import { guideNow, onNow } from '../tv/js/guide.js';
 import { programmeView } from '../tv/js/catchup.js';
@@ -22,6 +23,7 @@ const watched = () => S.recents.map((id) => catalog.live?.byId.get(id)).filter((
 // what he watched, or else the start of his own list, so there is always something to star
 const recent = () => { const w = watched(); return w.length ? w : (catalog.live?.items || []).filter((c) => !c._sep && !isFav(c)).slice(0, 12); };
 function emptyChannels() {
+  if (noProvider()) return `<div class="sv-empty"><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><button class="pill noicon" data-act="addprov">${WORDS.add}</button></div>`;
   const list = recent();
   return `<div class="sv-empty"><b>Keep the channels you watch here</b><p>Star one and it comes first in Live, and in the player when you change channel.</p><button class="ghost" data-act="live">Open Live</button></div>${list.length ? `<h2 class="sv-h">${watched().length ? 'Watched recently' : 'From your channels'}</h2><div class="sv-list">${list.map((c, i) => { const p = onNow(guideNow(c)); return `<div class="sv-ch">${tileOf(c)}<button class="col" data-tuner="${i}"><b>${esc(cleanCh(c.name))}</b><small>${esc(p ? `${programmeView(c, p).title} · until ${hm(p.end)}` : c.num ? `Channel ${c.num}` : '')}</small></button><button class="ib off" data-fav="${i}" aria-label="Save" data-tip="Save">${ic('star')}</button></div>`; }).join('')}</div>` : ''}`;
 }
@@ -29,8 +31,8 @@ const empty = (b, p, act, verb) => `<div class="sv-empty"><b>${b}</b><p>${p}</p>
 const filled = (k) => (k === 'channels' ? chans().length : k === 'history' ? continueRows().length : k === 'downloading' ? DL.waitingFor().length : itemsOf(k).length);
 function draw() {
   if (!el) return;
-  if (!seg) seg = ['channels', 'movie', 'series', 'history', 'downloading'].find(filled) || 'channels';   // the first tab with something in it
-  const segs = [['channels', 'Channels'], ['movie', 'Movies'], ['series', 'Series'], ['history', 'History'], ...(seg === 'downloading' || filled('downloading') ? [['downloading', 'Downloading']] : [])].map(([k, l]) => `<button class="lb-t${k === seg ? ' sel' : ''}" data-seg="${k}">${l}</button>`).join('');
+  if (!seg) seg = ['channels', 'movie', 'series', 'history', 'downloading'].find(filled) || (noProvider() ? 'movie' : 'channels');   // the first tab with something in it
+  const segs = [...(noProvider() ? [] : [['channels', 'Channels']]), ['movie', 'Movies'], ['series', 'Series'], ['history', 'History'], ...(noProvider() ? [['channels', 'Channels']] : []), ...(seg === 'downloading' || filled('downloading') ? [['downloading', 'Downloading']] : [])].map(([k, l]) => `<button class="lb-t${k === seg ? ' sel' : ''}" data-seg="${k}">${l}</button>`).join('');
   let body = '';
   if (seg === 'channels') {
     const list = chans();
@@ -74,7 +76,7 @@ export default {
       const t = e.target.closest('[data-tune]'); if (t) { const list = chans(), ch = list[+t.dataset.tune]; if (ch) playLive(ch, list, 'Saved'); return; }
       const rt = e.target.closest('[data-tuner]'); if (rt) { const ch = recent()[+rt.dataset.tuner]; if (ch) playLive(ch, catalog.live?.items || [ch], 'All channels'); return; }
       const fv = e.target.closest('[data-fav]'); if (fv) { const ch = recent()[+fv.dataset.fav]; if (ch) toggleFav(ch); return; }
-      const ac = e.target.closest('[data-act]')?.dataset.act; if (ac === 'live') return go('live'); if (ac === 'movie' || ac === 'series') return go('lib', { seg: ac });
+      const ac = e.target.closest('[data-act]')?.dataset.act; if (ac === 'live') return go('live'); if (ac === 'addprov') return emit('add-provider'); if (ac === 'movie' || ac === 'series') return go('lib', { seg: ac });
       const u = e.target.closest('[data-unfav]'); if (u) { const ch = chans()[+u.dataset.unfav]; if (ch) toggleFav(ch); return; }
       const p = e.target.closest('.poster[data-i]'); if (p) { const it = itemsNow()[+p.dataset.i], d = e.target.closest('[data-pd]')?.dataset.pd; if (it) (d === 'play' ? playNow : d === 'more' ? savedMenu : openTitle)(it); return; }
       const w = e.target.closest('.cw[data-i]'); if (w) { const r = continueRows()[+w.dataset.i]; if (r) resumeItem(r.item); }

@@ -53,6 +53,7 @@ window.TUNER_TEST = true;
       check('opens on sign in', T().state().screen === 'signin', JSON.stringify(T().state()));
       await shot('signin');
       check('starts on the welcome', !!$('[data-act="noacct"]'));
+      localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }));   // (a fan of the Grizzlies: someone new has no team until they pick one)
       $('[data-act="noacct"]')?.click(); $('[data-act="hubtv"]')?.click(); await wait(500);
       $('#siServer').value = API.replace(/^https?:\/\//, '');
       $('#siUser').value = 'demo';

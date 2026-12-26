@@ -58,7 +58,7 @@ export function buildLines() {
     if (films && lineData.cold) out.push({ kind: 'film', it: lineData.cold, cold: true });
     const ch = lastChannel();
     if (ch) out.push({ kind: 'ch', ch });
-    out.push({ kind: 'pick' });
+    out.push({ kind: films || !noProvider() ? 'pick' : 'setup' });   // (genres fill no rows before there is an add-on)
   } else {
     if (cont) out.push({ kind: 'cont', p: cont });
     const contShow = cont?.item.kind === 'episode' ? imdbOfItem(cont.item) : '';
@@ -68,7 +68,7 @@ export function buildLines() {
     if (shortEp) out.push({ kind: 'short', f: shortEp });
     else if (films && lineData.film) out.push({ kind: 'film', it: lineData.film });
     if (out.length < 3) { const ch = lastChannel(); if (ch) out.push({ kind: 'ch', ch }); }
-    if (out.length < (films ? 2 : 1) && !g) out.push({ kind: 'pick' });   // (always a line to land on)
+    if (out.length < (films ? 2 : 1) && !g) out.push({ kind: films || !noProvider() ? 'pick' : 'setup' });   // (always a line to land on)
   }
   const base = out.slice(0, 3);
   if (g) { if (lead) base.unshift({ kind: 'game', g }); else base.push({ kind: 'game', g }); }
@@ -94,7 +94,7 @@ export function rowItems(r) {
     S.recents.forEach((id) => add(live.byId.get(id)));
     return out.slice(0, 16);
   }
-  if (r.live === 'noaddons') return [{ note: true }];
+  if (r.live === 'noaddons') return noProvider() ? [] : [{ note: true }];   // (without a provider: a line above, buildLines)
   return r.items || [];
 }
 // Browse your library: the doors to the Movies and Series shelves (home-v2 4.4)

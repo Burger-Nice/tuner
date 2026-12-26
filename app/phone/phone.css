@@ -1138,28 +1138,61 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .gm-full.lit p { color: var(--a-text-1); }
 .pill svg.i-refresh, .pill svg.i-search { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; }   /* (drawn with lines: filled, they are a blot) */
 /* The first start (design/ui-v1/no-provider/SPEC.md): the welcome, the setup page */
-.st-hello { justify-content: center; text-align: center; }
+.st-wall { position: absolute; inset: 0; overflow: hidden; }
+.st-wall i { position: absolute; inset: 0 0 40%; background-size: cover; background-position: center; opacity: .72; }
+.st-wall::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(21,19,29,.2) 0%, rgba(21,19,29,.55) 22%, var(--a-bg-0) 52%); }
+.si { position: relative; }
+.st-hello { text-align: center; justify-content: flex-end; }
 .st-hello .si-lockup img { height: 60px; }
-.st-hello h1, .st-hub h1 { margin: 32px 0 0; font: 700 30px/36px var(--a-font-display); text-wrap: balance; }
-.st-hello > p, .st-hub > p { margin: 10px 8px 0; font: var(--ph-body); color: var(--a-text-2); text-wrap: pretty; }
-.st-hello .pill { margin-top: 34px; height: 50px; font-size: 17px; }
-.st-hello .ghost { margin-top: 12px; height: 50px; }
-.st-hello .ag-link { margin-top: 10px; min-height: 44px; font: 600 15px/20px var(--a-font-text); color: var(--a-pink-text); background: none; border: 0; }
-.st-hub .si-lockup { align-items: flex-start; }
-.st-hub .si-lockup img { height: 34px; }
-.st-hub h1 { margin-top: 26px; }
-.st-hub > p { margin: 6px 0 0; }
-.st-cards { display: flex; flex-direction: column; gap: 12px; margin: 22px 0 24px; }
-.st-card { width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; padding: 16px; border-radius: 18px; text-align: left; background: var(--a-surface-1); box-shadow: inset 0 0 0 1px var(--a-border); }
+.st-hello h1, .st-hub h1, .st-teams h1 { margin: 26px 0 0; font: 700 30px/36px var(--a-font-display); text-wrap: balance; }
+.st-mid > p, .st-hub > p, .st-teams > p { margin: 8px 8px 0; font: var(--ph-body); color: var(--a-text-2); text-wrap: pretty; }
+.st-acts { margin-top: 36px; }
+.st-acts .pill, .st-acts .ghost { width: 100%; height: 52px; font-size: 17px; }
+.st-acts .ghost { margin-top: 12px; }
+.st-acts .ag-link { margin-top: 8px; min-height: 44px; font: 600 15px/20px var(--a-font-text); color: var(--a-pink-text); background: none; border: 0; }
+.st-top { display: flex; align-items: center; gap: 10px; margin-top: -14px; min-height: 44px; }
+.st-top img { height: 28px; width: auto; }
+.st-top .sp { flex: 1; }
+.st-back { width: 44px; height: 44px; margin-left: -8px; border-radius: 50%; display: grid; place-items: center; color: var(--a-text-1); background: none; border: 0; }
+.st-back svg { width: 24px; height: 24px; }
+.st-you { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 60%; height: 44px; padding: 0 14px 0 6px; border: 0; border-radius: 22px; background: var(--a-surface-1); box-shadow: inset 0 0 0 1px var(--a-border); font: 600 14px/20px var(--a-font-text); color: var(--a-text-1); }
+.st-you .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--a-grad); color: var(--a-ink); font: 700 15px/1 var(--a-font-display); }
+.st-hub h1, .st-teams h1 { margin-top: 18px; font-size: 28px; line-height: 34px; }
+.st-hub > p, .st-teams > p { margin: 6px 0 0; }
+.st-cards { display: flex; flex-direction: column; gap: 12px; margin: 18px 0 20px; }
+.st-card { position: relative; width: 100%; display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 16px; align-content: center; min-height: 116px; padding: 14px 44px 14px 0; border-radius: 18px; overflow: hidden; text-align: left; background: var(--a-surface-1); box-shadow: inset 0 0 0 1px var(--a-border); }
 .st-card:active { background: var(--a-surface-2); }
-.st-card .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--a-surface-2); color: var(--a-text-1); }
-.st-card .ico svg { width: 23px; height: 23px; }
-.st-card .ico.ok { background: var(--a-grad); color: var(--a-ink); }
+.st-card .st-art { position: absolute; left: 0; top: 0; width: 96px; height: 100%; }
+.st-card .ok { position: absolute; right: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--a-grad); color: var(--a-ink); }
+.st-card .ok svg { width: 16px; height: 16px; }
+.st-card .col { grid-column: 2; }
 .st-card b { display: block; font: var(--ph-title); }
 .st-card .tx { display: block; margin-top: 2px; font: var(--ph-sub); color: var(--a-text-2); }
-.st-card .go { grid-column: 2; margin-top: 10px; display: inline-flex; align-items: center; gap: 4px; font: 650 15px/20px var(--a-font-text); color: var(--a-text-1); }
+.st-card .go { grid-column: 2; margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; font: 650 15px/20px var(--a-font-text); color: var(--a-text-1); }
 .st-card .go svg { width: 16px; height: 16px; }
-.st-hub > .pill { margin-top: auto; height: 50px; font-size: 17px; }
+.st-hub > .pill { position: sticky; bottom: 0; margin-top: auto; width: 100%; height: 52px; font-size: 17px; flex: none; }
+.st-teams { padding-bottom: 0; }
+.st-tgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 18px; }
+.st-t { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; height: 60px; padding: 0 10px 0 14px; border: 0; border-radius: 12px; overflow: hidden; text-align: left; background: var(--a-surface-1); color: var(--a-text-1); }
+.st-t::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--tp); }
+.st-t.sel { background: var(--tp); color: var(--tc); }
+.st-t .col { flex: 1; min-width: 0; }
+.st-t small, .st-t b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-t small { font: 500 12px/15px var(--a-font-text); color: var(--a-text-2); }
+.st-t.sel small { color: inherit; }
+.st-t b { font: 650 14px/18px var(--a-font-text); }
+.st-t > svg { width: 18px; height: 18px; flex: none; }
+.st-foot { position: sticky; bottom: calc(-24px - var(--sb)); margin: 14px -16px 0; padding: 18px 16px calc(var(--sb) + 12px); background: linear-gradient(transparent, var(--a-bg-0) 18%); }
+.st-foot .st-hide { margin: 0 0 10px; width: 100%; text-align: left; }
+.st-foot .pill { width: 100%; height: 52px; font-size: 17px; }
+.si-card .st-btns { display: flex; gap: 10px; margin-top: 16px; }
+.si-card .st-btns > * { flex: 1; width: auto; height: 50px; margin: 0; }
+.state .st-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.state .st-btns .ghost { min-height: 44px; }
+.st-f { padding: 0 16px; }
+.st-lb { display: block; margin-top: 12px; font: var(--ph-label); color: var(--a-text-2); }
+.st-small { color: var(--a-text-3) !important; }
+@media (max-height: 700px) { .st-hello .si-lockup img { height: 50px; } .st-hello h1 { font-size: 26px; line-height: 32px; margin-top: 18px; } .st-acts { margin-top: 22px; } .st-card { min-height: 96px; padding-top: 10px; padding-bottom: 10px; } .st-card .go { margin-top: 5px; } .st-cards { gap: 8px; margin: 12px 0 14px; } .st-hub h1 { margin-top: 8px; font-size: 25px; line-height: 30px; } }
 .sheet .act2.st-two { flex-direction: column-reverse; }
 .sheet .act2.st-two > * { flex: none; width: 100%; }
 

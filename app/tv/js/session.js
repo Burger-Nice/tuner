@@ -44,7 +44,7 @@ export function resume() {
     if (S.acc?.id !== a.id) return;
     if (/password|account is/i.test(err.message)) {
       // (refused: another provider of the Rapt account may have taken its place)
-      openAnother().then((b) => { if (S.acc?.id !== a.id) return; if (b) emit('provider-switched', b); else { signOut(true); emit('signed-out', err.message); } });   // (the session ends first: the screen that opens looks at it)
+      openAnother().then((b) => { if (S.acc?.id !== a.id) return; if (b) emit('provider-switched', b); else { signOut(true); emit('signed-out', { text: err.message, acc: a }); } });   // (the session ends first: the screen that opens looks at it)
     }
     else { S.offline = true; emit('offline', err.message); }
   });
@@ -53,6 +53,11 @@ export function resume() {
 
 // Goes on without a TV provider (noprov.js); one can be added any time, and takes over what was saved meanwhile.
 export function useWithoutProvider() {
+  // someone new: no team is theirs until they pick one (kept without a time: it isn't their choice, so an account's wins)
+  if (!S.user && !S.accounts.length && !settings().setupDone && !settings().newHere && !store.get('settingsAt', {}).nbaTeam) {
+    saveSettings({ newHere: true, nbaTeam: 'none' });
+    const { nbaTeam, ...at } = store.get('settingsAt', {}); store.set('settingsAt', at);
+  }
   store.del('active');
   store.set('noProvider', true);
   begin(NONE, source(), {});

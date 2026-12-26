@@ -259,7 +259,7 @@ function lineView(l) {
     } else if (live) {
       v.facts = ['On now', chName, hid ? 'Score hidden' : ''];
       v.meta = ['On now', chName, hid ? { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` } : ''];   // (the score is on the plate beside the crests, once)
-      v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : 'Sources, more';
+      v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : noProvider() ? 'Teams, more' : 'Sources, more';
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden'];
       v.meta = ['Replay', row.kind === 'looking' ? 'Looking for a replay' : 'From tip-off, no spoilers', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }];
@@ -288,6 +288,12 @@ function lineView(l) {
     v.line = next.length ? `Next · ${next.map((x) => `${programmeView(ch, x).title} ${hm(x.start)}`).join(' · ')}` : '';
     v.verb = 'Tune'; v.play = true; v.right = 'Guide'; v.hold = 'Save channel, Open in the guide';
     v.picture = { kind: 'flat', logo: ch.logo, name: chName(ch), key: `c:${ch.id}` };
+    return v;
+  }
+  if (l.kind === 'setup') {
+    v.name = WORDS.home[0]; v.facts = [WORDS.home[1]]; v.ey = 'New here'; v.big = WORDS.home[0];
+    v.meta = ['Films and series', 'Live TV', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
+    v.verb = 'Set up'; v.play = false; v.right = ''; v.hold = ''; v.picture = null;
     return v;
   }
   v.name = 'Pick what you like'; v.facts = ['3 genres start your rows']; v.ey = 'Your rows'; v.big = 'Pick what you like';
@@ -368,7 +374,7 @@ function drawPeek() {
 function drawNote() {
   const box = mq.querySelector('.hf-note');
   let show = false;
-  if (!TM.hasKey() && anyStreamAddon()) {
+  if (!TM.hasKey() && anyStreamAddon() && !settings().newHere) {   // (not on someone's first days)
     const d = store.get('hfKeyNote', null);
     if (d == null) store.set('hfKeyNote', R.dayNo());
     show = d == null || d === R.dayNo();
@@ -658,7 +664,7 @@ function colHtml(r, x) {
     const g = x, hid = show(g).hidden || (shielded(g) && behindReplay(g));
     const st = g.state === 'pre' ? [`Tip-off ${hm(g.date)}`, tipsIn(g.date), chShort(bestChannel(g)?.name || g.tv[0] || '')] : g.state === 'in' || heldLive(g) ? ['On now', chShort(bestChannel(g)?.name || g.tv[0] || ''), hid ? 'Score hidden' : `${g.away.score} – ${g.home.score}`] : [hid ? 'Ended' : 'Final', hid ? 'Score hidden' : `${g.away.score} – ${g.home.score}`];
     const recs = `${g.away.name} ${recordFor(g.away).text || '–'} · ${g.home.name} ${recordFor(g.home).text || '–'}${g.state !== 'pre' && (hid || g.state === 'in') ? ' · as of tip-off' : ''}`;
-    return `<div class="title">${esc(`${g.away.name} at ${g.home.name}`)}</div><div class="meta">${facts(st.filter(Boolean))}</div>${plotHtml(recs)}${hint('Game page', g.state === 'in' ? 'Watch live, From tip-off' : 'Teams, more')}`;
+    return `<div class="title">${esc(`${g.away.name} at ${g.home.name}`)}</div><div class="meta">${facts(st.filter(Boolean))}</div>${plotHtml(recs)}${hint('Game page', g.state === 'in' && !noProvider() ? 'Watch live, From tip-off' : 'Teams, more')}`;
   }
   if (r.type === 'door') return `<div class="title">${esc(x.label)}</div><div class="meta">${facts([x.kind === 'movie' ? 'Movies' : 'Series', 'A long shelf to browse'])}</div>${hint('Open the shelf', '')}`;
   if (r.type === 'note' && noProvider()) return `<div class="title">${WORDS.home[0]}</div><div class="meta"><span>Each one can wait</span></div>${hint('Set up', '')}`;
@@ -749,6 +755,7 @@ function lineAct(l, act) {
   if (l.kind === 'game') return gameAct(l.g, v, act);
   if (l.kind === 'ch') { if (act === 'ok') return tune(l.ch); return go('live', { ch: l.ch.id }); }
   if (l.kind === 'pick' && act === 'ok') return pickSheet();
+  if (l.kind === 'setup' && act === 'ok') return go('first', { hub: true });
 }
 const askReveal = (g) => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: revealText(), yes: 'Reveal', risky: true, no: 'Keep hidden', onYes: () => reveal(g.id) });
 function gameAct(g, v, act) {

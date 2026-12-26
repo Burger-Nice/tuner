@@ -1,14 +1,15 @@
 // Sign in (SPEC 3.8, 09; the first start: design/ui-v1/no-provider/SPEC.md, starter.js): the provider card (Xtream Codes · M3U link) with labelled fields
 // and the attributes that make an iPhone type them right (review 2, S4: no capitals, no autocorrect, the URL keyboard,
 // Passwords can fill them). Then the team and the shield, as on the TV; films come from Account › Add-ons.
-import { S, settings, saveSettings } from '../tv/js/state.js';
+import { S, settings, saveSettings, emit } from '../tv/js/state.js';
 import { signIn, useWithoutProvider } from '../tv/js/session.js';
 import { noProvider } from '../tv/js/noprov.js';
 import { toast } from '../tv/js/ui.js';
-import { helloHtml, hubHtml, filmsSheet } from './starter.js';
+import { helloHtml, hubHtml, teamHtml, topHtml, filmsSheet } from './starter.js';
 import { ensure } from '../tv/js/catalog.js';
 import { ic, esc, go, isShown } from './ui.js';
-import { teamSheet, shieldSheet } from './nba.js';
+import { setShield } from '../tv/js/games.js';
+import { usernameSheet } from './acctui.js';
 import * as acct from '../tv/js/account/acct.js';
 import { cardHtml, finishSignIn, showToggle } from './acctui.js';
 
@@ -22,34 +23,40 @@ const field = (id, label, attrs) => `<label for="${id}">${label}</label><div cla
 function draw() {
   if (am === 'hello') { el.innerHTML = helloHtml(); return; }
   if (am === 'hub') { el.innerHTML = hubHtml(); return; }
-  if (am !== 'provider' && am !== 'team') {
-    el.innerHTML = `<div class="si"><div class="si-lockup"><img src="tv/brand/assets/lockup.svg" alt="Rapt"><p>Your channels, your team, your films.<br>No ads, ever.</p></div>${err && am === 'in' && !ast.err ? `<div class="si-err" style="margin:0 16px 10px">${esc(err)}</div>` : ''}${cardHtml(am, ast)}</div>`;
+  if (am === 'team') { el.innerHTML = teamHtml(); return; }
+  if (am !== 'provider') {
+    el.innerHTML = `<div class="si">${topHtml(am !== 'key')}${err && am === 'in' && !ast.err ? `<div class="si-err" style="margin:0 16px 10px">${esc(err)}</div>` : ''}${cardHtml(am, ast)}</div>`;
     return;
   }
   let card;
-  if (am === 'provider') {
+  {
     const x = mode === 'xtream';
-    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Your provider</h2><p>Type the login your TV provider gave you. It stays on this iPhone.</p>
+    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>${refused ? `${esc(refused.name || 'Your provider')} didn't take your login` : 'Your provider'}</h2><p>${refused ? 'The username or password has changed. Type the new one.' : 'Type the login your TV provider gave you. It goes only to them.'}</p>
       <div class="chips"><button class="chip${x ? ' sel' : ''}" data-mode="xtream">Xtream Codes</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">M3U link</button></div>
       <form id="siForm" autocomplete="on" onsubmit="return false">${x
         ? field('siServer', 'Server', 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="line.provider.tv:8080" enterkeyhint="next"')
           + field('siUser', 'Username', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="next"')
           + `<label for="siPass">Password</label><div class="si-in"><input id="siPass" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" enterkeyhint="go"><button type="button" class="show" data-act="show">Show</button></div>`
         : field('siUrl', 'Playlist link', 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="http://…/get.php?username=…" enterkeyhint="go"')}
-      ${err ? `<div class="si-err">${esc(err)}</div>` : ''}
-      <button type="submit" class="pill${busy ? '' : ''} noicon" data-act="go" id="siGo">${busy ? 'Signing in…' : 'Sign in'}</button></form></div>
-      <button class="ghost" data-act="skipprov" style="margin:12px 16px 0;width:calc(100% - 32px)">Not now</button>
-      <div class="si-next">${acct.me() ? 'Your provider joins your account: your other screens get it by themselves.' : 'Everything else in Rapt works without one.'}</div>`;
-  } else {
-    const team = window.NBA.team(window.Core.settings().nbaTeam || 'MEM');
-    card = `<div class="si-card"><h2><span class="ico">${ic('ball')}</span>Your team</h2><p>Its games lead Home and the NBA tab, and the spoiler shield follows it.</p>
-      <div class="ac-group" style="margin-top:14px"><div class="box"><button class="ac-row" data-act="team"><span class="col"><span class="t">Your team</span></span><span class="v">${esc(team ? team.name : 'None')}</span>${ic('chevR', 'chev')}</button><button class="ac-row" data-act="shield"><span class="col"><span class="t">Spoiler shield</span><span class="s">Scores hidden until you've watched</span></span><span class="v">${esc({ off: 'Off', mine: 'My team', all: 'All games' }[window.Core.settings().shield || 'off'])}</span>${ic('chevR', 'chev')}</button></div></div>
-      <button class="pill noicon" data-act="teamok">Done</button></div>`;
+      ${err && !refused ? `<div class="si-err">${esc(err)}</div>` : ''}
+      <div class="st-btns"><button type="button" class="ghost" data-act="skipprov">Not now</button><button type="submit" class="pill${busy ? '' : ''} noicon" data-act="go" id="siGo">${busy ? 'Signing in…' : 'Sign in'}</button></div></form></div>`;
   }
-  el.innerHTML = `<div class="si"><div class="si-lockup"><img src="tv/brand/assets/lockup.svg" alt="Rapt"><p>Your channels, your team, your films.<br>No ads, ever.</p></div>${card}${am === 'provider' ? '<div class="si-note">Your login goes only to your provider.</div>' : ''}</div>`;
+  el.innerHTML = `<div class="si">${topHtml()}${card}</div>`;
 }
 // On without a provider: the setup page the first time, else Home
+let refused = null;   // the provider that didn't take its login: named, and its login filled in
 let from = null;   // the tab a provider was asked for on: Not now goes back to it
+// Back, on every page after the welcome (the arrow; Esc on Windows)
+function stepBack() {
+  err = '';
+  if (am === 'recover') { am = 'in'; ast = {}; draw(); return true; }
+  if (am === 'in' || am === 'up') { ast = {}; if (S.acc) { if (settings().setupDone) go(from?.tab || 'account', from?.params); else { am = 'hub'; draw(); } } else { am = 'hello'; draw(); } return true; }
+  if (am === 'team') { am = 'hub'; draw(); return true; }
+  if (am === 'provider') { if (fromHub || !(from && S.acc)) { fromHub = false; toHub(); } else go(from.tab, from.params); return true; }
+  if (am === 'hub') { if (settings().setupDone) go('home'); else if (!acct.me()) { am = 'hello'; draw(); } return true; }
+  return am === 'key';
+}
+const seat = (id) => { if (window.tuner) setTimeout(() => el.querySelector(id)?.focus(), 30); };   // (on a PC the first field is ready to type in)
 function toHub() {
   if (!S.acc) useWithoutProvider();
   if (settings().setupDone) { go('home'); return; }
@@ -88,7 +95,7 @@ async function submit() {
       if (/get\.php\?.*username=/.test(url)) { const p = window.Core.parseLogin(url); a = { type: 'xtream', ...p, name: host(p.server) }; } else a = { type: 'm3u', url, name: host(url) };
     }
   } catch (e) { err = e.message; draw(); return; }
-  busy = true; err = ''; const keep = { s: val('siServer'), u: val('siUser'), p: val('siPass'), l: val('siUrl') }; draw(); restore(keep);
+  busy = true; err = ''; refused = null; const keep = { s: val('siServer'), u: val('siUser'), p: val('siPass'), l: val('siUrl') }; draw(); restore(keep);
   try {
     await signIn(a);
     busy = false; ensure('live').catch(() => {});
@@ -103,6 +110,8 @@ export default {
     root.addEventListener('click', (e) => {
       const m = e.target.closest('[data-mode]');
       if (m) { mode = m.dataset.mode; err = ''; draw(); return; }
+      const tm = e.target.closest('[data-team]');
+      if (tm) { saveSettings({ nbaTeam: tm.dataset.team === settings().nbaTeam ? 'none' : tm.dataset.team }); emit('nba'); const y = el.scrollTop; draw(); el.scrollTop = y; if (window.tuner) el.querySelector(`[data-team="${tm.dataset.team}"]`)?.focus({ preventScroll: true }); return; }
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const a = b.dataset.act;
@@ -112,12 +121,15 @@ export default {
       if (a === 'agUp') return acctRun('up');
       if (a === 'agRec') return acctRun('recover');
       if (a === 'agForgot') { am = 'recover'; ast = {}; draw(); return; }
-      if (a === 'agUpOpen') { am = 'up'; ast = {}; draw(); return; }
-      if (a === 'hubtv') { if (S.acc && !noProvider()) return toast('Your provider is in. More in Account'); fromHub = true; am = 'provider'; err = ''; draw(); return; }
+      if (a === 'agUpOpen') { am = 'up'; ast = {}; draw(); seat('#agInv'); return; }
+      if (a === 'hubtv') { if (S.acc && !noProvider()) return toast('Your provider is in. More in Account'); fromHub = true; am = 'provider'; err = ''; refused = null; draw(); seat('#siServer'); return; }
       if (a === 'hubfilms') return filmsSheet(() => { if (am === 'hub' && isShown('signin')) draw(); });
-      if (a === 'hubteam') { am = 'team'; draw(); return; }
+      if (a === 'hubteam') { am = 'team'; draw(); el.scrollTop = 0; return; }
+      if (a === 'stback') return stepBack();
+      if (a === 'hubname') return usernameSheet(() => { if (am === 'hub' && isShown('signin')) draw(); });
+      if (a === 'hidescores') { setShield(settings().shield === 'mine' || settings().shield === 'all' ? 'off' : 'mine'); draw(); return; }
       if (a === 'teamok') { saveSettings({ teamPicked: true }); am = 'hub'; draw(); return; }
-      if (a === 'agIn') { am = 'in'; ast = {}; draw(); return; }
+      if (a === 'agIn') { am = 'in'; ast = {}; draw(); seat('#agEmail'); return; }
       if (a === 'noacct') { acct.clearSignedOutLine(); err = ''; toHub(); return; }
       if (a === 'rkcopy') { navigator.clipboard?.writeText(ast.key); b.textContent = 'Copied'; return; }
       if (a === 'rksave') {
@@ -130,21 +142,22 @@ export default {
       if (a === 'rkdone') { if (!el.querySelector('#rkok')?.checked) return; ast = {}; if (!S.acc || noProvider()) toHub(); finishSignIn(() => {}); return; }
       if (a === 'skipprov') { err = ''; if (fromHub) { fromHub = false; am = 'hub'; draw(); } else if (from && S.acc) go(from.tab, from.params); else toHub(); return; }
       if (a === 'go') { e.preventDefault(); submit(); return; }
-      if (a === 'team') return teamSheet(draw);
-      if (a === 'shield') return shieldSheet(draw);
       if (a === 'done') { saveSettings({ setupDone: true }); go('home'); }
     });
     root.addEventListener('change', (e) => { if (e.target.id === 'rkok') { ast.ticked = e.target.checked; el.querySelector('[data-act="rkdone"]').disabled = !e.target.checked; } });
     root.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && e.target.id === 'agPw') { e.preventDefault(); acctRun(am === 'up' ? 'up' : am === 'recover' ? 'recover' : 'in'); return; } if (e.key === 'Enter' && e.target.id === 'siPass') submit(); if (e.key === 'Enter' && e.target.id === 'siUrl') submit(); });
   },
+  back: () => stepBack(),
   enter(root, params) {
-    err = params.error || acct.signedOutLine() || ''; fromHub = false; ast = {}; from = params.from ? { tab: params.from, params: params.fromParams } : null;
+    refused = params.acc || null; err = params.error || acct.signedOutLine() || ''; fromHub = false; ast = {}; from = params.from ? { tab: params.from, params: params.fromParams } : null;
     const live = !!S.acc && !noProvider();
     if (params.acct) am = params.acct;
     else if (params.add || params.provider) am = 'provider';
     else if (params.hub || (acct.me() && !live)) { if (!S.acc) useWithoutProvider(); am = 'hub'; }
     else am = err ? 'in' : 'hello';   // (just signed out of the account: signing in again leads)
     draw();
+    if (am === 'provider') { if (refused?.type === 'xtream') { mode = 'xtream'; draw(); restore({ s: refused.server, u: refused.username }); seat('#siPass'); } else seat('#siServer'); }
+    if (am === 'in') seat('#agEmail');
   },
 };

@@ -42,6 +42,7 @@ const which = process.argv[2] || 'desktop', H = 'http://127.0.0.1:8899';
   // sign in to the fake provider; then its account with the fake add-ons, or none
   await p.goto(`http://127.0.0.1:8777/${which}.html`);
   await wait(() => document.querySelector('[data-act="noacct"]'));
+  await ev(() => localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 })));   // (a fan of the Grizzlies: someone new has no team until they pick one)
   await ev(() => ['noacct', 'hubtv'].forEach((a) => document.querySelector(`[data-act="${a}"]`)?.click()));
   await wait(() => document.querySelector('#siServer'));
   await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo');

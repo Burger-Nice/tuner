@@ -316,15 +316,24 @@ input.field[readonly]{caret-color:transparent}
 .cu-state .hl-more .t-cap b{display:block;margin:0;font:650 16px/20px var(--a-font-text);color:var(--a-text-1)}
 .hl-more .t-cap.lit{color:var(--a-text-1)}
 /* The setup page and Live without a provider (design/ui-v1/no-provider/SPEC.md) */
-.hb-row{left:48px;top:184px;width:864px;display:flex;gap:18px}
-.hb-card{flex:1 1 0;min-width:0;height:224px;box-sizing:border-box;padding:20px;border-radius:16px;background:var(--a-surface-1);border:1px solid var(--a-border);display:flex;flex-direction:column;align-items:flex-start;transition:transform 160ms var(--a-ease)}
+.st-wall{position:absolute;inset:0;overflow:hidden}.st-wall i{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.72}
+.st-wall::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 62% at 50% 50%,var(--a-bg-0) 38%,rgba(21,19,29,.82) 62%,rgba(21,19,29,.25) 100%)}
+.hb-row{left:48px;top:168px;width:864px;display:flex;gap:18px}
+.hb-card{position:relative;flex:1 1 0;min-width:0;height:262px;box-sizing:border-box;padding:0 18px 16px;border-radius:16px;background:var(--a-surface-1);display:flex;flex-direction:column;align-items:flex-start;transition:transform 160ms var(--a-ease)}
+.hb-card .st-art{display:block;width:calc(100% + 36px);height:92px;margin:0 -18px;flex:none;border-radius:16px 16px 0 0}
 .hb-card b{margin-top:14px;font:700 20px/26px var(--a-font-display)}
 .hb-card .tx{margin-top:4px;font:500 15px/21px var(--a-font-text);color:var(--a-text-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .hb-card .st{margin-top:auto;display:flex;align-items:center;gap:6px;font:650 15px/20px var(--a-font-text);color:var(--a-text-1)}
-.hb-ic{width:44px;height:44px;border-radius:12px;background:var(--a-surface-2);display:grid;place-items:center;color:var(--a-text-1)}
-.hb-ic .ic{width:24px;height:24px}
-.hb-ic.ok{background:var(--a-grad);color:var(--a-ink)}.hb-ic.ok .ic{stroke-width:3}
+.hb-ic{display:none}
+.hb-ic.ok{position:absolute;right:14px;top:74px;width:36px;height:36px;border-radius:50%;background:var(--a-grad);color:var(--a-ink);display:grid;place-items:center;box-shadow:0 0 0 4px var(--a-surface-1)}
+.hb-ic.ok .ic{width:20px;height:20px;stroke-width:3}
 .hb-card.fx:focus{box-shadow:var(--a-focus-ring);transform:scale(1.03);z-index:3}
+.hb-card:first-child{transform-origin:0 50%}.hb-card:last-child{transform-origin:100% 50%}
+.hb-you{display:flex;align-items:center;gap:10px;max-width:300px;height:40px;padding:0 18px 0 4px;border-radius:999px;background:var(--a-surface-1);font:650 16px/20px var(--a-font-text)}
+.hb-you .avatar{width:32px;height:32px;line-height:32px;display:grid;place-items:center;flex:none}.hb-you .avatar .ic{width:18px;height:18px}
+.hb-you.fx:focus{box-shadow:var(--a-focus-ring)}
+.un-you{right:48px;top:112px;width:240px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.un-you .avatar{width:112px;height:112px;font-size:52px;line-height:112px;display:grid;place-items:center}.un-you .avatar .ic{width:52px;height:52px}
 .g-none{position:absolute;left:0;right:0;top:150px}
 
 /* ---------- Send a report now: its row says what became of it (reports.js reportRow) ---------- */

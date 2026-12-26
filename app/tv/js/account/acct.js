@@ -121,6 +121,9 @@ async function establish(r, dk, how) {
   store.set('acct', { id: r.account.id, email: r.account.email, owner: !!r.account.owner, deviceId: r.deviceId, how, kind: deviceInfo().kind, name: prev?.id === r.account.id ? prev.name : '', at: Date.now() });
   S.user = r.account.id;
   store.del('acctSignedOut');
+  // (not new after all: the team is the account's, or the usual one, unless one was picked here)
+  const s = store.get('settings', {});
+  if (s?.newHere) { const { newHere, ...x } = s; if (!store.get('settingsAt', {}).nbaTeam) delete x.nbaTeam; store.set('settings', x); }
   emit('acct');
 }
 export function deviceInfo() {
@@ -136,7 +139,10 @@ export async function signUp({ invite, email, name, password }) {
   if (String(password).length < 12) throw new AcctError('short', 400);
   const a = await K.newAccountKeys(password);
   const r = await api('POST', '/v1/signup', { invite, email, device: deviceInfo(), ...a.body });   // (the invite exactly as typed)
+  const { newHere, nbaTeam } = window.Core.settings();
   await establish(r, a.dk, 'password');
+  // (a new account of someone who has no team yet: said out loud, so their next device doesn't pick one)
+  if (newHere && nbaTeam === 'none') window.Core.saveSettings({ nbaTeam: 'none' });
   setName(name || window.Core.settings().name || email.split('@')[0]);   // (the one picked on this device before there was an account)
   return { recoveryKey: a.rkText };
 }
