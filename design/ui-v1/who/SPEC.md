@@ -115,6 +115,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Fifteenth | | 8.6 | 8.2 |
 | Sixteenth | 8.3 | 8.7 | |
 | Seventeenth | 8.2 | 8.6 | – |
+| Eighteenth | 8.3 | 8.5 | – |
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
@@ -156,6 +157,9 @@ The seventeenth led to going straight onto a name in the TV's picture (▲ from 
 list of 316 dp instead of 384 with a larger picture beside it, one height for a long list with what is above it named beside the title,
 "10 s earlier" and "10 s later" side by side, and the face in the photo on the person's page; on Windows to a stronger "In this picture",
 larger parts, a search hint that can be read, and names in the middle over their line.
+The eighteenth led to the keys under the names on the TV always saying that they can be picked, an arrow on them, a dark edge round the
+picked one's ring, solid buttons on a bright picture, the list opening on "10 s earlier" when nobody was named and a "?" at a face
+nobody could name; on Windows to names without parts beside the list, the answer over the search box, and Tab showing the focus.
 
 **The iPhone waits (26 Dec):** Biggi released the TV and Windows and wants the iPhone's part once it is ready too. It is built, tested and
 switched off (`CAST_HERE` in `app/phone/player.js`).

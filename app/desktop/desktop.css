@@ -1633,7 +1633,7 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .bw-tx p { -webkit-line-clamp: 3; }
 .bw-acts { align-items: center; } .bw-acts [data-act="save"] { margin-right: auto; }
 /* Who is that? (design/ui-v1/who/SPEC.md): the names over a paused picture, and the cast sheet */
-:is(.who-tag, .who-ruler) { position: absolute; display: flex; align-items: center; justify-content: center; gap: .3em; padding: 0 .6em 0 calc(.9em + 14px); border-radius: 10px; background: rgba(21,19,29,.86); border: 1px solid rgba(243,239,230,.28); text-align: center; color: var(--a-text-1); }
+:is(.who-tag, .who-ruler) { position: absolute; display: flex; align-items: center; justify-content: center; gap: .3em; padding: 0 .7em 0 .85em; border-radius: 10px; background: rgba(21,19,29,.86); border: 1px solid rgba(243,239,230,.28); text-align: center; color: var(--a-text-1); }
 .who-tag { cursor: pointer; }
 .who-ruler { visibility: hidden; left: 0; top: 0; width: max-content; pointer-events: none; }
 .who-tag:hover { background: rgba(61,59,69,.95); box-shadow: 0 0 0 1px var(--a-text-1); border-color: var(--a-text-1); }
@@ -1643,7 +1643,7 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .pv-act[data-act="who"] { background: rgba(30,27,40,.78); } .pv-act[data-act="who"]:is(:hover, .sel) { background: rgba(61,59,69,.95); }
 .pv-act .q { font-style: normal; font-weight: 500; color: var(--a-text-2); margin-right: 0; }
 .who-tag.off :is(b, small, svg) { opacity: .8; }
-.who-try { display: flex; align-items: center; gap: 8px; margin: -12px 12px 22px; }
+.who-try { display: flex; align-items: center; gap: 8px; margin: 0 12px 16px; }
 .who-try span { margin-right: 4px; color: var(--a-text-2); font: 500 14px/20px var(--a-font-text); }
 .who-find { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; margin: 4px 24px 10px; padding: 0 12px; border-radius: 10px; background: var(--a-surface-1); color: var(--a-text-3); }
 .who-find[hidden] { display: none; }
@@ -1671,7 +1671,8 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .who-row { cursor: default; }
 button.who-row { cursor: pointer; }
 .who-say { margin: 12px; color: var(--a-text-2); }
-.who-say.none { margin: 14px 12px 22px; font: 500 14px/20px var(--a-font-text); }
+.who-res { flex: none; margin: 0 12px; }
+.who-say.none { margin: 6px 12px 12px; font: 650 16px/22px var(--a-font-text); color: var(--a-text-1); }
 .who-say span { color: var(--a-text-3); }
 .fl.clear .sheet { padding-bottom: 0; }
 .fl.clear .sheet .body { padding-bottom: 32px; }
@@ -1685,6 +1686,9 @@ button.who-row { cursor: pointer; }
 .who-h { margin: 14px 12px 4px; font: 650 14px/20px var(--a-font-text); color: var(--a-text-3); }
 .who-h:has(+ .who-on) { font-size: 16px; color: var(--a-text-1); }   /* (the answer) */
 .who-row small { font-size: 14px; line-height: 19px; }
+.who-row .col > span { font-weight: 650; }
+.who-row .col .who-may { font-weight: 500; }
+@media (min-width: 1500px) { .who-row .col > span { font-size: 16px; } .who-row small { font-size: 15px; line-height: 20px; } }
 .who-find input::placeholder { color: var(--a-text-2); opacity: 1; }
 .who-ph { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--a-surface-2); display: grid; place-items: center; }
 .who-on .who-ph { width: 60px; height: 60px; }   /* (the ones to compare with the picture) */

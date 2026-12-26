@@ -267,6 +267,7 @@ final class VodControls {
             boolean f = row == 1 && i == btn;
             if ("pill".equals(t.getTag())) Ui.pillState(t, false, f, t == whoBtn);
             else Ui.discState(t, f);
+            if (whoBtn != null && !f) ((GradientDrawable) t.getBackground()).setColor(0xCC15131D);   // (the picture isn't dimmed then: solid enough to stand on any of it)
         }
         if (playBtn != null) Ui.discIcon(playBtn, paused() ? "play" : "pause");
         hud.track.focused = row == 0;

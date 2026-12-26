@@ -377,14 +377,20 @@ window.TUNER_TEST = true;
           who({ do: 'open' });
           await wait(3000);   // (the app's own answer for a made-up film first: nobody is listed)
           await press(['DPAD_DOWN'], 'who-cast-none');
-          who({ do: 'cast', credit: 'From Wikidata, Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250', face: ph?.faces?.[0]?.box }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] });
+          const cast = { do: 'cast', credit: 'From Wikidata, Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250', face: ph?.faces?.[0]?.box }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] };
+          who(cast);
           await wait(4000);
           await press(['DPAD_DOWN'], 'who-cast');
           // nobody found: another moment from the list, and it looks again
           who({ do: 'names', look: f?.look, list: [], faces: some.map((x) => x.box), done: true });
           await wait(300);
-          await press(['DPAD_UP', 'DPAD_UP'], 'who-cast-miss', 600);
-          await press(['DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_UP'], 'who-cast-miss-top', 600);
+          await press(['BACK'], 'who-cast-miss-back', 800);
+          who({ do: 'open' });
+          await wait(3000);
+          who(cast);
+          await wait(1500);
+          await shot('who-cast-miss');   // (opened with nobody named: on the other moments)
+          await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_UP', 'DPAD_UP'], 'who-cast-miss-again', 600);
           got.length = 0;
           await press(['DPAD_RIGHT', 'DPAD_CENTER'], 'who-cast-miss-looking', 0);
           report('info', { lookedAgain: !!find('who-faces') });

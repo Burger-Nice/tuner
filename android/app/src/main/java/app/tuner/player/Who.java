@@ -211,12 +211,14 @@ final class Who {
         int left = Ui.dp(list ? 48 + WIDE + 16 : 48);
         if (on && !place(true, list, left)) { tags.removeAllViews(); stands.clear(); place(false, list, left); }
         java.util.Collections.sort(stands, (x, y) -> x[1] - y[1]);
+        if (stands.size() != told) { told = stands.size(); a.hintsChanged(); }
         if (!a.whoFocus()) return;   // (the focus was on a name: it stays on one, or goes back to the button)
         if (stands.isEmpty()) { a.whoLost(); return; }
         for (int[] s : stands) if (s[0] == picked) return;
         pick(0);
         draw();
     }
+    private int told;   // how many names the keys' line knows of
     /** How many names on the picture can take the focus. */
     int names() { return stands.size(); }
     private String pickedKey() { return picked < 0 || picked >= named.length() ? null : named.optJSONObject(picked).optString("key"); }
@@ -254,9 +256,9 @@ final class Who {
             int[] f = faces[i];
             if (f == null || f[0] + f[2] / 2 < left) continue;   // (behind the list)
             boolean full = !list || named.optJSONObject(i).optString("key").equals(lit());   // (beside the list, which says it all: the focused one in full, the others only point)
-            View t = tag(named.optJSONObject(i), parts && full, full ? 17 : 15);
+            View t = tag(named.optJSONObject(i), parts && full, full ? 17 : 15, !list);
             int th = Ui.dp(!parts || !full ? 30 : named.optJSONObject(i).optString("role").isEmpty() ? 36 : 46);   // (one line or two)
-            t.measure(View.MeasureSpec.makeMeasureSpec(Ui.dp(230), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(th, View.MeasureSpec.EXACTLY));
+            t.measure(View.MeasureSpec.makeMeasureSpec(Ui.dp(list ? 230 : 250), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(th, View.MeasureSpec.EXACTLY));
             int tw = t.getMeasuredWidth(), cx = f[0] + f[2] / 2, y1 = f[1] + f[3];
             int mid = Math.max(left, Math.min(right - tw, cx - tw / 2)), side = Math.max(top, Math.min(bottom - th, f[1] + f[3] / 2 - th / 2));
             int[] low = { mid, bottom - th }, beside = { f[0] + f[2] + gap, side };
@@ -302,6 +304,23 @@ final class Who {
             lp.setMargins(x, y, 0, 0);
             tags.addView(t, lp);
         }
+        if (list && "some".equals(step)) for (int[] o : all) {   // (a face nobody could name: which one it is)
+            int w = Ui.dp(26), x = o[0] + o[2] / 2 - w / 2, y = o[1] + o[3] + Ui.dp(6);
+            boolean ok = x >= left && x + w <= right && y + w <= bottom;
+            for (int[] f : faces) ok &= f == null || !java.util.Arrays.equals(f, o);
+            for (int[] p : put) ok &= !hits(x, y, w, w, p, Ui.dp(4));
+            for (int[] f : all) if (f != o) ok &= !hits(x, y, w, w, f, 0);
+            if (!ok) continue;
+            TextView q = Ui.text(a, "?", 15, Ui.T1, Ui.inter650);
+            q.setGravity(Gravity.CENTER);
+            GradientDrawable g = Ui.round(0xE015131D, 999);
+            g.setStroke(Ui.dp(1.5f), Ui.BORDER_STRONG, Ui.dp(4), Ui.dp(3));
+            q.setBackground(g);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, w, Gravity.TOP | Gravity.START);
+            lp.setMargins(x, y, 0, 0);
+            tags.addView(q, lp);
+            put.add(new int[] { x, y, w, w });
+        }
         return clear;
     }
     /** The line to a face, or the dot at its end: chalk with a dark edge, so it shows on any picture. */
@@ -315,16 +334,23 @@ final class Who {
         tags.addView(m, lp);
     }
     private Object lit() { if (a.whoFocus()) return pickedKey(); return panel != null && a.isOpen(panel) && panel.src != null && panel.sel < panel.total() ? panel.itemAt(panel.sel).data : null; }
-    private View tag(JSONObject o, boolean parts, int size) {
+    /** arrow: it can be picked here, and opens their page. */
+    private View tag(JSONObject o, boolean parts, int size, boolean arrow) {
         LinearLayout l = new LinearLayout(a);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER);
-        l.setPadding(Ui.dp(12), 0, Ui.dp(12), 0);
+        l.setPadding(Ui.dp(12), 0, Ui.dp(arrow ? 4 : 12), 0);
         boolean sure = o.optBoolean("sure"), lit = lit() != null && lit().equals(o.optString("key"));   // lit: its row has the focus
         GradientDrawable g = Ui.round(lit && a.whoFocus() ? Ui.S3 : 0xE015131D, 10);
         if (sure) g.setStroke(Math.max(1, Ui.dp(1)), Ui.GLASS_EDGE); else g.setStroke(Ui.dp(1.5f), Ui.BORDER_STRONG, Ui.dp(4), Ui.dp(3));
         if (lit && sure) g.setStroke(Ui.dp(a.whoFocus() ? 3 : 2), Ui.T1); else if (lit) g.setStroke(Ui.dp(2.5f), Ui.T1, Ui.dp(5), Ui.dp(3));   // (still a guess)
-        l.setBackground(g);
+        android.graphics.drawable.Drawable back = g;
+        if (lit) {   // (a dark edge outside the ring: it shows on a white shirt too)
+            android.graphics.drawable.LayerDrawable d = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { Ui.round(0xE00A090E, 12), g });
+            int e = Ui.dp(2);
+            d.setLayerInset(1, e, e, e, e);
+            back = d;
+        }
         android.text.SpannableString s = new android.text.SpannableString((sure ? "" : "Possibly ") + o.optString("name"));
         if (!sure) s.setSpan(new android.text.style.ForegroundColorSpan(Ui.T3), 0, 8, 0);
         TextView n = Ui.line(a, "", size, Ui.T1, Ui.inter650);
@@ -332,7 +358,21 @@ final class Who {
         n.setGravity(Gravity.CENTER);
         l.addView(n);
         if (parts && !o.optString("role").isEmpty()) { TextView p = Ui.line(a, o.optString("role"), 14, Ui.T2, Ui.inter500); p.setGravity(Gravity.CENTER); l.addView(p); }
-        return l;
+        boolean other = false;   // (somebody else has the focus)
+        for (int i = 0; !lit && lit() != null && i < named.length(); i++) other |= lit().equals(named.optJSONObject(i).optString("key"));
+        View all = l;
+        if (arrow) {
+            LinearLayout h = new LinearLayout(a);
+            h.setGravity(Gravity.CENTER_VERTICAL);
+            h.addView(l, new LinearLayout.LayoutParams(-2, -1, 1));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(16), Ui.dp(16));
+            lp.setMarginEnd(Ui.dp(8));
+            h.addView(Ui.iconView(a, "chevR", lit ? Ui.T1 : Ui.T3, 16), lp);
+            all = h;
+        }
+        all.setBackground(back);
+        if (other) all.setAlpha(0.72f);
+        return all;
     }
     /** For the emulator test. */
     private String shown() { StringBuilder s = new StringBuilder(); if (tags.getVisibility() == View.VISIBLE) for (int i = 0; i < named.length(); i++) s.append(i > 0 ? ", " : "").append(named.optJSONObject(i).optString("name")); return s.toString(); }
@@ -341,7 +381,7 @@ final class Who {
     private static final int WIDE = 316;   // the list, dp
     /** button: from the pill, so Back goes back to it. */
     void open(boolean button) {
-        guests = trying = false;
+        guests = trying = touched = false;
         nearby = 0;
         cast = null;
         boolean played = a.pauseForWho();   // (paused() has run by now, and looks)
@@ -352,12 +392,12 @@ final class Who {
         panel.foot.setSingleLine(true);
         panel.foot.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);   // (a long name gives way before the licence)
         ((LinearLayout.LayoutParams) panel.title.getLayoutParams()).setMarginStart(Ui.dp(2));   // (on the headings' edge)
-        panel.foot.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), 0);   // (on the rows' edge)
+        panel.foot.setPadding(Ui.dp(12), Ui.dp(4), Ui.dp(12), 0);   // (on the rows' edge)
         panel.backTo = () -> a.closeWho(button);
         panel.onClosed = () -> { panel = null; trying = false; a.whoSide(0); a.subtitles(true); draw(); };
         panel.onLeft = () -> panel.page(-1);
         panel.onRight = () -> panel.page(1);
-        panel.onMove = (i) -> { if (panel.itemAt(panel.sel).pair != null) nearby = panel.itemAt(panel.sel).at; foot(); again(); draw(); };
+        panel.onMove = (i) -> { touched = true; if (panel.itemAt(panel.sel).pair != null) nearby = panel.itemAt(panel.sel).at; foot(); again(); draw(); };
         fillRows();
         a.show(panel);
         foot();
@@ -388,9 +428,13 @@ final class Who {
         ListPanel p = panel;
         List<ListPanel.Item> items = new ArrayList<>();
         java.util.Set<String> on = new java.util.HashSet<>();
-        Object was = p.src != null && p.sel < p.total() ? p.itemAt(p.sel).data : null;   // (names that arrive late push the rows down: the focus stays on its person)
+        Object was = touched && p.src != null && p.sel < p.total() ? p.itemAt(p.sel).data : null;   // (names that arrive late push the rows down: the focus stays on its person)
         String note = said();
-        if (note != null) items.add(said(note));
+        if (note != null) {
+            ListPanel.Item it = said(note);
+            if ("look".equals(step) && !noPicture && !broken) { it.icon = "turn"; it.wrap = true; it.height = 56; }   // (as tall as the answer: nothing moves when it comes)
+            items.add(it);
+        }
         boolean miss = "none".equals(step) || "some".equals(step);
         if (note != null && !broken && !noPicture && (miss || trying)) items.add(moments());
         if (named.length() > 0) {
@@ -426,7 +470,7 @@ final class Who {
         int top = p.top;
         p.source(ListPanel.of(items), at);
         p.top = was != null && top >= 0 ? Math.min(top, Math.max(0, at)) : 0;   // (opens at its start: what became of the picture is said there)
-        while (p.sel < items.size() - 1 && (items.get(p.sel).disabled || was == null && items.get(p.sel).lead)) p.sel++;   // (people first; another moment is one press up)
+        while (p.sel < items.size() - 1 && items.get(p.sel).disabled) p.sel++;   // (somebody in the picture, or another moment to try, or the first of the cast)
         if (items.get(p.sel).disabled) for (int i = 0; i < items.size(); i++) if (!items.get(i).disabled) { p.sel = i; break; }
         foot();
     }
@@ -444,7 +488,7 @@ final class Who {
         boolean someone = it != null && it.face;
         p.hintKeys = someone ? p.pages() ? new String[][] { { "OK", "Open their page (the film waits)" }, { "▲ ▼", "Move" }, { "◀ ▶", "Page" }, { "Back", "Close" } } : new String[][] { { "OK", "Open their page (the film waits)" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.pair != null ? new String[][] { { "OK", "Look there" }, { "◀ ▶", "Earlier or later" }, { "▼", "The cast" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
         a.hintsChanged();
-        p.setFoot(by.isEmpty() ? from : "Photo: " + by);
+        p.setFoot(by.isEmpty() ? from : by.indexOf(',') < 0 ? by + " photo" : (by.length() > 30 ? "By " : "Photo: ") + by);
     }
     private ListPanel.Item person(JSONObject o, boolean maybe) {
         ListPanel.Item it = new ListPanel.Item(o.optString("name"));
@@ -462,6 +506,7 @@ final class Who {
         return it;
     }
     /** Nobody was found: look 10 seconds away, as the player's own buttons go, without leaving the list. */
+    private boolean touched;   // he has moved in the list: the focus stays where he put it
     private int nearby;   // earlier (0) or later (1): it stays on the one he pressed
     private ListPanel.Item moments() {
         ListPanel.Item it = new ListPanel.Item("");

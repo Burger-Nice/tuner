@@ -140,6 +140,7 @@ onNav(() => { if (!stayPlaying && player.theater()) player.leave(); });
 // the ring only after a key moved the focus, gone on the next mouse move (SPEC 3)
 document.addEventListener('mousemove', () => root.classList.remove('kb'), { passive: true });
 document.addEventListener('mousedown', () => root.classList.remove('kb'), { passive: true });
+document.addEventListener('keydown', (e) => { if (e.key === 'Tab') root.classList.add('kb'); }, true);   // (Tab shows where the focus is, over the player too)
 const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable) && !a.readOnly; };
 const BROWSE = new Set(['home', 'lib', 'saved', 'search', 'detail', 'person', 'nba', 'game', 'team', 'account', 'day']);
 function scopes() {

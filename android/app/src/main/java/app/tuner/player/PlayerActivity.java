@@ -1066,7 +1066,7 @@ public class PlayerActivity extends AppCompatActivity {
             h = act.isEmpty() ? new String[][] { { "◀", "Details" }, { "Back", "Hide" }, { "▲ ▼", "Zap" } }
                     : new String[][] { { "OK", actLabel }, { "◀", "Details" }, { "Back", "Hide" }, { "▲ ▼", "Zap" } };
         else if (tl != null && tlActive() && tl.visible()) h = hintsOn ? tl.hints() : null;
-        else if (!live && vod != null && vod.visible()) h = hintsOn ? vod.hints() : null;
+        else if (!live && vod != null && vod.visible()) h = hintsOn || whoNames() > 0 ? vod.hints() : null;   // (names in the picture: that they can be picked is always said)
         else if (live && banner.getVisibility() == View.VISIBLE && hintsOn) {
             h = new String[][] { { "OK", "Channels" }, { "◀", "Options" }, { "▶", gameLinked ? "Game" : liveGames.length() > 0 ? "Live games" : "Info" }, { "▲ ▼", "Zap" }, { "Hold OK", "Last" } };
             // a kept channel, on a remote with ⏯: Pause leads (catch-up 6.8); without it, ◀ Options has Rewind and pause
@@ -1585,7 +1585,7 @@ public class PlayerActivity extends AppCompatActivity {
                 : disabled(row("Subtitles", live ? "No subtitles on this channel" : "No subtitles in this file", null, "cc", null)));
         items.add(audioTracks > 1 ? row("Audio", null, audioValue(), "audio", () -> openAudio(true))
                 : disabled(row("Audio", audioTracks == 1 ? audioValue() : "One audio track", null, "audio", null)));
-        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, names" : "Names") + " the actors in the picture and shows the cast", null, "user", () -> who.open(false)));
+        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, and names" : "Names") + " the actors in the picture", null, "user", () -> who.open(false)));
         items.add(row("Picture size", live ? "This channel" : "This title", PICTURE_NAMES[pictureIndex(pictureFor(cur))], "pic", this::openPicture2));
         items.add(row("Quality", qualityDetails(player.getVideoFormat()), qualityName(player.getVideoFormat()), "quality", () -> openQuality(true)));
         if (!items.contains(conn)) items.add(conn);
