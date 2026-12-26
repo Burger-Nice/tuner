@@ -5,6 +5,7 @@
 // programme answers in the right panel (Remind me / Tune, Tune now, From the start, Multiview, Also on…, Earlier on this
 // channel). Mouse: hover answers, click tunes now (or shows later), double-click tunes, drag pans time, the wheel is
 // channels (Shift: time, Ctrl: the scale), right-click is the channel menu. Keyboard: the guide's keys (keys.js).
+import { cardArt } from '../tv/js/startart.js';
 import { hm, leftText, teamPalette, esc as esc0 } from '../tv/js/util.js';
 import { S, on, emit, store, scoped, favList, toggleFav, isFav } from '../tv/js/state.js';
 import { noProvider, WORDS } from '../tv/js/noprov.js';
@@ -96,7 +97,7 @@ function rowHtml(ch, i, d) {
 function draw() {
   if (!el) return;
   if (!S.acc || noProvider()) {
-    el.innerHTML = `<div class="ph-top"><h1>Live</h1></div><div class="state st-live"><div class="ico">${ic('tv')}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><button class="pill noicon" data-act="addprov">${WORDS.add}</button></div>`;
+    el.innerHTML = `<div class="ph-top"><h1>Live</h1></div><div class="state st-live"><div class="st-strip">${cardArt.hubtv()}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><button class="pill noicon" data-act="addprov">${WORDS.add}</button></div>`;
     return;
   }
   if (!catalog.live) { el.innerHTML = '<div class="ph-top"><h1>Live</h1></div><div class="gd-loading"><span class="spin"></span>Loading channels…</div>'; ensure('live').then(() => { rebuild(); draw(); }).catch(() => {}); return; }

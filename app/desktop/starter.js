@@ -30,7 +30,7 @@ export function hubHtml() {
   const live = !!S.acc && !noProvider(), films = anyStreamAddon(), n = AD.enabled().length, team = window.NBA.team(favTeam());
   const card = (act, t, text, done, line) => `<button class="st-card" data-act="${act}">${cardArt[act](favTeam())}${done ? `<span class="ok">${ic('tick')}</span>` : ''}<span class="col"><b>${t}</b><span class="tx">${esc(text)}</span></span><span class="go">${esc(line)}${line === 'Added' ? '' : ic('chevR')}</span></button>`;
   return `<div class="si st-hub"><div class="st-top">${acct.me() || settings().setupDone ? '' : `<button class="st-back" data-act="stback" aria-label="Back">${ic(PC ? 'back' : 'chevL')}</button>`}${lockup}<span class="sp"></span><button class="st-you" data-act="hubname"><span class="avatar">${initial() || ic('user')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></button></div>
-    <h1>${WORDS.hub[0]}</h1><p>${WORDS.hub[1]}</p>
+    <h1>${WORDS.hub[0]}</h1><p>${WORDS.hub[live || films || team ? 2 : 1]}</p>
     <div class="st-cards">
       ${card('hubtv', 'Live TV', live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, live, live ? 'Added' : WORDS.add)}
       ${card('hubfilms', 'Films and series', films ? `${n} add-on${n === 1 ? '' : 's'}` : n ? WORDS.hubFilmsNone : WORDS.hubFilms, films, films ? 'Add more' : n ? 'Add one that plays' : 'Bring your add-ons')}
@@ -48,14 +48,15 @@ export function teamHtml() {
     <button class="${me ? 'pill noicon' : 'ghost'}" data-act="teamok">${me ? 'Done' : 'No team for now'}</button></div></div>`;
 }
 
+const openLink = (url) => (window.tuner?.openExternal ? window.tuner.openExternal(url) : window.open(url, '_blank'));
 // Films and series: the Stremio account, or one add-on by its link; both stay on this page
 export function filmsSheet(done) {
   const inn = AD.stremioSignedIn();
   return sheet(`<h3>Films and series</h3><p class="tx">${inn ? 'Your Stremio add-ons are in. Add another one, or see them all in Account.' : WORDS.films[1]}</p>
-    ${inn || anyStreamAddon() ? '' : '<p class="tx st-small">New to it? A Stremio account is free at stremio.com. You pick your add⁠-⁠ons there; the ones that play films often need a paid service like Real-Debrid.</p>'}
+    ${inn || anyStreamAddon() ? '' : `<p class="tx st-small">${WORDS.films[2]}</p><button class="ag-link st-new" data-act="new">New to Stremio? Create a free account ${ic('chevR')}</button>`}
     <div class="act2 st-two"><button class="ghost" data-act="link">Add one by its link</button>${inn ? '<button class="pill noicon" data-act="all">See them in Account</button>' : '<button class="pill noicon" data-act="stremio">Sign in to Stremio</button>'}<button class="ghost st-no" data-act="no">Not now</button></div>`, {
     center: true, focusSel: inn ? '[data-act="link"]' : '[data-act="stremio"]',
-    onClick: (a, t, close) => { if (a === 'no') close(); else if (a === 'all') { close(); go('account', { open: 'addons' }); } else if (a === 'link') { close(); linkSheet(done); } else if (a === 'stremio') { close(); stremioSignIn(done); } },
+    onClick: (a, t, close) => { if (a === 'no') close(); else if (a === 'new') openLink('https://www.stremio.com/register'); else if (a === 'all') { close(); go('account', { open: 'addons' }); } else if (a === 'link') { close(); linkSheet(done); } else if (a === 'stremio') { close(); stremioSignIn(done); } },
   });
 }
 const urlIn = 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go" placeholder="https://…/manifest.json"';

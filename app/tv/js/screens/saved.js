@@ -1,5 +1,6 @@
 // Saved: your channels (in the order that drives On now, the guide's Saved group and the zap ring), movies, series,
 // and history. On Channels, hold OK lifts a row; ▲▼ move it, OK drops it, Back puts it back.
+import { cardArt } from '../startart.js';
 import { esc, ic, dot, logo, setHtml, leftText } from '../util.js';
 import { noProvider, WORDS } from '../noprov.js';
 import { S, on, emit, favList, setFavOrder, toggleFav, continueRows } from '../state.js';
@@ -48,7 +49,7 @@ function draw() {
       // (the instructions stay put above the list; the list's clip leaves room for the focus ring and a lifted row)
       ? `<div class="abs t-cap" style="left:48px;top:134px">${lift != null ? '<b style="color:var(--a-text-1)">Move with Up and Down. OK drops it.</b> Back puts it back.' : 'OK plays. Hold OK to reorder.'}</div><div class="abs" style="left:36px;top:158px;width:584px;height:355px;padding:6px 12px 0;box-sizing:border-box;overflow:hidden"><div class="inner" data-col style="transform:translateY(${-gridTop}px);transition:transform 200ms var(--a-ease)">${rows}</div></div>
          <div class="abs card" style="left:640px;top:134px;width:272px;padding:16px"><b style="font:700 18px/24px var(--a-font-display)">This order is used by</b><ul class="ul"><li>On now on Home</li><li>The guide's Saved group</li><li>Up and Down in the player when you tune from Saved</li></ul></div>`
-      : noProvider() ? `<div class="center-col" style="top:180px"><div class="state big"><div class="ico">${ic('tv')}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><span class="row-flex" data-row style="justify-content:center"><span class="btn fx" tabindex="-1" data-act="addprov">${WORDS.add}</span></span></div></div>`
+      : noProvider() ? `<div class="center-col" style="top:180px"><div class="state big"><div class="st-strip">${cardArt.hubtv()}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><span class="row-flex" data-row style="justify-content:center"><span class="btn fx" tabindex="-1" data-act="addprov">${WORDS.add}</span></span></div></div>`
       : `<div class="center-col" style="top:180px"><div class="state big"><div class="ico">${ic('star')}</div><b>No saved channels yet</b><p>In the guide, hold OK on a channel to save it. Saved channels lead On now on Home and the guide's Saved group.</p></div></div>`;
   } else if (tab === 'movie' || tab === 'series') {
     const list = titles(tab);

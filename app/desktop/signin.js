@@ -22,9 +22,11 @@ const val = (id) => el.querySelector(`#${id}`)?.value.trim() || '';
 const field = (id, label, attrs) => `<label for="${id}">${label}</label><div class="si-in"><input id="${id}" ${attrs}></div>`;
 // On a PC the keys keep their place: the same button or field after a redraw, else the page's first card or button
 function draw() {
-  const a = window.tuner && document.activeElement, was = a && el.contains(a) ? (a.id ? `#${a.id}` : a.dataset.act ? `[data-act="${a.dataset.act}"]` : a.dataset.mode ? `[data-mode="${a.dataset.mode}"]` : '') : '';
+  const a = window.tuner && document.activeElement, was = a && el.contains(a) ? (a.id ? `#${a.id}` : a.dataset.act && a.dataset.act !== 'stback' ? `[data-act="${a.dataset.act}"]` : a.dataset.mode ? `[data-mode="${a.dataset.mode}"]` : '') : '';
   drawPage();
-  if (window.tuner && (was || am !== 'hello')) ((was && el.querySelector(was)) || el.querySelector('.st-card, .st-t.sel, .st-t, .st-hello .pill, input, .st-back'))?.focus({ preventScroll: true });
+  if (!window.tuner || (!was && am === 'hello')) return;
+  const first = ['.st-go.pill', '.st-card', '.st-t.sel', '.st-t', 'input', '.st-back'].map((q) => el.querySelector(q)).find(Boolean);
+  ((was && el.querySelector(was)) || first)?.focus({ preventScroll: true });
 }
 function drawPage() {
   if (am === 'hello') { el.innerHTML = helloHtml(); return; }
@@ -37,9 +39,10 @@ function drawPage() {
   let card;
   {
     const x = mode === 'xtream';
-    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>${refused ? `${esc(refused.name || 'Your provider')} didn't take your login` : 'Your provider'}</h2><p>${refused ? WORDS.refused : `Type or paste the login your TV provider gave you. ${acct.me() ? 'It is kept in your Rapt account too, locked.' : 'It goes only to them.'}`}</p>
-      <div class="chips"><button type="button" class="chip${x ? ' sel' : ''}" data-mode="xtream">Xtream Codes</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">M3U link</button></div>
-      ${x ? '' : '<p class="st-small">One long link from your provider. With a username and password, use Xtream Codes.</p>'}
+    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Your provider</h2><p>Type or paste the login your TV provider gave you. ${acct.me() ? 'It is kept in your Rapt account too, locked.' : 'It goes only to them.'}</p>
+      ${refused ? `<div class="si-err st-ref">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${WORDS.refused}</span></div>` : ''}
+      <div class="chips"><button type="button" class="chip${x ? ' sel' : ''}" data-mode="xtream">Server and login</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">One link (M3U)</button></div>
+      <p class="st-small">${x ? 'For an Xtream Codes login: a server, a username and a password.' : 'For one long link from your provider.'}</p>
       <form id="siForm" autocomplete="on" onsubmit="return false">${x
         ? field('siServer', 'Server', 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="line.provider.tv:8080" enterkeyhint="next"')
           + field('siUser', 'Username', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="next"')

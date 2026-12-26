@@ -7,6 +7,7 @@
 // (design/ui-v1/browse/SPEC.md); this file draws them for the remote.
 // The provider's own films and series are never listed here (the owner's decision): a title the provider also has
 // opens the provider's page, where its copy is ranked with the add-ons' (shelves.js titleOf).
+import { cardArt } from '../startart.js';
 import { esc, ic, dot, setHtml, initials } from '../util.js';
 import { on, store, scoped, toggleFav, isFav, markWatched } from '../state.js';
 import { barHidden, current, go } from '../router.js';
@@ -119,7 +120,7 @@ export default function lib(kind) {
   const lastTag = () => B.tags(view.f, kind).pop();
   function drawGrid(focusIdx) {
     if (!anyStreamAddon()) {
-      setState(`<div class="state big" style="position:relative;margin:24px auto 0;left:0;width:620px"><div class="ico">${ic('film')}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="addons">Bring your add-ons</span></span></div>`);
+      setState(`<div class="state big" style="position:relative;margin:0 auto;left:0;width:680px"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]} ${WORDS.films[2]}</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="addons">Bring your add-ons</span></span></div>`);
       grid.style.transform = `translateY(${TOP0}px)`;
       return;
     }

@@ -37,7 +37,7 @@ function askAddons() {
 function missing() {
   if (!noProvider()) return '';
   const films = anyStreamAddon();
-  return `<div class="state sr-miss"><b>${films ? 'Channels need a TV provider' : 'Only NBA games for now'}</b><p>${films ? 'Teams, films and series are here already.' : 'Films and series come from your add-ons, channels from a TV provider.'}</p><div class="st-btns">${films ? '' : '<button class="ghost" data-act="films">Bring your add-ons</button>'}<button class="ghost" data-act="addprov">${WORDS.add}</button></div></div>`;
+  return `<div class="state sr-miss"><b>${films ? 'Channels need a TV provider' : WORDS.searchNone[0]}</b><p>${films ? 'Teams, films and series are here already.' : 'Films and series come from your add-ons, channels from a TV provider.'}</p><div class="st-btns">${films ? '' : '<button class="ghost" data-act="films">Bring your add-ons</button>'}<button class="ghost" data-act="addprov">${WORDS.add}</button></div></div>`;
 }
 function drawRes() {
   const box = el?.querySelector('.sr-res');
@@ -53,13 +53,13 @@ function drawRes() {
   box.innerHTML = `${gs.length ? `<div class="sr-sec"><div class="sec-h">Games</div><div class="nb-grid">${gs.map((g) => gameCard(g)).join('')}</div></div>` : ''}
     ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div>${ch}</div>` : ''}
     ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Films and series</div>${ti}${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
-    ${!gs.length && !ch && !ti && !ads?.asking ? `<div class="state"><b>Nothing found</b><p>${noProvider() && !anyStreamAddon() ? 'Rapt only has NBA games to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}` : ''}`;
+    ${!gs.length && !ch && !ti && !ads?.asking ? `<div class="state"><b>Nothing found</b><p>${noProvider() && !anyStreamAddon() ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}` : ''}`;
 }
 export default {
   name: 'search', tab: true,
   mount(root) {
     el = root;
-    root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="${noProvider() ? (anyStreamAddon() ? 'Teams, films, series' : 'NBA teams') : 'Channels, games, films, series'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"></div><div class="sr-res"></div>`;
+    root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="${noProvider() ? (anyStreamAddon() ? 'Teams, films, series' : WORDS.searchNone[1]) : 'Channels, games, films, series'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"></div><div class="sr-res"></div>`;
     root.querySelector('#sr-q').addEventListener('input', (e) => { q = e.target.value; askAddons(); drawRes(); });
     root.addEventListener('click', (e) => {
       const ms = e.target.closest('[data-act]')?.dataset.act;

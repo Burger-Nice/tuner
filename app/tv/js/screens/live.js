@@ -1,6 +1,7 @@
 // Live guide: the Now panel, a ruler with the group chip and "Now", and six channel rows whose programmes sit by time
 // (656 px = 2.5 h from now). ◀▶ move along time, ▲▼ between channels, OK tunes the programme on now (or shows a later
 // one), hold OK favourites with an undo toast, CH± pages, digits jump. The group you pick is the player's zap ring.
+import { cardArt } from '../startart.js';
 import { $, esc, ic, dot, liveP, logo, hm, setHtml, patchList, dateText } from '../util.js';
 import { S, on, store, scoped, favList, toggleFav, isFav } from '../state.js';
 import { catalog, ensure, takeFresh } from '../catalog.js';
@@ -429,7 +430,7 @@ const def = {
     const none = noProvider(), box = root.querySelector('.g-none');
     box.hidden = !none; root.querySelector('.g-now').hidden = none; root.querySelector('.g-grid').hidden = none;
     if (none) {
-      setHtml(box, `<div class="state big"><div class="ico">${ic('tv')}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><div data-row><span class="btn fx" tabindex="-1" data-act="addprov">${WORDS.add}</span></div></div>`);
+      setHtml(box, `<div class="state big"><div class="st-strip">${cardArt.hubtv()}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><div data-row><span class="btn fx" tabindex="-1" data-act="addprov">${WORDS.add}</span></div></div>`);
       if (mayFocus()) focus(box.querySelector('.btn'));
       return;
     }

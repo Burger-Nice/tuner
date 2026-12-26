@@ -3,6 +3,7 @@
 // before tip-off (and the morning after), then what you're in the middle of, what is new in your shows, a film for
 // tonight, the last channel. The rows are rows.js's page; the live rows (Continue watching, the NBA, Saved, Channels) are
 // drawn from what the app has.
+import { wallHtml } from '../tv/js/startart.js';
 import { hm, leftText, sized, teamPalette } from '../tv/js/util.js';
 import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { S, on, emit, store, scoped, settings, markWatched, favList, isFav, toggleFav } from '../tv/js/state.js';
@@ -170,7 +171,7 @@ function lineView(l) {
   if (l.kind === 'setup') {
     v.name = WORDS.home[0]; v.facts = [WORDS.home[1]]; v.ey = 'New here'; v.big = WORDS.home[0];
     v.meta = ['Films and series', 'Live TV', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
-    v.verb = 'Set up'; v.noplay = true; v.right = null; v.pic = { kind: 'flat' };
+    v.verb = 'Set up'; v.noplay = true; v.right = null; v.pic = { kind: 'wall' };
     return v;
   }
   if (l.kind === 'pick') {
@@ -215,12 +216,13 @@ function picture(v, now) {
   const box = el.querySelector('.hm-pic');
   if (!box) return;
   const p = v.pic || { kind: 'flat' };
-  const key = p.kind === 'game' ? `g:${p.g.id}:${p.g.state}:${show(p.g).hidden}` : p.kind === 'img' ? p.url : `flat:${p.logo || ''}`;
+  const key = p.kind === 'game' ? `g:${p.g.id}:${p.g.state}:${show(p.g).hidden}` : p.kind === 'img' ? p.url : p.kind === 'wall' ? 'wall' : `flat:${p.logo || ''}`;
   if (key === picKey) return;
   clearTimeout(picT);
   const apply = () => {
     picKey = key;
     if (p.kind === 'game') { box.innerHTML = fieldHtml(p.g); return; }
+    if (p.kind === 'wall') { box.innerHTML = `${wallHtml()}<div class="st"></div><div class="sb"></div>`; return; }   // (someone new: the welcome's posters)
     if (p.kind === 'img') {
       const url = sized(String(p.url).replace(/\/background\/large\//, '/background/medium/'), 1280);
       box.innerHTML = `<img src="${esc(url)}" alt=""><div class="cap"></div><div class="amb"></div><div class="st"></div><div class="sb"></div>`;

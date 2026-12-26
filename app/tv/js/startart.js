@@ -53,13 +53,15 @@ function guideArt() {
   });
   return svg(`${out}<rect x="128" y="0" width="2.5" height="96" fill="#F95BAC"/><circle cx="129.2" cy="5" r="5" fill="#F95BAC"/>`);
 }
+let made = 0;
 function filmsArt() {
   const defs = [], art = [];
   [[36, 10, -14], [84, 5, -7], [132, 2, 0], [180, 5, 7], [228, 10, 14]].forEach(([x, y, a], i) => {
     const p = posterArt(x - 8, y + 10, 62, 92, [2, 11, 4, 7, 9][i], 6);
     defs.push(p.def.replaceAll(/sp\d+/g, (m) => `f${m}`)); art.push(`<g transform="rotate(${a} ${x + 22} 130)">${p.art.replaceAll(/sp\d+/g, (m) => `f${m}`)}</g>`);
   });
-  return svg(`<defs>${defs.join('')}</defs><rect width="300" height="96" fill="#221F2E"/>${[0, 4, 1, 3, 2].map((i) => art[i]).join('')}`);
+  const no = ++made;   // (its own ids: a hidden page's drawing would take the colours with it)
+  return svg((`<defs>${defs.join('')}</defs><rect width="300" height="96" fill="#221F2E"/>${[0, 4, 1, 3, 2].map((i) => art[i]).join('')}`).replaceAll(/\bfsp(\d+)/g, `sf${no}n$1`));
 }
 function teamArt(abbr) {
   const t = abbr ? teamPalette({ abbr }) : { p: '#3A2F5C', a: '#F95BAC' };

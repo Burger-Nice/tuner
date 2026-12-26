@@ -1909,6 +1909,21 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .st-small { color: var(--a-text-3) !important; font-size: 14px !important; }
 .state.sr-miss { margin: 20px 0 0; max-width: 760px; text-align: center; }
 @media (min-width: 1600px) and (min-height: 900px) { .si { zoom: 1.2; } }
+.st-strip { width: 300px; height: 96px; margin: 0 auto 16px; border-radius: 14px; overflow: hidden; }
+.st-strip .st-art { display: block; width: 100%; height: 100%; }
+.un-row { display: flex; align-items: center; gap: 16px; margin: 10px 0 12px; }
+.un-row .avatar { width: 56px; height: 56px; flex: none; margin-left: 24px; border-radius: 50%; background: var(--a-grad); color: var(--a-ink); display: grid; place-items: center; font: 700 26px/1 var(--a-font-display); }
+.un-row .avatar i { font: inherit; background: none; width: auto; height: auto; display: grid; } .un-row .avatar svg { width: 28px; height: 28px; }
+.un-row .tx { flex: 1; padding: 0 24px 0 0 !important; margin: 0 !important; }
+.st-ref { display: flex; align-items: flex-start; gap: 10px; } .st-ref svg { width: 20px; height: 20px; flex: none; color: var(--a-pink-text); }
+.st-new { display: inline-flex; align-items: center; gap: 4px; } .st-new svg { width: 14px; height: 14px; }
+.st-new { margin: 0 24px; min-height: 32px; font: 600 14px/20px var(--a-font-text); color: var(--a-pink-text); }
+.st-new:hover { text-decoration: underline; }
+.si-next .ag-link { min-height: 32px; font: 600 14px/20px var(--a-font-text); color: var(--a-pink-text); }
+.pg-home .hm-pic .st-wall { position: absolute; }
+.pg-home .hm-pic .st-wall::after { background: rgba(21,19,29,.45); }
+@media (min-height: 1000px) { .si.st-hub, .si.st-teams { padding-top: 13vh; } }
+@media (max-height: 760px) { .si { padding-top: 4px; } .si.st-hub { padding-top: 28px; } .si > .si-card { margin-top: 12px; padding: 20px 28px; } .si-card label { margin-top: 10px; } }
 .state.st-live { margin: 12vh auto 0; text-align: center; padding: 32px; }
 .state.st-live .pill { margin: 6px auto 0; }
 

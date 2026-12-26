@@ -82,7 +82,7 @@ html.rep .hf-mq,html.rep .hf-rw,html.rep .hf-stack,html.rep .hf-track,html.rep .
 /* ---- the lineup: 42 px slots; the lit line is its card, 192 px, opened in place ---- */
 .hf-lineup{position:absolute;left:56px;top:0;width:470px;height:0}
 .hf-e{position:absolute;left:0;top:0;width:470px;height:42px;box-sizing:border-box;padding:2px 16px;border-radius:10px;opacity:.66;display:flex;align-items:center;transition:transform 200ms var(--a-ease);outline:none}
-.hf-e .t{font:700 30px/34px var(--a-font-display);color:var(--a-text-1);white-space:nowrap;letter-spacing:-.01em;display:flex;align-items:baseline;overflow:hidden;max-width:438px}
+.hf-e .t{font:700 30px/34px var(--a-font-display);color:var(--a-text-1);white-space:nowrap;letter-spacing:-.01em;display:flex;align-items:baseline;overflow:hidden;max-width:438px;padding:3px 0 5px}
 .hf-e .t .nm{flex:none}
 .hf-e .t small{font:500 16px/20px var(--a-font-text);color:var(--a-text-2);margin-left:12px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;white-space:nowrap}
 .hf-e .cd{display:none}

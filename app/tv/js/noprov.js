@@ -22,17 +22,20 @@ export const WORDS = {
   replay: 'The full game would come from a TV provider that keeps replays.',
   add: 'Add a provider',
   addWatch: 'Add a provider to watch',   // (on a game, in place of Watch live)
+  refusedBy: (name) => `${name || 'Your provider'} didn't take this login.`,
   refused: 'Check the username and password. If they are right, ask your provider whether the login has ended.',
   toHome: ['Skip for now', 'Go to Home'],   // (nothing brought yet, something brought)
-  hello: ['Good to have you here', 'Films, series, live TV and your NBA team in one place. No ads, ever.'],
-  hub: ['Bring what you have', 'Rapt plays what you already have. It has no channels or films of its own. Start anywhere, or skip it all.'],
+  hello: ['Good to have you here', 'Your films, series, live TV and NBA team in one place. No ads from Rapt, ever.'],
+  hub: ['Bring what you have', 'Rapt plays what you already have. It has no channels or films of its own. Start anywhere, or skip it all.', 'Good start. Add the rest now, or later in Account.'],
   hubTv: 'Channels and the guide, with the login from your TV provider.',
   hubFilms: 'Add\u2060-\u2060ons find films and series. Sign in to Stremio to bring yours.',
   hubFilmsNone: 'You have add-ons, but none that plays films yet.',
   hubTeam: 'Its NBA games come first. Scores can stay hidden until you watch.',
-  films: ['Films and series come from your add-ons', 'An add\u2060-\u2060on is a small service that finds them; Rapt has none of its own. Sign in to Stremio and your add\u2060-\u2060ons come with you.'],
+  films: ['Films and series come from your add-ons', 'Add\u2060-\u2060ons are small services that find films and series. Stremio is a free app that keeps yours: sign in to it and they come with you.', 'Add\u2060-\u2060ons that play films often need a paid service of your own, like Real\u2060-\u2060Debrid.'],
   search: 'Channels need a TV provider.',
-  home: ['Finish setting up', 'Add what you watch'],   // (Home's card with neither a provider nor an add-on that plays)
+  searchNone: ['NBA teams, for now', 'Search NBA teams'],
+  saved: ['Nothing saved yet', `Films and series come from your add\u2060-\u2060ons. Save one from its page and it waits here.`],
+  home: ['Finish setting up', 'Add live TV or films'],   // (Home's card with neither a provider nor an add-on that plays)
 };
 
 // ---------- a provider takes over what was kept without one ----------

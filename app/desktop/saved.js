@@ -1,5 +1,6 @@
 // Saved (desktop SPEC 5.7): the TV's chips (Channels · Movies · Series · History) as a segmented control; favourite
 // channels reorder by dragging the grip (Alt ↑ ↓ from the keyboard); the side card says what the order drives.
+import { cardArt } from '../tv/js/startart.js';
 import { filmsSheet } from './starter.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
 import { hm } from '../tv/js/util.js';
@@ -26,12 +27,13 @@ const watched = () => S.recents.map((id) => catalog.live?.byId.get(id)).filter((
 const recent = () => { const w = watched(); return w.length ? w : (catalog.live?.items || []).filter((c) => !c._sep && !isFav(c)).slice(0, 12); };
 // (with no add-on that plays, the Movies page is empty too: the way to one instead)
 const browse = (k) => (anyStreamAddon() ? [k, k === 'movie' ? 'Browse movies' : 'Browse series'] : ['bring', 'Bring your add-ons']);
+const card = (art, b, p, act, verb) => `<div class="state st-live"><div class="st-strip">${art()}</div><b>${b}</b><p>${p}</p><button class="pill noicon" data-act="${act}">${verb}</button></div>`;
 function emptyChannels() {
-  if (noProvider()) return `<div class="sv-empty"><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><button class="pill noicon" data-act="addprov">${WORDS.add}</button></div>`;
+  if (noProvider()) return card(cardArt.hubtv, WORDS.live[0], WORDS.live[1], 'addprov', WORDS.add);
   const list = recent();
   return `<div class="sv-empty"><b>Keep the channels you watch here</b><p>Star one and it comes first in Live, and in the player when you change channel.</p><button class="ghost" data-act="live">Open Live</button></div>${list.length ? `<h2 class="sv-h">${watched().length ? 'Watched recently' : 'From your channels'}</h2><div class="sv-list">${list.map((c, i) => { const p = onNow(guideNow(c)); return `<div class="sv-ch">${tileOf(c)}<button class="col" data-tuner="${i}"><b>${esc(cleanCh(c.name))}</b><small>${esc(p ? `${programmeView(c, p).title} · until ${hm(p.end)}` : c.num ? `Channel ${c.num}` : '')}</small></button><button class="ib off" data-fav="${i}" aria-label="Save" data-tip="Save">${ic('star')}</button></div>`; }).join('')}</div>` : ''}`;
 }
-const empty = (b, p, act, verb) => `<div class="sv-empty"><b>${b}</b><p>${p}</p><button class="pill noicon" data-act="${act}">${verb}</button></div>`;
+const empty = (b, p, act, verb) => (act === 'bring' ? card(cardArt.hubfilms, WORDS.saved[0], WORDS.saved[1], act, verb) : `<div class="sv-empty"><b>${b}</b><p>${p}</p><button class="pill noicon" data-act="${act}">${verb}</button></div>`);
 const filled = (k) => (k === 'channels' ? chans().length : k === 'history' ? continueRows().length : k === 'downloading' ? DL.waitingFor().length : itemsOf(k).length);
 function draw() {
   if (!el) return;

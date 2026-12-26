@@ -27,6 +27,7 @@ import { username, initial } from '../username.js';
 // Steps: 'door' (Get started · Sign in on your phone), 'hub' (what to set up), 'welcome' (the provider's choices), 'type',
 // 'm3u', 'verify', 'choices'; and for an airglow account (design/ui-v1/accounts-v1, 01): 'code', 'acctType', 'acctVerify'.
 let el, step = 'door', err = '', errAt = '', add = false, hub = false;   // (hub: came from the setup page, and goes back to it)
+let codeFrom = 'door';   // where the phone's code was asked for: Back goes there
 let codeState = null, stopCode = null, acctBusy = false;
 let seq = 0, tried = null, connected = false;   // the sign-in in flight (Back while connecting cancels it)
 const TEAMS = window.NBA.TEAMS;
@@ -39,8 +40,8 @@ function door() {
   return `${wallHtml()}<div class="center-col" style="top:${line ? 104 : 118}px">${lockup(72)}
     <div class="t-head" style="margin-top:36px">${WORDS.hello[0]}</div>
     ${line ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(line)}</span></div>`
-    : `<div class="t-body" style="margin-top:10px;width:520px;color:var(--a-text-1)">${WORDS.hello[1]}</div>`}
-    <div class="row-flex" data-row style="gap:14px;margin-top:34px">${line ? phone('btn') + start('btn2') : start('btn') + phone('btn2')}</div>
+    : `<div class="t-body" style="margin-top:10px;width:640px;color:var(--a-text-1)">${WORDS.hello[1]}</div>`}
+    <div class="row-flex" data-row style="gap:20px;margin-top:34px">${line ? phone('btn') + start('btn2') : start('btn') + phone('btn2')}</div>
     <div class="t-cap" style="margin-top:16px">Been here before? Your phone brings everything back.</div>
   </div>`;
 }
@@ -56,13 +57,13 @@ function hubPage() {
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
     <div class="abs t-head" style="left:48px;top:84px">${WORDS.hub[0]}</div>
     <div class="abs" data-row style="right:48px;top:29px"><span class="hb-you fx" tabindex="-1" data-act="hubname"><span class="avatar">${initial() || ic('user', 'sm')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></span></div>
-    <div class="abs t-body" style="left:48px;top:120px;width:800px">${WORDS.hub[1]}</div>
+    <div class="abs t-body" style="left:48px;top:120px;width:800px">${WORDS.hub[any ? 2 : 1]}</div>
     <div class="abs hb-row" data-row>
       ${card('hubtv', 'tv', 'Live TV', h.live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, h.live, h.live ? 'Added' : WORDS.add)}
       ${card('hubfilms', 'film', 'Films and series', h.films ? `${h.ads} add-on${h.ads === 1 ? '' : 's'} on this TV` : h.ads ? WORDS.hubFilmsNone : WORDS.hubFilms, h.films, h.films ? 'Add more' : h.ads ? 'Add one that plays' : 'Bring your add-ons')}
       ${card('hubteam', 'ball', 'Your team', h.team || WORDS.hubTeam, !!h.team, h.team ? 'Change' : 'Pick a team')}
     </div>
-    <div class="abs row-flex" data-row style="left:48px;top:454px;gap:16px"><span class="${any ? 'btn' : 'btn2'} fx" tabindex="-1" data-act="done" style="transform-origin:0 50%">${WORDS.toHome[any ? 1 : 0]}</span></div>`;
+    <div class="abs row-flex" data-row style="left:48px;top:444px;gap:16px"><span class="${any ? 'btn' : 'btn2'} fx" tabindex="-1" data-act="done" style="transform-origin:0 50%">${WORDS.toHome[any ? 1 : 0]}</span></div>`;
 }
 const drawHub = (keep) => { step = 'hub'; draw(); if (keep) focus(el.querySelector(`[data-act="${keep}"]`)); };
 const hubGo = () => { const h = hubState(); return h.live || h.films || h.team ? 'done' : ''; };   // (something is in: on to Home)
@@ -104,7 +105,8 @@ function welcome() {
     <div class="t-head" style="margin-top:34px">${refused ? `${esc(refused.name || 'Your provider')} didn't take your login` : add && S.accounts.length ? 'Add another provider' : 'Add your TV provider'}</div>
     <div class="t-body" style="margin-top:8px;width:560px;text-align:center">${refused ? WORDS.refused : 'Its channels and guide show up in Rapt. Type the login it gave you, or load its playlist link.'}</div>
     ${err && !refused ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}
-    <div class="row-flex" data-row style="gap:14px;margin-top:30px"><span class="btn fx" tabindex="-1" data-act="type">${ic('edit')}${refused ? 'Fix the login' : 'Type the login'}</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Load an M3U link</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div>
+    <div class="row-flex" data-row style="gap:20px;margin-top:30px"><span class="btn fx" tabindex="-1" data-act="type">${ic('edit')}${refused ? 'Fix the login' : 'Type the login'}</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Load an M3U link</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div>
+    ${acct.me() || refused ? '' : `<div class="row-flex" data-row style="gap:14px;margin-top:22px"><span class="btn2 sm fx" tabindex="-1" data-act="phone">${ic('phone')}Sign in on your phone</span><span class="t-cap">Use Rapt on a phone or PC? Your account brings its provider here.</span></div>`}
     ${saved.length ? `<div class="t-label" style="margin-top:28px">Saved accounts</div><div class="row-flex" data-row style="gap:12px;margin-top:10px;max-width:864px">${saved.slice(0, 3).map((a) => `<span class="btn2 fx" tabindex="-1" data-acc="${S.accounts.indexOf(a)}" style="max-width:260px"><span class="ellipsis">${esc(a.name)}</span></span>`).join('')}</div>` : ''}
   </div>`;
 }
@@ -149,7 +151,7 @@ function choices() {
       <div class="t-cap" style="margin-top:8px">A hidden score stays hidden everywhere until you have watched, or ask for it.</div>
       <div class="t-label" style="margin:16px 0 8px">Languages shown first</div>
       <div class="chips" data-row>${['English', 'Spanish', 'French', 'Swedish', 'Dutch', 'German', 'Icelandic'].map((l) => t('lang', l, l, langs.includes(l))).join('')}</div></div>
-    <div class="abs row-flex" data-row style="left:48px;top:462px;gap:16px"><span class="btn fx" tabindex="-1" data-act="chosen" style="transform-origin:0 50%">Done</span><span class="btn2 fx" tabindex="-1" data-act="picks">${R.picked().length ? `Your rows start from ${esc(R.picked().join(', '))}` : 'Pick what you like · 3 genres start your rows'}</span></div>`;
+    <div class="abs row-flex" data-row style="left:48px;top:462px;gap:16px"><span class="btn fx" tabindex="-1" data-act="chosen" style="transform-origin:0 50%">Done</span><span class="btn2 fx" tabindex="-1" data-act="picks">${R.picked().length ? `Your rows start from ${esc(R.picked().join(', '))}` : 'Pick 3 genres'}</span></div>`;
 }
 
 // (the setup page opens on the first thing not done yet, else on Go to Home)
@@ -228,6 +230,7 @@ function splitLink(input) {
 }
 // ---------- the airglow account (design/ui-v1/accounts-v1 2.3, 3.1) ----------
 function showCode() {
+  if (step === 'door' || step === 'welcome') codeFrom = step;
   step = 'code'; err = ''; codeState = null; draw();
   stopCode?.();
   stopCode = startTvSignIn({
@@ -345,7 +348,7 @@ export default {
     draw();
   },
   back() {
-    if (step === 'code') { stopCodeFlow(); step = 'door'; err = ''; draw(); return true; }
+    if (step === 'code') { stopCodeFlow(); step = codeFrom; err = ''; draw(); return true; }
     if (step === 'acctType') { err = ''; showCode(); return true; }
     if (step === 'acctVerify') return true;
     if (step === 'type' || step === 'm3u') { step = 'welcome'; err = ''; draw(); return true; }

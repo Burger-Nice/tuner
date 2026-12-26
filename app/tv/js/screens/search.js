@@ -26,7 +26,7 @@ let el, q = '', keptAt = 0, res = null;
 // tab that opened it scoped (Back from the keyboard returns there)
 let scope = 'all', from = null;
 const SCOPES = [['all', 'All'], ['movie', 'Movies'], ['series', 'Series'], ['live', 'Channels']];
-const PH = { get all() { return !noProvider() ? 'Search everything' : anyStreamAddon() ? 'Search teams, films, series' : 'Search NBA teams'; }, movie: 'Search movies', series: 'Search series', live: 'Search channels' };
+const PH = { get all() { return !noProvider() ? 'Search everything' : anyStreamAddon() ? 'Search teams, films, series' : WORDS.searchNone[1]; }, movie: 'Search movies', series: 'Search series', live: 'Search channels' };
 // From add-ons (design/ui-v1/addons/SPEC.md 6): every enabled catalog with a search extra, after 3 letters and a 600 ms
 // pause, one request each. { q, asks: [{ a, c, state: 'asking' | 'done' | 'failed', metas }], items }
 let ads = null, adT = 0;
@@ -75,7 +75,7 @@ const bigLoad = { failed: {} };
 function missing() {
   const live = !noProvider(), films = anyStreamAddon();
   if (live) return '';
-  return `<div class="state" style="margin-top:34px"><div class="ico">${ic('search')}</div><b>${films ? 'Teams, films and series' : 'NBA teams, for now'}</b><p>${films ? WORDS.search : 'Films and series come from your add-ons, channels from a TV provider.'}</p><div data-row class="s-none" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">${films ? '' : '<span class="btn2 sm fx" tabindex="-1" data-act="addons">Bring your add-ons</span>'}<span class="btn2 sm fx" tabindex="-1" data-act="addprov">${WORDS.add}</span></div></div>`;
+  return `<div class="state" style="margin-top:34px"><div class="ico">${ic('search')}</div><b>${films ? 'Teams, films and series' : WORDS.searchNone[0]}</b><p>${films ? WORDS.search : 'Films and series come from your add-ons, channels from a TV provider.'}</p><div data-row class="s-none" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">${films ? '' : '<span class="btn2 sm fx" tabindex="-1" data-act="addons">Bring your add-ons</span>'}<span class="btn2 sm fx" tabindex="-1" data-act="addprov">${WORDS.add}</span></div></div>`;
 }
 function results() {
   if (!q.trim()) {

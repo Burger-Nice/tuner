@@ -116,7 +116,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   // the provider refuses its login: that login again, with why; and Rapt works on without it
   await ev(() => { const a = JSON.parse(localStorage.getItem('tuner.accounts')); a[0].password = 'changed'; localStorage.setItem('tuner.accounts', JSON.stringify(a)); });
   await p.reload();
-  check('a refused login: the provider\'s page says why', await wait(() => /password/i.test([...document.querySelectorAll('[data-act="later"], [data-act="skipprov"]')].filter((x) => x.getClientRects().length).length ? document.body.innerText : '') && /didn't take your login/i.test(document.body.innerText), 0, 15000), (await text()).slice(0, 200)); if (TV) await wait(() => !document.getElementById('app').classList.contains('l-on')); await shot('refused');
+  check('a refused login: the provider\'s page says why', await wait(() => /password/i.test([...document.querySelectorAll('[data-act="later"], [data-act="skipprov"]')].filter((x) => x.getClientRects().length).length ? document.body.innerText : '') && /didn't take (your|this) login/i.test(document.body.innerText), 0, 15000), (await text()).slice(0, 200)); if (TV) await wait(() => !document.getElementById('app').classList.contains('l-on')); await shot('refused');
   await act('[data-act="later"], [data-act="skipprov"]', 1200);
   check('Not now: Home, without a provider', await screen() === 'home' && await ev(() => window.__tunerTest.state().acc === false), await screen());
   check('no errors on the page', !errs.length, errs.slice(0, 4).join(' | '));

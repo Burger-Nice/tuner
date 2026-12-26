@@ -3,6 +3,7 @@
 // each row: number, tile, name with the LIVE pill, the programme on now (the shield's view of it), its bar,
 // `until 20:55 · Next Fréttir` (review 2, M2: no second time). Tap tunes; the chevron opens the channel's day (the
 // archive above now); swipe left favourites with an undo toast; long-press is the TV's hold-OK menu.
+import { cardArt } from '../tv/js/startart.js';
 import { hm, leftText } from '../tv/js/util.js';
 import { S, on, emit, store, scoped, favList, toggleFav, isFav } from '../tv/js/state.js';
 import { noProvider, WORDS } from '../tv/js/noprov.js';
@@ -80,7 +81,7 @@ function hint() { try { const n = +localStorage.getItem(HINTS) || 0; if (n >= 5)
 function draw() {
   if (!el) return;
   if (!S.acc || noProvider()) {
-    el.innerHTML = `<div class="ph-top"><h1>Live</h1><span class="sp"></span>${avatar()}</div><div class="state st-live"><div class="ico">${ic('tv')}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><button class="pill noicon" data-act="addprov">${WORDS.add}</button></div>`;
+    el.innerHTML = `<div class="ph-top"><h1>Live</h1><span class="sp"></span>${avatar()}</div><div class="state st-live"><div class="st-strip">${cardArt.hubtv()}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><button class="pill noicon" data-act="addprov">${WORDS.add}</button></div>`;
     return;
   }
   const c = catalog.live;
