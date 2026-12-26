@@ -462,7 +462,7 @@ function whoHtml() {
   const st = stageRect();
   return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, deep: st.h - 172, w: st.w }) : '';
 }
-const personPage = (p) => openPerson({ film: holdFilm(), tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
+const personPage = (p) => openPerson({ film: holdFilm(), role: p.role, tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
 function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide); }
 // the picture beside the cast instead of under it, where the window has the room
 function whoSide(on) {
@@ -709,8 +709,8 @@ function hintLine() {
   if (!hintDue(k)) return '';
   if (!P.hinted) { P.hinted = true; hintSeen(k); }
   const H = {
-    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W Who is that? · ? All shortcuts',
-    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W Who is that? · ? All shortcuts',
+    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W Cast · ? All shortcuts',
+    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W Cast · ? All shortcuts',
     game: 'Space Pause · End Back to live · G Game panel · P Mini player · PgUp PgDn Feeds · ? All shortcuts',
     live: 'PgUp PgDn Zap · 0–9 Channel · L Channels · F Full screen · P Mini player · ? All shortcuts',
     replay: 'Space Pause · ← → 1 min · End Back to live · G Game panel · ? All shortcuts',
@@ -795,7 +795,7 @@ function draw() {
   const tb = titleBlock();
   const [c1, c2] = corner();
   const chip = skipChipHtml();
-  const html = `<div class="pass pv-layer${uiUp || M?.pause || P.err ? ' up' : ''}${P.dim ? ' dim' : ''}${layout.docked ? ' docked' : ''}${layout.fs ? ' fs' : ''}${M?.pause && who.state()?.names.length ? ' names' : ''}">
+  const html = `<div class="pass pv-layer${uiUp || M?.pause || P.err ? ' up' : ''}${P.dim ? ' dim' : ''}${layout.docked ? ' docked' : ''}${layout.fs ? ' fs' : ''}${M?.pause && who.state()?.names.length ? ' names' : ''}${document.body.classList.contains('who-side') && pictureRect()?.y >= 96 ? ' beside' : ''}">
     <div class="nohit pv-scrim-t"></div><div class="nohit pv-scrim-b"></div>
     <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span></div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
     <div class="pv-corner"><b>${c1}</b><span>${c2 || ''}</span></div>

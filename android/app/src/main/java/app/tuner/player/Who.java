@@ -321,7 +321,7 @@ final class Who {
         cast = null;
         boolean played = a.pauseForWho();   // (paused() has run by now, and looks)
         a.emitNeed("cast");
-        panel = new ListPanel(a, "Who is that?", true, WIDE);
+        panel = new ListPanel(a, "Cast", true, WIDE);
         panel.countMore = true;
         ((LinearLayout.LayoutParams) panel.title.getLayoutParams()).setMarginStart(Ui.dp(2));   // (on the headings' edge)
         panel.foot.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), 0);   // (on the rows' edge)
@@ -371,7 +371,8 @@ final class Who {
         else {
             List<ListPanel.Item> main = new ArrayList<>(), more = new ArrayList<>();
             for (int i = 0; i < l.length(); i++) { JSONObject o = l.optJSONObject(i); if (!on.contains(o.optString("key"))) (o.optBoolean("guest") ? more : main).add(person(o, false)); }
-            if (!main.isEmpty()) { items.add(ListPanel.Item.heading("Cast")); items.addAll(main); }
+            if (main.isEmpty() && more.isEmpty() && named.length() > 0) items.add(said("Nobody else is listed for this title"));
+            if (!main.isEmpty()) { if (named.length() > 0) items.add(ListPanel.Item.heading("Rest of the cast")); items.addAll(main); }
             if (!more.isEmpty() && !guests) {
                 ListPanel.Item g = new ListPanel.Item("Show this episode's guests");
                 g.sub = "It can give away who turns up"; g.icon = "chevR"; g.data = "guests";

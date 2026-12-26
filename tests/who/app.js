@@ -106,7 +106,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     ok('only the title\'s id is sent', asked.filter((u) => /sparql/.test(u)).every((u) => decodeURIComponent(u).includes('"tt9000001"') && !/Long.?Night/.test(u)));
     await shot('paused');
     await p.click('[data-act="who"]');
-    ok('the sheet: who is in the picture first', await wait(() => /In this picture[\s\S]*Ada Holm[\s\S]*Possibly Bo Lind[\s\S]*Cast[\s\S]*Cleo Marsh[\s\S]*Dov Aster/.test(document.querySelector('.sheet .body')?.innerText || '')));
+    ok('the sheet: who is in the picture first', await wait(() => /In this picture[\s\S]*Ada Holm[\s\S]*Possibly Bo Lind[\s\S]*Rest of the cast[\s\S]*Cleo Marsh[\s\S]*Dov Aster/.test(document.querySelector('.sheet .body')?.innerText || '')));
     ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm\s+Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.sheet .body')?.innerText || ''); }));
     ok('a face\'s photo is cropped to it', await wait(() => /px/.test(document.querySelector('.who-ph img[data-face]')?.style.width || '')));
     ok('the names stay clear of the sheet', (await tags()).every((t) => t.x < p.viewportSize().width - 440));

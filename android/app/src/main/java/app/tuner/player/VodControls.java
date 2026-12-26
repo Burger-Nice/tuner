@@ -409,6 +409,6 @@ final class VodControls {
         String ok = paused() ? "Play" : "Pause";
         if (scrubbing) return new String[][] { { "◀ ▶", "10 s, hold for faster" }, { "OK", ok }, { "Back", "Hide" } };
         if (row == 1 && btn < btns.size()) return new String[][] { { "OK", hintOf(btn) }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
-        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, { "▲", whoBtn != null && !a.upNextShowing() ? "Who is that?" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
+        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, { "▲", whoBtn != null && !a.upNextShowing() ? "Cast" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
     }
 }

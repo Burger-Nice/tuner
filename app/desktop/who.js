@@ -79,9 +79,10 @@ export function gone() { clearTimeout(t); at?.g?.off?.(); if (at) { at = null; r
 const GAP = 16, sheetWide = () => (innerWidth < 1100 ? 340 : 440);   // (desktop.css .fl.clear .sheet: the names stay clear of it)
 // a name's width as the page itself sets it, in the same font (a canvas measured some too narrow, and they were cut)
 let ruler = null;
-function wide(html) {
+function wide(html, px) {
   if (!ruler?.isConnected) { ruler = document.createElement('div'); ruler.className = 'who-ruler'; document.body.append(ruler); }
   if (ruler._h !== html) { ruler._h = html; ruler.innerHTML = html; }
+  ruler.style.fontSize = `${px}px`;
   return Math.ceil(ruler.getBoundingClientRect().width) + 3;
 }
 export function tags(r, box) {
@@ -90,35 +91,37 @@ export function tags(r, box) {
   return (a.clear ? a : places(r, b, false)).html;
 }
 function places(r, box, parts) {
-  const H = parts ? 46 : 32, put = [], L = 12, R = box.w - 12;
+  const px = Math.round(Math.max(15, Math.min(21, r.h / 50))), H = Math.round((parts ? 46 : 32) * px / 15), put = [], L = 12, R = box.w - 12;
   const faces = at.faces.map((f) => ({ f, l: r.x + f.box[0] * r.w, t: r.y + f.box[1] * r.h, w: f.box[2] * r.w, h: f.box[3] * r.h }));
   const hits = (x, y, W, o, g) => x < o.l + o.w + g && o.l < x + W + g && y < o.t + o.h + g && o.t < y + H + g;
   let clear = true;
   const html = at.list.map((m, i) => {
     const { name, role } = m.person, part = parts && role, me = faces.find((o) => o.f === m.face), cx = me.l + me.w / 2, y1 = me.t + me.h;
     if (cx > R) return '';
-    const words = `<span><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</span>${ic('chevR')}`, W = Math.min(280, wide(words));
+    const words = `<span><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</span>${ic('chevR')}`, W = Math.min(280 * px / 15, wide(words, px));
     const mid = Math.max(L, Math.min(R - W, cx - W / 2)), side = Math.max(box.top, Math.min(box.bottom - H, me.t + me.h / 2 - H / 2));
     const low = [mid, box.bottom - H], big = me.h > r.h * 0.6, across = [mid, me.l, me.l + me.w - W];
     const spots = [...across.map((x) => [x, y1 + GAP]), ...across.map((x) => [x, me.t - GAP - H]), ...(big ? [low] : []), [me.l + me.w + GAP, side], [me.l - GAP - W, side]], near = spots.length;
     for (let d = GAP; d <= 160; d += 12) spots.push(...across.map((x) => [x, y1 + d]), ...across.map((x) => [x, me.t - d - H]));   // (further off, on a longer line)
     // (first where it doesn't lie on the body under somebody else's face either: it would read as theirs)
     const body = (x, y) => faces.some((o) => o !== me && hits(x, y, W, { l: o.l, t: o.t + o.h, w: o.w, h: o.h * 1.2 }, 0));
+    const hair = (x, y) => faces.some((o) => o !== me && hits(x, y, W, { l: o.l - o.w * 0.12, t: o.t - o.h * 0.3, w: o.w * 1.24, h: o.h * 1.3 }, 4));   // (nor against somebody else's hair, where there's a choice)
     const fits = ([x, y], k) => x >= L && x + W <= R && y >= box.top && y + H <= (k < near ? box.bottom : box.deep) && !put.some((o) => hits(x, y, W, o, 6)) && !faces.some((o) => o !== me && hits(x, y, W, o, 0));
-    const at = spots.find((s, k) => k < near && fits(s, k) && !body(...s)) || spots.find(fits);
+    const clean = (s, k) => k < near && fits(s, k) && !body(...s);
+    const at = spots.find((s, k) => clean(s, k) && !hair(...s)) || spots.find(clean) || spots.find(fits);
     if (!at) { clear = false; return ''; }   // (never on another face: smaller names are tried next, and then the list has it)
     const [left, top] = at;
     put.push({ l: left, t: top, w: W, h: H });
     const under = top >= y1, from = under ? y1 : top + H, to = under ? top : me.t;
     const next = left >= me.l + me.w || left + W <= me.l, sx = left >= me.l + me.w ? me.l + me.w : left + W, sw = left >= me.l + me.w ? left - sx : me.l - sx;
-    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${lit && m.person.key === lit ? ' lit' : ''}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px">${words}</button>`;
+    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${lit && m.person.key === lit ? ' lit' : ''}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px;font-size:${px}px">${words}</button>`;
   }).join('');
   return { html, clear };
 }
 /** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
   const s = at?.state, says = sheetUp ? 'Hide the cast' : at?.list.length ? 'See the cast' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? 'No names · See the cast' : '';
-  return `<button class="pv-act${sheetUp ? ' sel dot' : ''}" data-act="who" data-tip="See the cast · W">${ic('user')}${says || 'Who is that?'}</button>`;
+  return `<button class="pv-act${sheetUp ? ' sel' : ''}" data-act="who" data-tip="See the cast · W">${ic('user')}${says || 'Who is that?'}</button>`;
 }
 export const person = (i) => at?.list[i]?.person || null;
 export const state = () => at && { state: at.state, faces: at.faces.length, names: at.list.map((m) => ({ name: m.person.name, sure: m.sure })), done: !!at.g?.done };

@@ -61,5 +61,6 @@ html.rep .d-page{transition:none}
 .pn-lines i:first-child{width:46%}.pn-lines i:last-child{width:72%}
 [data-screen="person"] .pn-back{opacity:.2}
 .pn-st{left:48px;width:640px}
-.d-page .pn-by{position:absolute;right:0;top:32px;max-width:270px;font:500 13px/18px var(--a-font-text);color:var(--a-text-3)}
+.d-page .pn-by{position:absolute;right:0;top:5px;max-width:270px;font:500 13px/18px var(--a-font-text);color:var(--a-text-3)}
 .pn-st p{margin:4px 0 0}
+.pn-fb~.d-page .pn-by{top:32px}

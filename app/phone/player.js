@@ -696,10 +696,10 @@ function actList() {
     if (P.game.kept && P.game.started) out.push(`<button class="pv-act" data-act="tipoff">${ic('tipoff')}From tip-off</button>`);
     out.push(`<button class="pv-act" data-act="game">${ic('ball')}Game</button>`);
   } else if (hasNext()) out.push(`<button class="pv-act" data-act="next">Next episode ${ic('chevR')}</button>`);
-  if (P.mode === 'vod' && !P.R && video?.paused && (isLand() || !P.cast?.list.length)) out.push(`<button class="pv-act" data-act="cast">${ic('user')}Cast</button>`);   // (standing still is when one asks)
+  if (P.mode === 'vod' && !P.R && video?.paused && (isLand() || !P.cast?.list.length)) out.push(`<button class="pv-act" data-act="cast">${ic('user')}See the cast</button>`);   // (standing still is when one asks)
   return out;
 }
-const personPage = (p) => openPerson({ film: holdFilm(), tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
+const personPage = (p) => openPerson({ film: holdFilm(), role: p.role, tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
 // upright and standing still, the cast is there under the buttons, without a press (an episode's guests only in the list, when asked for)
 function castStrip() {
   if (P.mode !== 'vod' || P.R || !video?.paused || !P.playing) return '';
@@ -709,7 +709,7 @@ function castStrip() {
     whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.list = all.slice(0, 14); if (P !== me || P.cast !== c || !c.list.length) return; draw(); findFaces(c.list, (u) => { if (P === me && P.cast === c) stripFace(c.list, u); }); }).catch(() => {});
   }
   if (!P.cast.list.length) return '';
-  return `<div class="pv-cast"><div class="h">Cast<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button></div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b${p.name.length > 17 ? ' class="long"' : ''}>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div></div>`;
+  return `<div class="pv-cast"><div class="h">Cast<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button></div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div></div>`;
 }
 // a photo's face is known now: the round one is cropped to it where it stands
 function stripFace(list, u) {
@@ -728,7 +728,7 @@ function cast() {
   if (low) document.documentElement.style.setProperty('--who-top', `${low}px`); else document.documentElement.style.removeProperty('--who-top');
   $p()?.classList.add('casting');   // (the player's own Close and corner buttons step back: the list has a Close)
   return castSheet({
-    ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, cls: 'under' }) }, title: 'Cast', full: true, find: findFaces,
+    ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, cls: 'under' }) }, names: false, full: true, find: findFaces,
     onClose: () => { $p()?.classList.remove('casting'); if (play) video?.play().catch(() => {}); },
     openUrl: (u) => { window.location.href = u; }, onPerson: personPage,
   });
@@ -832,7 +832,7 @@ function options() {
   ];
   if (!P.R) rows.push(P.mode === 'live' ? { label: 'Feeds', sub: 'This channel at another quality', icon: 'tv', run: copiesSheet } : { label: 'Copies', sub: copiesSub(), icon: 'film', run: copiesSheet });
   if (P.mode === 'vod' && !P.R) rows.push({ label: `Speed: ${video.playbackRate}×`, icon: 'fwd', run: () => radio('Speed', [0.75, 1, 1.25, 1.5, 2].map((x) => ({ v: x, l: `${x}×` })), video.playbackRate, (x) => { video.playbackRate = +x; }) });
-  if (P.mode === 'vod' && !P.R) rows.push({ label: 'Cast', sub: 'Who is in it, with their photos', icon: 'user', run: cast });
+  if (P.mode === 'vod' && !P.R) rows.push({ label: 'See the cast', sub: 'Who is in it, with their photos', icon: 'user', run: cast });
   if (isGame() && (!P.R || P.R.sources?.[P.R.source]?.kind === 'channel')) rows.push({ label: 'Sync', sub: 'Match the score to the clock on the picture', icon: 'tipoff', run: () => { say('Getting the game clocks…'); emitEvent({ type: 'need', session: P.s, what: 'clocks', seenAt: Date.now(), played: (video?.currentTime || 0) * 1000 }); } });
   if (P.R?.gameId && P.R.sources?.[P.R.source]?.kind === 'channel') rows.push({ label: 'Not the game?', sub: 'Move this channel\'s replays by an hour', icon: 'hist', run: () => radio('The replay starts', [{ v: 1, l: 'Too early', sub: 'Start 1 hour later' }, { v: -1, l: 'Too late', sub: 'Start 1 hour earlier' }], null, (h) => { say('Moving the replay 1 hour…'); emitEvent({ type: 'not-the-game', session: P.s, source: P.R.source, hours: +h }); }) });
   if (segNow()?.show) rows.push({ label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[segNow().mode] || 'Same as Account', icon: 'fwd', run: () => { const s = segNow(); radio('Intros in this show', [{ v: 'auto', l: 'Skip by themselves' }, { v: 'button', l: 'Show the Skip intro button' }, { v: '', l: 'Same as Account' }], s.show.choice || '', (v) => emitEvent({ type: 'setting', session: P.s, key: 'skipShow', show: s.show.key, value: v || null, index: P.index })); } });
