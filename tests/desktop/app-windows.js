@@ -119,7 +119,12 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     report('info', { who: named, film: film.name });
     await page.mouse.move(500, 300); await page.mouse.move(520, 310);
     await shot('10-who-names');
-    await key('w'); await sleep(4000); await shot('11-who-sheet'); await key('Escape');
+    await key('w'); await sleep(4000); await shot('11-who-sheet');
+    // (it closes at once, in the window that draws it too, by its own key as well: Biggi's report of 26 Dec 2026)
+    const drawn = async () => { for (const w of app.windows()) if (/overlay\.html\?win=main/.test(w.url())) return w.evaluate(() => document.querySelectorAll('.sheet').length); return -1; };
+    const shuts = async (k) => { const up = await drawn(), t0 = Date.now(); await key(k); while (Date.now() - t0 < 5000 && (await drawn()) > 0) await sleep(20); return { up, left: await drawn(), ms: Date.now() - t0 }; };
+    const byW = await shuts('w'); await key('w'); await sleep(900); const byEsc = await shuts('Escape');
+    check('app: who is that: W and Esc each close the list at once', [byW, byEsc].every((x) => x.up === 1 && !x.left && x.ms < 1500), JSON.stringify({ byW, byEsc }));
     await key('Escape'); await sleep(1500);
 
     // multiview: two mpv, the audio follows the click

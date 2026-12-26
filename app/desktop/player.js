@@ -15,7 +15,7 @@ import { gameById, shielded, isSeen } from '../tv/js/games.js';
 import { playLive, holdFilm } from '../tv/js/player.js';
 import { revealText } from '../tv/js/highlights.js';
 import { hm, leftText, fmtTime, teamPalette } from '../tv/js/util.js';
-import { ic, esc, menu, radio, confirm, sheet, tileOf, cleanCh, crestImg } from './ui.js';
+import { ic, esc, menu, radio, confirm, sheet, tileOf, cleanCh, crestImg, floatOpen, closeAllFloats } from './ui.js';
 import { floatRoot, setMirror, setPictures, setCursor, onPointerMove, sizeRoot } from './float.js';
 import { providerTrouble } from '../tv/js/session.js';
 import { limitReached, handOff } from './streams.js';
@@ -473,7 +473,8 @@ function whoHtml() {
   return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, deep: st.h - 172, w: st.w }) : '';
 }
 const personPage = (p) => openPerson({ film: holdFilm(), role: p.role, tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
-function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide, seekBy); }
+function whoSheet() { if (film()) oneMenu('p-who', openWho); }
+function openWho() { if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide, seekBy); }
 // the picture beside the cast instead of under it, where the window has the room
 function whoSide(on) {
   const side = on && innerWidth >= 1020;
@@ -930,8 +931,8 @@ function act(a, e, b) {
   if (a === 'zapup' || a === 'zapdown') return tune(P.index + (a === 'zapup' ? -1 : 1));
   if (a === 'mute') return mute();
   if (a === 'volset') return;
-  if (a === 'subs') return subsMenu();
-  if (a === 'options') return options();
+  if (a === 'subs') return oneMenu('p-subs', subsMenu);
+  if (a === 'options') return oneMenu('p-options', options);
   if (a === 'mini') return toMini();
   if (a === 'full') return fullscreen();
   if (a === 'retry') { failedOnce = false; if (P.recon) { clearTimeout(P.recon.t); P.recon.pending = false; P.recon.n = 0; } if (P.offline) return again(P.offline.at); if (P.rp) { P.rp.li = 0; return openAt(posNow() * 1000); } if (P.mode === 'vod' && P.played && !P.clip) return again(here()); return load(); }
@@ -939,7 +940,7 @@ function act(a, e, b) {
   if (a === 'external') return handOff(P.src?.url);
   if (a === 'reinstall') return T?.openExternal?.('https://github.com/Burger-Nice/tuner/releases/latest');
   if (a === 'next') return goNext();
-  if (a === 'eps') return episodesSheet();
+  if (a === 'eps') return oneMenu('p-eps', episodesSheet);
   if (a === 'skipch') { const n = replayView().nextCh; if (n) seekTo(Math.max(0, n.at / 1000 - 10)); return; }
   if (a === 'tolive') return toLive();
   if (a === 'tipoff') return emitEvent({ type: 'tipoff', session: P.s });
@@ -955,7 +956,7 @@ function act(a, e, b) {
   if (a === 'seekbar') return;
   void e; void b;
 }
-function togglePause() { if (!P || P.err || P.offline) return; const to = !M?.pause; if (M) M.pause = to; mset('pause', to); if (!to && P.dropped) load(); draw(); }
+function togglePause() { if (!P || P.err || P.offline) return; const to = !M?.pause; if (!to && menuUp === 'p-who' && floatOpen()) closeAllFloats(); if (M) M.pause = to; mset('pause', to); if (!to && P.dropped) load(); draw(); }
 function seekTo(sec) {
   if (!P || P.mode !== 'vod') return;
   let to = sec;
@@ -1020,6 +1021,10 @@ function channelList() {
 }
 
 // ---------- the keys (keys.js ids; main.js routes them here) ----------
+// the key that opened a menu closes it, and another menu's key takes its place: they were laid on top of each other, and
+// each needed its own Esc
+let menuUp = '';
+function oneMenu(id, open) { const same = floatOpen() && menuUp === id; closeAllFloats(); menuUp = same ? '' : id; if (!same) open(); }
 export function key(id, e) {
   if (!P || layout.mini) { if (id === 'p-mini' && layout.mini) { fromMini(); return; } return false; }
   showUi();
@@ -1031,15 +1036,15 @@ export function key(id, e) {
     case 'p-vol': return volume(/up/i.test(e.key) ? 5 : -5);
     case 'p-mute': return mute();
     case 'p-full': return fullscreen();
-    case 'p-subs': return subsMenu();
-    case 'p-audio': return audioMenu();
-    case 'p-quality': return copiesMenu();
+    case 'p-subs': return oneMenu('p-subs', subsMenu);
+    case 'p-audio': return oneMenu('p-audio', audioMenu);
+    case 'p-quality': return oneMenu('p-quality', copiesMenu);
     case 'p-speed': if (P.mode !== 'vod' || P.R) return; return setSpeed(e.key === ']' ? 1 : -1);
-    case 'p-options': return options();
+    case 'p-options': return oneMenu('p-options', options);
     case 'p-panel': return dock();
     case 'p-mini': return toMini();
     case 'p-next': if (hasNext()) goNext(); return;
-    case 'p-eps': return episodesSheet();
+    case 'p-eps': return oneMenu('p-eps', episodesSheet);
     case 'p-who': return whoSheet();
     case 'p-skip': if (skipNow()) return doSkip('press'); if (upCounts() || P.upnext?.endCard) return tooSoon() ? undefined : goNext(); return false;   // (not after Stay here)
     case 'p-esc': return escape();
@@ -1047,7 +1052,7 @@ export function key(id, e) {
     case 'l-zap': if (live) return tune(P.index + (/up/i.test(e.key) ? -1 : 1)); return false;
     case 'l-digits': if (live) return digit(e.key); return false;
     case 'l-last': if (live && lastLive) { const i = P.ring.findIndex((c) => c.id === lastLive); if (i >= 0) tune(i); } return;
-    case 'l-list': if (live) return channelList(); return false;
+    case 'l-list': if (live) return oneMenu('l-list', channelList); return false;
     case 'l-groups': if (live) return emitEvent({ type: 'need', session: P.s, what: 'groups' }); return false;
     case 'l-tolive': if (P.R) return toLive(); if (live) { lag.reset(); load(); return; } return false;
     case 'l-start': if (P.R || P.mode === 'vod') return seekTo(0); if (P.game?.kept) return emitEvent({ type: 'tipoff', session: P.s }); return false;
@@ -1405,6 +1410,7 @@ void tabT;
 let miniSize = { width: 480, height: 270 }, miniUp = false, miniT = 0;
 export async function toMini() {
   if (!P || !MPV || !mid || layout.mini) return;
+  if (menuUp === 'p-who') closeAllFloats();   // (the list is about the picture that leaves)
   const me = P, b = await T.mini.open();
   if (P !== me || !mid) { if (!P) T.mini.close(); return; }   // (it closed meanwhile)
   miniSize = { width: b.width, height: b.height };

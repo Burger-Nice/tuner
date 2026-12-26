@@ -62,7 +62,7 @@ export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture 
   pics?.addEventListener('scroll', () => pics.classList.toggle('down', pics.scrollTop > 4), { passive: true });   // (the rows fade out under the heading)
   pics?.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') crop(e.target); }, true);
   pics?.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
-  const me = open = { draw() { const b = s.el.querySelector('.body'); if (b) { const y = b.scrollTop, r = s.el.querySelector('.who-res'), h = res(); if (r._h !== h) { r._h = h; r.innerHTML = h; } b.innerHTML = body(); b.scrollTop = y; if (onLit) for (const ms of [30, 300]) setTimeout(() => { const r = open === me && b.querySelector('.who-row:hover, .who-row:focus'); if (r) onLit(shown[+r.dataset.act.slice(1)]); }, ms); } } };   // (the row under the pointer is somebody else's now, maybe)
+  const me = open = { draw() { const b = s.el.querySelector('.body'); if (b) { const y = b.scrollTop, r = s.el.querySelector('.who-res'), h = res(); if (r._h !== h) { r._h = h; r.innerHTML = h; } const w = body(); if (b._h !== w) { b._h = w; b.innerHTML = w; b.scrollTop = y; } if (onLit) for (const ms of [30, 300]) setTimeout(() => { const r = open === me && b.querySelector('.who-row:hover, .who-row:focus'); if (r) onLit(shown[+r.dataset.act.slice(1)]); }, ms); } } };   // (the row under the pointer is somebody else's now, maybe)
   const q = await whoQuery(), c = q ? await castFor(q) : { people: [], from: '' };
   if (open !== me) return;
   if (c) await photoFaces(c.people.slice(0, 60));
