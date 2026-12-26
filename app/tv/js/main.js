@@ -4,7 +4,7 @@ import { S, on, emit, settings, store } from './state.js';
 import { setBase, move, focus, entryOf, inLayer, topLayer } from './focus.js';
 import { closeTop, confirmMenu, overlayKey, toast } from './ui.js';
 import { initial } from './username.js';
-import { WORDS } from './noprov.js';
+import { noProvider, WORDS } from './noprov.js';
 import { register, go, pop, nav, current, screenDef, screenEl, focusTab, setBar, barHidden, refresh } from './router.js';
 import { staleGuides } from './guide.js';
 import { native } from './native.js';
@@ -219,6 +219,6 @@ start();
 // Lets the CI emulator test drive the app. Only present in test builds.
 if (window.TUNER_TEST) {
   window.__tunerTest = {
-    go, back, state: () => ({ tv: true, bridge: !!native, screen: current(), focus: document.activeElement?.dataset?.tab || document.activeElement?.className || '', acc: !!S.acc, games: nba.today.length, watching: watching() }),
+    go, back, state: () => ({ tv: true, bridge: !!native, screen: current(), focus: document.activeElement?.dataset?.tab || document.activeElement?.className || '', acc: !!S.acc && !noProvider(), games: nba.today.length, watching: watching() }),
   };
 }

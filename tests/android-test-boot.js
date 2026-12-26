@@ -65,7 +65,7 @@ window.TUNER_TEST = true;
       await press(['BACK'], 'account-back', 600);
       check('Back returns to the choices', !!$('[data-act="phone"]'));
       await press(['DPAD_CENTER'], 'setup-page', 600);
-      check('Get started: the setup page, on Live TV', document.activeElement?.dataset?.act === 'hubtv' && state()?.acc);
+      check('Get started: the setup page, on Live TV', document.activeElement?.dataset?.act === 'hubtv');
       await press(['DPAD_CENTER'], 'without-an-account', 600);
 
       // Sign in: the keyboard comes up only on OK, Back puts it away again.

@@ -371,6 +371,6 @@ async function start() {
 start();
 
 if (window.TUNER_TEST || new URLSearchParams(location.search).has('test')) {
-  window.__tunerTest = { go, push, back, emit, state: () => ({ desktop: true, screen: current(), acc: !!S.acc, games: nba.today.length, team: settings().nbaTeam || 'MEM', player: player.testState(), mv: mv.testState() }), player, mv, palette };
+  window.__tunerTest = { go, push, back, emit, state: () => ({ desktop: true, screen: current(), acc: !!S.acc && !noProvider(), games: nba.today.length, team: settings().nbaTeam || 'MEM', player: player.testState(), mv: mv.testState() }), player, mv, palette };
 }
 void store; void menu;

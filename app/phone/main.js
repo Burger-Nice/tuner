@@ -4,7 +4,7 @@ import './bridge.js';
 import { S, on, emit, settings } from '../tv/js/state.js';
 import { resume } from '../tv/js/session.js';
 import { username } from '../tv/js/username.js';
-import { WORDS } from '../tv/js/noprov.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { startNba, myGame, nba, liveShown } from '../tv/js/games.js';
 import { busy, ensure } from '../tv/js/catalog.js';
 import { staleGuides } from '../tv/js/guide.js';
@@ -117,6 +117,6 @@ async function start() {
 start();
 
 if (window.TUNER_TEST) {
-  window.__tunerTest = { go, push, back, state: () => ({ phone: true, screen: current(), acc: !!S.acc, games: nba.today.length, team: settings().nbaTeam || 'MEM', player: window.__phonePlayer?.state() || null }) };
+  window.__tunerTest = { go, push, back, state: () => ({ phone: true, screen: current(), acc: !!S.acc && !noProvider(), games: nba.today.length, team: settings().nbaTeam || 'MEM', player: window.__phonePlayer?.state() || null }) };
 }
 void esc;
