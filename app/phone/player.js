@@ -652,6 +652,7 @@ function drawTrack() {
   const tr = root.querySelector('.pv-track');
   if (!tr) return;
   const m = trackModel();
+  if (tr.dataset.seek !== (m.seek ? '1' : '0')) { draw(); return; }   // (the length came after the last redraw)
   tr.style.setProperty('--p', pct(m.p));
   const en = root.querySelector('.pv-ends .l');
   if (en) en.textContent = m.left;
