@@ -158,6 +158,65 @@ const which = process.argv[2] || 'desktop', H = 'http://127.0.0.1:8899';
       await ev(() => { window.__stubLate = 0; });
       await stop(); await forget();
     },
+    // the controls have hidden themselves: the card shows, at the same place as when they are up, and takes the pointer
+    async 'Up next while the controls are hidden'() {
+      await addons([]);
+      const card = () => ev(() => { const u = document.querySelector('.pv-upnext'); if (!u) return null; const r = u.getBoundingClientRect(), b = u.querySelector('[data-act="upstay"]').getBoundingClientRect(), hid = document.querySelector('.pv-layer:not(.up), .ov.away'), at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { hid: !!hid, seen: getComputedStyle(u).visibility === 'visible' && !!at?.closest('.pv-upnext'), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), x: b.left + b.width / 2, y: b.top + b.height / 2, btns: document.querySelector('.pv-btns')?.getBoundingClientRect().top || 0 }; });
+      await show(); await pick(1, 2); await until((x) => x.playing && x.next);
+      if (which === 'desktop') { await p.keyboard.press('f'); await p.mouse.move(700, 300); }
+      await wait(() => document.querySelector('.pv-layer:not(.up), .ov.away'), 8000);
+      await seek(38); await wait(() => document.querySelector('.pv-upnext'), 4000); await p.waitForTimeout(500);
+      const a = await card();
+      ok('the card shows with the controls hidden', a?.hid && a.seen, JSON.stringify(a));
+      if (which === 'desktop') {
+        await p.mouse.move(a.x, a.y); await p.waitForTimeout(400);
+        const c = await card();
+        ok('it stays where it is when they come, clear of the buttons', c && !c.hid && c.top === a.top && c.right === a.right && c.bottom < c.btns, JSON.stringify(c));
+        await p.mouse.click(c.x, c.y);
+      } else await ev(() => document.querySelector('.pv-upnext [data-act="upstay"]').click());
+      await p.waitForTimeout(300);
+      ok('Stay here puts it away', !(await card()) && (await now()).ep === 'S1E2');
+      if (which === 'desktop') {
+        const text = () => ev(() => document.querySelector('.pv-upnext')?.textContent || '');
+        const again = async () => { await seek(200); await p.keyboard.press('n'); await until((x) => x.playing && x.next); await p.waitForTimeout(900); await seek(38); await wait(() => /in \d+ s/.test(document.querySelector('.pv-upnext')?.textContent), 4000); };
+        await again(); await seek(9); await p.waitForTimeout(500);
+        ok('with less than 15 s left it counts to the end', /in [789] s/.test(await text()), await text());
+        await again(); const ep = (await now()).ep;
+        await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+        ok('a key pressed just as it comes does nothing', /in \d+ s/.test(await text()), await text());
+        await p.waitForTimeout(800); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+        ok('Esc stops the count, and full screen stays', !(await text()) && await ev(() => document.body.classList.contains('fs')), await text());
+        await end(); await wait(() => /Close player/.test(document.querySelector('.pv-upnext')?.textContent), 3000);
+        ok('at the end the card waits, with no count', /^Next episode(?! in)/.test(await text()) && (await now()).ep === ep, await text());
+        await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(400);
+        ok('going back into the episode puts it away', !(await text()), await text());
+        // a click on the picture pauses, and the count waits
+        await again(); await p.mouse.click(700, 300); await p.waitForTimeout(400);
+        const t1 = await text(); await p.waitForTimeout(1600); const t2 = await text();
+        ok('a click on the picture pauses, and the count waits', /Paused · S/.test(t1) && t1 === t2, `${t1} / ${t2}`);
+        await p.mouse.click(700, 300); await p.keyboard.press('e'); await p.waitForTimeout(400);
+        const m1 = await text(); await p.waitForTimeout(1600); const m2 = await text();
+        ok('and under an open menu', !!m1 && m1 === m2, `${m1} / ${m2}`);
+        await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+        ok('Esc there closes only the menu', /in \d+ s/.test(await text()), await text());
+        await p.keyboard.press('p'); await p.waitForTimeout(900);
+        const mini = () => ev(() => document.querySelector('.mini-layer.un .mini-un')?.textContent || '');
+        ok('the mini player says it too', /Next episode in \d+ s/.test(await mini()), await mini());
+        await ev(() => document.querySelector('[data-mact="stay"]').click()); await p.waitForTimeout(400);
+        ok('and stays when asked', !(await mini()));
+        await stop(); await forget();
+        // the next one's copies are slow to come: the card says so, and it can be called off
+        await addons(['cinemeta', 'northlight']);
+        await p.route('**/stream/series/tt9000020%3A4%3A2.json', async (r) => { await new Promise((x) => setTimeout(x, 5000)); await r.fulfill({ json: { streams: [] }, headers: { 'access-control-allow-origin': '*' } }).catch(() => {}); });
+        await show(); await wait(() => document.querySelector('[data-season="4"]')); await pick(4, 1); await until((x) => x.playing); await p.waitForTimeout(700);
+        await p.keyboard.press('n'); await p.waitForTimeout(300);
+        ok('a slow next one: the card says it is coming', /^Getting the next episode/.test(await text()), await text());
+        await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+        ok('and Esc calls it off', !(await text()) && (await now()).ep === 'S4E1', await text());
+        await p.unroute('**/stream/series/tt9000020%3A4%3A2.json');
+      }
+      await stop(); await forget();
+    },
     async 'the list, slow or behind'() {
       await addons(['cinemeta', 'northlight']);
       // an episode the add-ons have nothing for yet: found once they do, without leaving the player

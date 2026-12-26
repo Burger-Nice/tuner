@@ -388,7 +388,7 @@ function onEnded() {
     const i = P.index;
     sendProgress(true);
     if (hasNext()) {
-      if (P.upnext?.cancelled && !P.wantNext) { P.ended = true; endCard(); return; }
+      if ((P.upnext?.cancelled || (upCounts() && upHeld())) && !P.wantNext) { P.ended = true; endCard(); return; }   // (nor does it move on under an open menu)
       goNext();
       return;
     }
@@ -415,7 +415,8 @@ function goNext() {
   if (!P) return;
   emitEvent({ type: 'watched', session: P.s, index: P.index });
   if (P.entries[P.index + 1]) return nextEpisode();
-  P.wantNext = true; askNext(true); say('Getting the next episode…');
+  if (upCounts()) P.upnext = { cancelled: true };
+  P.wantNext = true; askNext(true); draw();   // (the card says so: Getting the next episode)
 }
 const nextLine = () => { const n = P.entries?.[P.index + 1]; return n ? { title: n.title || '', sub: n.sub || '' } : P.nextInfo && !P.nextInfo.last ? { title: P.nextInfo.title || '', sub: P.nextInfo.sub || '' } : { title: '', sub: '' }; };
 function nextEpisode() {
@@ -546,6 +547,7 @@ function place() {
   setPictures('main', [{ id: mid || 'pv', ...r }], onPicture);
   setMirror('main', !!(mid && MPV));
   draw();
+  placeLayer();   // (the same controls in a window of another size: draw() has nothing to do then)
 }
 window.addEventListener('resize', () => { if (P && !layout.mini) requestAnimationFrame(place); });
 T?.win?.onState?.((s) => { if ('fullscreen' in s && P) { layout.fs = !!s.fullscreen; document.body.classList.toggle('fs', layout.fs); setTimeout(place, 60); } if (s.hidden && P && !M?.pause) mset('pause', true); });
@@ -564,7 +566,7 @@ function onPicture(ev) {
   if (!P) return;
   if (layout.mini && ev.win === 'mini') return miniPointer(ev);
   showUi();
-  if (ev.type === 'click') { if (P.upnext && !P.upnext.cancelled) return; togglePause(); }
+  if (ev.type === 'click') togglePause();
   else if (ev.type === 'dblclick') { togglePause(); fullscreen(); }
   else if (ev.type === 'wheel') volume(ev.dy < 0 ? 5 : -5);
   else if (ev.type === 'contextmenu') options({ x: ev.x, y: ev.y });
@@ -652,6 +654,7 @@ function corner() {
     return m.end ? [`Ends at ${hm(m.end)}`, leftText((m.end - Date.now()) / 1000)] : ['', ''];
   }
   const d = M?.d, t = M?.t || 0;
+  if (P.ended) return ['Finished', ''];
   if (M?.pause && d) return ['Paused', `Ends at ${hm(Date.now() + (d - t) * 1000)} if you play now`];
   return d ? [`Ends at ${hm(Date.now() + (d - t) * 1000)}`, leftText(d - t)] : ['', ''];
 }
@@ -748,14 +751,31 @@ function bannerHtml() {
   const p = m.start && m.end ? (Date.now() - m.start) / (m.end - m.start) : 0;
   return `<div class="pv-banner">${tileOf(c)}<div class="col"><div class="no">${esc(String(c.num || ''))} · ${esc(cleanCh(c.name))}${P.game ? '' : ' <span class="a-live compact">Live</span>'}</div><b>${esc(P.game ? P.game.title : m.now || 'No guide information')}</b>${m.start ? `<div class="tm">${hm(m.start)} – ${hm(m.end)}<span class="bar4"><i style="width:${pct(p)}"></i></span>${m.next ? `<span>Next · ${esc(m.next)}${m.nextStart ? ` ${hm(m.nextStart)}` : ''}</span>` : ''}</div>` : ''}</div><div class="feeds">${esc(P.ringName)} · ${P.index + 1} of ${P.ring.length}</div></div>`;
 }
+const upCounts = () => !!P?.upnext && !P.upnext.cancelled;
+// what is left of the count: never more than what is left of the episode, which moves on at its end anyway
+const toEnd = () => (M?.d ? Math.max(0, M.d - (M.t || 0)) / (M.speed || 1) : 15);
+const upLeft = () => Math.max(0, Math.ceil(Math.min((P.upnext.at + 15000 - Date.now()) / 1000, toEnd())));
+// (a key or a click meant for something else, just as the card came)
+const tooSoon = () => Date.now() - (P.upnext?.shown || 0) < 700;
+// (an open sheet or menu can cover the card: the count waits for it, as it does while paused)
+const upHeld = () => !!M?.pause || !!document.querySelector('#floats .fl');
+const upTitle = (short) => (P.wantNext ? 'Getting the next episode…' : !upCounts() ? 'Next episode' : `Next ${short ? '' : 'episode '}in ${upLeft()} s`);
+const upLine = () => [upCounts() && M?.pause ? 'Paused' : '', upName()].filter(Boolean).join(' · ');
+// "Getting the next episode…" called off: it is lined up when it comes, and doesn't start by itself
+function cancelNext() { P.wantNext = false; if (P.ended || M?.eof) { P.ended = true; endCard(); } else draw(); }
+function stayHere() { P.upnext = { ...P.upnext, cancelled: true }; draw(); }
+// ("S1 · E3 · Episode 3: Whiteout" says its number twice)
+const upName = () => { const n = nextLine(); return (n.sub || n.title || '').replace(/(E0*(\d+) · )Episode 0*\2(?:\s*[:–-]\s*)(?=\S)/i, '$1'); };
 function upnextHtml() {
-  const u = P.upnext;
-  const nl = nextLine();
-  if (!u || u.cancelled) return u?.endCard ? `<div class="pv-upnext"><span class="disc">${ic('next')}</span><div class="col"><small>Next episode</small><b>${esc(nl.title)}</b><span>${esc(nl.sub)}</span></div><button class="pill noicon" data-act="upnow">Play now · Enter</button><button class="ghost" data-act="close">Close</button></div>` : '';
-  const left = Math.max(0, Math.ceil((u.at + 15000 - Date.now()) / 1000));
-  return `<div class="pv-upnext"><span class="ring" style="--p:${pct(1 - left / 15)}"><b>${left}</b></span><div class="col"><small>Next episode in ${left} s</small><b>${esc(nl.title)}</b><span>${esc(nl.sub)}</span></div><button class="pill noicon" data-act="upnow">Play now · Enter</button><button class="ghost" data-act="upstay">Stay here</button></div>`;
+  const u = P.upnext, counts = upCounts(), paused = counts && !!M?.pause;
+  if (!counts && !u?.endCard && !P.wantNext) return '';
+  const name = upLine(), left = counts ? upLeft() : 0;
+  const disc = `<span class="ring${counts ? '' : ' end'}" style="--p:${pct(left / (u?.from || 15))}"><i>${ic('next')}</i></span>`;
+  const no = P.wantNext ? '<button class="ghost" data-act="upcancel">Cancel<span class="k">Esc</span></button>' : counts ? '<button class="ghost" data-act="upstay">Stay here<span class="k">Esc</span></button>' : '<button class="ghost" data-act="close">Close player<span class="k">Esc</span></button>';
+  return `<div class="pv-upnext${counts && Date.now() - u.at < 400 ? ' new' : ''}${paused ? ' held' : ''}">${disc}<div class="col"><b>${upTitle()}</b>${name ? `<small>${esc(name)}</small>` : ''}</div>${P.wantNext ? '' : '<button class="pill noicon" data-act="upnow">Play now<span class="k">Enter</span></button>'}${no}</div>`;
 }
 let lastHtml = '';
+// (Up next is the layer's own, not the controls': it shows while they are hidden, and stays where it is when they come)
 function draw() {
   document.documentElement.classList.toggle('pv-up', !!P && !layout.mini && !!(uiUp || M?.pause || P.err));
   if (!P) { floatRoot('main').querySelector('.pv-layer')?.remove(); return; }
@@ -767,8 +787,8 @@ function draw() {
     <div class="nohit pv-scrim-t"></div><div class="nohit pv-scrim-b"></div>
     <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span></div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
     <div class="pv-corner"><b>${c1}</b><span>${c2 || ''}</span></div>
-    <div class="pv-bottom">${upnextHtml()}${buttonsHtml()}${trackHtml()}${hintLine()}</div>
-    ${bannerHtml()}${chip}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}
+    <div class="pv-bottom">${buttonsHtml()}${trackHtml()}${hintLine()}</div>
+    ${bannerHtml()}${upnextHtml() || chip}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}
   </div>`;
   const layer = floatRoot('main').querySelector('.pv-layer');
   if (html === lastHtml && layer) return;
@@ -853,6 +873,7 @@ function scrub(x) {
   if (bub) { bub.hidden = false; bub.style.left = pct(f); bub.textContent = fmtTime(sec); }
 }
 function act(a, e, b) {
+  if (b?.closest('.pv-upnext') && a !== 'upcancel' && tooSoon()) return;
   if (a === 'pause') return togglePause();
   if (a === 'rew' || a === 'fwd') return seekBy((a === 'rew' ? -1 : 1) * (isGame() ? 60 : 10));
   if (a === 'start') return seekTo(0);
@@ -875,7 +896,8 @@ function act(a, e, b) {
   if (a === 'panel') return dock();
   if (a === 'skip-seg') return doSkip('press');
   if (a === 'upnow') return goNext();
-  if (a === 'upstay') { P.upnext = { ...P.upnext, cancelled: true }; draw(); return; }
+  if (a === 'upstay') return stayHere();
+  if (a === 'upcancel') return cancelNext();
   if (a === 'close') return end({});
   if (a === 'skipback') { const b0 = P.skipped; P.skipped = null; if (b0) seekTo(b0.from); return; }
   if (a === 'seekbar') return;
@@ -900,7 +922,8 @@ function seekTo(sec) {
   to = Math.max(0, to);
   if (M) M.t = to;
   mcmd(['seek', to, 'absolute+exact']);
-  if (P.upnext && !P.upnext.cancelled) P.upnext = null;
+  if (upCounts()) P.upnext = null;
+  if (P.upnext?.endCard) { P.upnext = { cancelled: true }; P.ended = false; draw(); }   // (back into this one: the card at its end comes again there)
   drawTrack();
 }
 function seekBy(sec) { if (!P || P.mode !== 'vod') return; seekTo(posNow() + sec); say(`${sec < 0 ? '−' : '+'}${Math.abs(sec) >= 60 ? `${Math.abs(sec) / 60} min` : `${Math.abs(sec)} s`}`, 900); }
@@ -964,7 +987,7 @@ export function key(id, e) {
     case 'p-mini': return toMini();
     case 'p-next': if (hasNext()) goNext(); return;
     case 'p-eps': return episodesSheet();
-    case 'p-skip': if (skipNow()) return doSkip('press'); if (P.upnext && (!P.upnext.cancelled || P.upnext.endCard)) return goNext(); return false;   // (not after Stay here)
+    case 'p-skip': if (skipNow()) return doSkip('press'); if (upCounts() || P.upnext?.endCard) return tooSoon() ? undefined : goNext(); return false;   // (not after Stay here)
     case 'p-esc': return escape();
     case 'p-close': return end({});
     case 'l-zap': if (live) return tune(P.index + (/up/i.test(e.key) ? -1 : 1)); return false;
@@ -983,6 +1006,10 @@ function digit(d) { digs = (digs + d).slice(-4); say(`Channel ${digs}`, 1500); c
 // Esc: full screen, then the controls, then the player (SPEC 8's one ladder)
 export function escape() {
   if (!P) return;
+  if (P.wantNext) return cancelNext();
+  if ((upCounts() || P.upnext?.endCard) && tooSoon()) return;
+  if (upCounts()) return stayHere();
+  if (P.upnext?.endCard) return end({});   // (as Back on the TV's)
   if (layout.fs) return fullscreen(false);
   if (uiUp && !M?.pause && !P.err) { uiUp = false; setCursor('main', 'none'); draw(); return; }
   leave();
@@ -1251,15 +1278,18 @@ function segments() {
   // Up next: at the credits (known), else the last 40 s of an episode with one after it
   if (hasNext() && !P.upnext && d) {
     const cr = (s.credits || [])[0]?.start || (s.preview || [])[0]?.start || 0;
-    const at = cr > 0 && cr < d ? cr : d - 40000;
-    if (t >= at && t < d - 1000) { P.upnext = { at: Date.now() }; draw(); }
+    const at = cr > 0 && cr < d ? Math.min(cr, d - 15000 * (M.speed || 1)) : d - 40000;   // (the whole count fits)
+    if (t >= at && t < d - 1000) { P.upnext = { at: Date.now(), shown: Date.now(), from: Math.min(15, toEnd()) }; draw(); }
   }
-  if (P.upnext && !P.upnext.cancelled && M.pause) P.upnext.at += Date.now() - segAt;   // (paused: its count waits)
+  if (upCounts()) {
+    if (upHeld()) { P.upnext.at += Date.now() - segAt; P.upnext.held = !M.pause; }
+    else if (P.upnext.held) { P.upnext.held = false; P.upnext.at = Math.max(P.upnext.at, Date.now() - 10000); }   // (at least 5 s once the menu closes)
+  }
   segAt = Date.now();
   if (P.upnext && !P.upnext.cancelled && Date.now() - P.upnext.at >= 15000) { P.upnext = { cancelled: true }; goNext(); }
   else if (P.upnext && !P.upnext.cancelled) draw();
 }
-function endCard() { P.upnext = { cancelled: true, endCard: true }; uiUp = true; draw(); }
+function endCard() { P.upnext = { cancelled: true, endCard: true, shown: Date.now() }; uiUp = true; draw(); }
 function introMenu() {
   const s = seg0();
   radio('Intros in this show', [{ v: 'auto', l: 'Skip by themselves' }, { v: 'button', l: 'Show the Skip intro button' }, { v: '', l: 'Same as Account' }], s.show?.choice || '', (v) => emitEvent({ type: 'setting', session: P.s, key: 'skipShow', show: s.show.key, value: v || null, index: P.index }));
@@ -1370,9 +1400,12 @@ function drawMini() {
   if (!P || !layout.mini) return;
   const tb = titleBlock(), g = P.game, live = P.mode === 'live';
   const line = P.recon || P.offline ? esc(P.offline ? 'This PC is offline' : 'Trying again…') : g?.hidden ? `${ic('eyeOff')}Score hidden` : live ? esc(corner()[0] || '') : esc(corner()[1] || '');
-  const html = `<div class="pass mini-layer${miniUp || M?.pause ? ' up' : ''}"><div class="nohit mini-scrim"></div>
+  const up = upCounts() || P.upnext?.endCard || P.wantNext, name = up ? upLine() : '';
+  // (its own row at the bottom: with the pointer there, the buttons come above it and it doesn't move)
+  const row = up ? `<div class="mini-un"${upCounts() ? ` style="--f:${(upLeft() / (P.upnext.from || 15)).toFixed(3)}"` : ''}><div class="col"><b>${upTitle(miniSize?.width < 420)}</b>${name ? `<small>${esc(name)}</small>` : ''}</div>${P.wantNext ? '' : '<button class="pill noicon sm" data-mact="next">Play now</button>'}${upCounts() ? '<button class="ghost sm" data-mact="stay">Stay here</button>' : P.wantNext ? '<button class="ghost sm" data-mact="nonext">Cancel</button>' : ''}</div>` : '';
+  const html = `<div class="pass mini-layer${miniUp || M?.pause ? ' up' : ''}${up ? ' un' : ''}"><div class="nohit mini-scrim"></div>
     <div class="mini-top" data-drag="1">${live ? '<span class="a-live compact">Live</span>' : ''}<span class="ch">${esc(cleanCh(chNow()?.name || tb.sub?.[0] || ''))}</span><span class="sp"></span><button class="ib" data-mact="top" aria-label="Pin">${ic('pin')}</button><button class="ib" data-mact="close" aria-label="Close">${ic('close')}</button></div>
-    <div class="mini-bot"><div class="col"><b>${esc(tb.name)}</b><small>${line}</small></div><button class="ib" data-mact="pause" aria-label="Pause">${ic(M?.pause ? 'play' : 'pause')}</button><button class="ib" data-mact="mute" aria-label="Mute">${ic(M?.mute ? 'mute' : 'vol')}</button><button class="ib" data-mact="back" aria-label="Back to Rapt">${ic('full')}</button></div></div>`;
+    <div class="mini-bot"><div class="col">${up ? '' : `<b>${esc(tb.name)}</b><small>${line}</small>`}</div><button class="ib" data-mact="pause" aria-label="Pause">${ic(M?.pause ? 'play' : 'pause')}</button><button class="ib" data-mact="mute" aria-label="Mute">${ic(M?.mute ? 'mute' : 'vol')}</button><button class="ib" data-mact="back" aria-label="Back to Rapt">${ic('full')}</button></div>${row}</div>`;
   const r = floatRoot('mini');
   if (r._html !== html) { r.innerHTML = html; r._html = html; }
 }
@@ -1382,6 +1415,10 @@ floatRoot('mini').addEventListener('click', (e) => {
   const a = b.dataset.mact;
   if (a === 'pause') togglePause();
   if (a === 'mute') mute();
+  if ((a === 'stay' || a === 'next') && tooSoon()) return;
+  if (a === 'stay') stayHere();
+  if (a === 'nonext') cancelNext();
+  if (a === 'next') goNext();
   if (a === 'back') fromMini();
   if (a === 'top') toggleTop();
   if (a === 'close') end({});
