@@ -2,6 +2,8 @@
 // internet, ffmpeg and the models (node scripts/fetch-faces.js), so it runs on CI, not with the other tests:
 //   node tests/who/measure.js <out.json> [casts | trailers | cover]     (the two halves can run side by side; each stops after 35 minutes
 //   with what it has)
+// SMALL=<model.onnx> also runs that face model on the same pictures and reports both side by side (`compare`);
+// SHARD=0/6 takes every sixth trailer film (each machine is let through by Wikimedia at its own pace).
 // 1. trailers: frames of old film trailers on Wikimedia Commons, whose file names say who is in them, against the film's cast
 // 2. shows: TVmaze's pictures of actors in the part, against the photos of the show's whole cast (that picture left out)
 // 3. films: the same pictures against the casts of newer films; strangers: people who are not in the film
@@ -38,23 +40,45 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
   ort.env.wasm.numThreads = 1;
   const model = (n) => new Uint8Array(fs.readFileSync(path.join(root, 'vendor/faces', n)));
   const E = await engine(ort, model('yunet.onnx'), model('sface.onnx'));
+  const small = process.env.SMALL ? new Uint8Array(fs.readFileSync(process.env.SMALL)) : null;
+  const E2 = small ? await engine(ort, model('yunet.onnx'), small) : null;
+  const took = [0, 0];
+  const [shard, shards] = (process.env.SHARD || '0/1').split('/').map(Number);
   const cache = new Map();
-  // the faces of a picture on the web: [] when it has none, null when it could not be had
-  async function faces(url) {
-    if (cache.has(url)) return cache.get(url);
+  const kept = new Map();   // (a still is looked at twice: as it is, and softened)
+  async function bytes(url) {
+    if (kept.has(url)) return kept.get(url);
+    const r = await polite(url);
+    if (!r.ok) tally(`http ${r.status} ${new URL(url).host}`);
+    const b = r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+    if (kept.size > 40) kept.delete(kept.keys().next().value);
+    kept.set(url, b);
+    return b;
+  }
+  // the faces of a picture on the web (`soft`: the height of its face; the picture is shrunk until that face is 90 px high
+  // and blown up again, as a small or blurred face in a film): [] when it has none, null when it could not be had
+  async function faces(url, soft = false) {
+    const key = `${soft} ${url}`;
+    if (cache.has(key)) return cache.get(key);
     let out = null;
     try {
-      const r = await polite(url);
-      if (r.ok) {
-        const b = Buffer.from(await r.arrayBuffer());
+      const b = await bytes(url);
+      if (b) {
         const size = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', '-'], { input: b, stdio: ['pipe', 'pipe', 'ignore'] }).toString().trim().split('\n')[0].split(',').map(Number);
         const k = Math.min(1, 1920 / Math.max(size[0], size[1])), w = Math.round(size[0] * k), h = Math.round(size[1] * k);
-        const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', '-', '-frames:v', '1', '-vf', `scale=${w}:${h}`, '-pix_fmt', 'rgba', '-f', 'rawvideo', '-'], { input: b, maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'ignore'] });
+        const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', '-', '-frames:v', '1', '-vf', soft ? `scale=${Math.max(2, Math.round(w * 90 / Math.max(90, soft)))}:-1,scale=${w}:${h}` : `scale=${w}:${h}`, '-pix_fmt', 'rgba', '-f', 'rawvideo', '-'], { input: b, maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'ignore'] });
+        const t0 = performance.now();
         out = await E.look({ data: raw, width: w, height: h });
+        if (E2) {
+          const t1 = performance.now(), o2 = await E2.look({ data: raw, width: w, height: h }), t2 = performance.now();
+          if (o2.length !== out.length) throw new Error('the two models saw different faces');   // (the finder is the same)
+          out.forEach((x, i) => { x.vec2 = o2[i].vec; });
+          took[0] += t1 - t0; took[1] += t2 - t1;
+        }
         tally(`picture ${out.length ? 'with a face' : 'without a face'}`);
-      } else tally(`http ${r.status} ${new URL(url).host}`);
+      }
     } catch (e) { tally(`error ${e.name} ${String(e.message).slice(0, 60)}`); }
-    cache.set(url, out);
+    cache.set(key, out);
     return out;
   }
   // a cast member's numbers: the largest face of each photo; a photo with two faces of like size says nothing
@@ -64,17 +88,20 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
       const vecs = [];
       for (const u of p.photos) {
         const f = await faces(u);
-        if (f?.length && !(f[1] && f[1].h > f[0].h * 0.6)) vecs.push(f[0].vec);
+        if (f?.length && !(f[1] && f[1].h > f[0].h * 0.6)) vecs.push(f[0]);
       }
       g.push({ key: p.key, name: p.name, vecs });
     }
     return g;
   }
   const rows = [];
+  function score(who, f, g, v) {
+    const l = g.filter((p) => p.vecs.length).map((p) => ({ key: p.key, name: p.name, s: Math.max(...p.vecs.map((x) => near(x[v], f[v]))) })).sort((a, b) => b.s - a.s);
+    return l.length ? { has: l.some((x) => x.key === who.key), ok: l[0].key === who.key, top: l[0].name, s: +l[0].s.toFixed(3), gap: +(l[0].s - (l[1]?.s ?? 0)).toFixed(3), own: +(l.find((x) => x.key === who.key)?.s ?? 0).toFixed(3), n: l.length } : null;
+  }
   function judge(set, title, who, f, g) {
-    const l = g.filter((p) => p.vecs.length).map((p) => ({ key: p.key, name: p.name, s: Math.max(...p.vecs.map((v) => near(v, f.vec))) })).sort((a, b) => b.s - a.s);
-    if (!l.length) return;
-    rows.push({ set, title, who: who.name, has: l.some((x) => x.key === who.key), ok: l[0].key === who.key, top: l[0].name, s: +l[0].s.toFixed(3), gap: +(l[0].s - (l[1]?.s ?? 0)).toFixed(3), own: +(l.find((x) => x.key === who.key)?.s ?? 0).toFixed(3), h: Math.round(f.h), n: l.length });
+    const now = score(who, f, g, 'vec');
+    if (now) rows.push({ set, title, who: who.name, h: Math.round(f.h), ...now, ...(E2 ? { small: score(who, f, g, 'vec2') } : {}) });
   }
   const cover = [], casts = {};
   for (const [kind, ids] of [['movie', FILMS], ['series', SHOWS]]) for (const id of PART === 'trailers' ? [] : ids) {
@@ -97,6 +124,7 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
       const f = await faces(u);
       if (f?.length !== 1) continue;
       judge('shows', id, p, f[0], g);
+      if (E2) { const q = await faces(u, f[0].h); if (q?.length === 1) judge('shows, soft', id, p, q[0], g); }
       parts.set(p.name, [...(parts.get(p.name) || []), u]);
     }
   }
@@ -122,8 +150,9 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
     }
   }
   console.log('trailers:', seen.size, 'films');
-  let films = 0;
+  let films = 0, nth = 0;
   for (const [film, shots] of seen) {
+    if (nth++ % shards !== shard) continue;
     if (films >= 90 || late()) break;
     const r = await polite(`https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=en&type=item&limit=7&search=${encodeURIComponent(film)}`);
     const ids = r.ok ? ((await r.json()).search || []).filter((x) => /film/i.test(x.description || '')).map((x) => x.id) : [];
@@ -153,7 +182,16 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
       sum[set][`${t}/${gap}`] = `${said.length} said, ${said.filter((x) => !x.ok).length} wrong, ${said.filter((x) => x.ok).length} right`;
     }
   }
-  fs.writeFileSync(process.argv[2] || 'measure.json', JSON.stringify({ cover, count, sum, rows }, null, 1));
+  // as the app decides it (match.js): named plainly, 'Possibly', or nobody
+  const compare = {};
+  if (E2) for (const set of new Set(rows.map((x) => x.set))) {
+    const l = rows.filter((x) => x.set === set);
+    const say = (get) => { const o = { plain: 0, plainWrong: 0, maybe: 0, maybeWrong: 0 }; for (const x of l) { const r = get(x); if (r.s < 0.363 || r.gap < 0.06) continue; const k = r.s >= 0.45 ? 'plain' : 'maybe'; o[k]++; if (!r.ok) o[`${k}Wrong`]++; } return o; };
+    compare[set] = { faces: l.length, now: say((x) => x), small: say((x) => x.small) };
+  }
+  const size = E2 ? { bytes: small.length, sha256: require('crypto').createHash('sha256').update(small).digest('hex'), msNow: Math.round(took[0]), msSmall: Math.round(took[1]) } : undefined;
+  if (E2) console.log('COMPARE', JSON.stringify({ size, compare }));
+  fs.writeFileSync(process.argv[2] || 'measure.json', JSON.stringify({ cover, count, sum, compare, size, rows }, null, 1));
   console.log(JSON.stringify({ count, sum }, null, 1));
   for (const x of rows.filter((x) => x.s >= 0.33 && !x.ok)) console.log(JSON.stringify(x));
 })().catch((e) => { console.error(e); process.exit(1); });
