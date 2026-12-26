@@ -26,7 +26,8 @@ not been tried on a real TV or PC.
   end of the sheet on Windows and the iPhone, each opening the photo's own page with its licence.
 - An episode's guests stay behind "Show this episode's guests": that list can give away who turns up.
 - Picking someone opens their page (`design/ui-v1/people/SPEC.md`). The player closes first, its place kept, and Back from the
-  page plays the film on from there (`holdFilm` / `resumeFilm` in `app/tv/js/player.js`); the page says so.
+  page opens the film where it was left (`holdFilm` / `resumeFilm` in `app/tv/js/player.js`): paused on that picture with its names on the TV
+  and Windows, the person he came from in the focus on the TV; the iPhone, which has no names, plays on.
 - **The iPhone has the cast sheet only.** Copying a frame out of its web player isn't something to count on, and wasn't tried.
 - Account > Playback > **Who is that? on pause** (`whoOnPause`, on from the start). Off, a pause looks at nothing; opening
   the sheet on a paused picture still does.
@@ -38,8 +39,14 @@ not been tried on a real TV or PC.
   content in connection with machine learning and AI, and matching faces is that. **This feature asks TMDB for nothing.**
 - Films: the cast from Wikidata (CC0) and photos from Wikimedia Commons. Most Commons licences ask for the photographer's
   name, so each photo's credit is in the sheet.
+- Wikidata leaves out many supporting actors (26 Dec 2026: 10 of the 21 billed in Knives Out, 12 of 16 in The Holdovers), so a film's
+  cast is filled in, and put in billing order, from the Cast section of its English Wikipedia article (CC BY-SA, credited).
 - Series: the cast, the guests and the photos, some of them in the part, from TVmaze (CC BY-SA, credited in the sheet).
-  TVmaze also fills in for a film's cast without a Commons photo: the same name and the same birthday, or not at all.
+  Its guest lists have gaps, so who comes back in the season is looked for too (`regulars`): never listed, named only when recognised.
+  TVmaze also fills in for a film's cast without a photo: the same name and birthday, or the only one of that name when a birthday isn't known.
+- Everybody is looked at, in turn: the leads, this episode's guests, the rest of the main cast, the regulars (`who.js` `inTurn`). It
+  stopped at 45 once, which left out most guests of a show with 40 leads.
+- Not used: TheTVDB, whose API licence leaves its images out (https://www.thetvdb.com/tos).
 - What those sites learn: the title's IMDb id and which photos were fetched. The paused picture and the faces' numbers never
   leave the device.
 - **Open**: SFace's training pictures are not documented (opencv_zoo issue 313, unanswered), and such sets are often for
@@ -143,6 +150,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Twenty-sixth | | 8.4 | |
 | Twenty-seventh | | 8.4 | |
 | Twenty-eighth | | 8.3 | |
+| Twenty-ninth | 8.2 | 8.2 | |
 
 After the Windows release (0.4.301) the owner said the list took a while to close. W opened another list on top of the one
 that was up, and each needed its own Esc. Now the key that opens one of the player's menus closes it, another menu takes its

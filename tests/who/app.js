@@ -79,6 +79,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
   const film = { id: 'tt9000001', kind: 'movie', name: 'The Long Night', _title: 'The Long Night' };
   const episode = { id: 'tt9000020:1:2', kind: 'episode', season: 1, ep: 2, name: 'Hands', seriesName: 'The Bear', imdbSeries: 'tt9000020' };
   const M = `${H}/addon-media/k/nl.mp4`;
+  film.url = M;
   const start = async (it, session) => {
     await ev(async ([x, url]) => {
       const { ctx } = await import(new URL('tv/js/player.js', location.href).href);
@@ -198,7 +199,9 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     ok('and doesn\'t say who they play', !(await ev(() => /Captain Reyes/.test(document.body.innerText))));
     ok('it offers the way back to the film', await ev(() => /Back to The Long Night/.test([...document.querySelectorAll('.pn-film')].find((e) => e.offsetParent)?.innerText || '')));
     await p.keyboard.press('Escape');
-    ok('Back plays the film on', await wait(async () => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); return ctx.cur?.items?.[0]?.id === 'tt9000001' && window.__stub.inst.size === 1 && !document.querySelector('.pn-film')?.offsetParent; }));
+    ok('Back opens the film again', await wait(async () => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); return ctx.cur?.items?.[0]?.id === 'tt9000001' && window.__stub.inst.size === 1 && !document.querySelector('.pn-film')?.offsetParent; }));
+    await ev(() => { const id = [...window.__stub.inst.keys()][0]; for (const [name, value] of [['width', 1920], ['height', 1080]]) window.__stub.event(id, { type: 'prop', name, value }); });
+    ok('paused where it was, with the names', await wait(() => /Ada Holm/.test(document.querySelector('.who-tag')?.innerText || '') && [...window.__stub.inst.values()][0].pause));
     await ev(() => window.TUNER_NATIVE.player.stop()); await p.waitForTimeout(500);
     // nobody can be asked
     down = true;
@@ -278,7 +281,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     ok('someone in the panel: the player closes, then their page', await wait(() => window.__stops === 1 && /Ada Holm/.test(document.querySelector('.s-person, [data-screen="person"], #person')?.innerText || document.body.innerText)));
     await shot('person');
     for (let i = 0; i < 8 && !(await ev(() => window.__play)); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(700); }   // (the first key ends the start-up's picture)
-    ok('Back plays the film on from there', await wait(() => window.__play?.entries?.[0]?.id === 'movie:tt9000001' && window.__play.entries[0].startAt === 3), JSON.stringify(await ev(() => window.__play?.entries?.[0] || null)));
+    ok('Back opens the film where it was left, paused', await wait(() => window.__play?.entries?.[0]?.id === 'movie:tt9000001' && window.__play.entries[0].startAt === 5 && window.__play.entries[0].held && window.__play.entries[0].who === 'Q1'), JSON.stringify(await ev(() => window.__play?.entries?.[0] || null)));
     // the photos are read ahead, once, after a minute and a half
     await ev(async (it) => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); ctx.cur = { kind: 'vod', items: [it], index: 0, session: 6 }; window.__cmds.length = 0; }, episode);
     await ev(() => { for (let t = 0; t <= 60; t += 10) window.__native({ type: 'progress', index: 0, t, d: 1500 }); window.__native({ type: 'progress', index: 0, t: 900, d: 1500 }); });

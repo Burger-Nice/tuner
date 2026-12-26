@@ -343,7 +343,12 @@ window.TUNER_TEST = true;
         await press(['DPAD_CENTER'], 'who-real-person', 5000);
         if (state()?.screen === 'person') {
           await press(['BACK'], 'who-real-back', 4000);
-          check('who is that: Back from a person plays the film on', state()?.watching);
+          check('who is that: Back from a person opens the film again', state()?.watching);
+          let again = '';
+          for (let i = 0; i < 10 && !again; i++) { again = await say(); if (!again) await wait(1500); }
+          report('info', { whoBack: again });
+          if (shown) check('who is that: paused where it was, with the names', !!again, { again });
+          await shot('who-real-back-names');
         }
         await PL.stopPlayer?.();
         nat.player.stop();

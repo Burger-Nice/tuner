@@ -103,6 +103,9 @@ public class PlayerActivity extends AppCompatActivity {
         boolean artDark;
         int num;
         long start;
+        boolean held;      // starts paused, on the very picture it was left at (Back from somebody's page), with their name (who) in the focus
+        long startMs;
+        String who;
         // a film's or an episode's copy (design/ui-v1/addons/PORT-NATIVE.md 1): its own request headers (an add-on's
         // proxy headers: they can hold a debrid key, so never logged or shown), a MIME hint, where it comes from, its
         // identity, the next copies as identities, the binge group, the IMDb key and the runtime (seconds)
@@ -129,6 +132,9 @@ public class PlayerActivity extends AppCompatActivity {
             }
             e.num = o.optInt("num", 0);
             e.start = (long) o.optDouble("startAt", 0);
+            e.held = o.optBoolean("held");
+            e.startMs = Math.round(1000 * o.optDouble("startAt", 0));
+            e.who = str(o, "who");
             e.mime = str(o, "mime");
             e.source = str(o, "source");
             e.sourceKind = str(o, "sourceKind");
@@ -500,6 +506,7 @@ public class PlayerActivity extends AppCompatActivity {
             }
             @Override public void onRenderedFirstFrame() {
                 vodWaits = 0;
+                if (held) { held = false; if (!player.getPlayWhenReady()) who.returned(cur.who); }
                 if (ho != null) ho.firstFrame();
                 if (guardLive) { guardLive = false; liveGuardUntil = SystemClock.uptimeMillis() + 800; }
                 long shown = SystemClock.uptimeMillis() - zapAt;
@@ -598,9 +605,11 @@ public class PlayerActivity extends AppCompatActivity {
             Reports.playFact("what", live ? "live" : cur.addon() ? "addon" : "vod");
             Reports.playFact("resumed", !live && cur.start > 30);
             { String low = cur.url.toLowerCase(java.util.Locale.ROOT); Reports.playFact("container", low.contains(".m3u8") ? "m3u8" : low.endsWith(".ts") || low.contains("/mpegts") ? "ts" : low.contains(".mp4") ? "mp4" : low.contains(".mkv") ? "mkv" : "other"); }
-            player.setMediaSources(sources(ring), index, cur.start > 30 ? cur.start * 1000 : 0);
+            held = cur.held && who != null;
+            cur.held = false;
+            player.setMediaSources(sources(ring), index, held ? cur.startMs : cur.start > 30 ? cur.start * 1000 : 0);
             player.prepare();
-            player.play();
+            if (!held) player.play();
             vod.setItem(cur, index < ring.size() - 1);
             vod.show();
             TunerPlayerPlugin.emit(event("track"));
@@ -1369,6 +1378,10 @@ public class PlayerActivity extends AppCompatActivity {
     boolean whoPickedHidden() { return who != null && who.pickedHidden(); }
     void whoOpenPicked() { who.openPicked(); }
     void whoLost() { if (vod != null) vod.focusWho(); }
+    /** Back from their page: the focus on their name, unless he has pressed something meanwhile. */
+    void whoOnto() { if (vod != null) vod.ontoNames(); }
+    void whoTouched() { if (who != null) who.touched(); }
+    private boolean held;   // starting paused (Entry.held), until its picture is there
     boolean whoFocus() { return vod != null && vod.onNames(); }
     boolean isOpen(Overlay o) { return o != null && open == o; }
     void cardGone(Card c) { if (rp != null) rp.cardClosed(c); if (ho != null) ho.cardClosed(c); }

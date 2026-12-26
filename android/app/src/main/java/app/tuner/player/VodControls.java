@@ -122,6 +122,8 @@ final class VodControls {
     boolean whoUp() { return whoBtn != null; }
     void clear(boolean on) { hud.clear(on); }
     int[] labelBox() { return visible() ? hud.labelBox() : null; }
+    private long onNamesAt;   // when the focus came to the names
+    void ontoNames() { if (!visible() || a.whoNames() == 0) return; row = 2; onNamesAt = android.os.SystemClock.uptimeMillis(); show(); a.hintsChanged(); }
     void focusWho() { if (whoBtn == null) return; row = 1; btn = told() ? 0 : btns.indexOf(whoBtn); draw(); a.hintsChanged(); }
     /** "No cast list" only tells: there is nothing behind it, so the focus goes past it. */
     private boolean told() { return whoBtn != null && "No cast list".equals(whoLabel); }
@@ -355,6 +357,7 @@ final class VodControls {
     /** Keys while nothing else is open. */
     boolean key(int code, boolean repeat) {
         boolean shown = visible();
+        a.whoTouched();
         // after the 2 min fade: any key brings the controls back; OK and ⏯ also do what they do (no wasted press)
         if (shown && hud.wake() && !playKey(code)) { show(); return true; }
         switch (code) {
@@ -391,7 +394,8 @@ final class VodControls {
             case KeyEvent.KEYCODE_MEDIA_PLAY: p.play(); show(); return true;
             case KeyEvent.KEYCODE_MEDIA_PAUSE: p.pause(); show(); return true;
             case KeyEvent.KEYCODE_DPAD_UP:
-                if (shown && row == 1 && !repeat && a.whoNames() > 0) { row = 2; a.whoPick(0); show(); return true; }
+                if (shown && row == 1 && !repeat && a.whoNames() > 0) { row = 2; onNamesAt = android.os.SystemClock.uptimeMillis(); a.whoPick(0); show(); return true; }
+                if (shown && row == 2 && android.os.SystemClock.uptimeMillis() - onNamesAt < 600) return true;   // (one press too many on the way up doesn't say who they play)
                 if (shown && row == 2 && !repeat && a.whoPickedPart()) { a.whoShowPart(); show(); return true; }   // (who they play, once asked for)
                 if (shown && row >= 1) return true;
                 row = 1; btn = upTo(); show(); return true;
@@ -442,7 +446,7 @@ final class VodControls {
             l.add(new String[] { "Back", "Hide controls" });
             return l.toArray(new String[0][]);
         }
-        if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", hintOf(btn) }, { "▲", "Pick a name" }, { "Back", "Hide controls" } };
+        if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", btns.get(btn) == whoBtn ? "Open the list" : hintOf(btn) }, { "▲", "Pick a name" }, { "Back", "Hide controls" } };
         if (row == 1 && btn < btns.size()) return new String[][] { { "OK", hintOf(btn) }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
         return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? "Who is that?" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
     }

@@ -40,6 +40,7 @@ class ListPanel extends Overlay {
         java.util.function.IntConsumer pairOk;
         boolean lead;          // part of what stands over the first person: they are seen together
         String cue;            // what "more" calls it when it is the only thing left below
+        android.graphics.Bitmap film;   // a second round picture before the photo: the face as the paused picture has it
         android.graphics.Bitmap shot;   // the photo itself, when it has no address (a face cut from the paused picture)
         float[] faceAt;        // where the face is in it (Ui.Photo)
         boolean face, maybe;   // a person (Who is that?): a round photo, cropped to fill; maybe: "Possibly" before the name, quieter
@@ -301,7 +302,7 @@ class ListPanel extends Overlay {
         final ImageView icon, chevron, tickA, tickB;
         final LinearLayout ra, rb;
         final Radio radio;
-        final FrameLayout logo;
+        final FrameLayout logo, film;
         final TextView live;
         final Ui.Bar bar;
         private Item bound;
@@ -321,6 +322,9 @@ class ListPanel extends Overlay {
             in.addView(icon, gap(new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20))));
             radio = new Radio(c);
             in.addView(radio, gap(new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18))));
+            film = Ui.logo(c, 32);
+            film.setVisibility(GONE);
+            in.addView(film, gap(new LinearLayout.LayoutParams(Ui.dp(32), Ui.dp(32))));
             logo = Ui.logo(c, 32);
             in.addView(logo, gap(new LinearLayout.LayoutParams(Ui.dp(32), Ui.dp(32))));
             LinearLayout col = new LinearLayout(c);
@@ -376,7 +380,7 @@ class ListPanel extends Overlay {
             if (it.pair != null) { bindPair(it, focused); return; }
             if (it.head) {   // a section head: caps, letter-spaced, no background and no focus
                 setBackground(null);
-                for (View v : new View[] { num, icon, radio, logo, rb, tickA, badge, value, live, chevron, bar }) show(v, false);
+                for (View v : new View[] { num, icon, radio, film, logo, rb, tickA, badge, value, live, chevron, bar }) show(v, false);
                 a.setText(it.title.toUpperCase(java.util.Locale.ROOT));
                 a.setTextColor(Ui.T3);
                 a.setTypeface(Ui.inter650);
@@ -397,6 +401,8 @@ class ListPanel extends Overlay {
             show(radio, it.radio);
             radio.on = it.radioOn;
             radio.invalidate();
+            show(film, it.film != null);
+            if (it.film != null) { Ui.logoKind(film, 36, true); Ui.faceAt(film, null); Ui.bindLogo(film, "?", ""); ((android.widget.ImageView) film.getChildAt(1)).setImageBitmap(it.film); }
             show(logo, it.logoName != null);
             if (it.logoName != null) {
                 Ui.logoKind(logo, it.face ? 36 : 32, it.face);

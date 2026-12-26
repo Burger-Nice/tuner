@@ -43,7 +43,7 @@ export async function event(e) {
   }
   if (e.type === 'who-person') {   // someone in the panel was pressed: their page (screens/person.js), once the player is closed
     const q = await query(), p = q && ((await castFor(q))?.people.find((x) => x.key === e.key) || gallery(q, lookPhoto).people.find((x) => x.key === e.key));
-    const film = p && hold();
+    const film = p && hold(e.key);
     if (p) leave(async () => (await import('../screens/person.js')).openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0], face: photoFace(p.photos?.[0]), film, role: e.part ? p.role : '', about: p.about, born: p.born, died: p.died }));
     return;
   }

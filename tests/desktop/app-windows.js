@@ -133,6 +133,17 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     const shuts = async (k) => { const up = await drawn(), t0 = Date.now(); await key(k); while (Date.now() - t0 < 5000 && (await drawn()) > 0) await sleep(20); return { up, left: await drawn(), ms: Date.now() - t0 }; };
     const byW = await shuts('w'); await key('w'); await sleep(900); const byEsc = await shuts('Escape');
     check('app: who is that: W and Esc each close the list at once', [byW, byEsc].every((x) => x.up === 1 && !x.left && x.ms < 1500), JSON.stringify({ byW, byEsc }));
+    // somebody's page, and Back: the film stands still where it was left, its names there again
+    if (named?.names?.length) {
+      const at = await ev(() => document.querySelector('.pv-time, .pv-t')?.textContent || '');
+      await ev(() => document.querySelector('.who-tag')?.click()); await sleep(3000);
+      const page2 = await ev(() => !!document.querySelector('.pn-film')?.offsetParent);
+      await key('Escape'); await sleep(2500);
+      let back = null;
+      for (let i = 0; i < 10; i++) { back = await ev(async () => ({ ...(await import('./desktop/who.js')).state(), tags: document.querySelectorAll('.who-tag').length, plays: !!document.querySelector('[data-act="pause"] svg') && (await import('./tv/js/player.js')).ctx.cur?.kind === 'vod' })); if (back?.names?.length) break; await sleep(1000); }
+      check('app: who is that: Back from a page, the film is paused with its names', page2 && back?.plays && back?.names?.length > 0, JSON.stringify({ at, page: page2, back }));
+      await shot('13-who-back');
+    }
     await key('Escape'); await sleep(1500);
 
     // multiview: two mpv, the audio follows the click

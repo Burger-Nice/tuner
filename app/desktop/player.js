@@ -155,6 +155,8 @@ MPV?.onEvent((e) => {
     if (P) { if (P.recon) clearTimeout(P.recon.t); P.playing = true; P.err = null; P.waiting = false; P.loadedAt = Date.now(); P.played = true; P.recon = null; P.stuckAt = 0; failedOnce = false; clearTimeout(P.startT); askNext(); ownSubs(); applySubPick(); draw(); }
     // (the next file's list can be the same as the last one's: no change to hear of, so it is asked for)
     const at = P?.loadedAt; MPV.get?.(mid, 'track-list')?.then((l) => { if (P?.loadedAt === at && P && M && Array.isArray(l)) { M.tracks = trackRows(l); ownSubs(); applySubPick(); draw(); } }).catch(() => {});
+  } else if (e.type === 'restart') {
+    if (P?.held) { P.held = false; stands(); }   // (its picture is there now: the names)
   } else if (e.type === 'end-file') {
     if (!P) return;
     if (e.reason === 'error') fail(e.error || 'The stream stopped.');
@@ -192,7 +194,7 @@ function load() {
   const me = P;
   P.startT = setTimeout(() => { if (P === me && !P.playing && !P.err) fail('The stream didn\'t start in 20 seconds.'); }, 20000);
   if (MPV && mid && adoptedUrl && adoptedUrl === src.url) { adoptedUrl = ''; P.playing = true; P.waiting = false; clearTimeout(P.startT); requestAnimationFrame(place); draw(); }   // (multiview's audio tile: it plays already)
-  else if (MPV && mid) { adoptedUrl = ''; MPV.load(mid, { url: src.url, start: src.startAt || 0, title: titleBlock().name }); }
+  else if (MPV && mid) { adoptedUrl = ''; const held = !!src.entry?.held; if (held) { src.entry.held = false; P.held = true; M.pause = true; } MPV.load(mid, { url: src.url, start: src.startAt || 0, title: titleBlock().name, paused: held }); }   // (held: paused where he left it, back from somebody's page)
   else setTimeout(() => { if (P === me) { P.playing = true; P.waiting = false; draw(); } }, 300);   // (a browser: no picture)
   if (P.mode === 'live') showBanner();
   mediaKeys();
