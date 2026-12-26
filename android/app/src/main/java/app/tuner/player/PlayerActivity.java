@@ -1066,7 +1066,7 @@ public class PlayerActivity extends AppCompatActivity {
             h = act.isEmpty() ? new String[][] { { "◀", "Details" }, { "Back", "Hide" }, { "▲ ▼", "Zap" } }
                     : new String[][] { { "OK", actLabel }, { "◀", "Details" }, { "Back", "Hide" }, { "▲ ▼", "Zap" } };
         else if (tl != null && tlActive() && tl.visible()) h = hintsOn ? tl.hints() : null;
-        else if (!live && vod != null && vod.visible()) h = hintsOn || whoNames() > 0 ? vod.hints() : null;   // (names in the picture: that they can be picked is always said)
+        else if (!live && vod != null && vod.visible()) h = hintsOn || vod.whoUp() ? vod.hints() : null;   // (paused: that the names and the cast are there to be picked is always said)
         else if (live && banner.getVisibility() == View.VISIBLE && hintsOn) {
             h = new String[][] { { "OK", "Channels" }, { "◀", "Options" }, { "▶", gameLinked ? "Game" : liveGames.length() > 0 ? "Live games" : "Info" }, { "▲ ▼", "Zap" }, { "Hold OK", "Last" } };
             // a kept channel, on a remote with ⏯: Pause leads (catch-up 6.8); without it, ◀ Options has Rewind and pause
@@ -1341,9 +1341,14 @@ public class PlayerActivity extends AppCompatActivity {
     /** Another moment to look at, from the cast (nobody was found in this one). */
     void whoSeek(long ms) {
         if (player == null) return;
-        long d = player.getDuration(), to = Math.max(0, player.getCurrentPosition() + ms);
-        player.seekTo(d != C.TIME_UNSET && d > 0 ? Math.min(d - 1000, to) : to);
+        player.seekTo(whoNear(ms));
         recordSeek();
+    }
+    /** The moment that far from this one, inside the film. */
+    long whoNear(long ms) {
+        if (player == null) return 0;
+        long d = player.getDuration(), to = player.getCurrentPosition() + ms;
+        return Math.max(0, d != C.TIME_UNSET && d > 0 ? Math.min(d - 1000, to) : to);
     }
     long whoAt() { return player == null ? -1 : player.getCurrentPosition(); }
     /** Back to where he paused, after another moment was looked at. */

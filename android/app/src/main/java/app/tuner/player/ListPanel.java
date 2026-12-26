@@ -134,6 +134,7 @@ class ListPanel extends Overlay {
         lp.setMarginStart(Ui.dp(8));
         count.setLayoutParams(lp);
         above.setVisibility(View.VISIBLE);
+        box.setPadding(Ui.dp(10), Ui.dp(12), Ui.dp(10), Ui.dp(8));   // (room() knows)
         more.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);   // (on the rows' edge, as the line under it)
         more.setPadding(Ui.dp(12), 0, 0, 0);
     }
@@ -158,9 +159,9 @@ class ListPanel extends Overlay {
     private int cap() { return countMore ? MAX_H - 11 : MAX_H; }   // (air over the keys under it)
     /** Space for the scrolling rows: the panel's cap less its header, caption, fixed rows and footer. */
     private int room() {
-        int h = Ui.dp(cap()) - Ui.dp(24) - Ui.dp(36) - (countMore ? Ui.dp(24) : 0);
+        int h = Ui.dp(cap()) - Ui.dp(countMore ? 20 : 24) - Ui.dp(36) - (countMore ? Ui.dp(24) : 0);
         if (caption.getVisibility() == View.VISIBLE) h -= Ui.dp(44);
-        if (foot.getVisibility() == View.VISIBLE) h -= Ui.dp(countMore ? 21 : 30);
+        if (foot.getVisibility() == View.VISIBLE) h -= Ui.dp(countMore ? 25 : 30);
         h -= Ui.dp(extraDp);
         for (Item it : fixed) h -= Ui.dp(it.height + 10);
         if (foot.getVisibility() == View.VISIBLE && foot.getLineCount() > 1) h -= Ui.dp(20 * (foot.getLineCount() - 1));
