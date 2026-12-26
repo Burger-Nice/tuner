@@ -151,6 +151,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Twenty-seventh | | 8.4 | |
 | Twenty-eighth | | 8.3 | |
 | Twenty-ninth | 8.2 | 8.2 | |
+| Thirtieth | | **8.5** | |
 
 After the Windows release (0.4.301) the owner said the list took a while to close. W opened another list on top of the one
 that was up, and each needed its own Esc. Now the key that opens one of the player's menus closes it, another menu takes its

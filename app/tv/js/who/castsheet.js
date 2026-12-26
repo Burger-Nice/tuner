@@ -61,7 +61,7 @@ export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture 
       ${all && g.length ? (guests ? `<div class="who-h">Guests in this episode</div>${g.map((p) => row(p)).join('')}` : `<button class="lr" data-act="guests">${ic('eye')}<span class="col">Show this episode's guests<small>It can give away who turns up</small></span>${names ? ic('chevD') : ''}</button>`) : ''}
       ${want && !main.length && !g.length ? '<p class="who-say">Nobody in the cast by that name.</p>' : on.length && !main.length && !g.length ? '<p class="who-say">Nobody else is listed for this title.</p>' : ''}
       ${names && (by().length || !shown.length) ? '' : `<p class="who-from">${FROM[cast.from] || ''}${names ? '' : '.<br>On iPhone, names can\'t be shown on the picture itself.'}</p>`}
-      ${by().length ? `${creditsRow(credits, ic, names ? 'From Wikidata, Wikipedia, Wikimedia Commons and TVmaze' : '')}${credits ? by().map((p, i) => creditRow(p, cr.get(p.photos[0]), `c${i}`, esc, openUrl ? ic('ext') : '')).join('') : ''}` : ''}`;
+      ${by().length ? `${creditsRow(credits, ic, names ? 'Wikidata, Wikipedia, Wikimedia, TVmaze' : '')}${credits ? by().map((p, i) => creditRow(p, cr.get(p.photos[0]), `c${i}`, esc, openUrl ? ic('ext') : '')).join('') : ''}` : ''}`;
   };
   // (under the list on Windows, so nothing moves when the full cast comes)
   const find0 = `<label class="who-find" hidden>${ic('search')}<input type="search" placeholder="Find a name" aria-label="Find a name" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`;
