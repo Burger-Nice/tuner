@@ -119,7 +119,6 @@ final class VodControls {
         draw();
         a.hintsChanged();
     }
-    boolean whoUp() { return whoBtn != null; }
     void clear(boolean on) { hud.clear(on); }
     int[] labelBox() { return visible() ? hud.labelBox() : null; }
     private long onNamesAt;   // when the focus came to the names
@@ -440,7 +439,7 @@ final class VodControls {
         if (row == 2) {
             java.util.List<String[]> l = new java.util.ArrayList<>();
             l.add(new String[] { "OK", on });
-            if (a.whoPickedPart()) l.add(new String[] { "▲", "Show character" });
+            if (a.whoPickedPart()) l.add(new String[] { "▲", a.whoPickedShown() ? "Hide character" : "Show character" });
             if (a.whoNames() > 1) l.add(new String[] { "◀ ▶", "Next name" });
             l.add(new String[] { "▼", "Buttons" });
             l.add(new String[] { "Back", "Hide controls" });

@@ -33,14 +33,15 @@ class ListPanel extends Overlay {
         float progress = -1;
         String by;             // whose photo it is
         boolean maybeHidden;   // somebody the app isn't sure of, not named yet
-        Runnable part;         // ▶ on a person: who they play
+        Runnable part;         // ▶ on a person: who they play, shown or put away again
+        boolean shown;         // it is shown now
         String subFocus;       // line 2 while it has the focus, where there is none to read at rest
         String[] pair;         // two buttons side by side in one row: ◀▶ goes between them, OK is pairOk with 0 or 1
         int at;                // the one of the two with the focus
         java.util.function.IntConsumer pairOk;
         boolean lead;          // part of what stands over the first person: they are seen together
         String cue;            // what "more" calls it when it is the only thing left below
-        android.graphics.Bitmap film;   // a second round picture before the photo: the face as the paused picture has it
+        android.graphics.Bitmap film;   // a second round picture at the row's end: the face as the paused picture has it
         android.graphics.Bitmap shot;   // the photo itself, when it has no address (a face cut from the paused picture)
         float[] faceAt;        // where the face is in it (Ui.Photo)
         boolean face, maybe;   // a person (Who is that?): a round photo, cropped to fill; maybe: "Possibly" before the name, quieter
@@ -324,7 +325,6 @@ class ListPanel extends Overlay {
             in.addView(radio, gap(new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18))));
             film = Ui.logo(c, 32);
             film.setVisibility(GONE);
-            in.addView(film, gap(new LinearLayout.LayoutParams(Ui.dp(32), Ui.dp(32))));
             logo = Ui.logo(c, 32);
             in.addView(logo, gap(new LinearLayout.LayoutParams(Ui.dp(32), Ui.dp(32))));
             LinearLayout col = new LinearLayout(c);
@@ -350,6 +350,7 @@ class ListPanel extends Overlay {
             col.addView(ra);
             col.addView(rb);
             in.addView(col, gap(new LinearLayout.LayoutParams(0, -2, 1)));
+            in.addView(film, new LinearLayout.LayoutParams(Ui.dp(32), Ui.dp(32)));
             badge = Ui.text(c, "", 14, Ui.T3, Ui.inter500);
             in.addView(badge, gap(new LinearLayout.LayoutParams(-2, -2)));
             value = Ui.line(c, "", 15, Ui.T2, Ui.inter500);

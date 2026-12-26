@@ -398,6 +398,8 @@ window.TUNER_TEST = true;
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
           check('who is that: a guess is named only when asked for', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
           await press(['DPAD_UP', 'DPAD_RIGHT'], 'who-cast-part', 800);
+          await press(['DPAD_RIGHT'], 'who-cast-part-hidden', 800);   // (the same key puts it away)
+          await press(['DPAD_RIGHT'], 'who-cast-part-again', 500);
           await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_CENTER'], 'who-cast', 800);
           // nobody found: another moment from the list, and it looks again
           who({ do: 'names', look: f?.look, list: [], faces: some.map((x) => x.box), done: true });

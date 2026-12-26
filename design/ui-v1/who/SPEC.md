@@ -160,6 +160,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Twenty-eighth | | 8.3 | |
 | Twenty-ninth | 8.2 | 8.2 | |
 | Thirtieth | | **8.5** | |
+| Thirty-first | 8.2 | | |
 
 After the Windows release (0.4.301) the owner said the list took a while to close. W opened another list on top of the one
 that was up, and each needed its own Esc. Now the key that opens one of the player's menus closes it, another menu takes its
@@ -254,6 +255,11 @@ picked one's ring, solid buttons on a bright picture, the list opening on "10 s 
 nobody could name; on Windows to names without parts beside the list, the answer over the search box, and Tab showing the focus.
 The nineteenth asks of the TV: the ring clear of the words, names that stay solid when another has the focus, no subtitle behind the keys,
 one ▲ from the pause to the names, and the row of the list that stands empty. Nothing major. Not done yet.
+
+The thirty-first (TV) led to: the names standing there at once after Back from somebody's page (what was found is kept, not looked for
+again), "as Captain Reyes" for a character, the picked name dark on chalk on the picture as beside the list, the same key hiding a
+character again, "Not sure" on the picture as in the list with "Show a guess" under it when picked, the face from the film at the row's
+end so the names stay in line, the keys said in every paused state, a line where the full cast wasn't found, and the photo credit whole.
 
 **Windows first (26 Dec):** the owner chose to release Windows now and the TV once it reaches 8.5. The TV's part is left out of its app: built
 only with `-PwhoTv` (the build workflow's `who` input, for the emulator test), which also brings the library and the models.

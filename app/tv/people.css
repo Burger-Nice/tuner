@@ -73,5 +73,5 @@ html.rep .d-page{transition:none}
 .pn-lines i{height:12px;border-radius:6px;background:var(--a-surface-1);width:640px;max-width:100%}
 .pn-lines i:first-child{width:46%}.pn-lines i:last-child{width:72%}
 [data-screen="person"] .pn-back{opacity:.2}
-.d-page .pn-by{position:absolute;right:0;top:5px;max-width:270px;font:500 13px/18px var(--a-font-text);color:var(--a-text-3)}
+.d-page .pn-by{position:absolute;right:0;top:5px;max-width:270px;text-align:right;text-wrap:balance;font:500 13px/18px var(--a-font-text);color:var(--a-text-3);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .pn-fb~.d-page .pn-by{top:32px}

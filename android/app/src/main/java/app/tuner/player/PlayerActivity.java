@@ -1076,7 +1076,7 @@ public class PlayerActivity extends AppCompatActivity {
             h = act.isEmpty() ? new String[][] { { "◀", "Details" }, { "Back", "Hide" }, { "▲ ▼", "Zap" } }
                     : new String[][] { { "OK", actLabel }, { "◀", "Details" }, { "Back", "Hide" }, { "▲ ▼", "Zap" } };
         else if (tl != null && tlActive() && tl.visible()) h = hintsOn ? tl.hints() : null;
-        else if (!live && vod != null && vod.visible()) h = hintsOn || vod.whoUp() ? vod.hints() : null;   // (paused: that the names and the cast are there to be picked is always said)
+        else if (!live && vod != null && vod.visible()) h = hintsOn || who != null && player != null && !player.getPlayWhenReady() ? vod.hints() : null;   // (paused: that the names and the cast are there to be picked is always said)
         else if (live && banner.getVisibility() == View.VISIBLE && hintsOn) {
             h = new String[][] { { "OK", "Channels" }, { "◀", "Options" }, { "▶", gameLinked ? "Game" : liveGames.length() > 0 ? "Live games" : "Info" }, { "▲ ▼", "Zap" }, { "Hold OK", "Last" } };
             // a kept channel, on a remote with ⏯: Pause leads (catch-up 6.8); without it, ◀ Options has Rewind and pause
@@ -1375,6 +1375,8 @@ public class PlayerActivity extends AppCompatActivity {
     int whoNames() { return who == null ? 0 : who.names(); }
     void whoPick(int d) { who.pick(d); }
     boolean whoPickedPart() { return who != null && who.pickedPart(); }
+    boolean whoPickedShown() { return who != null && who.pickedShown(); }
+    String whoItem() { return cur == null ? "" : cur.id; }
     void whoShowPart() { if (who != null) who.showPart(); }
     boolean whoPickedHidden() { return who != null && who.pickedHidden(); }
     void whoOpenPicked() { who.openPicked(); }

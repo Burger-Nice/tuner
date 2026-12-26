@@ -196,7 +196,7 @@ final class Hud {
         a.handler.removeCallbacks(fadeR);
         if (faded) { faded = false; a.hintAlpha(1); a.whoAlpha(1); }
     }
-    private float target(View v) { return (faded || quiet) && v != scrimTop && v != scrimBottom ? 0.35f : 1f; }
+    private float target(View v) { return v == scrimTop || v == scrimBottom ? 1f : quiet ? 0.2f : faded ? 0.35f : 1f; }
 
     /** The title block on or off (live paused shows the channel's banner there instead; the corner moves under its tags). */
     void topBlock(boolean on) {
