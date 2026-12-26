@@ -109,9 +109,16 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await p.click('[data-act="who"]');
     const says = () => ev(() => document.querySelector('.sheet .body')?.innerText || '');
     ok('the sheet: only who is in the picture', await wait(() => /In this picture[\s\S]*Ada Holm[\s\S]*Not sure who this is[\s\S]*Show full cast/.test(document.querySelector('.sheet .body')?.innerText || '')) && !/Bo Lind|Cleo|Dov|Captain|Doctor|Ines/.test(await ev(() => document.querySelector('.sheet').innerHTML)), await says());
-    await shot('sheet-first');
+    await p.waitForTimeout(400); await shot('sheet-first');
+    ok('a face without a name is marked beside the list', (await ev(() => document.querySelectorAll('.who-q').length)) === 1);
+    await p.click('.who-try [data-act="t10"]');
+    ok('another moment nearby is offered, and the way back', await wait(() => /^Return to 0:0/.test(document.querySelector('[data-act="tback"]')?.innerText || '') && document.querySelectorAll('.who-tag').length === 2), await says());
+    await p.waitForTimeout(400); await shot('sheet-moved');
+    await p.click('[data-act="tback"]');
+    ok('back where it was paused', await wait(() => !document.querySelector('[data-act="tback"]') && document.querySelectorAll('.who-tag').length === 2));
     await p.click('.who-on .who-part');
     ok('Show character: that one\'s only', await wait(() => /Captain Reyes/.test(document.querySelector('.sheet .body').innerText)) && !/Doctor|Ines/.test(await says()));
+    ok('and by the name in the picture', (await tags()).some((t) => /Ada Holm Captain Reyes/.test(t.t)), JSON.stringify(await tags()));
     await p.click('.who-row.hid .who-cover');
     ok('Show a guess: possibly', await wait(() => /Possibly Bo Lind/.test(document.querySelector('.who-on').innerText)) && !/Doctor/.test(await says()) && (await tags()).some((t) => t.t === 'Possibly Bo Lind'));
     await p.click('[data-act="fullcast"]');

@@ -119,7 +119,8 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     report('info', { who: named, film: film.name });
     await page.mouse.move(500, 300); await page.mouse.move(520, 310);
     await shot('10-who-names');
-    await key('w'); await sleep(4000); await shot('11-who-sheet');
+    await key('w'); await sleep(4000);
+    await ev(() => document.querySelector('.who-on .who-cover')?.focus()); await sleep(400); await shot('11-who-sheet');   // (a row's name lights up in the picture)
     // only who is in the picture, until the full cast is asked for
     const sheetText = () => ev(() => document.querySelector('.sheet .body')?.innerText || '');
     const few = await sheetText();

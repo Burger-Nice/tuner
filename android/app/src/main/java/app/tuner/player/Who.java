@@ -543,7 +543,7 @@ final class Who {
         if (someone && it.maybeHidden) p.hintKeys = new String[][] { { "OK", "Show a guess" }, { "▲ ▼", "Move" }, shut };
         else if (someone) p.hintKeys = it.part != null ? new String[][] { { "OK", "Open their page" }, { "▶", "Show character" }, shut } : new String[][] { { "OK", "Open their page" }, { "▲ ▼", "Move" }, shut };
         else if (it != null && it.pair != null) p.hintKeys = "look".equals(step) ? new String[][] { shut } : new String[][] { { "OK", "Look at " + Timeline.clock(a.whoNear(it.at == 0 ? -10000 : 10000)) }, { "◀ ▶", "Earlier or later" }, { "▼", "The cast" }, shut };
-        else p.hintKeys = it != null && it.ok != null ? null : new String[][] { shut };
+        else p.hintKeys = it != null && it.ok != null ? new String[][] { { "OK", it.title }, { "▲ ▼", "Move" }, shut } : new String[][] { shut };
         a.hintsChanged();
         p.setFoot(by.isEmpty() ? from : "Photo: " + ("Public domain".equals(by) ? "Wikimedia, public domain" : by.replace(", Public domain", ", public domain")));
     }

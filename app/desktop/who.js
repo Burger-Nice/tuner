@@ -88,9 +88,9 @@ function wide(html, px) {
   return Math.ceil(ruler.getBoundingClientRect().width) + 3;
 }
 export function tags(r, box) {
-  if (!at?.list.length || !r) return '';
+  const more = sheetUp && at?.state === 'done' && at.faces.length > at.list.length;   // (beside the list, a face without a name is marked too)
+  if (!at || !r || (!at.list.length && !more)) return '';
   const b = sheetUp && !room ? { ...box, w: box.w - sheetWide() } : box;
-  if (sheetUp) return places(r, b, false).html;   // (beside the list, which has their parts, only the names)
   const a = places(r, b, true);
   if (a.clear) return a.html;
   const c = places(r, b, false);
@@ -128,7 +128,13 @@ function places(r, box, parts) {
     const next = left >= me.l + me.w || left + W <= me.l, sx = left >= me.l + me.w ? me.l + me.w : left + W, sw = left >= me.l + me.w ? left - sx : me.l - sx;
     return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}${quiet}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}${quiet}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${hid ? ' guess' : ''}${lit && m.person.key === lit ? ' lit' : quiet}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px;font-size:${px}px">${words}</button>`;
   }).join('');
-  return { html, clear, over };
+  let marks = '';
+  if (sheetUp && at.state === 'done') for (const o of faces.filter((x) => !at.list.some((m) => m.face === x.f))) {
+    const S = 26, x = o.l + o.w / 2 - S / 2, free = (y) => y >= 0 && x >= L && x + S <= R && !put.some((q) => x < q.l + q.w && q.l < x + S && y < q.t + q.h && q.t < y + S);
+    const y = [o.t + o.h + 6, o.t - S - 6].find(free);
+    if (y != null) marks += `<i class="who-q" style="left:${Math.round(x)}px;top:${Math.round(y)}px">?</i>`;
+  }
+  return { html: html + marks, clear, over };
 }
 /** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
@@ -148,9 +154,10 @@ export const state = () => at && { state: at.state, faces: at.faces.length, name
 /** onPerson(person): he picked someone */
 let lit = '', sheetUp = false, room = false;   // (the names stay by their faces beside the list)
 /** beside(on): the player makes the picture narrower while the list is up, so nobody is behind it; false: there is no room. */
-export function castSheet(onPerson, beside, onTry) {
+/** back(): the time he paused at, once the picture is somewhere else. */
+export function castSheet(onPerson, beside, onTry, back = () => '') {
   sheetUp = true; room = beside(true); redraw();
   return openCast({ onClose: () => { sheetUp = room = false; lit = ''; beside(false); redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
-    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, onAsked: () => redraw(), picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'try' : '', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
+    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, onAsked: () => redraw(), picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'try' : '', back: back(), say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
 }
 const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'Couldn\'t make out a face here.', some: 'Nobody here could be named for sure.', none: 'The picture could not be read, so here is the cast.' };
