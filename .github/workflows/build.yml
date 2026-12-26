@@ -45,6 +45,7 @@ jobs:
         run: |
           node scripts/build-info.js
           npm run dist
+          node scripts/check-package.js windows dist/win-unpacked
       - name: Smoke test the built app
         shell: pwsh
         run: |
@@ -365,6 +366,7 @@ jobs:
             tail -25 gradle.log | sed 's/^/::error title=Android build tail::/'
             exit 1
           fi
+          node ../scripts/check-package.js tv app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/release/app-release.apk ../Tuner-TV.apk
           # Same file under the old name, so the first Downloader link keeps working.
           cp ../Tuner-TV.apk ../Tuner.apk
