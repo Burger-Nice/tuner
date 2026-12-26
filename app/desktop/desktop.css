@@ -1677,6 +1677,8 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .who-q { position: absolute; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(21,19,29,.86); border: 1px solid rgba(243,239,230,.4); font: 650 15px/1 var(--a-font-text); font-style: normal; color: var(--a-text-1); }
 .who-part:hover, .who-part:focus-visible { background: var(--a-surface-3, rgba(243,239,230,.14)); color: var(--a-text-1); }
 .who-rows .who-row:not(:hover, :focus-within) .who-part { opacity: 0; }   /* (thirty of them would be all one sees) */
+.who-rows .who-row .col:has(.who-part) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }   /* (beside the name, which stays in the middle of its row) */
+.who-rows .who-part { flex: none; margin: 0; }
 .who-tag.guess b { font-weight: 600; }
 .who-tag.guess b, .who-row.hid .col > span { color: var(--a-text-2); }
 .lr.who-all { margin-top: 10px; }
