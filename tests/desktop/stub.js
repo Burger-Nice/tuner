@@ -59,5 +59,5 @@
     onAction: (f) => { subs.action.add(f); return () => {}; },
     onResume: () => () => {},
   };
-  window.__stub = { event: ev, end: (id) => { const s = inst.get(id); s.t = s.d; s.pause = true; ev(id, { type: 'prop', name: 'pause', value: true }); ev(id, { type: 'prop', name: 'eof-reached', value: true }); }, log, inst, prefs: () => prefs, reminders: () => reminders, action: (a) => emit(subs.action, a), media: (k) => emit(subs.media, k) };
+  window.__stub = { event: ev, end: (id) => { const s = inst.get(id); s.t = s.d; s.pause = true; ev(id, { type: 'prop', name: 'pause', value: true }); ev(id, { type: 'prop', name: 'eof-reached', value: true }); }, log, inst, prefs: () => prefs, reminders: () => reminders, action: (a) => emit(subs.action, a), media: (k) => emit(subs.media, k), mini: (x) => emit(subs.mini, x) };
 })();

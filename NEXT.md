@@ -6,6 +6,11 @@ took no clicks (`desktop/player.js` `drawTrack`; the iPhone had the same hole). 
 the drag to the very end (`scrub`). Test: `tests/next-episode.js` "the bar after a switch" (`__stubLate` in the stub). Seen with real
 mpv in the real app on Linux, with a slow provider; not on the owner's PC. The TV reads the length live and isn't affected.
 
+**26 Dec 2026: Up next in full screen on Windows, built, not released.** The owner: "when in fullscreen i cant see the next episode thing,
+so sometimes the next one just plays suddenly". The card was inside the controls and hidden with them; now it shows by itself, in the mini
+player too (`design/ui-v1/desktop-v1/SPEC.md`, "Up next on Windows"). The TV and iPhone showed it already. Test: `tests/next-episode.js`
+"Up next while the controls are hidden". Seen in the real app with real mpv on Linux, not on the owner's PC.
+
 **25 Dec 2026: actors and directors, released 25 Dec.** The owner: "when I press on a movie I can see the actors and director and then
 press them for a short description maybe and then like be able to see movies they starr in". On all three apps, films and series
 (`design/ui-v1/people/SPEC.md`). Tried only with made-up people on the test servers: not on the real TMDB, a TV, a PC or an iPhone.

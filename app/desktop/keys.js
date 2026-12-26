@@ -59,8 +59,8 @@ const MAP = [
   ['p-mini', 'The player', 'Mini player', 'P', ['p']],
   ['p-next', 'The player', 'Next episode', 'N', ['n']],
   ['p-eps', 'The player', 'Episodes', 'E', ['e']],
-  ['p-skip', 'The player', 'Skip intro / recap when offered', 'Enter', ['enter']],
-  ['p-esc', 'The player', 'Leave full screen, hide the controls, then leave', 'Esc', ['escape']],
+  ['p-skip', 'The player', 'Skip intro / recap, or play the next episode, when offered', 'Enter', ['enter']],
+  ['p-esc', 'The player', 'Stay in this episode, leave full screen, hide the controls, then leave', 'Esc', ['escape']],
   ['p-close', 'The player', 'Close the player', 'Ctrl W', ['ctrl+w']],
 
   ['l-zap', 'Live TV', 'Zap', 'PgUp PgDn', ['pageup', 'pagedown']],
