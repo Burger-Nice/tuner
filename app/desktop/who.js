@@ -120,7 +120,7 @@ function places(r, box, parts) {
 }
 /** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
-  const s = at?.state, says = sheetUp ? 'Hide the cast' : at?.list.length ? 'See the cast' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? 'No names · See the cast' : '';
+  const s = at?.state, says = sheetUp ? 'Hide the cast' : at?.list.length ? 'See the cast' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `${at.faces.length ? 'Not sure who' : 'No clear face'} · See the cast` : '';
   return `<button class="pv-act${sheetUp ? ' sel' : ''}" data-act="who" data-tip="See the cast · W">${ic('user')}${says || 'Who is that?'}</button>`;
 }
 export const person = (i) => at?.list[i]?.person || null;

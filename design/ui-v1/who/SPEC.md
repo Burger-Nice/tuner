@@ -9,7 +9,7 @@ not been tried on a real TV or PC.
   name and the part they play. A seek while paused looks again, Play takes the names away, and they come and go with the
   controls.
 - **The button** (TV and Windows): a "Who is that?" pill stands in the buttons row while the picture is still, and on the TV ▲
-  goes to it. It says what became of the picture: "Finding names…", "No names · See the cast", "No cast list"; with the names up, "See the cast". It opens the cast
+  goes to it. It says what became of the picture: "Finding names…", "No clear face · See the cast", "Not sure who · See the cast", "No cast list"; with the names up, "See the cast". It opens the cast
   whatever it says, and Back returns to it.
 - **The cast sheet**: the button or ▼ Options > Who is that? on the TV (opened while it plays, it pauses first), W or the button
   on Windows, the cast under the buttons of the paused player (upright), a Cast button (sideways) or Options > Cast on the iPhone. Who is in the picture first, then the cast. When nobody is named it says why:
@@ -105,6 +105,8 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Fifth | 7.8 | 8.4 | 8.0 |
 | Sixth | 8.4 | 8.3 | 7.9 |
 | Seventh | 8.4 | 8.6 | 7.9 |
+| Eighth | 8.7 | 8.5 | 8.1 |
+| Ninth | 8.5 | 8.6 | 8.2 |
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
@@ -121,6 +123,10 @@ the iPhone's photos cropped to the face, its list's own Close, whole names and p
 The seventh led to the TV's picture staying bright while the names are looked for, smaller names beside its list and five people in it
 instead of four, "couldn't make out a face" in place of "no faces", tighter photos, eight of the cast on the paused iPhone and a word
 about where faces get names, and one way of saying the film keeps its place.
+The eighth led to one name for the list (Cast) on every app, the iPhone's heading in one line and its faces on the page's margins,
+names that grow with the window on Windows and no shading beside its list, and the part in the film on a person's page.
+The ninth led to a Play button on the iPhone's picture while the list is open, all of a short cast on its paused screen and why there
+are no names there, whole letters in Windows' small names, a reason on the button when nobody was named, and room around the TV's photos.
 
 ## 8. Not known yet
 

@@ -320,7 +320,7 @@ class ListPanel extends Overlay {
             radio.invalidate();
             show(logo, it.logoName != null);
             if (it.logoName != null) {
-                Ui.logoKind(logo, it.face ? 42 : 32, it.face);
+                Ui.logoKind(logo, it.face ? 38 : 32, it.face);
                 Ui.faceAt(logo, it.faceAt);
                 Ui.bindLogo(logo, it.logoName, it.logoUrl);
             }

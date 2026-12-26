@@ -6,6 +6,7 @@ import { castFor, photoCredits, photoPage, photoFace, photoFaces, smallPhoto } f
 import { initials } from '../people.js';
 
 const FROM = { tvmaze: 'Cast and photos from TVmaze (CC BY-SA)', wikidata: 'Cast from Wikidata, photos from Wikimedia Commons' };
+export const NOFACES = 'iPhone can\'t name faces. Find them here.';   // (why there are no names on its picture)
 let open = null;
 // a photo in its circle: the face when it's known where it is, about 70 % of the height; else the upper part (the CSS)
 export function crop(img) {
@@ -18,10 +19,10 @@ export function crop(img) {
 
 /**
  * ui: the app's own { ic, esc, sheet }. picture(): what is known of the paused picture, { list: [{ person, sure }], say }
- * (say: why nobody is), or null. onPerson(person): a row was pressed; without it rows are plain. names: the app names the faces in the picture (Windows); the iPhone can't.
+ * (say: why nobody is), or null. onPerson(person): a row was pressed; without it rows are plain. onPlay: a Play button that stays on the picture (the iPhone's list covers the player's). atCredits: opens at the photographers. names: the app names the faces in the picture (Windows); the iPhone can't.
  */
-export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture = () => null, onPerson = null, onClose = null, onLit = null, openUrl = null, full = false, find = null }) {
-  let cast, cr = null, guests = false, credits = false, shown = [];
+export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture = () => null, onPerson = null, onClose = null, onLit = null, openUrl = null, full = false, find = null, onPlay = null, atCredits = false }) {
+  let cast, cr = null, guests = false, credits = atCredits, shown = [];
   const row = (p, note = '') => {
     const u = smallPhoto(p), f = photoFace(p.photos?.[0]), i = shown.push(p) - 1, tag = onPerson ? 'button' : 'div';
     return `<${tag} class="lr who-row"${onPerson ? ` data-act="p${i}"` : ''}><span class="who-ph"><i>${esc(initials(p.name))}</i>${u ? `<img src="${esc(u)}"${f ? ` data-face="${f.join()}"` : ''} alt="" loading="lazy">` : ''}</span><span class="col"><span>${note ? `<i class="who-may">${note}</i> ` : ''}${esc(p.name)}</span>${p.role ? `<small>${esc(p.role)}</small>` : ''}</span>${onPerson ? ic('chevR') : ''}</${tag}>`;
@@ -36,15 +37,15 @@ export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture 
     const pic = picture(), on = pic?.list || [], keys = new Set(on.map((m) => m.person.key));
     const rest = cast.people.filter((p) => !keys.has(p.key)), main = rest.filter((p) => !p.guest).slice(0, 40), g = rest.filter((p) => p.guest);
     return `${on.length ? `<div class="who-h">In this picture</div>${on.map((m) => row(m.person, m.sure ? '' : 'Possibly')).join('')}` : pic?.say ? `<p class="who-say none">${esc(pic.say)}${pic.tip ? ` <span>${esc(pic.tip)}</span>` : ''}</p>` : ''}
-      ${main.length ? `${on.length ? '<div class="who-h">Rest of the cast</div>' : ''}${main.map((p) => row(p)).join('')}` : ''}
+      ${main.length ? `${on.length ? '<div class="who-h">Rest of the cast</div>' : pic?.say ? '<div class="who-h">The cast</div>' : ''}${main.map((p) => row(p)).join('')}` : ''}
       ${g.length ? (guests ? `<div class="who-h">Guests in this episode</div>${g.map((p) => row(p)).join('')}` : `<button class="lr" data-act="guests">${ic('eye')}<span class="col">Show this episode's guests<small>It can give away who turns up</small></span></button>`) : ''}
       ${on.length && !main.length && !g.length ? '<p class="who-say">Nobody else is listed for this title.</p>' : ''}
-      <p class="who-from">${FROM[cast.from] || ''}${names ? '' : '.<br>Rapt on the TV and PC also names the faces in the picture.'}</p>
+      <p class="who-from">${FROM[cast.from] || ''}</p>
       ${by().length ? (`<button class="lr who-more" data-act="credits" aria-expanded="${credits}">${ic('info')}<span class="col">Photo credits</span>${ic(credits ? 'chevU' : 'chevD')}</button>${credits ? by().map((p, i) => `<button class="lr who-cr" data-act="c${i}"><span class="col">${esc(p.name)}<small>${esc(cr.get(p.photos[0]))}</small></span>${openUrl ? ic('ext') : ''}</button>`).join('') : ''}`) : ''}`;
   };
-  const s = sheet(`<button class="who-x" data-act="shut" aria-label="Close" data-tip="Close · Esc">${ic('close')}</button><h3>Cast</h3>${onPerson ? `<div class="sub">${names ? 'Pick a name to see their page.' : 'Pick a name.'} The film keeps your place.</div>` : ''}<div class="body">${body()}</div>`, {
+  const s = sheet(`${onPlay ? `<button class="who-play" data-act="play" aria-label="Play">${ic('play')}</button>` : ''}<button class="who-x" data-act="shut" aria-label="Close" data-tip="Close · Esc">${ic('close')}</button><h3>Cast</h3>${onPerson ? `<div class="sub">${names ? 'Pick a name to see their page. The film keeps your place.' : NOFACES}</div>` : ''}<div class="body">${body()}</div>`, {
     full,
-    onClick: (a, el, close) => { if (a === 'shut') close(); else if (a === 'guests' || a === 'credits') { if (a === 'guests') guests = true; else credits = !credits; me.draw(); if (credits && a === 'credits') s.el.querySelector('.who-cr')?.scrollIntoView({ block: 'center' }); } else if (/^c\d+$/.test(a)) openUrl?.(photoPage(by()[+a.slice(1)]?.photos[0])); else if (/^p\d+$/.test(a) && onPerson) { const p = shown[+a.slice(1)]; if (p) { close(); onPerson(p); } } },
+    onClick: (a, el, close) => { if (a === 'shut') close(); else if (a === 'play') { close(); onPlay(); } else if (a === 'guests' || a === 'credits') { if (a === 'guests') guests = true; else credits = !credits; me.draw(); if (credits && a === 'credits') s.el.querySelector('.who-cr')?.scrollIntoView({ block: 'center' }); } else if (/^c\d+$/.test(a)) openUrl?.(photoPage(by()[+a.slice(1)]?.photos[0])); else if (/^p\d+$/.test(a) && onPerson) { const p = shown[+a.slice(1)]; if (p) { close(); onPerson(p); } } },
     onClose: () => { if (open === me) open = null; onClose?.(); },
   });
   const lit = (e) => { const r = e.target.closest?.('.who-row'); onLit?.(r ? shown[+r.dataset.act.slice(1)] : null); };   // (whose row the pointer or the keys are on: the name in the picture lights up)
@@ -63,7 +64,7 @@ export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture 
   me.draw();
   // a photo at a time: only that one is set again
   find?.(c?.people.slice(0, 40) || [], (u) => { if (open === me) for (const img of s.el.querySelectorAll('.who-ph img')) { const i = shown[+img.closest('.who-row').dataset.act?.slice(1)]; if (i?.photos?.[0] === u) { img.dataset.face = photoFace(u).join(); const v = smallPhoto(i); if (img.getAttribute('src') === v) { if (img.complete) crop(img); } else img.src = v; } } });
-  if (c?.from === 'wikidata') { const x = await photoCredits(c.people.slice(0, 40)); if (open === me) { cr = x; me.draw(); } }
+  if (c?.from === 'wikidata') { const x = await photoCredits(c.people.slice(0, 40)); if (open === me) { cr = x; me.draw(); if (atCredits) s.el.querySelector('.who-more')?.scrollIntoView({ block: 'start' }); } }
 }
 /** The picture's names changed while the sheet is open. */
 export const redrawCast = () => open?.draw();

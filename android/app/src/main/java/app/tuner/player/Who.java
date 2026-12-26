@@ -138,7 +138,7 @@ final class Who {
     /** The picture stands still, or stands somewhere else now. */
     void paused() { clear(); look = ++serial; step = auto ? "look" : ""; button(); draw(); main.postDelayed(grab, REST); }
     void gone() { clear(); draw(); a.whoButton(null); fill(); }
-    private void button() { a.whoButton(named.length() > 0 ? "See the cast" : "look".equals(step) ? "Finding names…" : bare && !step.isEmpty() ? "No cast list" : "none".equals(step) ? "No names · See the cast" : "some".equals(step) ? "No names · See the cast" : "Who is that?"); }
+    private void button() { a.whoButton(named.length() > 0 ? "See the cast" : "look".equals(step) ? "Finding names…" : bare && !step.isEmpty() ? "No cast list" : "none".equals(step) ? "No clear face · See the cast" : "some".equals(step) ? "Not sure who · See the cast" : "Who is that?"); }
     /** What became of the picture: "look" being looked at, "none" no faces, "some" faces and all of the cast compared, "" not looked at. */
     private void step(String s) { step = s; button(); fill(); }
     private void clear() {
@@ -372,7 +372,7 @@ final class Who {
             List<ListPanel.Item> main = new ArrayList<>(), more = new ArrayList<>();
             for (int i = 0; i < l.length(); i++) { JSONObject o = l.optJSONObject(i); if (!on.contains(o.optString("key"))) (o.optBoolean("guest") ? more : main).add(person(o, false)); }
             if (main.isEmpty() && more.isEmpty() && named.length() > 0) items.add(said("Nobody else is listed for this title"));
-            if (!main.isEmpty()) { if (named.length() > 0) items.add(ListPanel.Item.heading("Rest of the cast")); items.addAll(main); }
+            if (!main.isEmpty()) { if (named.length() > 0 || note != null) items.add(ListPanel.Item.heading(named.length() > 0 ? "Rest of the cast" : "The cast")); items.addAll(main); }
             if (!more.isEmpty() && !guests) {
                 ListPanel.Item g = new ListPanel.Item("Show this episode's guests");
                 g.sub = "It can give away who turns up"; g.icon = "chevR"; g.data = "guests";
@@ -385,7 +385,7 @@ final class Who {
         a.whoSide(nobody ? 0 : Ui.dp(48 + WIDE + 16));   // (a sentence alone doesn't need the room)
         int all = 0;
         for (int i = 0; l != null && i < l.length(); i++) if (!l.optJSONObject(i).optBoolean("guest")) all++;
-        p.setCount(all > 0 ? all + " in the cast" : "");   // (the list goes on below)
+        p.setCount(all > 0 ? String.valueOf(all) : "");   // (the list goes on below)
         int at = 0;
         for (int i = 0; was != null && i < items.size(); i++) if (was.equals(items.get(i).data)) { at = i; break; }
         int top = p.top;
