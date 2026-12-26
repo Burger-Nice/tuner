@@ -1275,3 +1275,7 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .st-more .ag-link { color: var(--a-text-2); }
 .hm-lines .e.setup { padding-left: 0; } .hm-lines .e.setup small { flex: none; min-width: 0; margin-left: auto; padding: 6px 14px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--a-pink-text); } .hm-lines .e.setup svg { display: none; }
 .st-hub > .st-go { background-color: var(--a-surface-1); } .st-hub > .st-go.pill { background-color: transparent; }
+.sheet p.tx ~ .act2, .un-row ~ .act2 { padding-left: 20px; padding-right: 20px; }
+.si-card .pill, .si-card .st-btns > * { height: 52px; }
+.hm-lines .e.setup small { padding: 10px 16px; }
+.st-teams > .st-top { box-shadow: 0 1px 0 var(--a-border); margin-bottom: 0; }

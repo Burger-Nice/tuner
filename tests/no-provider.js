@@ -81,7 +81,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   // someone new to Stremio: the steps, and back to the question
   if (TV) await go('first', { hub: true }); else await go('signin', { hub: true });
   await act('[data-act="hubfilms"]'); await shot('films'); await act('[data-act="new"]'); await shot('new-to-stremio');
-  check('New to Stremio: three steps', await ev(() => [...document.querySelectorAll('.st-steps')].filter((x) => x.getClientRects().length).pop()?.children.length === 3));
+  check('New to Stremio: four steps', await ev(() => [...document.querySelectorAll('.st-steps')].filter((x) => x.getClientRects().length).pop()?.children.length === 4));
   await act('[data-act="no"]'); check('and Back asks again', await vis('[data-act="new"]')); await act(TV ? '#overlays [data-act="new"]' : '[data-act="no"]'); if (TV) { await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(300); }
   // Stremio: its add-ons, then the one Rapt suggests
   await ev(async (H) => { const A = await import(new URL('tv/js/addons.js', location.href)); void H; await A.stremioLogin('demo@example.com', 'demo'); }, H).catch((e) => check('Stremio signs in', false, e.message));

@@ -117,7 +117,7 @@ export function sheet(html, { full = false, onClick, onClose, cls = '' } = {}) {
   const say = document.getElementById('toast'); if (say) say.hidden = true;   // (a message never lies over a question)
   const ov = document.createElement('div');
   ov.className = 'sh-ov';
-  ov.innerHTML = `<div class="scrim"></div><div class="sheet${full ? ' full' : ''} ${cls}"><div class="grab"></div>${html}</div>`;
+  ov.innerHTML = `<div class="scrim"></div><div class="sheet${full ? ' full' : ''} ${cls}" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
   document.getElementById('ph-sheets').appendChild(ov);
   const entry = { ov, onClose };
   sheets.push(entry);

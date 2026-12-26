@@ -59,8 +59,8 @@ let made = 0;
 function filmsArt() {
   const defs = [], art = [];
   [[36, 10, -14], [84, 5, -7], [132, 2, 0], [180, 5, 7], [228, 10, 14]].forEach(([x, y, a], i) => {
-    const p = posterArt(x - 8, y + 10, 62, 92, [2, 11, 4, 7, 9][i], 6);
-    defs.push(p.def.replaceAll(/sp\d+/g, (m) => `f${m}`)); art.push(`<g transform="rotate(${a} ${x + 22} 130)">${p.art.replaceAll(/sp\d+/g, (m) => `f${m}`)}</g>`);
+    const p = posterArt(x - 13, y + 10, 62, 92, [2, 11, 4, 7, 9][i], 6);
+    defs.push(p.def.replaceAll(/sp\d+/g, (m) => `f${m}`)); art.push(`<g transform="rotate(${a} ${x + 17} 130)">${p.art.replaceAll(/sp\d+/g, (m) => `f${m}`)}</g>`);
   });
   const no = ++made;   // (its own ids: a hidden page's drawing would take the colours with it)
   return svg((`<defs>${defs.join('')}</defs><rect width="300" height="96" fill="#221F2E"/>${[0, 4, 1, 3, 2].map((i) => art[i]).join('')}`).replaceAll(/\bfsp(\d+)/g, `sf${no}n$1`));
@@ -70,6 +70,6 @@ function teamArt(abbr) {
   const line = 'fill="none" stroke="#F3EFE6" stroke-width="2.5" opacity=".5"';
   return svg(`<rect width="300" height="96" fill="${t.p}"/><path d="M196 0H300V96H168Z" fill="#15131D" opacity=".35"/><path d="M194 0H200L172 96H166Z" fill="${t.a}"/>
     <path d="M-2 14H62A34 34 0 0 1 62 82H-2" ${line}/><path d="M-2 30H58V66H-2" ${line}/><circle cx="58" cy="48" r="18" ${line}/>
-    ${abbr ? `<text x="261" y="57" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="800" font-size="${abbr.length > 3 ? 20 : 26}" fill="${t.fg}">${abbr}</text>` : ''}<g transform="translate(257 48)"${abbr ? ' visibility="hidden"' : ''}><circle r="27" fill="#C8642B"/><g fill="none" stroke="#15131D" stroke-width="2.4" opacity=".75"><path d="M-27 0H27M0 -27V27M-19 -19Q-4 0 -19 19M19 -19Q4 0 19 19"/></g></g>`, 'xMax');
+    ${abbr ? `<text x="261" y="57" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="800" font-size="${abbr.length > 3 ? 20 : 26}" fill="${t.fg}">${abbr}</text>` : ''}<g transform="translate(260 48)"${abbr ? ' visibility="hidden"' : ''}><circle r="27" fill="#C8642B"/><g fill="none" stroke="#15131D" stroke-width="2.4" opacity=".75"><path d="M-27 0H27M0 -27V27M-19 -19Q-4 0 -19 19M19 -19Q4 0 19 19"/></g></g>`, 'xMax');
 }
 export const cardArt = { hubtv: guideArt, hubfilms: filmsArt, hubteam: teamArt };
