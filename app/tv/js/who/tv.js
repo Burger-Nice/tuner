@@ -6,7 +6,7 @@ import { shortAbout } from './cast.js';
 import { settings } from '../state.js';
 
 const WARM = 90;   // seconds of play before the cast's photos are read
-const TELL = { tvmaze: 'Cast, photos: TVmaze (CC BY-SA)', wikidata: 'From Wikidata, Wikimedia Commons' };
+const TELL = { tvmaze: 'Cast, photos: TVmaze (CC BY-SA)', wikidata: 'Wikidata, Wikipedia, Commons, TVmaze' };
 let send = () => {}, query = async () => null, leave = () => {}, hold = () => '';
 /** o: { cmd, query: whoQuery, leave(then): closes the player, then calls then() } */
 export function wire(o) { send = (m) => o.cmd('who', m); query = o.query; leave = o.leave; hold = o.hold; }
@@ -42,7 +42,7 @@ export async function event(e) {
     return;
   }
   if (e.type === 'who-person') {   // someone in the panel was pressed: their page (screens/person.js), once the player is closed
-    const q = await query(), p = q && (await castFor(q))?.people.find((x) => x.key === e.key);
+    const q = await query(), p = q && ((await castFor(q))?.people.find((x) => x.key === e.key) || gallery(q, lookPhoto).people.find((x) => x.key === e.key));
     const film = p && hold();
     if (p) leave(async () => (await import('../screens/person.js')).openPerson({ tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0], face: photoFace(p.photos?.[0]), film, role: e.part ? p.role : '', about: p.about, born: p.born, died: p.died }));
     return;

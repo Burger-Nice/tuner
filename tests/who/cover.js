@@ -67,7 +67,7 @@ async function wikidataActor(p) {
 }
 
 (async () => {
-  const { castOf, morePhotos, useFetch } = await mod('cast.js');
+  const { castOf, morePhotos, regulars, useFetch } = await mod('cast.js');
   useFetch((u, o) => polite(u, { headers: o?.headers }));
   const seasons = new Map();
   for (const [id, season, episode] of SHOWS) {
@@ -92,7 +92,8 @@ async function wikidataActor(p) {
       seasons.set(k, { per, all: [...all.values()] });
     }
     const s = seasons.get(k), others = s.all.filter((x) => !own.has(flat(x.name))), more = (wd?.people || []).filter((p) => !own.has(flat(p.name)));
-    console.log(JSON.stringify({ id, season, episode, from: c.from, main: c.people.filter((p) => !p.guest).map((p) => p.name), guests: c.people.filter((p) => p.guest).map((p) => p.name), withoutPhoto: bare, guestsPerEpisode: s.per, inOtherEpisodes: others.length, recurring: others.filter((x) => x.n > 1).map((x) => `${x.name}${x.photo ? '' : ' (no photo)'}`), wikidataAlsoHas: more.length, ofThemWithPhoto: more.filter((p) => p.photos.length).length }));
+    const back = (await regulars({ imdb: id, season, episode })).filter((p) => !own.has(flat(p.name)));
+    console.log(JSON.stringify({ id, season, episode, regularsAdded: back.length, from: c.from, main: c.people.filter((p) => !p.guest).map((p) => p.name), guests: c.people.filter((p) => p.guest).map((p) => p.name), withoutPhoto: bare, guestsPerEpisode: s.per, inOtherEpisodes: others.length, recurring: others.filter((x) => x.n > 1).map((x) => `${x.name}${x.photo ? '' : ' (no photo)'}`), wikidataAlsoHas: more.length, ofThemWithPhoto: more.filter((p) => p.photos.length).length }));
   }
   for (const id of FILMS) {
     const c = await castOf({ kind: 'movie', imdb: id }), w = await wikiCast(id);
@@ -100,14 +101,14 @@ async function wikidataActor(p) {
     const have = new Map(c.people.map((p, i) => [flat(p.name), { p, i }])), f = await facts(w.list.map((x) => x.page)), gone = [], bare = [];
     let i = 0;
     for (const x of w.list) {
-      const h = have.get(flat(x.name)) || [...have.values()].find((v) => v.p.key === f.get(x.page)?.q), at = i++, listed = !!h && h.i < 45;
+      const h = have.get(flat(x.name)) || [...have.values()].find((v) => v.p.key === f.get(x.page)?.q), at = i++, listed = !!h && h.i < 110;
       let now = listed && h.p.photos.length > 0;
-      if (listed && !now) now = (await morePhotos(h.p)).length > 0;
+      if (listed && !now) now = ((await morePhotos(h.p)) || []).length > 0;
       const wiki = !!f.get(x.page)?.photo, m = now || wiki ? {} : await maze(x.name, f.get(x.page)?.born || h?.p.born || '');
       add('film', at, { listed, now, wiki: now || wiki, wikiMaze: now || wiki || m.strict, wikiMazeLoose: now || wiki || m.strict || m.loose, category: now || wiki || !!f.get(x.page)?.category, article: !!x.page });
       if (!listed) gone.push(x.name); else if (!now) bare.push(x.name);
     }
-    console.log(JSON.stringify({ id, page: w.page, billed: w.list.length, listed: c.people.length, withPhoto: c.people.slice(0, 45).filter((p) => p.photos.length).length, notInList: gone.slice(0, 14), listedWithoutPhoto: bare.slice(0, 14) }));
+    console.log(JSON.stringify({ id, page: w.page, billed: w.list.length, listed: c.people.length, withPhoto: c.people.slice(0, 110).filter((p) => p.photos.length).length, notInList: gone.slice(0, 14), listedWithoutPhoto: bare.slice(0, 14) }));
   }
   for (const [k, s] of Object.entries(sum)) console.log('SUM', k, JSON.stringify(Object.fromEntries(Object.entries(s).map(([a, v]) => [a, a === 'people' ? v : `${Math.round((100 * v) / s.people)}%`]))));
 })().catch((e) => { console.error(e); process.exit(1); });

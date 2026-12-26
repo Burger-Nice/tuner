@@ -10,7 +10,7 @@ fs.mkdirSync(out, { recursive: true });
 const CAST = [['Q1', 'Ada Holm', 'Captain Reyes', 0], ['Q2', 'Bo Lind', 'The Doctor', 1], ['Q3', 'Cleo Marsh', 'Ines', 2], ['Q4', 'Dov Aster', '', null]];
 const bind = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v).map(([k, v]) => [k, { value: v }]));
 const wikidata = { results: { bindings: CAST.map(([q, name, role, n], i) => bind({ p: `http://www.wikidata.org/entity/${q}`, name, role, nm: `nm000000${i + 1}`, ord: String(i + 1), img: n == null ? '' : `http://commons.wikimedia.org/wiki/Special:FilePath/P${n}.jpg` })) } };
-const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'https://static.tvmaze.com/P0.jpg' } }, character: { name: 'Carmen', image: null } }], guests: [{ person: { id: 2, name: 'Bo Lind', image: { original: 'https://static.tvmaze.com/P1.jpg' } }, character: { name: 'A surprise', image: null } }] };
+const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'https://static.tvmaze.com/P0.jpg' } }, character: { name: 'Carmen', image: null } }], guests: [{ person: { id: 2, name: 'Bo Lind', image: { original: 'https://static.tvmaze.com/P1.jpg' } }, character: { name: 'A surprise', image: null } }], often: [{ person: { id: 3, name: 'Cleo Marsh', image: { original: 'https://static.tvmaze.com/P2.jpg' } }, character: { name: 'Ines', image: null } }] };
 
 (async () => {
   const b = await chromium.launch({ args: ['--disable-web-security', '--autoplay-policy=no-user-gesture-required'], ...(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {}) });
@@ -24,7 +24,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
   const { execFileSync } = require('child_process');
   const jpg = (red, w = 200, h = 260) => execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `color=c=0x${red.toString(16).padStart(2, '0')}4060:s=${w}x${h}`, '-frames:v', '1', '-f', 'mjpeg', '-']);
   const photos = [0, 1, 2].map((n) => jpg(20 + 40 * n));
-  await ctx.route(/wikidata\.org|wikimedia\.org|tvmaze\.com/, (r) => {
+  await ctx.route(/wikidata\.org|wikipedia\.org|wikimedia\.org|tvmaze\.com/, (r) => {
     const u = r.request().url(); asked.push(u);
     if (down) return r.abort();
     const ph = /P(\d)\.jpg/.exec(u);
@@ -34,6 +34,8 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     if (/lookup\/shows/.test(u)) return J(r, { id: 7 });
     if (/shows\/7\/cast/.test(u)) return J(r, TV.cast);
     if (/episodebynumber/.test(u)) return J(r, { id: 70 });
+    if (/shows\/7\/seasons/.test(u)) return J(r, [{ id: 9, number: 1 }]);
+    if (/seasons\/9\/episodes/.test(u)) return J(r, [1, 2, 3].map((n) => ({ number: n, _embedded: { guestcast: n === 2 ? TV.guests : TV.often } })));   // (Cleo is in the others, and not listed in this one)
     if (/guestcast/.test(u)) return J(r, TV.guests);
     return J(r, []);
   });
@@ -101,7 +103,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     ok('both get their names', await wait(() => document.querySelectorAll('.who-tag').length === 2), JSON.stringify(await tags()));
     let l = await tags();
     ok('the sure one by name, and not who they play', l[0]?.t === 'Ada Holm' && !l[0].maybe, l[0]?.t);
-    ok('the doubtful one is not named by itself', l[1]?.t === 'Not sure · Show a guess' && l[1].maybe, l[1]?.t);
+    ok('the doubtful one is not named by itself', l[1]?.t === 'Show a guess' && l[1].maybe, l[1]?.t);
     ok('each by its own face', l[0].x < 500 && l[1].x > 1000, JSON.stringify(l.map((x) => Math.round(x.x))));
     ok('TMDB is never asked', !asked.some((u) => /themoviedb|tmdb\.org/.test(new URL(u).host)));
     ok('only the title\'s id is sent', asked.filter((u) => /sparql/.test(u)).every((u) => decodeURIComponent(u).includes('"tt9000001"') && !/Long.?Night/.test(u)));
@@ -179,6 +181,11 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     ok('the sheet doesn\'t give the guests away', await wait(() => { document.querySelector('.sheet [data-act="fullcast"]')?.click(); return /Show this episode's guests/.test(document.querySelector('.sheet .body')?.innerText || ''); }) && !(await ev(() => /Bo Lind|surprise/.test(document.querySelector('.sheet .body').innerText))));
     await p.click('[data-act="guests"]');
     ok('they come when asked for', await wait(() => /Bo Lind/.test(document.querySelector('.sheet .body')?.innerText || '')));
+    ok('somebody the site lists only in other episodes isn\'t among them', !/Cleo/.test(await ev(() => document.querySelector('.sheet .body').innerText)));
+    await p.keyboard.press('Escape');
+    await ev(() => { window.__scene = [[2, 900, 300, 200, 0.8]]; });
+    await p.keyboard.press('ArrowRight');
+    ok('but their face gets its name', await wait(() => /Cleo Marsh/.test(document.querySelector('.who-tag')?.innerText || '')));
     await p.keyboard.press('Escape');
     await ev(() => window.TUNER_NATIVE.player.stop()); await p.waitForTimeout(500);
     // a name opens the person's page
@@ -266,7 +273,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await ev(() => window.__native({ type: 'need', what: 'cast' }));
     ok('the cast for the panel', await wait(() => window.__cmds.filter((x) => x.do === 'cast').pop()?.people?.length === 4), JSON.stringify(await said('cast')));
     ok('and the photographers', await wait(() => /Mia Fotograf, CC BY-SA 4\.0/.test(window.__cmds.filter((x) => x.do === 'cast').pop()?.people?.[0]?.by || '')));
-    ok('with where it is from', /Wikidata.*Wikimedia Commons/.test((await said('cast')).pop().credit));
+    ok('with where it is from', /Wikidata.*Commons/.test((await said('cast')).pop().credit));
     await ev(() => window.__native({ type: 'who-person', key: 'Q1' }));
     ok('someone in the panel: the player closes, then their page', await wait(() => window.__stops === 1 && /Ada Holm/.test(document.querySelector('.s-person, [data-screen="person"], #person')?.innerText || document.body.innerText)));
     await shot('person');

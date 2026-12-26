@@ -118,7 +118,7 @@ function places(r, box, parts) {
   const hits = (x, y, W, o, g) => x < o.l + o.w + g && o.l < x + W + g && y < o.t + o.h + g && o.t < y + H + g;
   let clear = true, over = 0;
   const html = at.list.map((m, i) => {
-    const hid = asked.hidden(m), name = hid ? 'Not sure · Show a guess' : m.person.name, role = hid ? '' : asked.partOf(m.person), part = parts && role, me = faces.find((o) => o.f === m.face), cx = me.l + me.w / 2, y1 = me.t + me.h;
+    const hid = asked.hidden(m), name = hid ? 'Show a guess' : m.person.name, role = hid ? '' : asked.partOf(m.person), part = parts && role, me = faces.find((o) => o.f === m.face), cx = me.l + me.w / 2, y1 = me.t + me.h;
     if (cx > R) return '';
     H = part ? H2 : H1;
     const words = `<span><b>${m.sure || hid ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</span>${hid ? '' : ic('chevR')}`, W = Math.min(280 * px / 15, wide(words, px));
@@ -148,7 +148,7 @@ function places(r, box, parts) {
   if (sheetUp || others.length < 4) for (const o of others) {   // (not over a whole crowd)
     const S = 26, x = o.l + o.w / 2 - S / 2, free = (y) => y >= 0 && x >= L && x + S <= R && y + S <= box.bottom && !put.some((q) => x < q.l + q.w && q.l < x + S && y < q.t + q.h && q.t < y + S);
     const under = o.t + o.h, y = [under + GAP, o.t - S - GAP].find(free);
-    if (y != null) marks += `<i class="who-ln${y > under ? '' : ' over'}" style="left:${Math.round(x + S / 2) - 1}px;top:${Math.round(y > under ? under : y + S)}px;height:${GAP}px"></i><${sheetUp ? 'i' : 'button data-act="who" data-tip="Not recognised" aria-label="A face that was not recognised"'} class="who-q" style="left:${Math.round(x)}px;top:${Math.round(y)}px">?</${sheetUp ? 'i' : 'button'}>`;
+    if (y != null) marks += `<i class="who-ln${y > under ? '' : ' over'}" style="left:${Math.round(x + S / 2) - 1}px;top:${Math.round(y > under ? under : y + S)}px;height:${GAP}px"></i><${sheetUp ? 'i' : 'button data-act="who" data-tip="Not recognised · Other moments" aria-label="A face that was not recognised"'} class="who-q" style="left:${Math.round(x)}px;top:${Math.round(y)}px">?</${sheetUp ? 'i' : 'button'}>`;
   }
   return { html: html + marks, clear, over };
 }
@@ -174,7 +174,7 @@ let lit = '', sheetUp = false, room = false;   // (the names stay by their faces
 export function castSheet(onPerson, beside, onTry, back = () => '', now = () => '') {
   sheetUp = true; room = beside(true); redraw();
   return openCast({ onClose: () => { sheetUp = room = false; lit = ''; beside(false); redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
-    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, onAsked: () => redraw(), picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, unknown: at.state === 'done' ? at.faces.filter((f) => !at.list.some((m) => m.face === f)).map((f) => f.shot || '') : [], tip: at.state === 'done' ? 'try' : '', back: back(), busy: at.state === 'wait' || at.state === 'look', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state](now(), back()) } });
+    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, onAsked: () => redraw(), picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, unknown: at.state === 'done' ? at.faces.filter((f) => !at.list.some((m) => m.face === f)).map((f) => f.shot || '') : [], tip: at.state === 'done' ? 'try' : '', back: back(), at: now(), busy: at.state === 'wait' || at.state === 'look', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state](now(), back()) } });
 }
 const look = (t, moved) => (moved ? `Looking at ${t}…` : 'Looking at the picture…');
 const SAY = { wait: look, look, nofaces: (t, moved) => `No clear face at ${t}${moved ? ' either' : ''}`, some: (t, moved) => `Nobody recognised at ${t}${moved ? ' either' : ''}`, none: () => 'The picture could not be read' };
