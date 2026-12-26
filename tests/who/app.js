@@ -252,10 +252,10 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     ok('Back plays the film on from there', await wait(() => window.__play?.entries?.[0]?.id === 'movie:tt9000001' && window.__play.entries[0].startAt === 3), JSON.stringify(await ev(() => window.__play?.entries?.[0] || null)));
     // the photos are read ahead, once, after a minute and a half
     await ev(async (it) => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); ctx.cur = { kind: 'vod', items: [it], index: 0, session: 6 }; window.__cmds.length = 0; }, episode);
-    await ev(() => { window.__native({ type: 'progress', index: 0, t: 0, d: 1500 }); window.__native({ type: 'progress', index: 0, t: 60, d: 1500 }); });
+    await ev(() => { for (let t = 0; t <= 60; t += 10) window.__native({ type: 'progress', index: 0, t, d: 1500 }); window.__native({ type: 'progress', index: 0, t: 900, d: 1500 }); });
     await p.waitForTimeout(300);
-    ok('a minute in: nothing yet', !(await said('photo')).length);
-    await ev(() => { window.__native({ type: 'progress', index: 0, t: 95, d: 1500 }); });
+    ok('a minute in, and a jump ahead: nothing yet', !(await said('photo')).length);
+    await ev(() => { for (let t = 910; t <= 930; t += 10) window.__native({ type: 'progress', index: 0, t, d: 1500 }); });
     ok('then the photos, and the engine is let go', await wait(() => window.__cmds.some((c) => c.do === 'photo') && window.__cmds.some((c) => c.do === 'rest')), JSON.stringify(await ev(() => window.__cmds)));
     await ev(() => window.__native({ type: 'need', what: 'cast' }));
     ok('a guest is marked as one', await wait(() => window.__cmds.filter((x) => x.do === 'cast').pop()?.people?.find((x) => x.name === 'Bo Lind')?.guest === true));

@@ -16,7 +16,7 @@ const floats = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for
 // a face as the engine shares it: parts of the picture, and its height in pixels
 const faceOf = (f) => ({ x: f.box[0], y: f.box[1], w: f.box[2], h: +f.h, box: f.box, vec: floats(f.vec) });
 
-let n = 0, off = null, chain = Promise.resolve(), warmed = '', from = { id: '', t: 0 };
+let n = 0, off = null, chain = Promise.resolve(), warmed = '', from = { id: '', t: 0, played: 0 };
 const waiting = new Map();
 const ask = (url) => new Promise((res) => { const id = ++n, t = setTimeout(() => { waiting.delete(id); res(null); }, 45000); waiting.set(id, (v) => { clearTimeout(t); res(v); }); send({ do: 'photo', id, url }); });
 const lookPhoto = (url) => { const r = chain.then(() => ask(url)); chain = r.catch(() => {}); return r; };
@@ -59,8 +59,9 @@ export async function event(e) {
 
 /** The play goes on (the player's progress): the photos are read ahead once, so a pause has its names soon. */
 export async function playing(id, sec) {
-  if (from.id !== id || sec < from.t) from = { id, t: sec };
-  if (warmed === id || sec - from.t < WARM || !auto()) return;
+  if (from.id !== id) from = { id, t: sec, played: 0 };
+  from.played += Math.max(0, Math.min(15, sec - from.t)); from.t = sec;   // (a seek isn't play)
+  if (warmed === id || from.played < WARM || !auto()) return;
   warmed = id;
   const q = await query();
   if (q) gallery(q, lookPhoto).all.then(() => send({ do: 'rest' })).catch(() => {});

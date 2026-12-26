@@ -408,14 +408,15 @@ window.TUNER_TEST = true;
           who({ do: 'names', look: f2?.look, list: some, faces: [...some.map((x) => x.box), [0.8, 0.3, 0.05, 0.1]], done: true });
           await wait(300);
           await shot('who-cast-more-faces');
-          // Back: the film stands where it was paused, and is looked at again there
+          // Back: the film stands where it was paused, and what was found there is still known
           got.length = 0;
           await press(['BACK'], 'who-cast-returned', 800);
-          await until(() => find('who-faces'), 30000);
-          const f3 = find('who-faces');
+          await wait(1500);
           who({ do: 'say' }); await until(() => find('who-state'), 5000);
-          check('who is that: Back from another moment returns to where the film was paused', f3?.look > f2?.look && Math.abs(find('who-state')?.at - at0) < 1500, { at0, at: find('who-state')?.at });
-          if (f3?.look) f.look = f3.look;
+          const st = find('who-state');
+          check('who is that: Back from another moment returns to where the film was paused', st?.look > f2?.look && Math.abs(st?.at - at0) < 1500, { at0, at: st?.at });
+          check('who is that: what was found there is kept, not looked for again', st?.step === 'some' && !find('who-faces'), { step: st?.step });
+          if (st?.look) f.look = st.look;
           who({ do: 'names', look: f.look, list: some, done: true });
           await wait(300);
           who({ do: 'open' });

@@ -57,6 +57,7 @@ class ListPanel extends Overlay {
     final List<Item> fixed = new ArrayList<>();   // rows above the scrolling list (the pinned game)
     final TextView more, above;   // "7 more" under the rows, where a list asks for it (countMore), and what is above them, beside the title
     boolean countMore;
+    private String name;     // the panel's own, while its title is the heading of the rows on screen (countMore)
     private final View fill;      // (a list longer than the panel keeps the panel's full height, so nothing jumps as it moves)
     Source src;
     int sel, top;
@@ -110,7 +111,7 @@ class ListPanel extends Overlay {
         more = Ui.line(c, "", 14, Ui.T2, Ui.inter600);
         more.setGravity(Gravity.CENTER);
         more.setVisibility(View.GONE);
-        box.addView(more, new LinearLayout.LayoutParams(-1, Ui.dp(20)));
+        box.addView(more, new LinearLayout.LayoutParams(-1, Ui.dp(24)));
         foot = Ui.text(c, "", 14, Ui.T3, Ui.inter500);
         foot.setPadding(Ui.dp(10), Ui.dp(8), Ui.dp(10), 0);
         foot.setVisibility(View.GONE);
@@ -157,9 +158,9 @@ class ListPanel extends Overlay {
     private int cap() { return countMore ? MAX_H - 11 : MAX_H; }   // (air over the keys under it)
     /** Space for the scrolling rows: the panel's cap less its header, caption, fixed rows and footer. */
     private int room() {
-        int h = Ui.dp(cap()) - Ui.dp(24) - Ui.dp(36) - (countMore ? Ui.dp(20) : 0);
+        int h = Ui.dp(cap()) - Ui.dp(24) - Ui.dp(36) - (countMore ? Ui.dp(24) : 0);
         if (caption.getVisibility() == View.VISIBLE) h -= Ui.dp(44);
-        if (foot.getVisibility() == View.VISIBLE) h -= Ui.dp(countMore ? 25 : 30);
+        if (foot.getVisibility() == View.VISIBLE) h -= Ui.dp(countMore ? 21 : 30);
         h -= Ui.dp(extraDp);
         for (Item it : fixed) h -= Ui.dp(it.height + 10);
         if (foot.getVisibility() == View.VISIBLE && foot.getLineCount() > 1) h -= Ui.dp(20 * (foot.getLineCount() - 1));
@@ -198,7 +199,7 @@ class ListPanel extends Overlay {
         int left = 0;
         for (int i = top + shown; countMore && i < n; i++) if (src.get(i).face) left++;   // (people: the row that shows the guests isn't one)
         boolean below = countMore && top + shown < n;
-        more.setText(left > 0 ? left + " more  ▾" : below ? (src.get(n - 1).cue != null ? src.get(n - 1).cue : src.get(n - 1).title) + "  ▾" : "");
+        more.setText(arrow(left > 0 ? left + " more  ▾" : below ? (src.get(n - 1).cue != null ? src.get(n - 1).cue : src.get(n - 1).title) + "  ▾" : ""));
         boolean tall = countMore && (below || top > 0);
         more.setVisibility(below ? View.VISIBLE : tall ? View.INVISIBLE : View.GONE);
         fill.setVisibility(tall ? View.VISIBLE : View.GONE);
@@ -209,10 +210,19 @@ class ListPanel extends Overlay {
         if (bp.height != bh) { bp.height = bh; box.setLayoutParams(bp); }
         int over = 0;
         for (int i = 0; i < top && i < n; i++) if (src.get(i).face) over++;
-        above.setText(top <= 0 ? "" : top < n && src.get(top).head ? "▴" : src.get(0).head ? groupOf(top) + "  ▴" : over > 0 ? over + " more  ▴" : "▴");   // (the heading of the rows under it stays in sight)
+        if (name == null) name = title.getText().toString();
+        String group = top <= 0 || top >= n || src.get(top).head ? "" : groupOf(top);   // (scrolled past its heading: that is the title then)
+        title.setText(group.isEmpty() ? name : group);
+        above.setText(top <= 0 ? "" : arrow(over > 0 && group.isEmpty() ? over + " more  ▴" : "▴"));
     }
     /** The heading a row stands under. */
-    private String groupOf(int i) { while (i > 0 && !src.get(i).head) i--; return src.get(i).title; }
+    private String groupOf(int i) { while (i > 0 && !src.get(i).head) i--; return src.get(i).head ? src.get(i).title : ""; }
+    /** "31 more ▾" with an arrow that shows from the sofa. */
+    private static CharSequence arrow(String s) {
+        android.text.SpannableString t = new android.text.SpannableString(s);
+        if (!s.isEmpty()) t.setSpan(new android.text.style.RelativeSizeSpan(1.5f), s.length() - 1, s.length(), 0);
+        return t;
+    }
     private boolean long_;
     /** There is more of the list than fits. */
     boolean pages() { return long_; }
@@ -427,7 +437,7 @@ class ListPanel extends Overlay {
                     two.addView(t, lp);
                 }
                 LayoutParams lp = new LayoutParams(-1, -1);
-                lp.setMargins(0, Ui.dp(2), 0, Ui.dp(2));
+                lp.setMargins(Ui.dp(12), Ui.dp(2), Ui.dp(12), Ui.dp(2));   // (on the words' edge)
                 addView(two, lp);
             }
             for (int i = 0; i < 2; i++) { TextView t = (TextView) two.getChildAt(i); t.setText(it.pair[i]); Ui.pillState(t, false, focused && it.at == i, false); if (!(focused && it.at == i)) { android.graphics.drawable.GradientDrawable g = Ui.round(Ui.S2, 999); g.setStroke(Math.max(1, Ui.dp(1)), Ui.BORDER_STRONG); t.setBackground(g); } }

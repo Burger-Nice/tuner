@@ -139,8 +139,18 @@ final class Who {
     // ---------- the paused picture ----------
     private final Runnable grab = this::grab;
     /** The picture stands still, or stands somewhere else now. */
-    void paused() { clear(); look = ++serial; step = auto || trying ? "look" : ""; button(); draw(); fill(); main.postDelayed(grab, REST); }
-    void gone() { clear(); draw(); a.whoButton(null); fill(); }
+    void paused() {
+        clear();
+        look = ++serial;
+        Object[] k = returning ? kept : null;
+        returning = false;
+        if (k == null) { step = auto || trying ? "look" : ""; button(); draw(); fill(); main.postDelayed(grab, REST); return; }
+        byHand = !auto;
+        kept = null;   // (back where he paused: what was found there is known, nothing is looked at again)
+        named = (JSONArray) k[0]; seen = (JSONArray) k[1]; step = (String) k[2];
+        button(); draw(); fill();
+    }
+    void gone() { returning = false; kept = null; clear(); draw(); a.whoButton(null); fill(); }
     private void button() { a.whoButton(named.length() > 0 ? "See the cast" : "look".equals(step) ? "Finding names…" : bare && !step.isEmpty() ? "No cast list" : "none".equals(step) ? "No clear face · See the cast" : "some".equals(step) ? "Not sure who · See the cast" : "Who is that?"); }
     /** What became of the picture: "look" being looked at, "none" no faces, "some" faces and all of the cast compared, "" not looked at. */
     private void step(String s) { step = s; button(); fill(); }
@@ -187,12 +197,12 @@ final class Who {
     void command(JSONObject o) {
         switch (o.optString("do")) {
             case "photo": { JSObject e = a.event("who-photo"); e.put("id", o.optInt("id")); Bundle d = new Bundle(); d.putString("url", o.optString("url")); ask(d, e); break; }
-            case "names": if (o.optInt("look") == look && look != 0) { String had = pickedKey(); named = o.optJSONArray("list") == null ? new JSONArray() : o.optJSONArray("list"); picked = -1; for (int i = 0; had != null && i < named.length(); i++) if (had.equals(named.optJSONObject(i).optString("key"))) picked = i; if (o.optBoolean("done")) step = "some"; seen = o.optJSONArray("faces"); draw(); button(); fill(); } break;
+            case "names": if (o.optInt("look") == look && look != 0) { String had = pickedKey(); boolean hadNames = named.length() > 0; named = o.optJSONArray("list") == null ? new JSONArray() : o.optJSONArray("list"); picked = -1; for (int i = 0; had != null && i < named.length(); i++) if (had.equals(named.optJSONObject(i).optString("key"))) picked = i; if (trying && !hadNames && named.length() > 0) touched = false; if (o.optBoolean("done")) step = "some"; seen = o.optJSONArray("faces"); draw(); button(); fill(); } break;
             case "nocast": if (o.optInt("look") == look && look != 0) { bare = true; button(); } break;
             case "cast": cast = o; fill(); break;
             case "rest": unbind(); break;
             case "open": open(false); break;   // (the emulator test; people come from Options)
-            case "say": { JSObject e = a.event("who-state"); e.put("state", state); e.put("shown", shown()); e.put("at", a.whoAt()); TunerPlayerPlugin.emit(e); break; }   // (the emulator test)
+            case "say": { JSObject e = a.event("who-state"); e.put("state", state); e.put("shown", shown()); e.put("at", a.whoAt()); e.put("look", look); e.put("step", step); TunerPlayerPlugin.emit(e); break; }   // (the emulator test)
             case "auto": auto = o.optBoolean("on", true); break;   // (Account: Who is that? on pause)
         }
     }
@@ -232,7 +242,9 @@ final class Who {
     }
     void openPicked() { String k = pickedKey(); if (k != null) open(k); }
     private long pausedAt = -1;   // where he paused, once another moment was looked at from the cast: the film goes on from there
-    private void back() { if (pausedAt >= 0) { long to = pausedAt; pausedAt = -1; trying = false; a.whoGo(to); } }
+    private Object[] kept;       // what was found there: the names, the faces, the step
+    private boolean returning;
+    private void back() { if (pausedAt >= 0) { long to = pausedAt; pausedAt = -1; trying = false; returning = kept != null; a.whoGo(to); } }
     private void open(String key) { back(); JSObject e = a.event("who-person"); e.put("key", key); TunerPlayerPlugin.emit(e); }   // (the page closes the film, its place kept, and opens the person)
     private static boolean hits(int x, int y, int w, int h, int[] o, int g) { return x < o[0] + o[2] + g && o[0] < x + w + g && y < o[1] + o[3] + g && o[1] < y + h + g; }
     /** A face's place on the screen: x, y, w, h. */
@@ -254,6 +266,8 @@ final class Who {
         for (int i = 0; seen != null && i < seen.length(); i++) if (seen.optJSONArray(i) != null) all.add(at(seen.optJSONArray(i), v, at, base));
         boolean clear = true;
         covers = false;
+        boolean someLit = false;
+        for (int i = 0; list && i < n; i++) someLit |= named.optJSONObject(i).optString("key").equals(lit());
         List<int[]> put = new ArrayList<>();
         int[] label = list ? null : a.labelBox();   // (the focused button's name, over it)
         if (label != null) put.add(new int[] { label[0] - base[0], label[1] - base[1], label[2], label[3] });
@@ -315,6 +329,7 @@ final class Who {
                 lp.setMargins(x - e, y - e, 0, 0);
                 t.setPadding(t.getPaddingLeft() + e, t.getPaddingTop() + e, t.getPaddingRight() + e, t.getPaddingBottom() + e);
             }
+            if (someLit && !full) t.setAlpha(0.7f);   // (the others step back while one of them is meant)
             tags.addView(t, lp);
         }
         if (list && "some".equals(step)) for (int[] o : all) {   // (a face nobody could name: which one it is)
@@ -354,9 +369,9 @@ final class Who {
         l.setGravity(Gravity.CENTER);
         l.setPadding(Ui.dp(12), 0, Ui.dp(arrow ? 4 : 12), 0);
         boolean sure = o.optBoolean("sure"), lit = lit() != null && lit().equals(o.optString("key"));   // lit: its row has the focus
-        GradientDrawable g = Ui.round(lit ? Ui.S3 : 0xE015131D, 10);
-        if (sure) g.setStroke(Math.max(1, Ui.dp(1)), Ui.GLASS_EDGE); else g.setStroke(Ui.dp(1.5f), Ui.BORDER_STRONG, Ui.dp(4), Ui.dp(3));
-        boolean ring = lit && a.whoFocus();   // (beside the list, whose row has the ring, it is only lighter and larger)
+        boolean ring = lit && a.whoFocus(), light = lit && !ring;   // (beside the list, whose row has the ring, the name is dark on chalk)
+        GradientDrawable g = Ui.round(light ? Ui.T1 : lit ? Ui.S3 : 0xE015131D, 10);
+        if (sure) g.setStroke(Math.max(1, Ui.dp(1)), Ui.GLASS_EDGE); else g.setStroke(Ui.dp(2), light ? 0x9914101F : Ui.BORDER_STRONG, Ui.dp(5), Ui.dp(3));
         if (ring) g.setStroke(Ui.dp(3), Ui.T1);
         android.graphics.drawable.Drawable back = g;
         if (ring) {   // (a dark edge outside the ring: it shows on a white shirt too)
@@ -366,12 +381,12 @@ final class Who {
             back = d;
         }
         android.text.SpannableString s = new android.text.SpannableString((sure ? "" : "Possibly ") + o.optString("name"));
-        if (!sure) s.setSpan(new android.text.style.ForegroundColorSpan(Ui.T3), 0, 8, 0);
-        TextView n = Ui.line(a, "", size, Ui.T1, Ui.inter650);
+        if (!sure) s.setSpan(new android.text.style.ForegroundColorSpan(light ? 0xFF4A4558 : Ui.T3), 0, 8, 0);
+        TextView n = Ui.line(a, "", size, light ? Ui.INK : Ui.T1, Ui.inter650);
         n.setText(s);
         n.setGravity(Gravity.CENTER);
         l.addView(n);
-        if (parts && !o.optString("role").isEmpty()) { TextView p = Ui.line(a, o.optString("role"), 14, Ui.T2, Ui.inter500); p.setGravity(Gravity.CENTER); l.addView(p); }
+        if (parts && !o.optString("role").isEmpty()) { TextView p = Ui.line(a, o.optString("role"), 14, light ? 0xFF3A3548 : Ui.T2, Ui.inter500); p.setGravity(Gravity.CENTER); l.addView(p); }
         View all = l;
         if (arrow) {
             LinearLayout h = new LinearLayout(a);
@@ -403,7 +418,7 @@ final class Who {
         panel.foot.setSingleLine(true);
         panel.foot.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);   // (a long name gives way before the licence)
         ((LinearLayout.LayoutParams) panel.title.getLayoutParams()).setMarginStart(Ui.dp(2));   // (on the headings' edge)
-        panel.foot.setPadding(Ui.dp(12), Ui.dp(4), Ui.dp(12), 0);   // (on the rows' edge)
+        panel.foot.setPadding(Ui.dp(12), 0, Ui.dp(12), 0);   // (on the rows' edge)
         panel.backTo = () -> { back(); a.closeWho(button); };
         panel.onClosed = () -> { panel = null; trying = false; pausedAt = -1; a.whoSide(0); a.subtitles(true); draw(); };
         panel.onLeft = () -> panel.page(-1);
@@ -452,7 +467,7 @@ final class Who {
             items.add(ListPanel.Item.heading("In this picture"));
             for (int i = 0; i < named.length(); i++) { JSONObject o = named.optJSONObject(i); on.add(o.optString("key")); items.add(person(credited(o), !o.optBoolean("sure"))); }
             int others = "some".equals(step) && seen != null ? seen.length() - named.length() : 0;
-            if (others > 0) { ListPanel.Item it = said(others + (others > 1 ? " more faces, not sure who" : " more face, not sure who")); it.quiet = true; it.height = 30; items.add(it); }
+            if (others > 0) { ListPanel.Item it = said(others + (others > 1 ? " more faces, not sure who" : " more face, not sure who")); it.quiet = true; it.height = 30; items.add(it); if (!broken && !noPicture) { ListPanel.Item m = moments(); m.lead = false; items.add(m); } }
         }
         JSONArray l = cast == null ? null : cast.optJSONArray("people");
         if (cast == null) items.add(said("Getting the cast…"));
@@ -499,7 +514,7 @@ final class Who {
         else if (it != null && it.pair != null) p.hintKeys = "look".equals(step) ? new String[][] { shut } : new String[][] { { "OK", it.at == 0 ? "Look 10 s earlier" : "Look 10 s later" }, { "◀ ▶", "Earlier or later" }, { "▼", "The cast" }, shut };
         else p.hintKeys = it != null && it.ok != null ? null : new String[][] { shut };
         a.hintsChanged();
-        p.setFoot(by.isEmpty() ? from : "Photo: " + by);
+        p.setFoot(by.isEmpty() ? from : "Photo: " + ("Public domain".equals(by) ? "Wikimedia Commons, public domain" : by.replace(", Public domain", ", public domain")));
     }
     private ListPanel.Item person(JSONObject o, boolean maybe) {
         ListPanel.Item it = new ListPanel.Item(o.optString("name"));
@@ -523,7 +538,7 @@ final class Who {
         ListPanel.Item it = new ListPanel.Item("");
         it.pair = new String[] { "10 s earlier", "10 s later" };
         it.at = nearby; it.height = 44; it.data = "moments"; it.lead = true;
-        it.pairOk = (at) -> { if ("look".equals(step)) return; nearby = at; trying = true; if (pausedAt < 0) pausedAt = a.whoAt(); a.whoSeek(at == 0 ? -10000 : 10000); };
+        it.pairOk = (at) -> { if ("look".equals(step)) return; nearby = at; trying = true; if (pausedAt < 0) { pausedAt = a.whoAt(); kept = new Object[] { named, seen, step }; } a.whoSeek(at == 0 ? -10000 : 10000); };
         return it;
     }
     private static ListPanel.Item said(String s) { ListPanel.Item it = new ListPanel.Item(s); it.info = true; it.disabled = true; if (s.length() > 30) { it.wrap = true; it.height = 56; } return it; }

@@ -270,7 +270,7 @@ final class VodControls {
             boolean f = row == 1 && i == btn;
             if ("pill".equals(t.getTag())) Ui.pillState(t, false, f, t == whoBtn);
             else Ui.discState(t, f);
-            if (t == whoBtn && told()) { t.setBackground(Ui.round(0x9915131D, 8)); t.setCompoundDrawables(null, null, null, null); t.setTextColor(Ui.T2); continue; }   // (words, not a button)
+            if (t == whoBtn && told()) { t.setBackground(null); t.setShadowLayer(Ui.dp(4), 0, Ui.dp(1), 0xE60A090E); t.setCompoundDrawables(null, null, null, null); t.setTextColor(Ui.T2); continue; }   // (words, not a button)
             if (whoBtn != null && !f) ((GradientDrawable) t.getBackground()).setColor(0xCC15131D);   // (the picture isn't dimmed then: solid enough to stand on any of it)
         }
         if (playBtn != null) Ui.discIcon(playBtn, paused() ? "play" : "pause");
@@ -430,9 +430,9 @@ final class VodControls {
     String[][] hints() {
         String ok = paused() ? "Play" : "Pause";
         if (scrubbing) return new String[][] { { "◀ ▶", "10 s, hold for faster" }, { "OK", ok }, { "Back", "Hide" } };
-        if (row == 2) return a.whoNames() > 1 ? new String[][] { { "OK", "Open their page" }, { "◀ ▶", "Next face" }, { "▼", "Buttons" }, { "Back", "Hide" } } : new String[][] { { "OK", "Open their page" }, { "▼", "Buttons" }, { "Back", "Hide" } };
-        if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", hintOf(btn) }, { "▲", "Pick a face" }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
+        if (row == 2) return a.whoNames() > 1 ? new String[][] { { "OK", "Open their page" }, { "◀ ▶", "Next name" }, { "▼", "Buttons" }, { "Back", "Hide" } } : new String[][] { { "OK", "Open their page" }, { "▼", "Buttons" }, { "Back", "Hide" } };
+        if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", hintOf(btn) }, { "▲", "Pick a name" }, { "Back", "Hide" } };
         if (row == 1 && btn < btns.size()) return new String[][] { { "OK", hintOf(btn) }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
-        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? "Cast" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
+        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? "See the cast" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
     }
 }

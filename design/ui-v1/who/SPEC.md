@@ -119,6 +119,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Nineteenth | 8.3 | 8.6 | – |
 | Twentieth | 8.2 | | |
 | Twenty-first | 8.3 | | |
+| Twenty-second | 8.4 | | |
 
 After the Windows release (0.4.301) the owner said the list took a while to close. W opened another list on top of the one
 that was up, and each needed its own Esc. Now the key that opens one of the player's menus closes it, another menu takes its
@@ -130,6 +131,11 @@ where no part is written down.
 
 The twenty-first led to Back returning to where the film was paused after another moment was looked at, one ring (the list's),
 the heading that stays when the list is scrolled, fewer keys, and a subtitle that stays unless a name stands on it.
+
+The twenty-second led to another moment being offered while somebody in the picture is still unknown, the name of the row in
+focus dark on chalk with the others stepped back, the heading of the rows as the title once the list is scrolled, three keys
+under the names, plain words for "No cast list", and Back showing what was found where the film was paused at once. The cast's
+photos are read ahead after a minute and a half of play, which a jump in the film no longer counts as.
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
