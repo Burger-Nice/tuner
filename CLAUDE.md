@@ -78,6 +78,9 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `titles.json` in the `ratings` release (its store: the draft release `moods-work`, don't delete it); `js/alike.js` reads it,
     `js/moods.js`, `js/morelike.js` use it. Taught by `scripts/moods.txt` (→ `build-moods.js` → `js/moods-data.js`, the lists the app
     has without the file) and `scripts/moods/checked.txt` (a wrong title: add a line there). Tests: `tests/moods-test.js`, `tests/alike.js`, `tests/tv/alike.js`.
+  - Actors and directors (`design/ui-v1/people/SPEC.md`): `js/people.js` (a title's people, a person's page, which credits count), `people.css`;
+    `openPerson({ tmdb, imdb, name, photo })` in `js/screens/person.js` (TV) and `person.js` (Windows and iPhone, one file, copied).
+    Tests: `tests/people.js <outdir> [desktop|phone]`, `tests/tv/people.js`.
   - Continue watching is always Home's first row on all three apps (`rows.js` `pinFirst`; what is in it: `homeplan.js`
     `watchingNow`). Its card on Windows and iPhone is `js/contcard.js` (`.cw` in each app's CSS); the TV draws its own.
   - One look. The second look that was being built beside it (the Rapt layout, behind a Look switch) was dropped and

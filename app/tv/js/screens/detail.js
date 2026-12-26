@@ -8,7 +8,7 @@ import { playVod, watching } from '../player.js';
 import { push } from '../router.js';
 import { focus } from '../focus.js';
 import { openDetail } from '../actions.js';
-import { openOverlay, radioMenu, toast } from '../ui.js';
+import { radioMenu, readSheet, toast } from '../ui.js';
 import { titleCopies, copiesMenu, slotHooks } from '../titlecopies.js';
 import { episodeAfter, episodesFrom } from '../nextep.js';
 import { titleSubs } from '../titlesubs.js';
@@ -19,6 +19,8 @@ import { savedMatch } from '../imdb.js';
 import * as SH from '../shelves.js';
 import { moreLike } from '../morelike.js';
 import { titleTrailers, trailerLabel, openTrailer, cancelTrailer } from '../trailers.js';
+import { castOf, castTitle, castLine, fitLine, facesHtml } from '../people.js';
+import { openPerson, personCard, tooLong } from './person.js';
 
 let el, t = null, ver = null, info = null, season = null, epFocus = null, my = 0;
 // tc: this title's copies from every source (titlecopies.js; design/ui-v1/addons/SPEC.md 5). Inert with no stream add-on.
@@ -149,12 +151,19 @@ function moreLikeThis() {
 // This title's trailers, the best first (trailers.js); drawn again when more is known
 const trailers = () => { const mine = t; return titleTrailers(t, { tc, info, imdb: savedMatch(t)?.id || '' }, () => { if (t === mine && !el.hidden) draw(); }); };
 let trailerAt = 0, trailerOf = null, hadTrailer = false;
+// The people of this title (people.js): who directed it and who is in it, a row under a film's facts and under a series'
+// episodes. Rows lower than the screen slide the page up while the remote is on them (placeTracks).
+const WHO_Y = 312;   // a film's row of people: its heading
+const cue = (s, c = '') => `<div class="nb-cue d-cue${c}">${ic('chevD')}${s}</div>`;   // what stands under the screen's edge
+let who = [], low = 0, whoAt = '';   // whoAt: the one he was on last, also after a redraw
+const peopleNow = () => { const mine = t; return castOf(t.kind, { imdb: tc?.match?.id || savedMatch(t)?.id || (/^tt\d+$/.test(String(t.id)) ? String(t.id) : ''), tmdb: info?.tmdb }, info?.error ? null : info, () => { if (t === mine && !el.hidden) draw(); }); };
+const whoRow = (top, shift) => (who.length ? `<div class="abs rowtitle" data-who-h style="left:48px;right:48px;top:${top}px;font-size:20px">${castTitle(who)}<span class="pn-now ellipsis"></span></div><div class="rail abs" data-low data-who-r style="top:${top + 38}px;left:0;right:0"><div class="track pp-tr" data-row data-who data-entry='${whoAt ? `[data-key="${CSS.escape(whoAt).replace(/'/g, '&#39;')}"]` : '.pp'}'${shift ? ` style="transform:${shift}"` : ''}>${who.map(personCard).join('')}</div></div>` : '');
 
 let behind = false;
 on('downloading', () => { if (el && t && !el.hidden) draw(); });
 on('player-closed', () => { if (behind) { behind = false; draw(); } });
 function draw() {
-  let epsShift = '', seasShift = '', moreShift = '';
+  let epsShift = '', seasShift = '', moreShift = '', whoShift = '';
   if (watching()) { behind = true; return; }   // nothing to see under the TV player; drawn once it closes
   if (!t) return;
   const movie = t.kind === 'movie';
@@ -181,7 +190,10 @@ function draw() {
   const saved = isFav(t), tr = trailers();
   if (trailerOf !== t) { trailerAt = 0; trailerOf = t; } else if (tr.length && !hadTrailer) trailerAt = Date.now();   // (it joins a page he was already on: an OK on its way to the pill that stood there isn't for it)
   hadTrailer = !!tr.length;
-  const credits = [d.director ? `Directed by <span class="t-2">${esc(d.director)}</span>` : '', d.cast ? `<span class="t-2">${esc(d.cast)}</span>` : ''].filter(Boolean).join(dot);
+  who = peopleNow();
+  const same = drawnFor === `${t.kind}:${t.id}:${season}`;
+  if (drawnTitle !== t) { drawnTitle = t; low = 0; whoAt = ''; } else whoShift = el.querySelector('.track[data-who]')?.style.transform || '';
+  const credits = who.length ? '' : [d.director ? `Directed by <span class="t-2">${esc(d.director)}</span>` : '', d.cast ? `<span class="t-2">${esc(d.cast)}</span>` : ''].filter(Boolean).join(dot);
   // the pill-row slot, one text by priority (SPEC 5.1): 1 the time left, 2 who is still asking, 3 the subtitles' text
   const taken = resume ? leftText(p.d - p.t) : on ? tc.slot() : '';
   const slot = taken || slotHooks.subtitles?.(t, info) || (on ? tc.matchNote() : '');
@@ -197,14 +209,14 @@ function draw() {
   let below = '';
   if (movie) {
     const more = moreRow();
-    moreShift = drawnFor === `${t.kind}:${t.id}:${season}` ? el.querySelector('.track[data-more]')?.style.transform || '' : '';
-    below = more.length ? `<div class="abs rowtitle" style="left:48px;top:366px;font-size:20px">More like this</div><div class="rail abs" style="top:400px;left:0;right:0"><div class="track" data-row data-more${moreShift ? ` style="transform:${moreShift}"` : ''}>${more.map((x, i) => wideCard(x, i)).join('')}</div></div>` : '';
+    moreShift = same ? el.querySelector('.track[data-more]')?.style.transform || '' : '';
+    const at = who.length ? 544 : 366;   // (under the people: a line at the bottom of the screen says it is there)
+    below = whoRow(WHO_Y, whoShift) + (more.length ? `${who.length ? cue('More like this') : ''}<div class="abs rowtitle" style="left:48px;top:${at}px;font-size:20px">More like this</div><div class="rail abs" data-low style="top:${at + 34}px;left:0;right:0"><div class="track" data-row data-more${moreShift ? ` style="transform:${moreShift}"` : ''}>${more.map((x, i) => wideCard(x, i)).join('')}</div></div>` : '');
     el._more = more;
   } else if (seasonsList().length) {
     const all = seasonsList();
     // a redraw (copies or progress arriving) draws the rows where they already are: drawn at the start and slid back,
     // the episode row shook left and right
-    const same = drawnFor === `${t.kind}:${t.id}:${season}`;
     epsShift = same ? el.querySelector('.track[data-eps]')?.style.transform || '' : ''; seasShift = same ? el.querySelector('.seas-in')?.style.transform || '' : '';
     const r = seriesResume();
     if (!season || !all.some((s) => s.n === season)) season = r?.ep.season || all[0].n;
@@ -216,12 +228,12 @@ function draw() {
       return `<div class="ep fx${done ? ' done' : ''}${notOut(e) ? ' soon' : ''}" tabindex="-1" data-ep="${i}" data-key="ep:${esc(e.season)}:${esc(e.ep)}:${esc(e.id)}"><div class="th"><div class="art">${img(e.still || t.poster)}</div><span class="num">${e.ep}</span>${done ? `<span class="chk">${ic('check')}</span>` : ''}${part ? `<div class="prog flush"><i style="width:${Math.min(100, (ep.t / ep.d) * 100)}%"></i></div>` : ''}</div><div class="eb"><b>${esc(epName(e) || `Episode ${e.ep}`)}</b><span>${esc(len)}</span></div></div>`;
     }).join('');
     // (many seasons: the chips slide so the focused one stays on screen, see placeTracks)
-    below = `<div class="abs seas" data-row data-entry=".sel" style="left:48px;right:48px;top:272px;clip-path:inset(-12px -12px -12px -8px)"><div class="seas-in" style="display:flex;gap:8px;transition:transform 200ms var(--a-ease)${seasShift ? `;transform:${seasShift}` : ''}">${all.map((x) => `<span class="chip lg fx${x.n === season ? ' sel' : ''}" tabindex="-1" data-season="${esc(x.n)}">${esc(seasonName(x.n))}</span>`).join('')}<span class="t-cap" style="align-self:center;margin-left:8px;white-space:nowrap">${s.eps.length} episode${s.eps.length > 1 ? 's' : ''}</span></div></div>
-      <div class="rail abs" style="top:318px;left:0;right:0"><div class="track" data-row data-eps data-entry='[data-ep="${s.eps.indexOf(fe)}"]' style="gap:24px${epsShift ? `;transform:${epsShift}` : ''}">${eps}</div></div>
-      <div class="abs epsyn" data-syn style="left:48px;top:486px;width:864px">${synLine(fe)}</div>`;
+    below = `<div class="abs seas" data-row data-entry=".sel" style="left:48px;right:48px;top:264px;clip-path:inset(-12px -12px -12px -8px)"><div class="seas-in" style="display:flex;gap:8px;transition:transform 200ms var(--a-ease)${seasShift ? `;transform:${seasShift}` : ''}">${all.map((x) => `<span class="chip lg fx${x.n === season ? ' sel' : ''}" tabindex="-1" data-season="${esc(x.n)}">${esc(seasonName(x.n))}</span>`).join('')}<span class="t-cap" style="align-self:center;margin-left:8px;white-space:nowrap">${s.eps.length} episode${s.eps.length > 1 ? 's' : ''}</span></div></div>
+      <div class="rail abs" style="top:308px;left:0;right:0"><div class="track" data-row data-eps data-entry='[data-ep="${s.eps.indexOf(fe)}"]' style="gap:24px${epsShift ? `;transform:${epsShift}` : ''}">${eps}</div></div>
+      <div class="abs epsyn" data-syn style="left:48px;top:469px;width:864px">${synLine(fe)}</div>${who.length ? cue(`<span class="fs">${facesHtml(who)}</span><span class="tx">${esc(castLine(who))}</span>`, ' d-cast') : ''}${whoRow(544, whoShift)}`;
   } else if (info?.error) below = `<div class="abs t-body" style="left:48px;top:300px">${esc(info.error)}</div>`;
   else if (!movie) below = `<div class="abs t-cap" style="left:48px;top:300px">Loading episodes…</div>`;
-  setHtml(el, `<div class="d-back"><div class="art">${img(backdrop, 1280)}</div><div class="d-scrim"></div></div><div class="d-scrim2"${movie ? '' : ' style="height:300px"'}></div>
+  setHtml(el, `<div class="d-back"><div class="art">${img(backdrop, 1280)}</div><div class="d-scrim"></div></div><div class="d-scrim2"${movie ? '' : ' style="height:300px"'}></div><div class="pn-stick ellipsis">${esc(t.name)}</div><div class="d-page"${low ? ` style="transform:translateY(${-low}px)"` : ''}>
 <div class="d-col"${movie ? '' : ' style="top:32px"'}>
   <div class="t-label t-2">${eyebrow}</div>
   <div class="t-display clamp2" data-ttl style="margin-top:6px">${esc(t.name)}</div>
@@ -231,12 +243,12 @@ function draw() {
   ${nothing ? `<div class="t-body" style="margin-top:8px;width:640px;color:var(--a-text-2)">${esc(nothing)}</div>` : ''}
   <div class="row-flex" data-row style="gap:20px;margin-top:${movie ? 20 : 16}px;height:44px;padding-left:2px">${play}<span class="btn2 fx" tabindex="-1" data-act="save">${ic(saved ? 'check' : 'saved')}${saved ? 'Saved' : 'Save'}</span>${tr.length ? `<span class="btn2 fx" tabindex="-1" data-act="trailer">${ic('trailer')}<span>${trailerLabel(tr).replace(/^(Final s|S)eason /, (m, f) => `<i class="d-sn">${m}</i><i class="d-s">${f === 'S' ? 'S' : 'Final '}</i>`)}</span></span>` : ''}${wcap}${movie ? '' : `${seriesPill()}${subsPill}`}</div>
   ${movie ? `<div class="row-flex" data-row style="gap:10px;margin-top:12px;height:36px;width:864px">${pills}</div>` : ''}
-</div>${below}`);
+</div>${below}</div>`);
   fitCol(movie);
   placeTracks();
   drawnFor = `${t.kind}:${t.id}:${season}`;
 }
-let drawnFor = '';
+let drawnFor = '', drawnTitle = null;
 // stremio:///detail links from add-ons (Watch Next) are cards in More like this: at most 10, the title itself and
 // duplicates dropped, each opening airglow's own page for that id (SPEC 5.6). Their details come once, then a redraw.
 function withDetailLinks(more) {
@@ -262,7 +274,7 @@ async function addonInfo(t) {
   const mins = m.runtime;
   if (m.genres?.length && !t._genres?.length) t._genres = m.genres;
   if (m.imdbRating && !t._ir) t._ir = parseFloat(m.imdbRating) || 0;
-  return { plot: m.description, genre: m.genres.join(', '), cast: m.cast.join(', '), director: m.director.join(', '), year: m.year ? String(m.year) : '', duration: mins ? (mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`) : '', rating: m.imdbRating, backdrop: m.background || m.poster, seasons: [], from: m.from };
+  return { plot: m.description, genre: m.genres.join(', '), cast: m.cast.join(', '), director: m.director.join(', '), year: m.year ? String(m.year) : '', duration: mins ? (mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`) : '', rating: m.imdbRating, tmdb: m.moviedb || 0, backdrop: m.background || m.poster, seasons: [], from: m.from };
 }
 // A copy's resume point: the provider version's, or (an add-on copy played before) the title's IMDb key (SPEC 8.3)
 // (a film part-watched in one copy resumes that copy, even when the checks now rank another first: SPEC 5.4, a check
@@ -305,28 +317,8 @@ function aboutSheet() {
   const genres = t._genres?.length ? t._genres : d.genre ? String(d.genre).split(/[,/]/).map((x) => x.trim()).filter(Boolean) : [];
   const facts = [d.year || t.year, movie ? d.duration : d.seasons?.length ? `${d.seasons.length} season${d.seasons.length > 1 ? 's' : ''}` : '', t._ir ? `IMDb ${t._ir.toFixed(1)}` : d.rating ? `Rated ${d.rating}` : ''].filter(Boolean).map(esc).join(dot);
   const part = (h, v) => (v ? `<div class="sec">${h}</div><div class="t-body" style="color:var(--a-text-2)">${esc(v)}</div>` : '');
-  const ov = openOverlay(`<div class="sheet about" style="width:520px"><h3 class="clamp2">${esc(t.name)}</h3>${facts ? `<div class="t-cap" style="margin-top:-4px">${facts}</div>` : ''}
-    <div class="sheet-body"><div class="inner fx" tabindex="-1" data-col style="outline:none">
-      <div class="t-body" style="white-space:pre-line">${esc(d.plot || 'No description from your provider.')}</div>
-      ${part('Genres', genres.join(' · '))}${part('Directed by', d.director)}${part('Cast', d.cast)}${tc?.infoLines().length ? part('From add-ons', tc.infoLines().join(' · ')) : ''}
-    </div></div><div class="t-cap" data-more style="text-align:right"></div></div>`, {
-    focusSel: '.inner',
-    onKey: (k) => {
-      if (k !== 'up' && k !== 'down') return false;
-      const inner = ov.el.querySelector('.inner'), box = inner.parentElement;
-      const max = Math.max(0, inner.scrollHeight - box.clientHeight + 16);
-      const y = Math.max(0, Math.min(max, (inner._y || 0) + (k === 'down' ? 120 : -120)));
-      inner._y = y; inner.style.transform = `translateY(${-y}px)`;
-      hint();
-      return true;
-    },
-  });
-  const hint = () => {
-    const inner = ov.el.querySelector('.inner'), box = inner.parentElement, y = inner._y || 0;
-    const more = inner.scrollHeight - box.clientHeight + 16 - y > 4;
-    ov.el.querySelector('[data-more]').textContent = more ? '▼ More' : y > 0 ? '▲ Back to the top' : '';
-  };
-  hint();
+  readSheet(esc(t.name), facts, `<div class="t-body" style="white-space:pre-line">${esc(d.plot || 'No description from your provider.')}</div>
+      ${part('Genres', genres.join(' · '))}${part('Directed by', d.director)}${part('Cast', d.cast)}${tc?.infoLines().length ? part('From add-ons', tc.infoLines().join(' · ')) : ''}`);
 }
 // The button row, when it would pass the safe edge, gives up words one step at a time: the Version pill's tail ("best of 2",
 // still in its Copies menu); the episode, which Play names, and the copy's source, which the line under the episodes names;
@@ -340,9 +332,9 @@ export function fitRow(row) {
 function fitCol(movie) {
   const col = el.querySelector('.d-col');
   if (col?.querySelector('.row-flex')) fitRow(col.querySelector('.row-flex'));
-  const below = movie ? [...el.querySelectorAll('.rowtitle, .rail')] : [...el.querySelectorAll('.seas, .rail, .epsyn')];
-  if (!col || !below.length) return;
-  const limit = (movie ? 366 : 272) - 14, room = movie ? 16 : 44;
+  const below = movie && who.length ? [] : movie ? [...el.querySelectorAll('.rowtitle, .rail')] : [...el.querySelectorAll('.seas, .rail, .epsyn')];
+  if (!col || (!below.length && !(movie && who.length))) return;
+  const limit = (movie ? 366 : 264) - (movie ? 14 : 12), room = movie ? 16 : 44;
   const bottom = () => col.offsetTop + col.offsetHeight;
   if (bottom() > limit) col.querySelector('[data-plot]')?.classList.add('clamp1');
   if (bottom() > limit) col.querySelector('[data-ttl]')?.classList.add('shrink');
@@ -354,17 +346,39 @@ function fitCol(movie) {
   // (pushed far, the episode's one-line summary under the row would run off the screen: it steps aside)
   const syn = el.querySelector('.epsyn');
   if (syn) syn.hidden = push > 24;
+  const c = el.querySelector('.d-cue');
+  fitLine(c?.querySelector('.tx'), who);
+  if (!movie) { if (c) c.hidden = push > 2; return; }
+  // a film's people stand under a column of any height: a tall one takes the line about the next row, then the bigger faces
+  const h = el.querySelector('[data-who-h]'), r = el.querySelector('[data-who-r]');
+  if (!h || !r) return;
+  const y = Math.max(WHO_Y, bottom() + 14), small = y > 341;
+  h.style.top = `${Math.min(y, 367)}px`; r.style.top = `${Math.min(y, 367) + (small ? 34 : 38)}px`;
+  r.classList.toggle('pp-s', small);
+  if (c) c.hidden = y > WHO_Y + 2;
 }
 function placeTracks() {
   const a = document.activeElement;
   el.querySelectorAll('.track').forEach((tr) => {
     // (the episode row starts scrolled to its entry: the episode you're on)
     const f = tr.contains(a) ? a : tr._mem?.isConnected ? tr._mem : tr.dataset.entry ? tr.querySelector(tr.dataset.entry) : null;
-    const n = tr.children.length, w = tr.hasAttribute('data-eps') ? 224 : 222;
+    const n = tr.children.length, w = tr.hasAttribute('data-eps') ? 224 : tr.hasAttribute('data-who') ? 140 : 222;
     // the focused card stays third from the left, but the row never slides past its last card
     const i = Math.min(f ? [...tr.children].indexOf(f) : 0, Math.max(2, n - Math.floor((864 + 24) / w) + 2));
     tr.style.transform = i > 2 ? `translateX(${-(i - 2) * w}px)` : '';
   });
+  // a row that starts lower than the screen: the page slides up until it stands inside the safe area
+  const rail = a?.closest?.('.rail[data-low]'), page = el.querySelector('.d-page');
+  low = rail && el.contains(rail) ? Math.max(0, rail.offsetTop + rail.offsetHeight - 516) : 0;
+  const wh = t?.kind === 'movie' && low && el.querySelector('[data-who-h]');
+  if (wh) low = Math.max(low, wh.offsetTop - 71);   // (a film's people right under its name, as on a person's page)
+  if (page) page.style.transform = low ? `translateY(${-low}px)` : '';
+  for (const x of el.querySelectorAll('.d-col > *')) x.classList.toggle('gone', low > 0 && (t.kind === 'movie' || x.offsetTop + x.parentElement.offsetTop - low < 60));   // (nothing half over the safe edge, or under the title's own line)
+  // a name or part too long for its card is written out beside the row's heading
+  const seas = el.querySelector('.seas'); seas?.classList.toggle('gone', low > 0 && seas.offsetTop - low < 60);
+  const pp = a?.closest?.('.pp'), now = el.querySelector('[data-who-h] .pn-now');
+  if (now) now.textContent = pp && el.contains(pp) && [...pp.querySelectorAll('b, small')].some(tooLong) ? [...pp.querySelectorAll('b, small')].map((x) => x.textContent).filter(Boolean).join(' · ') : '';
+  el.classList.toggle('d-slid', low > 0);   // (the picture behind goes quiet under the text that slid over it)
   // the season chips slide sideways when there are more than fit
   const sin = el.querySelector('.seas-in');
   if (sin) {
@@ -422,8 +436,9 @@ export default {
   mount(root) {
     el = root;
     root.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-act],[data-season],[data-ep],.wc');
+      const b = e.target.closest('[data-act],[data-season],[data-ep],[data-pi],.wc');
       if (!b || !t) return;
+      if (b.dataset.pi) return openPerson(who[+b.dataset.pi]);
       if (b.dataset.season) { season = b.dataset.season; epFocus = null; draw(); focus(el.querySelector(`[data-season="${CSS.escape(season)}"]`)); return; }
       if (b.dataset.ep != null) { const s = seasonsList().find((x) => x.n === season); return playEpisode(s.eps[+b.dataset.ep]); }
       if (b.classList.contains('wc')) { const x = el._more?.[+b.dataset.i]; if (x?._it) SH.openItem(x._it); else if (x) openDetail(x); return; }
@@ -439,6 +454,8 @@ export default {
     });
     root.addEventListener('tvfocus', (e) => {
       placeTracks();
+      const pp = e.target.closest('.pp');
+      if (pp) whoAt = pp.dataset.key;
       const ep = e.target.closest('.ep');
       if (ep && info) {
         const s = seasonsList().find((x) => x.n === season);

@@ -1,0 +1,68 @@
+# Actors and directors (25 Dec 2026)
+
+Asked: "when I press on a movie I can see the actors and director and then press them for a short description maybe and
+then like be able to see movies they starr in". The same on the TV, Windows and iPhone, for films and series.
+
+## What it does
+
+1. **A title's page has a row of people**: a round photo (initials when there is none), the name, the part. Who directed it
+   first (a series: who created it), then up to 20 of the cast in billing order. It replaces the line of names.
+   The heading says who is in it ("Director and cast", "Creators and cast", "Cast").
+   - TV: a film's row stands under the buttons (88 px faces), More like this under it; a series' under the episodes. A small line
+     at the bottom says what is under the edge. The page slides up when the remote goes there: the picture dims, and what would
+     stand half over the safe edge fades out. A long title takes that line first, then the size of the faces.
+   - Windows and iPhone: over More like this. A series' row comes under its episodes there, so a line under Play says who is in it and goes to the row.
+2. **A person's page**: the photo, the job, born (and died), where from, a biography of four or five lines (when there is
+   more, it says so and a press opens it), then what they made. Known for (12, at most half of them) first over 10 titles, then Movies, Series, Directed, Wrote, newest
+   first, and Coming up. A director's page has Directed first. Each poster says the year and who they played.
+   - TV: a row each. The first screen has only the first of them; its heading says at the right what is under it ("Movies 11 · Series 10"). A lower row stands under the person's name. Beside the row's heading: a title or part the focused card had
+     to cut, written out. Under every poster: the part, then the year and the rating (all three apps, every order); outside
+    Movies and Series also which are series ("TV" on the TV's narrow cards). A row over 12 says where in it he is, and P- / P+
+     jump a decade, which the row names. Over 24, a Sort button stands in the heading (Up from the row; P- and P+ move six in Top rated).
+   - Windows and iPhone: Known for as a row, the rest as a grid behind chips (a plain heading when there is only one kind). Over 24
+     titles there is an order: Newest, or Top rated (by the rating the card shows; those few have rated come last). Not "best known": that is
+     what Known for shows. Scrolled down, the name, the chips and the order stand in a bar on top.
+    On the iPhone the order is one button that opens a sheet, and in the bar its name stands small under the person's.
+    Ratings are IMDb's, from the ratings file, as on a title's own page; one that isn't in it keeps TMDB's and comes last in Top rated.
+    Behind the page: on Windows a film's picture on the right only, never behind the name; on the iPhone none.
+   - A film he has watched has a check. A hold (right-click on Windows) on a poster has Home's menu.
+3. **A film from there opens as anywhere else**; Back goes the whole way, with the place kept.
+
+## Which credits count (`people.js` `filmography`)
+
+- One card per title; two parts in it are both named. Left out: talk shows, news and "Self" (unless that is all there is), and
+  titles with neither a poster nor five ratings.
+- Known for: how many people rated the title, times how big the part was (billing for films, episodes for series); never uncredited.
+  IMDb weighs the same things (job, popularity, billing).
+- A person is found by TMDB id, then IMDb id, then the exact name. Never somebody whose name only looks like it.
+
+## Where it comes from
+
+TMDB, with the owner's key: `/movie/{id}/credits`, `/tv/{id}?append_to_response=aggregate_credits`,
+`/person/{id}?append_to_response=combined_credits`, kept 7 days. Biographies in English or none. Without a key: the names from the
+title's own details, and the films Cinemeta's search gives for the name (no photo, no biography; the page says what a key adds). The same when TMDB doesn't answer: the page says what is missing, with Try again.
+TMDB is only shown here: nothing from it goes into matching faces.
+
+## For other features
+
+`openPerson({ tmdb, imdb, name, photo })`, any of them may be missing: `app/tv/js/screens/person.js`, `app/desktop/person.js`,
+`app/phone/person.js` (the last two are one file, copied). Over the player: Windows' steps aside by itself, the iPhone's closes first; the
+TV's native player has to be closed by the caller.
+
+## Research
+
+- [Plex: a person's page](https://support.plex.tv/articles/discover-credits/): image and biography, Known for, then the whole filmography newest first.
+  Here the filmography is split by films, series and directing, because one long row is slow with a remote.
+- [IMDb: how Known for is chosen](https://help.imdb.com/article/imdb/discover-watch/known-for-title-selection/GNL2E4LJVKM9QLMD).
+- [TMDB forum: combined credits](https://themoviedb.org/talk/630794fdc39266007f1943e2): sorting them by `popularity` gives odd results, so votes are used.
+
+## Not known yet
+
+Tried only against made-up people on the test servers. Not on the real TMDB or Cinemeta, a TV, a PC or an iPhone. 
+
+## Design reviews
+
+Fifteen, each by a new reviewer: `REVIEW-independent-1.md` and on. 6.9, 7.7, then 8.1 to 8.5 from the third on, with nothing broken
+from the fourth on. The last one: TV 8.5, Windows 8.6, iPhone 8.6. After it only three texts changed (the birthplace beside the birth,
+the day in Coming up, a brighter message on a half-filled page). Left from it: titles on two lines on Windows, the decade in the
+iPhone's bar, the picture behind the TV's biography.

@@ -17,6 +17,7 @@ import live, { dayPage } from './live.js';
 import nbaTab, { gamePage, teamScreen } from './nba.js';
 import lib from './library.js';
 import detail from './detail.js';
+import person from './person.js';
 import search from './search.js';
 import account from './account.js';
 import signin from './signin.js';
@@ -26,10 +27,10 @@ import { startLater } from '../tv/js/account/flow.js';
 import { endSession, store } from '../tv/js/state.js';
 
 window.__phAcc = () => S.acc?.name || '';
-[home, live, dayPage, nbaTab, gamePage, teamScreen, lib, detail, search, account, signin].forEach(register);
+[home, live, dayPage, nbaTab, gamePage, teamScreen, lib, detail, person, search, account, signin].forEach(register);
 // The TV's own code pushes its pages by name (replay.js: the game page; actions.js: a title's page): its router's
 // screens are stand-ins that open the phone's page instead.
-const FORWARD = { detail: (p) => push('detail', { title: p.title }), game: (p) => push('game', { id: p.id }), team: (p) => (p.abbr ? push('team', { abbr: p.abbr }) : go('nba')), account: () => push('account'), first: () => go('signin'),
+const FORWARD = { detail: (p) => push('detail', { title: p.title }), person: (p) => push('person', p), game: (p) => push('game', { id: p.id }), team: (p) => (p.abbr ? push('team', { abbr: p.abbr }) : go('nba')), account: () => push('account'), first: () => go('signin'),
   home: () => go('home'), live: () => go('live'), nba: () => go('nba'), movie: () => go('lib', { seg: 'movie' }), series: () => go('lib', { seg: 'series' }), saved: () => go('lib', { seg: 'saved' }), search: () => go('search') };
 for (const [name, f] of Object.entries(FORWARD)) tvRegister({ name, enter: (el, params) => f(params || {}) });
 

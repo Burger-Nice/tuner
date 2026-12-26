@@ -415,6 +415,12 @@ function matchImdb(x, kind) {
   if (y) for (const yy of [y, y - 1, y + 1]) { const e = ix.byKey.get(key + '|' + yy); if (e) return e; }
   return !y || kind === 'series' ? ix.byTitle.get(key) || null : null;
 }
+// IMDb's rating for a title known by its name and year only: { r, n: votes }, or null (not in the file, or not here yet)
+export function imdbScore(kind, name, year) {
+  const ix = kind === 'movie' ? imdb.m : imdb.s, key = ix && year ? window.Titles.clean(name || '').key : '';
+  if (key) for (const y of [year, year - 1, year + 1]) { const e = ix.byKey.get(`${key}|${y}`); if (e) return e; }
+  return null;
+}
 // The ratings file's rows for a title's key, with their IMDb ids ([] for a v1 file): RANKING.md 4.1 step 2.
 export async function imdbRows(kind, key) {
   if (!key || !(await loadRatings())) return [];

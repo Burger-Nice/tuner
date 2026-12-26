@@ -149,7 +149,7 @@ function shelfie(type, id, host) {
 function catalogPage(type, id, extra, host) {
   if (id === 'pdm') return MOVIES.filter((m) => m.id === 'tt0063350').map((m) => metaOf(m, 'movie', host));
   let list = type === 'series' ? [...SERIES, ...MOVIES.filter((m) => m.type === 'series')] : MOVIES.filter((m) => !m.type && m.year <= 2026);
-  if (extra.search) { const q = extra.search.toLowerCase(); return [...MOVIES, ...SERIES].filter((m) => (m.type || 'movie') === type && m.name.toLowerCase().includes(q)).map((m) => metaOf(m, type, host)).concat(tmdb.TITLES.filter((x) => x.type === type && x.name.toLowerCase().includes(q)).map((x) => tmdb.cinemetaMeta(x.imdb, host))); }
+  if (extra.search) { const q = extra.search.toLowerCase(); return [...MOVIES, ...SERIES].filter((m) => (m.type || 'movie') === type && [m.name, ...(m.cast || []), ...(m.director || [])].join(' | ').toLowerCase().includes(q)).map((m) => metaOf(m, type, host)).concat(tmdb.TITLES.filter((x) => x.type === type && x.name.toLowerCase().includes(q)).map((x) => tmdb.cinemetaMeta(x.imdb, host))); }
   // Home's and the library's titles (tests/mock-tmdb.js), by popularity, after the add-ons tests' own titles
   const extraTitles = tmdb.TITLES.filter((x) => x.type === type && x.year <= 2026 && (id !== 'year' || String(x.year) === String(extra.genre || '2026')) && (!extra.genre || id === 'year' || x.genres.includes(extra.genre))).sort((a, b) => b.pop - a.pop);
   if (id === 'year') list = list.filter((m) => String(m.year) === String(extra.genre || '2026'));
