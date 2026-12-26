@@ -101,7 +101,7 @@ function welcome() {
   const saved = refused ? S.accounts.filter((a) => a.id !== refused.id) : S.accounts;
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
     ${refused ? refused.server ? `<div class="abs card st-tried"><div class="t-label">Tried with</div><b class="ellipsis">${esc(host(refused.server))}</b><span class="ellipsis">${esc(refused.username || '')}</span></div>` : '' : `<div class="abs st-side-art">${cardArt.hubtv()}</div>`}
-    <div class="abs" style="left:48px;top:84px;width:540px"><div class="t-head"${refused ? ' style="display:flex;align-items:center;gap:12px"' : ''}>${refused ? `${ic('info')}<span>${esc(refused.name || 'Your provider')} didn't take your login</span>` : add && S.accounts.length ? 'Add another provider' : 'Add your IPTV provider'}</div>
+    <div class="abs" style="left:48px;top:84px;width:540px"><div class="t-head"${refused ? ' style="display:flex;align-items:center;gap:12px"' : ''}>${refused ? `${ic('warn')}<span>${esc(refused.name || 'Your provider')} didn't take your login</span>` : add && S.accounts.length ? 'Add another provider' : 'Add your IPTV provider'}</div>
       <div class="t-body" style="margin-top:8px">${refused ? WORDS.refused : WORDS.prov}</div>
       ${err && !refused ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}</div>
     <div class="abs" style="left:48px;top:${err && !refused ? 252 : refused ? 204 : 222}px;width:864px">
@@ -142,7 +142,7 @@ function teamPage() {
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
     <div class="abs t-head" style="left:48px;top:84px">Your NBA team</div><div class="abs t-body" style="left:48px;top:120px">Its games come first on Home. You can change it in Account.</div>
     <div class="abs tm-grid" data-grid data-cols="5">${teams.map((t) => `<span class="tm fx${t.abbr === me ? ' sel' : ''}" tabindex="-1" data-team="${t.abbr}" style="${teamVars(t)};--ts:${teamStrip(t)}">${tc(t.abbr, 's24')}<b>${esc(t.name)}</b>${t.abbr === me ? ic('check', 'sm') : ''}</span>`).join('')}</div>
-    <div class="abs row-flex org-l" data-row style="left:48px;top:463px;gap:22px">${me ? `<span class="btn fx" tabindex="-1" data-act="chosen">Done</span><span class="btn2 fx" tabindex="-1" data-act="hidescores">${ic(hid ? 'eyeOff' : 'eye')}Hide its scores<b class="onoff${hid ? ' on' : ''}">${hid ? 'On' : 'Off'}</b></span><span class="t-cap">You reveal each one on its game page</span>` : '<span class="btn2 fx" tabindex="-1" data-act="chosen">No team for now</span>'}</div>`;
+    <div class="abs row-flex org-l" data-row style="left:48px;top:463px;gap:22px">${me ? `<span class="btn fx" tabindex="-1" data-act="chosen">Done</span><span class="btn2 fx" tabindex="-1" data-act="hidescores">${ic(hid ? 'eyeOff' : 'eye')}Hide its scores<b class="onoff${hid ? ' on' : ''}">${hid ? 'On' : 'Off'}</b></span><span class="t-cap">For watching later without spoilers</span>` : '<span class="btn2 fx" tabindex="-1" data-act="chosen">No team for now</span>'}</div>`;
 }
 
 // (the setup page opens on the first thing not done yet, else on Go to Home)

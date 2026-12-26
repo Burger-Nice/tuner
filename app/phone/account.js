@@ -56,9 +56,9 @@ function mainHtml() {
   const shield = { off: 'Off', mine: 'My team', all: 'All games' }[shieldMode()];
   return `<div class="ph-top"><button class="ph-back" data-act="back" aria-label="Back">${ic('back')}</button><h1>Account</h1></div><div class="ac-list">
     ${group('Rapt account', groupRows(row))}
-    ${noProvider() ? group('Provider', [
+    ${noProvider() ? group('What you watch', [
       row({ icon: 'server', g: true, t: WORDS.add, s: 'Live TV, its guide and the games you watch come from your IPTV provider', act: 'addprov' }),
-      anyPlayingAddon() ? '' : row({ icon: 'film', t: WORDS.setFilms, s: 'Through Stremio, a free app, and its add-ons', act: 'setfilms' }),
+      anyPlayingAddon() ? '' : row({ icon: 'film', t: WORDS.setFilms, s: 'Through Stremio, a free app, and its add\u2060-\u2060ons', act: 'setfilms' }),
       S.accounts.length ? row({ icon: 'server', t: 'Use a saved one', s: esc(S.accounts.map((a) => a.name).join(' · ')), act: 'switchprov' }) : '',
     ]) : group('Provider', [
       row({ icon: 'server', g: true, t: esc(host || 'Provider'), s: esc(exp), v: f ? (f.active ? `${ic('tick')}${esc(f.status === 'Playlist' ? 'Playlist' : 'Active')}` : esc(f.status)) : '', vcls: f?.active ? 'ok' : 'bad', chev: false }),

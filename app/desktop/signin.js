@@ -135,7 +135,7 @@ export default {
       if (a === 'hidescores') { setShield(settings().shield === 'mine' || settings().shield === 'all' ? 'off' : 'mine'); draw(); return; }
       if (a === 'teamok') { saveSettings({ teamPicked: true }); am = 'hub'; draw(); return; }
       if (a === 'agIn') { am = 'in'; ast = {}; draw(); seat('#agEmail'); return; }
-      if (a === 'noacct' && S.acc && am === 'in') return stepBack();   // (Not now)
+      if (a === 'noacct' && S.acc && (am === 'in' || am === 'up')) return stepBack();   // (Not now)
       if (a === 'noacct') { acct.clearSignedOutLine(); err = ''; toHub(); return; }
       if (a === 'rkcopy') { navigator.clipboard?.writeText(ast.key); b.textContent = 'Copied'; return; }
       if (a === 'rksave') {   // (Save as…: a text file with the email and the date)

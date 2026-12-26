@@ -97,7 +97,7 @@ function rowHtml(ch, i, d) {
 function draw() {
   if (!el) return;
   if (!S.acc || noProvider()) {
-    el.innerHTML = `<div class="ph-top"><h1>Live</h1></div><div class="state st-live"><div class="st-strip">${cardArt.hubtv()}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><button class="pill noicon" data-act="addprov">${WORDS.add}</button></div>`;
+    el.innerHTML = `<div class="ph-top"><h1>Live</h1></div><div class="state st-live"><div class="st-strip">${cardArt.hubtv()}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><p class="st-paid">${WORDS.live[2]}</p><button class="pill noicon" data-act="addprov">${WORDS.add}</button></div>`;
     return;
   }
   if (!catalog.live) { el.innerHTML = '<div class="ph-top"><h1>Live</h1></div><div class="gd-loading"><span class="spin"></span>Loading channels…</div>'; ensure('live').then(() => { rebuild(); draw(); }).catch(() => {}); return; }

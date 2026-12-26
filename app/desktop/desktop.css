@@ -1986,3 +1986,7 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .hm-lineup .e.setup { opacity: 1; } .hm-lineup .e.setup small { flex: 0 1 auto; color: var(--a-pink-text); } .hm-lineup .e.setup svg { display: block; width: 18px; height: 18px; flex: none; margin: 4px 0 0 -8px; color: var(--a-pink-text); }
 .st-foot .st-hide { flex: 0 0 auto; width: auto; gap: 24px; padding: 8px 16px; border-radius: 14px; background: var(--a-surface-1); }
 @media (min-height: 1000px) { .si.st-hub, .si.st-teams { justify-content: center; padding-top: 40px; padding-bottom: 40px; } }
+.st-steps small.st-cost { color: var(--a-text-1); }
+.st-films .tx + .tx { margin-top: -6px; } .st-more [data-act="no"] { color: var(--a-text-2); }
+.st-top { min-height: 44px; }
+.pg-home .hm-pic .st-wall::after { background: linear-gradient(90deg, var(--a-bg-0) 30%, rgba(21,19,29,.45) 70%); }

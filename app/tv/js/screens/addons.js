@@ -156,7 +156,7 @@ export function addWays(draw) { redraw = draw; ways(true); }   // (the setup pag
 function ways(first = false) {   // (first: from the setup page or Movies, for someone who may never have used Stremio)
   const phone = A.phonePageReady();
   const row = (act, icon, a, b, extra = '', dis = false) => `<div class="ad-lr fx${dis ? ' dis' : ''}" tabindex="-1" data-act="${act}"><span class="ico">${icon}</span><span class="grow"><span class="a">${a}</span><span class="b">${b}</span></span>${extra}</div>`;
-  const ov = openOverlay(`<div class="menu ad-ways"><h3>${first ? WORDS.setFilms : 'Add an add-on'}</h3>${first ? `<div class="t-cap ad-why">${WORDS.films[1]}<br>${WORDS.films[2]}</div>` : ''}<div data-col>
+  const ov = openOverlay(`<div class="menu ad-ways"><h3>${first ? WORDS.setFilms : 'Add an add-on'}</h3>${first ? `<div class="t-cap ad-why">${WORDS.films[1]}</div><div class="ad-cost">${WORDS.films[2]}</div>` : ''}<div data-col>
     ${row('stremio', ic('user'), first && !A.stremioSignedIn() ? 'I use Stremio' : 'Use your Stremio account', A.stremioSignedIn() ? 'You are signed in. See what it has now' : 'Sign in once on your phone. Your add-ons come over', first ? '' : '<small>Easiest</small>')}
     ${first && !A.stremioSignedIn() ? row('new', ic('plus'), 'I\'m new to Stremio', 'Two steps on your phone or computer, then sign in here') : ''}
     ${first ? '' : row('list', ic('search'), 'Pick from Stremio\'s list', 'Official and community add-ons, chosen with the remote')}
@@ -181,7 +181,7 @@ function full(html, opts = {}) { return openOverlay(`<div class="ad-full">${html
 function stremioNew() {
   const ov = full(`<div class="abs" style="left:48px;top:27px"><img src="tv/brand/assets/lockup.svg" height="40" alt="Rapt"></div><div class="abs t-head" style="left:48px;top:84px">New to Stremio</div><div class="abs t-body" style="left:48px;top:120px">Do the first two on your phone or computer.</div>
     <div class="abs" style="left:48px;top:152px;width:480px">${stepsHtml()}</div>
-    <div class="abs st-qrs">${WORDS.steps.slice(0, 2).map(([t, , u], i) => `<div><span class="qr">${qrSvg(u, 140)}</span><b>${i + 1}</b><span class="t-cap">${i ? 'Your add-ons' : 'Your account'}</span></div>`).join('')}</div>
+    <div class="abs st-qrs">${WORDS.steps.slice(0, 2).map(([t, , u], i) => `<div><span class="qr">${qrSvg(u, 152)}</span><b>${i + 1}</b><span class="t-cap">${i ? 'Your add-ons' : 'Your account'}</span></div>`).join('')}</div>
     <div class="abs row-flex org-l" data-row style="left:48px;top:440px;gap:22px"><span class="btn fx" tabindex="-1" data-act="have">I've done both, sign in</span><span class="btn2 fx" tabindex="-1" data-act="no">Back</span></div>`, {
     focusSel: '[data-act="have"]', onClick: (act) => { ov.close(); if (act === 'have') stremioCode(); },
   });

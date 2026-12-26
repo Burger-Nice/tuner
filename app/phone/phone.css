@@ -1269,3 +1269,6 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .hm-lines .e.setup small { stroke: none; }
 /* the way back stays while the thirty teams scroll */
 .st-teams > .st-top { position: sticky; top: 0; z-index: 2; margin: calc(-14px - var(--st)) -16px 0; padding: var(--st) 16px 0; background: var(--a-bg-0); }
+.st-steps small.st-cost { color: var(--a-text-1); } .st-more [data-act="no"] { color: var(--a-text-2); }
+.si-card .chip.sel::before { display: none; }
+@media (max-height: 700px) { .si { padding-top: calc(var(--st) + 22px); padding-bottom: calc(var(--sb) + 12px); } .st-hub > .st-go { height: 48px; } .st-cards { margin: 10px 0 12px; } }

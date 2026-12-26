@@ -32,11 +32,12 @@ export function cardHtml(mode, st) {
       <div class="ag-cap" style="margin-top:10px">You can see it again later in Account › Rapt account › Recovery key; your password unlocks it. A new key can be made there too, which retires this one.</div></div>`;
   }
   if (mode === 'up') {
-    return `<div class="si-steps"><span class="cur">1 · Account</span><span>2 · Recovery</span><span>3 · Set up</span></div><div class="si-card"><h2><span class="ico">${ic('user')}</span>Create an account</h2>
-      <form onsubmit="return false" autocomplete="on">${field('agInv', 'Invite code', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"')}<p class="st-small">From the friend who invited you. No invite? Rapt works without an account too.</p>${field('agEmail', 'Email', EMAIL)}${field('agName', 'Username', `type="text" maxlength="${MAX}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="nickname" placeholder="What Rapt calls you" value="${esc(username())}"`)}${field('agPw', 'Password · 12 characters or more', 'type="password" autocomplete="new-password"')}
+    return `<div class="si-steps"><span class="cur">1 · Account</span><span>2 · Recovery</span><span>3 · Set up</span></div><div class="si-card"><h2><span class="ico">${ic('user')}</span>Create an account</h2><p>Your setup, Saved and history on every screen you own.</p>
+      <form onsubmit="return false" autocomplete="on">${field('agInv', 'Invite code', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"')}<p class="st-small">From the friend who invited you.</p>${field('agEmail', 'Email', EMAIL)}${field('agName', 'Username', `type="text" maxlength="${MAX}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="nickname" placeholder="What Rapt calls you" value="${esc(username())}"`)}${field('agPw', 'Password · 12 characters or more', 'type="password" autocomplete="new-password"')}
       ${err}<button class="pill noicon" data-act="agUp" style="width:100%;margin-top:14px">${st.busy ? 'Making your keys…' : 'Continue'}</button></form>
       <div class="ag-cap" style="margin-top:10px">Your password never leaves this ${ON}: it unlocks everything here. Rapt's server keeps only locked copies it can't open.</div>
-      <button class="ag-link" data-act="agIn">I have an account · Sign in</button></div>`;
+      <button class="ag-link" data-act="agIn">I have an account · Sign in</button></div>
+      <div class="si-next"><button class="ag-link" data-act="noacct">${S.acc ? 'Not now' : 'No invite? Use Rapt without an account'}</button></div>`;
   }
   if (mode === 'recover') {
     return `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Use your recovery key</h2><p>Your email, the 20 characters, and a new password. Every device signs out and asks again.</p>
