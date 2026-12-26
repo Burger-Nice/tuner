@@ -585,7 +585,7 @@ function draw() {
       <div style="position:absolute;right:8px;top:6px;display:flex;gap:4px">${air.replace('pv-ovb', 'pv-ovb" style="position:static')}${pip.replace('pv-ovb', 'pv-ovb" style="position:static')}</div>
       <div class="pv-corner">${cornerHtml()}</div>${netChip()}${strip ? `<button class="who-play" data-act="pause" aria-label="Play">${ic('play')}</button>` : ''}`;
     const x = root.querySelector('.pv-cast .rail')?.scrollLeft || 0;
-    root.querySelector('.pv-under').innerHTML = `${titleHtml}${trackHtml()}${endsHtml(false)}${btnsHtml(false)}${actsHtml()}${zapHtml()}${strip}`;
+    root.querySelector('.pv-under').innerHTML = `${strip ? `<div class="pv-now"><div><b>${esc(tb.name)}</b><span class="left">${isFinite(d) && d ? leftText(d - video.currentTime) : ''}</span><button data-act="options" aria-label="Options">${ic('sliders')}</button></div></div>` : ''}${titleHtml}${trackHtml()}${endsHtml(false)}${btnsHtml(false)}${actsHtml()}${zapHtml()}${strip}`;
     if (x) root.querySelector('.pv-cast .rail')?.scrollTo({ left: x, behavior: 'instant' });
   }
   drawFloat();

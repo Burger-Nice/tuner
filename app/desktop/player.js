@@ -709,8 +709,8 @@ function hintLine() {
   if (!hintDue(k)) return '';
   if (!P.hinted) { P.hinted = true; hintSeen(k); }
   const H = {
-    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W Cast · ? All shortcuts',
-    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W Cast · ? All shortcuts',
+    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W Who is that? · ? All shortcuts',
+    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W Who is that? · ? All shortcuts',
     game: 'Space Pause · End Back to live · G Game panel · P Mini player · PgUp PgDn Feeds · ? All shortcuts',
     live: 'PgUp PgDn Zap · 0–9 Channel · L Channels · F Full screen · P Mini player · ? All shortcuts',
     replay: 'Space Pause · ← → 1 min · End Back to live · G Game panel · ? All shortcuts',
@@ -799,7 +799,7 @@ function draw() {
     <div class="nohit pv-scrim-t"></div><div class="nohit pv-scrim-b"></div>
     <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span></div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
     <div class="pv-corner"><b>${c1}</b><span>${c2 || ''}</span></div>
-    <div class="pv-bottom">${upnextHtml()}${buttonsHtml()}${trackHtml()}${hintLine()}</div>
+    <div class="pv-bottom">${upnextHtml()}${buttonsHtml()}${trackHtml()}${document.body.classList.contains('who-side') && innerWidth < 1100 ? '' : hintLine()}</div>
     ${bannerHtml()}${chip}${whoHtml()}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}
   </div>`;
   const layer = floatRoot('main').querySelector('.pv-layer');

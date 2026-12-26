@@ -1612,6 +1612,7 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 :is(.who-tag, .who-ruler) span { display: flex; flex-direction: column; min-width: 0; }
 :is(.who-tag, .who-ruler) svg { position: absolute; right: .3em; width: 14px; height: 14px; color: var(--a-text-3); }   /* (it opens their page) */
 .who-tag:is(:hover, .lit) svg { color: var(--a-text-1); }
+.pv-act .q { font-style: normal; font-weight: 500; color: var(--a-text-2); margin-right: 4px; }
 .who-tag.off :is(b, small) { opacity: .65; }
 .who-tag.off { border-color: rgba(243,239,230,.14); }
 .who-ln.off { opacity: .5; }
@@ -1635,8 +1636,9 @@ button.who-row { cursor: pointer; }
 .who-say.none { margin: 14px 12px 22px; font: 500 14px/20px var(--a-font-text); }
 .who-say span { color: var(--a-text-3); }
 .fl.clear .sheet { padding-bottom: 0; }
-.fl.clear .sheet .body { padding-bottom: 20px; }
-.fl.clear .sheet .body.down { -webkit-mask: linear-gradient(transparent, #000 28px); mask: linear-gradient(transparent, #000 28px); }
+.fl.clear .sheet .body { padding-bottom: 32px; }
+.fl.clear .sheet .body { --fd: 0px; -webkit-mask: linear-gradient(transparent, #000 var(--fd), #000 calc(100% - 28px), transparent); mask: linear-gradient(transparent, #000 var(--fd), #000 calc(100% - 28px), transparent); }
+.fl.clear .sheet .body.down { --fd: 28px; }
 .who-x { position: absolute; top: 14px; right: 16px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--a-text-2); }
 .who-x:hover { background: var(--a-surface-2); color: var(--a-text-1); }
 .who-x svg { width: 20px; height: 20px; }

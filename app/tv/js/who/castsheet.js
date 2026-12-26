@@ -6,7 +6,7 @@ import { castFor, photoCredits, photoPage, photoFace, photoFaces, smallPhoto } f
 import { initials } from '../people.js';
 
 export const FROM = { tvmaze: 'Cast and photos from TVmaze (CC BY-SA)', wikidata: 'Cast from Wikidata, photos from Wikimedia Commons' };
-export const SPOT = 'Tap a face for their page.<span> The film keeps your place.</span>';   // (the iPhone)
+export const SPOT = 'Everyone in it, not just this scene.<span> Tap a face.</span>';   // (the iPhone)
 let open = null;
 // a photo in its circle: the face when it's known where it is, about 70 % of the height; else the upper part (the CSS)
 export function crop(img) {
