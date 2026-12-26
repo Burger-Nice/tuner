@@ -115,12 +115,15 @@ final class VodControls {
             else if (btn > at) btn--;
         } else if (whoBtn == null) addWho();
         else { whoBtn.setText(label); whoIcon(); }
+        if (told() && row == 1 && btns.get(btn) == whoBtn) btn = 0;
         draw();
         a.hintsChanged();
     }
     void clear(boolean on) { hud.clear(on); }
     int[] labelBox() { return visible() ? hud.labelBox() : null; }
-    void focusWho() { if (whoBtn == null) return; row = 1; btn = btns.indexOf(whoBtn); draw(); a.hintsChanged(); }
+    void focusWho() { if (whoBtn == null) return; row = 1; btn = told() ? 0 : btns.indexOf(whoBtn); draw(); a.hintsChanged(); }
+    /** "No cast list" only tells: there is nothing behind it, so the focus goes past it. */
+    private boolean told() { return whoBtn != null && "No cast list".equals(whoLabel); }
     private void whoIcon() {   // (a ring that turns while it looks: a name alone would seem stuck)
         boolean looks = whoLabel != null && whoLabel.startsWith("Finding");
         android.graphics.drawable.Drawable was = whoBtn.getCompoundDrawables()[0];
@@ -207,7 +210,7 @@ final class VodControls {
     private int upTo() {
         if (skipBtn != null && a.skipPillFresh()) return btns.indexOf(skipBtn);
         if (nextBtn != null && a.upNextShowing()) return btns.indexOf(nextBtn);
-        if (whoBtn != null) return btns.indexOf(whoBtn);   // (paused: OK on the seek bar plays already)
+        if (whoBtn != null && !told()) return btns.indexOf(whoBtn);   // (paused: OK on the seek bar plays already)
         return 0;
     }
     /** For the emulator test: the name over the focused button. */
@@ -267,6 +270,7 @@ final class VodControls {
             boolean f = row == 1 && i == btn;
             if ("pill".equals(t.getTag())) Ui.pillState(t, false, f, t == whoBtn);
             else Ui.discState(t, f);
+            if (t == whoBtn) { t.setAlpha(told() ? 0.8f : 1); if (told()) { t.setBackground(null); continue; } }
             if (whoBtn != null && !f) ((GradientDrawable) t.getBackground()).setColor(0xCC15131D);   // (the picture isn't dimmed then: solid enough to stand on any of it)
         }
         if (playBtn != null) Ui.discIcon(playBtn, paused() ? "play" : "pause");
@@ -357,6 +361,7 @@ final class VodControls {
                 if (shown && row == 2 && (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)) { a.whoPick(dir); show(); return true; }
                 if (shown && row == 1 && (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)) {
                     btn = Math.max(0, Math.min(btns.size() - 1, btn + dir));
+                    if (told() && btns.get(btn) == whoBtn) btn += dir;   // (there are buttons on both sides of it)
                     draw();
                     show();
                     return true;
@@ -427,6 +432,6 @@ final class VodControls {
         if (row == 2) return a.whoNames() > 1 ? new String[][] { { "OK", "Open their page (the film waits)" }, { "◀ ▶", "Next face" }, { "▼", "Buttons" }, { "Back", "Hide" } } : new String[][] { { "OK", "Open their page (the film waits)" }, { "▼", "Buttons" }, { "Back", "Hide" } };
         if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", hintOf(btn) }, { "▲", "Pick a face" }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
         if (row == 1 && btn < btns.size()) return new String[][] { { "OK", hintOf(btn) }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
-        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, { "▲", whoBtn != null && !a.upNextShowing() ? "Cast" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
+        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, a.whoNames() > 0 ? new String[] { "▲ ▲", "Pick a face" } : new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? "Cast" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
     }
 }

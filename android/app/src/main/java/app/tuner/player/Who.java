@@ -208,6 +208,7 @@ final class Who {
         tags.setVisibility(on ? View.VISIBLE : View.GONE);
         a.whoClear(look != 0 && (auto || byHand) && !list && a.controlsUp() && !a.panelOpen());   // (bright from the start: he is looking at a face)
         if (list) { tags.animate().cancel(); tags.setAlpha(1); }
+        a.subtitles(!on && !list);   // (the keys' line stands where they do)
         int left = Ui.dp(list ? 48 + WIDE + 16 : 48);
         if (on && !place(true, list, left)) { tags.removeAllViews(); stands.clear(); place(false, list, left); }
         java.util.Collections.sort(stands, (x, y) -> x[1] - y[1]);
@@ -302,6 +303,12 @@ final class Who {
             }
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(tw, th, Gravity.TOP | Gravity.START);
             lp.setMargins(x, y, 0, 0);
+            if (lit() != null && lit().equals(named.optJSONObject(i).optString("key"))) {   // (its ring stands outside the words' room, in the same place)
+                int e = Ui.dp(5);
+                lp.width += 2 * e; lp.height += 2 * e;
+                lp.setMargins(x - e, y - e, 0, 0);
+                t.setPadding(t.getPaddingLeft() + e, t.getPaddingTop() + e, t.getPaddingRight() + e, t.getPaddingBottom() + e);
+            }
             tags.addView(t, lp);
         }
         if (list && "some".equals(step)) for (int[] o : all) {   // (a face nobody could name: which one it is)
@@ -343,12 +350,15 @@ final class Who {
         boolean sure = o.optBoolean("sure"), lit = lit() != null && lit().equals(o.optString("key"));   // lit: its row has the focus
         GradientDrawable g = Ui.round(lit && a.whoFocus() ? Ui.S3 : 0xE015131D, 10);
         if (sure) g.setStroke(Math.max(1, Ui.dp(1)), Ui.GLASS_EDGE); else g.setStroke(Ui.dp(1.5f), Ui.BORDER_STRONG, Ui.dp(4), Ui.dp(3));
-        if (lit && sure) g.setStroke(Ui.dp(a.whoFocus() ? 3 : 2), Ui.T1); else if (lit) g.setStroke(Ui.dp(2.5f), Ui.T1, Ui.dp(5), Ui.dp(3));   // (still a guess)
+        if (lit) g.setStroke(Ui.dp(a.whoFocus() ? 3 : 2), Ui.T1); 
         android.graphics.drawable.Drawable back = g;
         if (lit) {   // (a dark edge outside the ring: it shows on a white shirt too)
-            android.graphics.drawable.LayerDrawable d = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { Ui.round(0xE00A090E, 12), g });
-            int e = Ui.dp(2);
+            GradientDrawable guess = Ui.round(0, 7);
+            if (!sure) guess.setStroke(Math.max(1, Ui.dp(1)), Ui.T3, Ui.dp(4), Ui.dp(3));   // (still a guess: its broken edge inside the ring)
+            android.graphics.drawable.LayerDrawable d = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { Ui.round(0xE00A090E, 12), g, guess });
+            int e = Ui.dp(2), in = Ui.dp(7);
             d.setLayerInset(1, e, e, e, e);
+            d.setLayerInset(2, in, in, in, in);
             back = d;
         }
         android.text.SpannableString s = new android.text.SpannableString((sure ? "" : "Possibly ") + o.optString("name"));
@@ -371,14 +381,14 @@ final class Who {
             all = h;
         }
         all.setBackground(back);
-        if (other) all.setAlpha(0.72f);
+        if (other) for (int i = 0; i < l.getChildCount(); i++) l.getChildAt(i).setAlpha(0.75f);   // (its plate stays as solid: the words rest on it)
         return all;
     }
     /** For the emulator test. */
     private String shown() { StringBuilder s = new StringBuilder(); if (tags.getVisibility() == View.VISIBLE) for (int i = 0; i < named.length(); i++) s.append(i > 0 ? ", " : "").append(named.optJSONObject(i).optString("name")); return s.toString(); }
 
     // ---------- the cast ----------
-    private static final int WIDE = 316;   // the list, dp
+    private static final int WIDE = 324;   // the list, dp
     /** button: from the pill, so Back goes back to it. */
     void open(boolean button) {
         guests = trying = touched = false;
@@ -420,7 +430,7 @@ final class Who {
         switch (step) {
             case "look": return "Looking at the picture…";
             case "none": return "Couldn't make out a face here. Try a moment nearby:";
-            case "some": return "Nobody here could be named for sure. Try a moment nearby:";
+            case "some": return "Not sure who is here. Try a moment nearby:";
         }
         return null;
     }
@@ -451,7 +461,7 @@ final class Who {
             List<ListPanel.Item> main = new ArrayList<>(), more = new ArrayList<>();
             for (int i = 0; i < l.length(); i++) { JSONObject o = l.optJSONObject(i); if (!on.contains(o.optString("key"))) (o.optBoolean("guest") ? more : main).add(person(o, false)); }
             if (main.isEmpty() && more.isEmpty() && named.length() > 0) items.add(said("Nobody else is listed for this title"));
-            if (!main.isEmpty()) { if (named.length() > 0 || note != null) items.add(ListPanel.Item.heading(named.length() > 0 ? "Rest of the cast" : "The cast")); items.addAll(main); }
+            if (!main.isEmpty()) { if (named.length() > 0 || note != null) items.add(ListPanel.Item.heading((named.length() > 0 ? "Rest of the cast" : "The cast") + " · " + main.size())); items.addAll(main); }
             if (!more.isEmpty() && !guests) {
                 ListPanel.Item g = new ListPanel.Item("Show this episode's guests");
                 g.sub = "It can give away who turns up"; g.icon = "chevR"; g.data = "guests"; g.cue = "Guests";
@@ -464,7 +474,9 @@ final class Who {
         a.whoSide(nobody ? 0 : Ui.dp(48 + WIDE + 16));   // (a sentence alone doesn't need the room)
         int all = 0;
         for (int i = 0; l != null && i < l.length(); i++) if (!l.optJSONObject(i).optBoolean("guest")) all++;
-        p.setCount(all > 0 ? String.valueOf(all) : "");   // (the list goes on below)
+        boolean asks = named.length() > 0 || note != null;   // (the picture was looked at: the list answers the question)
+        p.title.setText(asks ? "Who is that?" : "Cast");
+        p.setCount(all > 0 && !asks ? String.valueOf(all) : "");
         int at = 0;
         for (int i = 0; was != null && i < items.size(); i++) if (was.equals(items.get(i).data)) { at = i; break; }
         int top = p.top;
@@ -486,9 +498,9 @@ final class Who {
         ListPanel.Item it = p.total() > 0 && p.sel < p.total() ? p.itemAt(p.sel) : null;
         String from = cast == null ? "" : cast.optString("credit"), by = it == null || it.by == null ? "" : it.by;
         boolean someone = it != null && it.face;
-        p.hintKeys = someone ? p.pages() ? new String[][] { { "OK", "Open their page (the film waits)" }, { "▲ ▼", "Move" }, { "◀ ▶", "Page" }, { "Back", "Close" } } : new String[][] { { "OK", "Open their page (the film waits)" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.pair != null ? new String[][] { { "OK", "Look there" }, { "◀ ▶", "Earlier or later" }, { "▼", "The cast" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
+        p.hintKeys = someone ? p.pages() ? new String[][] { { "OK", "Open their page (the film waits)" }, { "▲ ▼", "Move" }, { "◀ ▶", "Page" }, { "Back", "Close" } } : new String[][] { { "OK", "Open their page (the film waits)" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.pair != null ? new String[][] { { "OK", it.at == 0 ? "Look 10 s earlier" : "Look 10 s later" }, { "◀ ▶", "Earlier or later" }, { "▼", "The cast" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
         a.hintsChanged();
-        p.setFoot(by.isEmpty() ? from : by.indexOf(',') < 0 ? by + " photo" : (by.length() > 30 ? "By " : "Photo: ") + by);
+        p.setFoot(by.isEmpty() ? from : "Photo: " + by);
     }
     private ListPanel.Item person(JSONObject o, boolean maybe) {
         ListPanel.Item it = new ListPanel.Item(o.optString("name"));
