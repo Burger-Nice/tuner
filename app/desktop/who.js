@@ -93,18 +93,21 @@ export function tags(r, box) {
   return (a.clear && c.over >= a.over ? a : c).html;   // (beside the list, a name stays under its chin before it keeps its part: the list has that)
 }
 function places(r, box, parts) {
-  const px = Math.round(Math.max(15, Math.min(21, r.h / 50))), H = Math.round((parts ? 46 : 32) * px / 15), put = [], L = 12, R = box.w - 12;
+  const px = Math.round(Math.max(15, Math.min(21, r.h / 50))), H2 = Math.round(46 * px / 15), H1 = Math.round(32 * px / 15), put = [], L = 12, R = box.w - 12;
   const faces = at.faces.map((f) => ({ f, l: r.x + f.box[0] * r.w, t: r.y + f.box[1] * r.h, w: f.box[2] * r.w, h: f.box[3] * r.h }));
+  let H = H1;   // (one line or two)
   const hits = (x, y, W, o, g) => x < o.l + o.w + g && o.l < x + W + g && y < o.t + o.h + g && o.t < y + H + g;
   let clear = true, over = 0;
   const html = at.list.map((m, i) => {
     const { name, role } = m.person, part = parts && role, me = faces.find((o) => o.f === m.face), cx = me.l + me.w / 2, y1 = me.t + me.h;
     if (cx > R) return '';
+    H = part ? H2 : H1;
     const words = `<span><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</span>${ic('chevR')}`, W = Math.min(280 * px / 15, wide(words, px));
     const mid = Math.max(L, Math.min(R - W, cx - W / 2)), side = Math.max(box.top, Math.min(box.bottom - H, me.t + me.h / 2 - H / 2));
     const low = [mid, box.bottom - H], big = me.h > r.h * 0.6, across = [mid, me.l, me.l + me.w - W];
+    const slid = [0.35, 0.65, 0.2, 0.8].map((k) => Math.max(L, Math.min(R - W, cx - W * k)));   // (a little to the side before further down: every name on a short line)
     const lower = []; for (let d = GAP + 10; d <= me.h * 1.1; d += 10) lower.push([mid, y1 + d]);   // (lower on his own chest before over his head)
-    const spots = [...across.map((x) => [x, y1 + GAP]), ...lower, ...across.map((x) => [x, me.t - GAP - H]), ...(big ? [low] : []), [me.l + me.w + GAP, side], [me.l - GAP - W, side]], near = spots.length;
+    const spots = [...across.map((x) => [x, y1 + GAP]), ...slid.map((x) => [x, y1 + GAP]), ...lower.flatMap(([, y]) => [[mid, y], ...slid.map((x) => [x, y])]), ...across.map((x) => [x, me.t - GAP - H]), ...(big ? [low] : []), [me.l + me.w + GAP, side], [me.l - GAP - W, side]], near = spots.length;
     for (let d = GAP; d <= 160; d += 12) spots.push(...across.map((x) => [x, y1 + d]), ...across.map((x) => [x, me.t - d - H]));   // (further off, on a longer line)
     // (first where it doesn't lie on the body under somebody else's face either: it would read as theirs)
     const body = (x, y) => faces.some((o) => o !== me && hits(x, y, W, { l: o.l, t: o.t + o.h, w: o.w, h: o.h * 1.2 }, 0));

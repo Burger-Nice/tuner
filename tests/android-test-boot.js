@@ -331,6 +331,8 @@ window.TUNER_TEST = true;
         await press(['DPAD_UP'], 'who-real-names');
         await press(['DPAD_CENTER'], 'who-real-cast', 5000);
         await shot('who-real-cast-photos');
+        await press(['DPAD_RIGHT', 'DPAD_RIGHT'], 'who-real-cast-page', 2500);
+        await press(['DPAD_LEFT', 'DPAD_LEFT', 'DPAD_LEFT', 'DPAD_LEFT'], 'who-real-cast-page-back', 800);
         await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN'], 'who-real-cast-down', 2500);
         await press(['DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_CENTER'], 'who-real-person', 5000);
         if (state()?.screen === 'person') {
@@ -376,6 +378,20 @@ window.TUNER_TEST = true;
           who({ do: 'cast', credit: 'Cast: Wikidata. Photos: Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250', face: ph?.faces?.[0]?.box }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] });
           await wait(4000);
           await press(['DPAD_DOWN'], 'who-cast');
+          // nobody found: another moment from the list, and it looks again
+          who({ do: 'names', look: f?.look, list: [], faces: some.map((x) => x.box), done: true });
+          await wait(300);
+          await press(['DPAD_UP', 'DPAD_UP'], 'who-cast-miss', 600);
+          await press(['DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_UP'], 'who-cast-miss-top', 600);
+          got.length = 0;
+          await press(['DPAD_DOWN', 'DPAD_CENTER'], 'who-cast-miss-looking', 0);
+          await until(() => find('who-faces'), 30000);
+          const f2 = find('who-faces');
+          check('who is that: another moment from the cast is looked at too', f2?.look > f?.look && Array.isArray(f2?.faces), { answer: String(JSON.stringify(f2)).slice(0, 120) });
+          who({ do: 'names', look: f2?.look, list: some, faces: [...some.map((x) => x.box), [0.8, 0.3, 0.05, 0.1]], done: true });
+          await wait(300);
+          await shot('who-cast-more-faces');
+          if (f2?.look) f.look = f2.look;
           await press(['BACK'], 'who-cast-back');   // (the paused picture again, its names there)
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
           check('who is that: Back from the cast is the paused picture with its names', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });

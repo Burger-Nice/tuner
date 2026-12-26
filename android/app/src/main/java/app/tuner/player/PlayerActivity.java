@@ -1338,6 +1338,13 @@ public class PlayerActivity extends AppCompatActivity {
     void whoButton(String label) { if (vod != null) vod.setWho(label); }
     /** Opened while it plays: it stands still first (the picture is the question). True when it was playing. */
     boolean pauseForWho() { if (player == null || !player.getPlayWhenReady()) return false; player.pause(); return true; }
+    /** Another moment to look at, from the cast (nobody was found in this one). */
+    void whoSeek(long ms) {
+        if (player == null) return;
+        long d = player.getDuration(), to = Math.max(0, player.getCurrentPosition() + ms);
+        player.seekTo(d != C.TIME_UNSET && d > 0 ? Math.min(d - 1000, to) : to);
+        recordSeek();
+    }
     void whoDraw() { if (who != null) who.draw(); }
     boolean isOpen(Overlay o) { return o != null && open == o; }
     void cardGone(Card c) { if (rp != null) rp.cardClosed(c); if (ho != null) ho.cardClosed(c); }

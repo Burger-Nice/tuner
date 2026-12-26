@@ -540,6 +540,22 @@ final class Ui {
         }
     }
 
+    /** A small arc that turns, in a button while something is being looked up. */
+    static final class Turn extends Drawable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Runnable next = this::invalidateSelf;
+        Turn() { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2.2f)); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(T1); }
+        @Override public void draw(@NonNull Canvas c) {
+            RectF r = new RectF(getBounds());
+            r.inset(dp(2.5f), dp(2.5f));
+            c.drawArc(r, (android.os.SystemClock.uptimeMillis() % 1000) * 0.36f, 270, false, p);
+            scheduleSelf(next, android.os.SystemClock.uptimeMillis() + 33);
+        }
+        @Override public void setAlpha(int a) { p.setAlpha(a); }
+        @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
     /** Reconnecting: a pink arc that turns. */
     static final class Spinner extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

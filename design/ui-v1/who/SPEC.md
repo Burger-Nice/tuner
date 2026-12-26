@@ -113,6 +113,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Thirteenth | | 8.6 | 8.2 |
 | Fourteenth | | 8.6 | 8.0 |
 | Fifteenth | | 8.6 | 8.2 |
+| Sixteenth | 8.3 | 8.7 | |
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
@@ -147,6 +148,9 @@ the list, and two buttons for another moment when no face was found.
 The fifteenth led to people with photos first among the iPhone's eight too, "See all" at the end, a count and a clear button in the
 search; on Windows the search as well, and the picture beside the list in line with the bar. (People without a photo go last on the
 iPhone on purpose: there the faces are matched by eye.)
+
+The sixteenth led to the TV's two rows for another moment when nobody is found, a screenful at a time with left and right, a ring while it
+looks, and a word about faces nobody could name; on Windows to plates as tall as their words, names a little to the side before far below.
 
 **The iPhone waits (26 Dec):** Biggi released the TV and Windows and wants the iPhone's part once it is ready too. It is built, tested and
 switched off (`CAST_HERE` in `app/phone/player.js`).

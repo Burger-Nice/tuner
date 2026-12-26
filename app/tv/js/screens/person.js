@@ -29,7 +29,7 @@ function draw() {
   const same = el._who === who, old = (k) => (same ? el.querySelector(`.track[data-r="${k}"]`)?.style.transform || '' : '');
   const y = same ? el.querySelector('.d-page')?.style.transform || '' : '';
   el._who = who;
-  const name = d?.name || who.name, photo = d?.photo || who.photo, facts = d || fail ? [film && who.role ? `${who.role} in ${film}` : d?.job, ...(d?.facts || [])].filter(Boolean).map(esc).join(dot) : '';
+  const name = d?.name || who.name, photo = d?.photo || who.photo, facts = d || fail ? [film ? `${who.role || 'In'} ${who.role ? 'in ' : ''}${film}` : d?.job, ...(d?.facts || [])].filter(Boolean).map(esc).join(dot) : '';
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
     return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? `<span class="pn-keys"><i>P+</i><b></b><i>P−</i><b></b></span>` : ''}${long(r) ? `<span class="pn-srt" data-row><span class="pillbtn fx" tabindex="-1" data-act="sort" data-r="${r.key}">${ic('sort')}Sort<b>${r.top ? 'Top rated' : 'Newest'}</b></span></span>` : ''}${i === 0 && rowsOf().length > 1 ? `<span class="pn-ix">${ic('chevD')}${rowsOf().slice(1).map((x) => `${esc(x.title)} ${x.items.length}`).join(dot)}</span>` : ''}</div>

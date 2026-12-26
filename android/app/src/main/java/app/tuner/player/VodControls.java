@@ -114,13 +114,21 @@ final class VodControls {
             if (row == 1 && btn == at) row = 0;
             else if (btn > at) btn--;
         } else if (whoBtn == null) addWho();
-        else whoBtn.setText(label);
+        else { whoBtn.setText(label); whoIcon(); }
         draw();
         a.hintsChanged();
     }
     void clear(boolean on) { hud.clear(on); }
     int[] labelBox() { return visible() ? hud.labelBox() : null; }
     void focusWho() { if (whoBtn == null) return; row = 1; btn = btns.indexOf(whoBtn); draw(); a.hintsChanged(); }
+    private void whoIcon() {   // (a ring that turns while it looks: a name alone would seem stuck)
+        boolean looks = whoLabel != null && whoLabel.startsWith("Finding");
+        android.graphics.drawable.Drawable was = whoBtn.getCompoundDrawables()[0];
+        if (was instanceof Ui.Turn == looks) return;
+        android.graphics.drawable.Drawable d = looks ? new Ui.Turn() : Ui.icon("user", Ui.T1, 20);
+        d.setBounds(0, 0, Ui.dp(20), Ui.dp(20));
+        whoBtn.setCompoundDrawables(d, null, null, null);
+    }
     private void addWho() {
         if (spacer == null) return;
         TextView t = Ui.pill(a, whoLabel, "user", false);
@@ -136,6 +144,7 @@ final class VodControls {
         acts.add(bi, a::openWho);
         if (btn >= bi && row == 1) btn++;
         whoBtn = t;
+        whoIcon();
     }
 
     // ---------- the Skip intro / Back to intro pill (design/ui-v1/skip SPEC 3.3): the last of the left group ----------

@@ -56,6 +56,7 @@ final class Who {
     private ListPanel panel;
     private String step = "";
     private boolean bare;   // there is no cast list for this one
+    private boolean trying;   // another moment was asked for from the cast: those rows stay while it is looked at
     private boolean guests, noPicture, auto = true, byHand;   // byHand: the setting is off, but the cast was opened on a paused picture
     private final View.OnLayoutChangeListener moved;   // the picture went beside the list, or back: the names go with it
     private String state = "";           // for the emulator test
@@ -136,7 +137,7 @@ final class Who {
     // ---------- the paused picture ----------
     private final Runnable grab = this::grab;
     /** The picture stands still, or stands somewhere else now. */
-    void paused() { clear(); look = ++serial; step = auto ? "look" : ""; button(); draw(); main.postDelayed(grab, REST); }
+    void paused() { clear(); look = ++serial; step = auto || trying ? "look" : ""; button(); draw(); fill(); main.postDelayed(grab, REST); }
     void gone() { clear(); draw(); a.whoButton(null); fill(); }
     private void button() { a.whoButton(named.length() > 0 ? "See the cast" : "look".equals(step) ? "Finding names…" : bare && !step.isEmpty() ? "No cast list" : "none".equals(step) ? "No clear face · See the cast" : "some".equals(step) ? "Not sure who · See the cast" : "Who is that?"); }
     /** What became of the picture: "look" being looked at, "none" no faces, "some" faces and all of the cast compared, "" not looked at. */
@@ -153,7 +154,7 @@ final class Who {
     private void grab() {
         final int me = look;
         View v = a.pictureView();
-        if (me == 0 || !(auto || byHand)) return;
+        if (me == 0 || !(auto || byHand || trying)) return;
         if (broken || !(v instanceof SurfaceView)) { noPicture = !broken; step(""); return; }
         step("look");
         final Bitmap pic = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
@@ -299,7 +300,7 @@ final class Who {
         boolean sure = o.optBoolean("sure"), lit = lit() != null && lit().equals(o.optString("key"));   // lit: its row has the focus
         GradientDrawable g = Ui.round(0xE015131D, 10);
         if (sure) g.setStroke(Math.max(1, Ui.dp(1)), Ui.GLASS_EDGE); else g.setStroke(Ui.dp(1.5f), Ui.BORDER_STRONG, Ui.dp(4), Ui.dp(3));
-        if (lit) g.setStroke(Ui.dp(2), Ui.T1);
+        if (lit && sure) g.setStroke(Ui.dp(2), Ui.T1); else if (lit) g.setStroke(Ui.dp(2.5f), Ui.T1, Ui.dp(5), Ui.dp(3));   // (still a guess)
         l.setBackground(g);
         android.text.SpannableString s = new android.text.SpannableString((sure ? "" : "Possibly ") + o.optString("name"));
         if (!sure) s.setSpan(new android.text.style.ForegroundColorSpan(Ui.T3), 0, 8, 0);
@@ -317,7 +318,7 @@ final class Who {
     private static final int WIDE = 384;   // the list, dp
     /** button: from the pill, so Back goes back to it. */
     void open(boolean button) {
-        guests = false;
+        guests = trying = false;
         cast = null;
         boolean played = a.pauseForWho();   // (paused() has run by now, and looks)
         a.emitNeed("cast");
@@ -326,7 +327,9 @@ final class Who {
         ((LinearLayout.LayoutParams) panel.title.getLayoutParams()).setMarginStart(Ui.dp(2));   // (on the headings' edge)
         panel.foot.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), 0);   // (on the rows' edge)
         panel.backTo = () -> a.closeWho(button);
-        panel.onClosed = () -> { panel = null; a.whoSide(0); a.subtitles(true); draw(); };
+        panel.onClosed = () -> { panel = null; trying = false; a.whoSide(0); a.subtitles(true); draw(); };
+        panel.onLeft = () -> panel.page(-1);
+        panel.onRight = () -> panel.page(1);
         panel.onMove = (i) -> { foot(); again(); draw(); };
         fillRows();
         a.show(panel);
@@ -348,8 +351,8 @@ final class Who {
         if (noPicture) return "This TV doesn't share its picture, so here is the cast";
         switch (step) {
             case "look": return "Looking at the picture…";
-            case "none": return "Couldn't make out a face here";
-            case "some": return "Nobody in this picture could be named for sure";
+            case "none": return "Couldn't make out a face here. Try a moment nearby:";
+            case "some": return "Nobody here could be named for sure. Try a moment nearby:";
         }
         return null;
     }
@@ -360,9 +363,13 @@ final class Who {
         Object was = p.src != null && p.sel < p.total() ? p.itemAt(p.sel).data : null;   // (names that arrive late push the rows down: the focus stays on its person)
         String note = said();
         if (note != null) items.add(said(note));
+        boolean miss = "none".equals(step) || "some".equals(step);
+        if (note != null && !broken && !noPicture && (miss || trying)) { items.add(moment("10 seconds earlier", -10000)); items.add(moment("10 seconds later", 10000)); }
         if (named.length() > 0) {
             items.add(ListPanel.Item.heading("In this picture"));
             for (int i = 0; i < named.length(); i++) { JSONObject o = named.optJSONObject(i); on.add(o.optString("key")); items.add(person(credited(o), !o.optBoolean("sure"))); }
+            int others = "some".equals(step) && seen != null ? seen.length() - named.length() : 0;
+            if (others > 0) { ListPanel.Item it = said(others + (others > 1 ? " more faces, not sure who" : " more face, not sure who")); it.quiet = true; it.height = 30; items.add(it); }
         }
         JSONArray l = cast == null ? null : cast.optJSONArray("people");
         if (cast == null) items.add(said("Getting the cast…"));
@@ -375,7 +382,7 @@ final class Who {
             if (!main.isEmpty()) { if (named.length() > 0 || note != null) items.add(ListPanel.Item.heading(named.length() > 0 ? "Rest of the cast" : "The cast")); items.addAll(main); }
             if (!more.isEmpty() && !guests) {
                 ListPanel.Item g = new ListPanel.Item("Show this episode's guests");
-                g.sub = "It can give away who turns up"; g.icon = "chevR"; g.data = "guests";
+                g.sub = "It can give away who turns up"; g.icon = "chevR"; g.data = "guests"; g.cue = "Guests";
                 g.ok = () -> { guests = true; int s = p.sel; fillRows(); p.sel = Math.min(s + 1, p.total() - 1); foot(); p.render(); };
                 items.add(g);
             }
@@ -391,7 +398,8 @@ final class Who {
         int top = p.top;
         p.source(ListPanel.of(items), at);
         if (was != null && top >= 0) p.top = Math.min(top, Math.max(0, at));
-        while (p.sel < items.size() - 1 && items.get(p.sel).disabled) p.sel++;
+        while (p.sel < items.size() - 1 && (items.get(p.sel).disabled || was == null && items.get(p.sel).data instanceof Integer)) p.sel++;   // (people first; another moment is one press up)
+        if (items.get(p.sel).disabled) for (int i = 0; i < items.size(); i++) if (!items.get(i).disabled) { p.sel = i; break; }
         foot();
     }
     /** The one in the picture with the photographer's name the cast's list has. */
@@ -406,7 +414,7 @@ final class Who {
         ListPanel.Item it = p.total() > 0 && p.sel < p.total() ? p.itemAt(p.sel) : null;
         String from = cast == null ? "" : cast.optString("credit"), by = it == null || it.by == null ? "" : it.by;
         boolean someone = it != null && it.face;
-        p.hintKeys = someone ? new String[][] { { "OK", "Open their page, the film keeps your place" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
+        p.hintKeys = someone ? new String[][] { { "OK", "Open their page, your place is kept" }, { "▲ ▼", "Move" }, { "◀ ▶", "Page" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
         a.hintsChanged();
         p.setFoot(by.isEmpty() ? from : "Photo: " + by);
     }
@@ -423,6 +431,13 @@ final class Who {
         JSONArray f = o.optJSONArray("face");
         if (f != null && f.length() == 4 && f.optDouble(3) > 0.02) it.faceAt = new float[] { (float) f.optDouble(0), (float) f.optDouble(1), (float) f.optDouble(2), (float) f.optDouble(3) };
         it.ok = () -> { JSObject e = a.event("who-person"); e.put("key", o.optString("key")); TunerPlayerPlugin.emit(e); };   // (the page closes the film, its place kept, and opens the person)
+        return it;
+    }
+    /** Nobody was found: look 10 seconds away, as the player's own buttons go, without leaving the list. */
+    private ListPanel.Item moment(String s, int ms) {
+        ListPanel.Item it = new ListPanel.Item(s);
+        it.icon = ms < 0 ? "chevL" : "chevR"; it.height = 42; it.data = ms;
+        it.ok = () -> { if ("look".equals(step)) return; trying = true; a.whoSeek(ms); };
         return it;
     }
     private static ListPanel.Item said(String s) { ListPanel.Item it = new ListPanel.Item(s); it.info = true; it.disabled = true; if (s.length() > 36) { it.wrap = true; it.height = 56; } return it; }

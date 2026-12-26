@@ -1633,13 +1633,14 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .bw-tx p { -webkit-line-clamp: 3; }
 .bw-acts { align-items: center; } .bw-acts [data-act="save"] { margin-right: auto; }
 /* Who is that? (design/ui-v1/who/SPEC.md): the names over a paused picture, and the cast sheet */
-:is(.who-tag, .who-ruler) { position: absolute; display: flex; align-items: center; justify-content: center; padding: 0 1.3em; border-radius: 10px; background: rgba(21,19,29,.86); border: 1px solid rgba(243,239,230,.28); text-align: center; color: var(--a-text-1); }
+:is(.who-tag, .who-ruler) { position: absolute; display: flex; align-items: center; justify-content: center; gap: .3em; padding: 0 .6em 0 .85em; border-radius: 10px; background: rgba(21,19,29,.86); border: 1px solid rgba(243,239,230,.28); text-align: center; color: var(--a-text-1); }
 .who-tag { cursor: pointer; }
 .who-ruler { visibility: hidden; left: 0; top: 0; width: max-content; pointer-events: none; }
 .who-tag:hover { background: rgba(61,59,69,.95); box-shadow: 0 0 0 1px var(--a-text-1); border-color: var(--a-text-1); }
 :is(.who-tag, .who-ruler) span { display: flex; flex-direction: column; min-width: 0; }
-:is(.who-tag, .who-ruler) svg { position: absolute; right: .3em; width: 14px; height: 14px; color: var(--a-text-3); }   /* (it opens their page) */
+:is(.who-tag, .who-ruler) svg { flex: none; width: 14px; height: 14px; color: var(--a-text-3); }   /* (it opens their page) */
 .who-tag:is(:hover, .lit) svg { color: var(--a-text-1); }
+.pv-act[data-act="who"] { background: rgba(30,27,40,.78); } .pv-act[data-act="who"]:is(:hover, .sel) { background: rgba(61,59,69,.95); }
 .pv-act .q { font-style: normal; font-weight: 500; color: var(--a-text-2); margin-right: 0; }
 .who-tag.off :is(b, small, svg) { opacity: .65; }
 .who-try { display: flex; align-items: center; gap: 8px; margin: -12px 12px 22px; }

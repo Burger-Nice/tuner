@@ -27,10 +27,12 @@ class ListPanel extends Overlay {
         boolean radio, radioOn, live, disabled, current, chevron, pin, clock, wrap;   // wrap: a sentence, on two lines when it needs them
         // the subtitles design (design/ui-v1/subtitles SPEC 7.2, 7.7): a section head (30 high, caps, no focus), a row
         // indented under the one it belongs to, and the checked tick before line 1 or line 2 (centred, 6 dp from its text)
+        boolean quiet;         // a small remark between the rows
         boolean head, tickA, tickB, info, subLit;   // info: takes no focus but reads as normal text (Quality's "Now: …"); subLit: line 2 too
         int indent;
         float progress = -1;
         String by;             // whose photo it is
+        String cue;            // what "more" calls it when it is the only thing left below
         float[] faceAt;        // where the face is in it (Ui.Photo)
         boolean face, maybe;   // a person (Who is that?): a round photo, cropped to fill; maybe: "Possibly" before the name, quieter
         int height = 46;   // (player v2: eight rows and the header fit the 453 cap)
@@ -171,13 +173,24 @@ class ListPanel extends Overlay {
         int left = 0;
         for (int i = top + shown; countMore && i < n; i++) if (src.get(i).face) left++;   // (people: the row that shows the guests isn't one)
         boolean below = countMore && top + shown < n;
-        more.setText(left > 0 ? left + " more  ▾" : below ? src.get(n - 1).title + "  ▾" : "");
+        more.setText(left > 0 ? left + " more  ▾" : below ? (src.get(n - 1).cue != null ? src.get(n - 1).cue : src.get(n - 1).title) + "  ▾" : "");
         more.setVisibility(below ? View.VISIBLE : View.GONE);
     }
     private int visibleFrom(int from, int n, int avail) {
         int used = 0, k = from;
         while (k < n) { Item it = src.get(k); int h = Ui.dp(it.head ? 38 : it.height + 4); if (used + h > avail) break; used += h; k++; }
         return Math.max(1, k - from);
+    }
+
+    /** A screenful up or down, to a row that takes the focus. */
+    void page(int d) {
+        int n = total(), i = Math.max(0, Math.min(n - 1, sel + d * Math.max(1, shownCount() - 1)));
+        while (i > 0 && i < n - 1 && itemAt(i).disabled) i += d;
+        for (int k = d > 0 ? -1 : 1; i >= 0 && i < n && itemAt(i).disabled; ) i += k;   // (nothing that way: the last one that does)
+        if (i < 0 || i >= n) return;
+        sel = i;
+        render();
+        if (onMove != null) onMove.accept(listIndex());
     }
 
     @Override boolean key(int code, boolean repeat) {
@@ -310,7 +323,7 @@ class ListPanel extends Overlay {
             if (focused) setBackground(Ui.rowBg(true, false));
             else if (it.pin) { android.graphics.drawable.GradientDrawable g = Ui.round(Ui.S1, 12); g.setStroke(Math.max(1, Ui.dp(1)), Ui.BORDER); setBackground(g); }
             else setBackground(Ui.rowBg(false, it.current));
-            int main = it.disabled && !it.info ? Ui.T4 : Ui.T1;
+            int main = it.disabled && !it.info ? Ui.T4 : it.quiet ? Ui.T3 : Ui.T1;
             show(num, it.num != null);
             if (it.num != null) num.setText(it.num);
             show(icon, it.icon != null);
@@ -333,7 +346,7 @@ class ListPanel extends Overlay {
             if (it.wrap) a.setMaxLines(2);
             a.setTextColor(main);
             if (it.clock) { a.setTypeface(Ui.inter700); a.setTextSize(20); }
-            else { a.setTypeface(it.radio || it.icon != null ? Ui.inter500 : Ui.inter650); a.setTextSize(16); }
+            else { a.setTypeface(it.radio || it.icon != null || it.quiet ? Ui.inter500 : Ui.inter650); a.setTextSize(it.quiet ? 14 : 16); }
             show(tickA, it.tickA);
             show(tickB, it.tickB);
             show(rb, it.sub != null && !it.sub.isEmpty());
