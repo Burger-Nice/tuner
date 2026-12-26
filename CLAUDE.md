@@ -164,6 +164,9 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   in `app-windows.js`; screenshots in the `windows-test` release), then `tests/desktop/pointer.js` (the mouse on the player over time, without
   Playwright, whose switches can hide faults). `tests/desktop/overlay.js` tests the overlay's clicks in a browser. `npm start` runs it from the repo.
 - `scripts/build-web.js tv` builds `www/` for the TV APK (`phone` for the iPhone app).
+- What goes into the downloads: `dependencies` in `package.json` are packed into the Windows app, so only what it runs on belongs there
+  (koffi, electron-updater); the rest, Capacitor and hls.js too, is in `devDependencies`. The TV's release APK is ARM only. CI's builds fail
+  when unused files come back (`scripts/check-package.js`, which also prints the biggest parts).
 
 ## Build, test, release
 

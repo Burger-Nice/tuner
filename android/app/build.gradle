@@ -56,10 +56,10 @@ android {
     }
 }
 
-// Who is that?'s library is large, and TVs are ARM: the PC kinds are for the emulator's test build only
+// TVs are ARM: the libraries for PC processors (the clock test's alone are 23 MB) are for the emulator's test build only
 androidComponents {
     onVariants(selector().withBuildType('release')) { v ->
-        v.packaging.jniLibs.excludes.addAll('lib/x86/libonnxruntime*.so', 'lib/x86_64/libonnxruntime*.so')
+        v.packaging.jniLibs.excludes.addAll('lib/x86/**', 'lib/x86_64/**')
     }
 }
 
