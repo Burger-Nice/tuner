@@ -248,7 +248,7 @@ final class VodControls {
             case "m10": return "Back 10 s";
             case "p10": return "On 10 s";
             case "next": return a.upNextShowing() ? "Play now" : "Next episode";
-            case "who": return "See the cast";
+            case "who": return "Who is that?";
             case "skip": return skipLabel == null ? "" : skipLabel;
             default: return a.buttonLabel(id);
         }
@@ -277,7 +277,7 @@ final class VodControls {
         if (playBtn != null) Ui.discIcon(playBtn, paused() ? "play" : "pause");
         hud.track.focused = row == 0;
         hud.track.invalidate();
-        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && (whoLabel.contains("See the cast") || whoLabel.equals("No cast list"))) ? labelOf(btn) : null);   // (then it says so itself)
+        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && !whoLabel.startsWith("Finding")) ? labelOf(btn) : null);   // (then it says so itself)
         hud.paused(paused());
         hud.quiet(row == 2);
         a.whoDraw();   // (the names keep clear of the button's own)
@@ -444,6 +444,6 @@ final class VodControls {
         }
         if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", hintOf(btn) }, { "▲", "Pick a name" }, { "Back", "Hide controls" } };
         if (row == 1 && btn < btns.size()) return new String[][] { { "OK", hintOf(btn) }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
-        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? whoLabel.contains("See the cast") ? "See the cast" : "Who is that?" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
+        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? "Who is that?" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
     }
 }

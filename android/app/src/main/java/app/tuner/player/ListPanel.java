@@ -40,6 +40,7 @@ class ListPanel extends Overlay {
         java.util.function.IntConsumer pairOk;
         boolean lead;          // part of what stands over the first person: they are seen together
         String cue;            // what "more" calls it when it is the only thing left below
+        android.graphics.Bitmap shot;   // the photo itself, when it has no address (a face cut from the paused picture)
         float[] faceAt;        // where the face is in it (Ui.Photo)
         boolean face, maybe;   // a person (Who is that?): a round photo, cropped to fill; maybe: "Possibly" before the name, quieter
         int height = 46;   // (player v2: eight rows and the header fit the 453 cap)
@@ -401,6 +402,7 @@ class ListPanel extends Overlay {
                 Ui.logoKind(logo, it.face ? 36 : 32, it.face);
                 Ui.faceAt(logo, it.faceAt);
                 Ui.bindLogo(logo, it.logoName, it.logoUrl);
+                if (it.shot != null) ((android.widget.ImageView) logo.getChildAt(1)).setImageBitmap(it.shot);
             }
             if (it.maybe) {
                 android.text.SpannableString s = new android.text.SpannableString("Possibly " + it.title);

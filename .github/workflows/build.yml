@@ -134,12 +134,13 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WHO: ${{ inputs.who && '-who' || '' }}   # (its own release: another branch's run would replace the pictures)
         run: |
           [ -d windows-shots ] || exit 0
           cp windows-test.log mock.log windows-shots/ 2>/dev/null || true
           tar czf windows-test-shots.tgz windows-shots
-          gh release delete windows-test --yes --cleanup-tag 2>/dev/null || true
-          gh release create windows-test windows-test-shots.tgz --prerelease --latest=false --title "Windows desktop test" --notes "Screenshots from the Windows desktop test of $GITHUB_SHA (mpv embedded in the app, multiview, the mini player, the app's flows). Not an app release."
+          gh release delete "windows-test$WHO" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "windows-test$WHO" windows-test-shots.tgz --prerelease --latest=false --title "Windows desktop test" --notes "Screenshots from the Windows desktop test of $GITHUB_SHA (mpv embedded in the app, multiview, the mini player, the app's flows). Not an app release."
 
   # airglow accounts (design/ui-v1/accounts-v1/SPEC.md 7, review 3 S6): the Worker's tests on every run; the deploy on
   # pushes to main and manual runs of tv-redesign (this workflow never runs on pull_request, so a fork's PR can't reach
@@ -483,11 +484,12 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WHO: ${{ inputs.who && '-who' || '' }}   # (its own release: another branch's run would replace the pictures)
         run: |
           [ -d android-shots ] || exit 0
           tar czf android-test-shots.tgz android-shots
-          gh release delete android-test --yes --cleanup-tag 2>/dev/null || true
-          gh release create android-test android-test-shots.tgz --prerelease --latest=false --title "Android TV emulator test" --notes "Screenshots from the Android TV emulator test of $GITHUB_SHA. Not an app release."
+          gh release delete "android-test$WHO" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "android-test$WHO" android-test-shots.tgz --prerelease --latest=false --title "Android TV emulator test" --notes "Screenshots from the Android TV emulator test of $GITHUB_SHA. Not an app release."
 
   # PC and TV go out as soon as they're built; the iPhone build joins the same release when it's done.
   release:

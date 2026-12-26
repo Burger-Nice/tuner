@@ -184,6 +184,9 @@ The twenty-seventh led to the face itself, cut from the paused picture, in the r
 face it doesn't know), "Show character" in the same words at rest, a way back that looks like one, one size for the headings,
 and "President of the US" where the whole of it was cut.
 
+The TV took over the same three before its next review: the button says "Who is that?", the face it isn't sure of is cut from the
+paused picture, and "Nobody recognised" is the word for it everywhere.
+
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
 The third led to the iPhone's Cast button, the button's words, the line from a name beside its face, names kept off faces nobody

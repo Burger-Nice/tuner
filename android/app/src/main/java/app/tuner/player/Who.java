@@ -166,14 +166,22 @@ final class Who {
         if (k == null) { step = auto || trying ? "look" : ""; button(); draw(); fill(); main.postDelayed(grab, REST); return; }
         byHand = !auto;
         kept = null;   // (back where he paused: what was found there is known, nothing is looked at again)
-        named = (JSONArray) k[0]; seen = (JSONArray) k[1]; step = (String) k[2];
+        named = (JSONArray) k[0]; seen = (JSONArray) k[1]; step = (String) k[2]; still = (Bitmap) k[3];
         button(); draw(); fill();
     }
     void gone() { returning = false; kept = null; clear(); draw(); a.whoButton(null); fill(); }
-    private void button() { a.whoButton(bareSaid && named.length() == 0 ? null : named.length() > 0 ? "See the cast" : "look".equals(step) ? "Finding names…" : bare && !step.isEmpty() ? "No cast list" : "none".equals(step) ? "No clear face · See the cast" : "some".equals(step) ? "Not sure who · See the cast" : "Who is that?"); }
+    private void button() { a.whoButton(bareSaid && named.length() == 0 ? null : named.length() > 0 ? "Who is that?" : "look".equals(step) ? "Finding names…" : bare && !step.isEmpty() ? "No cast list" : "none".equals(step) ? "No clear face · Try nearby" : "some".equals(step) ? "Nobody recognised · Try nearby" : "Who is that?"); }
     /** What became of the picture: "look" being looked at, "none" no faces, "some" faces and all of the cast compared, "" not looked at. */
     private void step(String s) { step = s; button(); fill(); }
+    private Bitmap still;   // the paused picture, half its size: the face it asks about is cut from it for the list
+    private Bitmap cut(JSONArray b) {
+        if (still == null || b == null || b.length() < 4) return null;
+        int w = still.getWidth(), h = still.getHeight(), s = Math.min(h, Math.max(24, (int) (1.5 * Math.max(b.optDouble(2) * w, b.optDouble(3) * h))));
+        int x = Math.max(0, Math.min(w - s, (int) ((b.optDouble(0) + b.optDouble(2) / 2) * w - s / 2f))), y = Math.max(0, Math.min(h - s, (int) ((b.optDouble(1) + b.optDouble(3) / 2) * h - s / 2f)));
+        return Bitmap.createBitmap(still, x, y, s, s);
+    }
     private void clear() {
+        still = null;
         main.removeCallbacks(grab);
         step = "";
         look = 0;
@@ -201,6 +209,7 @@ final class Who {
                     return;
                 }
                 noPicture = false;
+                still = Bitmap.createScaledBitmap(pic, W / 2, H / 2, true);
                 state = "copied " + (SystemClock.elapsedRealtime() - t0) + " ms";
                 JSObject e = a.event("who-faces");
                 e.put("look", me);
@@ -474,7 +483,7 @@ final class Who {
         switch (step) {
             case "look": return trying ? "Looking at " + a.whoTime() + "…" : "Looking at the picture…";
             case "none": return trying ? "No clear face at " + a.whoTime() + " either. Try another moment:" : "Couldn't make out a face here. Try a moment nearby:";
-            case "some": return trying ? "Not sure who it is at " + a.whoTime() + " either. Try another moment:" : "Not sure who is here. Try a moment nearby:";
+            case "some": return trying ? "Nobody recognised at " + a.whoTime() + " either. Try another moment:" : "Nobody recognised here. Try a moment nearby:";
         }
         return null;
     }
@@ -571,7 +580,7 @@ final class Who {
     /** Somebody in the picture it isn't sure of: no name, and no photo either, until asked. */
     private ListPanel.Item unsure(JSONObject o) {
         ListPanel.Item it = new ListPanel.Item("Not sure who this is");
-        it.face = it.maybeHidden = true; it.height = 48; it.sub = "Show a guess"; it.data = "?" + o.optString("key"); it.logoName = "?"; it.logoUrl = "";
+        it.face = it.maybeHidden = true; it.height = 48; it.sub = "Show a guess"; it.data = "?" + o.optString("key"); it.logoName = "?"; it.logoUrl = ""; it.shot = cut(o.optJSONArray("box"));
         it.ok = () -> { touched = true; guess(o.optString("key")); };
         return it;
     }
@@ -583,7 +592,7 @@ final class Who {
         ListPanel.Item it = new ListPanel.Item("");
         it.pair = new String[] { "−10 s · " + Timeline.clock(a.whoNear(-10000)), "+10 s · " + Timeline.clock(a.whoNear(10000)) };   // (which moment, said outright: it may not be the one he paused at)
         it.at = nearby; it.height = 44; it.data = "moments"; it.lead = true;
-        it.pairOk = (at) -> { nearby = at; trying = true; if (pausedAt < 0) { pausedAt = a.whoAt(); kept = new Object[] { named, seen, step }; } a.whoSeek(at == 0 ? -10000 : 10000); };
+        it.pairOk = (at) -> { nearby = at; trying = true; if (pausedAt < 0) { pausedAt = a.whoAt(); kept = new Object[] { named, seen, step, still }; } a.whoSeek(at == 0 ? -10000 : 10000); };
         return it;
     }
     private static ListPanel.Item said(String s) { ListPanel.Item it = new ListPanel.Item(s); it.info = true; it.disabled = true; if (s.length() > 30) { it.wrap = true; it.height = 56; } return it; }
