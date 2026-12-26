@@ -3,18 +3,21 @@
 //   POST /api/<project>/envelope/   an envelope from an app (the DSN http://k@<host>:8791/1)
 //   GET  /_got                      every envelope so far, as JSON [{ at, bytes }]
 //   GET  /_reset                    forget them
+//   GET  /_refuse?on=1              answer 503 from now on (0: as before)
 // Run: node tests/mock-sentry.js [port]   (tests/tv/serve.sh starts it on 8791)
 const http = require('http');
 const zlib = require('zlib');
 
 const port = +(process.argv[2] || process.env.MOCK_SENTRY_PORT || 8791);
-let got = [];
+let got = [], refuse = false;
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
 
 http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
   if (req.url.startsWith('/_got')) { res.writeHead(200, { ...cors, 'Content-Type': 'application/json' }); res.end(JSON.stringify(got)); return; }
   if (req.url.startsWith('/_reset')) { got = []; res.writeHead(200, cors); res.end('ok'); return; }
+  if (req.url.startsWith('/_refuse')) { refuse = /on=1/.test(req.url); res.writeHead(200, cors); res.end('ok'); return; }
+  if (refuse) { req.resume(); res.writeHead(503, cors); res.end(); return; }
   const parts = [];
   req.on('data', (c) => parts.push(c));
   req.on('end', () => {

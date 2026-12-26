@@ -56,7 +56,7 @@ let lastY = 0;
 document.getElementById('ph-screens').addEventListener('scroll', (e) => {
   const el = e.target, y = el.scrollTop;
   if (Math.abs(y - lastY) < 12) return;
-  tabsEl.classList.toggle('mini', y > lastY && y > 140);
+  tabsEl.classList.toggle('mini', y > lastY && y > 140 && !!tabsEl.querySelector('.bar .sel, .bar .on'));   // (Account is no tab: small, the bar would be an empty pill)
   lastY = y;
 }, true);
 onNav(() => { tabsEl.classList.remove('mini'); lastY = 0; });

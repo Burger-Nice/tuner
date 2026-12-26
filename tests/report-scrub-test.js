@@ -47,6 +47,23 @@ const ctx = { app: 'tv', side: 'js', screen: () => 'live', ua: 'Mozilla/5.0 (Lin
   ok(out.tags.app === 'tv' && out.tags.screen === 'live', 'tags');
   ok(out.sdk?.settings?.infer_ip === 'never', 'the server is told never to guess the IP');
 }
+// 1b. Windows: a call to the main process that failed says which call it was, never why in its own words; and an
+// unhandled rejection is named as one (AIRGLOW-T came as "Error: Error", mechanism "other")
+{
+  const of = (msg) => {
+    const e = new Error(msg), x = ev('Error', msg, e);
+    x.exception.values[0].mechanism = { type: 'auto.browser.global_handlers.onunhandledrejection', handled: false };
+    delete x.exception.values[0].stacktrace;
+    const out = prepare(x, { originalException: e }, ctx);
+    leaks(out, 'a failed call to main');
+    return out;
+  };
+  const out = of("Error invoking remote method 'update-check': Error: An object could not be cloned.");
+  ok(out.exception.values[0].value === 'main update-check not-cloneable', 'a failed call to main keeps its name');
+  ok(out.exception.values[0].mechanism.type === 'global_handlers.onunhandledrejection', 'an unhandled rejection is named');
+  ok(of(`Error invoking remote method 'mpv:load': Error: no ${LINK}`).exception.values[0].value === 'main mpv:load failed', 'what went wrong in main stays behind');
+  ok(of(`Error invoking remote method '${LINK}': x`).exception.values[0].value === 'Error', 'a call with another shape sends its type only');
+}
 // 2. our own errors send their code only, never their message
 {
   const e = new AppError('wrong-login', `Wrong username or password for ${USER} at ${HOST}`);

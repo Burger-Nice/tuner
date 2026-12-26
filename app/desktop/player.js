@@ -440,7 +440,7 @@ function tick() {
   if (P.clip) return;
   watchdog();
   if (!P) return;
-  if (P.mode === 'vod' && M.t > 0 && Date.now() - (P.lastProg || 0) > 5000) sendProgress(false);
+  if (P.mode === 'vod' && M.t > 0) placeTick(M.pause, M.t);
   if (P.playing && !P.err) nextTick();
   if (film() && P.playing && !M.pause && mid) who.playing(P.entries[P.index]?.id, M.t);
   if (P.mode === 'live') askMeta([chNow().id]);
@@ -482,6 +482,14 @@ function whoSide(on) {
   document.body.classList.toggle('who-side', side);
   if (P && !layout.mini) place();
   return side;
+}
+// where he is, every 5 s while it plays; paused, once (an account is told then too), not again until it moves
+function placeTick(paused, t) {
+  if (paused && P.placeAt === t) return;
+  if (!paused && Date.now() - (P.lastProg || 0) <= 5000) return;
+  P.placeAt = paused ? t : null;
+  sendProgress(paused);
+  if (paused) emit('player-paused');
 }
 function sendProgress(final) {
   if (!P || P.mode !== 'vod' || !M || !maySave()) return;

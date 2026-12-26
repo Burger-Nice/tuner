@@ -419,12 +419,20 @@ function tick() {
   watchdog();
   if (!P || !video) return;
   segments();
-  if (P.mode === 'vod' && video.currentTime > 0 && Date.now() - (P.lastProg || 0) > 5000) sendProgress(false);
+  if (P.mode === 'vod' && video.currentTime > 0) placeTick(video.paused, video.currentTime);
   if (P.playing && !P.err) nextTick();
   if (P.mode === 'live' || P.R) drawTrack();
   if (P.mode === 'live') askMeta([chNow().id]);
   subsCame();
   if (Math.floor(Date.now() / 1000) % 15 === 0) drawCorner();
+}
+// where he is, every 5 s while it plays; paused, once (an account is told then too), not again until it moves
+function placeTick(paused, t) {
+  if (paused && P.placeAt === t) return;
+  if (!paused && Date.now() - (P.lastProg || 0) <= 5000) return;
+  P.placeAt = paused ? t : null;
+  sendProgress(paused);
+  if (paused) emit('player-paused');
 }
 function sendProgress(final) {
   if (!P || P.mode !== 'vod' || !video || !maySave()) return;

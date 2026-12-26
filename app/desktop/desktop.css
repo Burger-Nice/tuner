@@ -1837,3 +1837,19 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .gm-full p { transition: color .2s; }
 .gm-full.lit p { color: var(--a-text-1); }
 .pill svg.i-refresh, .pill svg.i-search { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; }   /* (drawn with lines: filled, they are a blot) */
+
+/* ---------- Send a report now: its row says what became of it (reports.js reportRow) ---------- */
+.rp-btn { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 999px; background: var(--a-surface-3); border: 1px solid var(--a-border-strong); color: var(--a-text-1); font: 650 14px/1 var(--a-font-text); }
+.rp-spin { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(243,239,230,.2); border-top-color: var(--a-text-1); animation: rp-spin .9s linear infinite; }
+@keyframes rp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rp-spin { animation-duration: 3s; } }
+.ac-row[data-act="reportnow"] .s { display: flex; align-items: center; gap: 6px; color: var(--a-text-2); }
+.ac-row[data-act="reportnow"] .s b { color: var(--a-text-1); font-weight: 650; }
+.ac-row[data-act="reportnow"] .rp-bad { flex: none; width: 16px; height: 16px; color: var(--a-text-1); stroke-width: 2.4; }
+.ac-row[data-act="reportnow"] .v { color: var(--a-text-1); font-weight: 650; }
+.ac-row[data-act="reportnow"] .v.ok { color: var(--a-ok); }
+.ac-row[data-act="reportnow"] .v .ic { width: 18px; height: 18px; stroke-width: 3; }
+.ac-row[data-act]:hover .ico { background: var(--a-surface-3); }
+.rp-nb { white-space: nowrap; }
+.ac-row.off { pointer-events: none; }
+.ac-row.off .t, .ac-row.off .ico { opacity: .5; }
