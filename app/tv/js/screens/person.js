@@ -16,7 +16,7 @@ import * as SH from '../shelves.js';
 
 let el, who = null, d = null, fail = false, my = 0, film = '', by = '', order = 'new';   // film: the title he came from, in the player; Back plays on. order: a long row, the newest first or the top rated
 export const personCard = (p, i) => P.cardHtml(p, i, true);
-export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '', ...(p.film ? { film: p.film, role: p.role || '' } : {}) } }); };
+export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '', ...(p.face ? { face: p.face } : {}), ...(p.film ? { film: p.film, role: p.role || '' } : {}) } }); };
 
 const TOP = 212, STEP = 330, NEXT = 308, UP = 71;   // the first row, the second under it (off the screen: the first's heading says what is there), the others under that (a line more), and where a lower row stands when he is on it
 const topOf = (i) => TOP + (i ? STEP + (i - 1) * NEXT : 0);
@@ -40,9 +40,11 @@ function draw() {
     : !rows ? stateCard({ icon: 'search', title: P.nothing(name)[0], text: P.nothing(name)[1], btn: ['back', film ? `Back to ${film}` : 'Go back'], top: TOP + 20 }) : '';
   const note = d && !d.full && rows ? P.whyPlain() : '', half = P.half(d);
   setHtml(el, `${d?.back ? `<div class="d-back pn-back"><div class="art"><img src="${esc(d.back)}" alt="" decoding="async"></div><div class="d-scrim"></div></div>` : ''}${film && !(d && !rows) ? `<div class="pn-fb"><kbd>Back</kbd><span class="ellipsis">to ${esc(film)}</span></div>` : ''}<div class="pn-stick ellipsis">${esc(name)}</div><div class="d-page"${y ? ` style="transform:${y}"` : ''}>
-  <div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" decoding="async" onerror="this.remove()">` : ''}</div>
+  <div class="pn-ph"><i>${esc(P.initials(name))}</i>${photo ? `<img src="${esc(photo)}" alt="" decoding="async" onerror="this.remove()"${who.face && photo === who.photo ? ' data-face' : ''}>` : ''}</div>
   <div class="pn-h">${by && photo === who.photo ? `<div class="pn-by ellipsis">Photo: ${esc(by)}</div>` : ''}<div class="t-display ellipsis" data-ttl>${esc(name)}</div>${facts ? `<div class="t-cap ellipsis pn-f">${facts}</div>` : !d && !fail ? '<div class="pn-lines"><i></i><i></i><i></i><i></i><i></i></div>' : ''}
     ${d?.bio ? `<div data-row><div class="pn-b plotfx" data-act="bio"><div class="t-body clamp4">${esc(d.bio)}</div><span class="pn-more">More</span></div></div>` : half ? `<div data-row class="pn-half"><div class="t-body">${P.HALF}</div><span class="btn2 fx" tabindex="-1" data-act="again">Try again</span></div>` : note ? `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${esc(note)}</div>` : ''}</div>${rows}${state}</div>`);
+  const im = el.querySelector('.pn-ph img[data-face]');
+  if (im) { if (im.complete) onFace(im); else im.addEventListener('load', () => onFace(im)); }
   fit();
   // Up and Down go from row to row; a long row's Sort button is between them only on the way up
   const tracks = [...el.querySelectorAll('.track')], sorts = tracks.map((t) => el.querySelector(`.pn-srt [data-r="${t.dataset.r}"]`));
@@ -52,6 +54,13 @@ function draw() {
     if (sorts[i]) sorts[i].parentElement.navHook = (dir, cur) => (dir === 'down' ? to(i, cur) : dir === 'up' ? to(i - 1, cur) : undefined);
   });
   place();
+}
+// A photo from the cast is often a whole person: the face, where that is known, about a third of the frame's height
+function onFace(im) {
+  const [x, y, w, h] = who?.face || [], W = im.naturalWidth, H = im.naturalHeight, fw = im.parentElement.clientWidth, fh = im.parentElement.clientHeight;
+  if (!h || !W || !H) return;
+  const cover = Math.max(fw / W, fh / H), k = Math.max(cover, Math.min((0.36 * fh) / (h * H), cover * 3)), at = (v, most, size) => Math.min(0, Math.max(size - most, v));
+  im.style.cssText = `inset:auto;object-fit:fill;max-width:none;width:${W * k}px;height:${H * k}px;left:${at(fw / 2 - (x + w / 2) * W * k, W * k, fw)}px;top:${at(fh * 0.42 - (y + h / 2) * H * k, H * k, fh)}px`;
 }
 // (a photo that came with the cast: the photographer's licence asks for the name)
 function credit() { const mine = who; by = ''; if (who.photo) photoBy(who.photo).then((s) => { if (who === mine && s) { by = s; draw(); } }); }

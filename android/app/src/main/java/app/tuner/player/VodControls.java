@@ -39,7 +39,7 @@ final class VodControls {
     private final List<TextView> btns = new ArrayList<>();
     private final List<String> ids = new ArrayList<>();
     private final List<Runnable> acts = new ArrayList<>();
-    private int row;            // 0 the seek thumb, 1 the buttons
+    private int row;            // 0 the seek thumb, 1 the buttons, 2 the names on the paused picture (Who.java)
     private int btn;
     private boolean scrubbing;
     private long scrubPos, scrubFrom;
@@ -199,7 +199,8 @@ final class VodControls {
     /** After a skip from the pill, or when it goes: focus on the seek thumb. */
     void focusSeek() { row = 0; draw(); if (visible()) show(); }
     boolean scrubbing() { return scrubbing; }
-    boolean onButtons() { return row == 1; }
+    boolean onButtons() { return row >= 1; }
+    boolean onNames() { return row == 2 && visible(); }
     /** For the emulator test: what has focus. */
     String focusName() { if (row == 0 || btn >= btns.size()) return "seek"; TextView t = btns.get(btn); return t.getText().length() > 0 ? t.getText().toString() : String.valueOf(t.getTag()); }
     /** ▲: the buttons, on the Skip pill while its window is fresh, on Next episode while Up next counts, on Who is that? while paused, else on Play. */
@@ -260,6 +261,7 @@ final class VodControls {
     }
 
     private void draw() {
+        if (row == 2 && a.whoNames() == 0) { row = whoBtn == null ? 0 : 1; if (whoBtn != null) btn = btns.indexOf(whoBtn); }   // (another picture: the names are gone)
         for (int i = 0; i < btns.size(); i++) {
             TextView t = btns.get(i);
             boolean f = row == 1 && i == btn;
@@ -351,6 +353,7 @@ final class VodControls {
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_LEFT: case KeyEvent.KEYCODE_DPAD_RIGHT: case KeyEvent.KEYCODE_MEDIA_REWIND: case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: {
                 int dir = code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD ? 1 : -1;
+                if (shown && row == 2 && (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)) { a.whoPick(dir); show(); return true; }
                 if (shown && row == 1 && (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)) {
                     btn = Math.max(0, Math.min(btns.size() - 1, btn + dir));
                     draw();
@@ -372,6 +375,7 @@ final class VodControls {
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_NUMPAD_ENTER:
                 if (repeat) return true;
                 if (!shown && a.upNextOk()) return true;   // (Up next's OK guard: its first 0.7 s OK pauses)
+                if (shown && row == 2 && a.whoNames() > 0) { a.whoOpenPicked(); return true; }
                 if (shown && row == 1) { acts.get(btn).run(); return true; }
                 toggle();
                 return true;
@@ -379,9 +383,11 @@ final class VodControls {
             case KeyEvent.KEYCODE_MEDIA_PLAY: p.play(); show(); return true;
             case KeyEvent.KEYCODE_MEDIA_PAUSE: p.pause(); show(); return true;
             case KeyEvent.KEYCODE_DPAD_UP:
-                if (shown && row == 1) return true;
+                if (shown && row == 1 && !repeat && a.whoNames() > 0) { row = 2; a.whoPick(0); show(); return true; }
+                if (shown && row >= 1) return true;
                 row = 1; btn = upTo(); show(); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (shown && row == 2) { row = 1; if (whoBtn != null) btn = btns.indexOf(whoBtn); show(); return true; }
                 if (shown && row == 1) { row = 0; show(); return true; }
                 if (!repeat) a.openOptions();
                 return true;
@@ -417,6 +423,8 @@ final class VodControls {
     String[][] hints() {
         String ok = paused() ? "Play" : "Pause";
         if (scrubbing) return new String[][] { { "◀ ▶", "10 s, hold for faster" }, { "OK", ok }, { "Back", "Hide" } };
+        if (row == 2) return a.whoNames() > 1 ? new String[][] { { "OK", "Open their page (the film waits)" }, { "◀ ▶", "Next face" }, { "▼", "Buttons" }, { "Back", "Hide" } } : new String[][] { { "OK", "Open their page (the film waits)" }, { "▼", "Buttons" }, { "Back", "Hide" } };
+        if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", hintOf(btn) }, { "▲", "Pick a face" }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
         if (row == 1 && btn < btns.size()) return new String[][] { { "OK", hintOf(btn) }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
         return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, { "▲", whoBtn != null && !a.upNextShowing() ? "Cast" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
     }

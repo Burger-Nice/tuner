@@ -11,6 +11,7 @@ import android.widget.FrameLayout;
 abstract class Overlay {
     final PlayerActivity a;
     View root;
+    boolean overHint;   // stands over the hint bar's shade (its foot reaches into it)
 
     Overlay(PlayerActivity a) { this.a = a; }
 

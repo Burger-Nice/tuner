@@ -1306,7 +1306,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (tl != null) tl.hide();
         if (cardUp && !(o instanceof FailedCard)) hideCard(false);
         int at = root.indexOfChild(hint);
-        root.addView(o.root, at);
+        root.addView(o.root, o.overHint ? at + 1 : at);
         hintsOn = hintForce || bump("panel:" + o.getClass().getSimpleName() + ":" + (o instanceof ListPanel ? ((ListPanel) o).title.getText() : ""));
         if (o instanceof ListPanel) ((ListPanel) o).render();
         if (o instanceof Card) ((Card) o).render();
@@ -1346,6 +1346,12 @@ public class PlayerActivity extends AppCompatActivity {
         recordSeek();
     }
     void whoDraw() { if (who != null) who.draw(); }
+    /** The names on the picture take the focus, from the buttons under them. */
+    int whoNames() { return who == null ? 0 : who.names(); }
+    void whoPick(int d) { who.pick(d); }
+    void whoOpenPicked() { who.openPicked(); }
+    void whoLost() { if (vod != null) vod.focusWho(); }
+    boolean whoFocus() { return vod != null && vod.onNames(); }
     boolean isOpen(Overlay o) { return o != null && open == o; }
     void cardGone(Card c) { if (rp != null) rp.cardClosed(c); if (ho != null) ho.cardClosed(c); }
     void closeOverlay() {
@@ -1579,7 +1585,7 @@ public class PlayerActivity extends AppCompatActivity {
                 : disabled(row("Subtitles", live ? "No subtitles on this channel" : "No subtitles in this file", null, "cc", null)));
         items.add(audioTracks > 1 ? row("Audio", null, audioValue(), "audio", () -> openAudio(true))
                 : disabled(row("Audio", audioTracks == 1 ? audioValue() : "One audio track", null, "audio", null)));
-        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, and names" : "Names") + " the actors in the picture", null, "user", () -> who.open(false)));
+        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, names" : "Names") + " the actors in the picture and shows the cast", null, "user", () -> who.open(false)));
         items.add(row("Picture size", live ? "This channel" : "This title", PICTURE_NAMES[pictureIndex(pictureFor(cur))], "pic", this::openPicture2));
         items.add(row("Quality", qualityDetails(player.getVideoFormat()), qualityName(player.getVideoFormat()), "quality", () -> openQuality(true)));
         if (!items.contains(conn)) items.add(conn);

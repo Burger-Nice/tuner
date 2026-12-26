@@ -329,6 +329,8 @@ window.TUNER_TEST = true;
         for (let i = 0; i < 20 && shown.split(', ').filter(Boolean).length < 3; i++) { await wait(3000); shown = await say(); }
         report('info', { who: shown, faces, film: film.name, size: there });
         await press(['DPAD_UP'], 'who-real-names');
+        await press(['DPAD_UP', 'DPAD_RIGHT'], 'who-real-pick', 600);   // (onto the names themselves)
+        await press(['DPAD_DOWN'], 'who-real-pick-done', 300);
         await press(['DPAD_CENTER'], 'who-real-cast', 5000);
         await shot('who-real-cast-photos');
         await press(['DPAD_RIGHT', 'DPAD_RIGHT'], 'who-real-cast-page', 2500);
@@ -375,7 +377,7 @@ window.TUNER_TEST = true;
           who({ do: 'open' });
           await wait(3000);   // (the app's own answer for a made-up film first: nobody is listed)
           await press(['DPAD_DOWN'], 'who-cast-none');
-          who({ do: 'cast', credit: 'Cast: Wikidata. Photos: Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250', face: ph?.faces?.[0]?.box }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] });
+          who({ do: 'cast', credit: 'From Wikidata, Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250', face: ph?.faces?.[0]?.box }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] });
           await wait(4000);
           await press(['DPAD_DOWN'], 'who-cast');
           // nobody found: another moment from the list, and it looks again
@@ -384,7 +386,7 @@ window.TUNER_TEST = true;
           await press(['DPAD_UP', 'DPAD_UP'], 'who-cast-miss', 600);
           await press(['DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_UP'], 'who-cast-miss-top', 600);
           got.length = 0;
-          await press(['DPAD_DOWN', 'DPAD_CENTER'], 'who-cast-miss-looking', 0);
+          await press(['DPAD_RIGHT', 'DPAD_CENTER'], 'who-cast-miss-looking', 0);
           report('info', { lookedAgain: !!find('who-faces') });
           await until(() => find('who-faces'), 30000);
           const f2 = find('who-faces');

@@ -143,4 +143,4 @@ export function castSheet(onPerson, beside, onTry) {
   return openCast({ onClose: () => { sheetUp = room = false; lit = ''; beside(false); redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
     onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'try' : '', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
 }
-const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'Couldn\'t make out a face here.', some: 'Nobody in this picture could be named for sure.', none: 'The picture could not be read, so here is the cast.' };
+const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'Couldn\'t make out a face here.', some: 'Nobody here could be named for sure.', none: 'The picture could not be read, so here is the cast.' };
