@@ -17,10 +17,10 @@ import { gameById, shielded, isSeen, hidden as gameHidden, chaptersOf } from '..
 import { replay as replayState } from '../tv/js/games.js';
 import { playLive, whoQuery, holdFilm } from '../tv/js/player.js';
 import { findFaces } from './facefind.js';
-import { castFor, photoFace, smallPhoto } from '../tv/js/who/who.js';
+import { castFor, photoCredits, photoFace, photoPage, smallPhoto } from '../tv/js/who/who.js';
 import { initials } from '../tv/js/people.js';
 import { openPerson } from './person.js';
-import { castSheet, SPOT, FROM, crop } from '../tv/js/who/castsheet.js';
+import { castSheet, SPOT, FROM, crop, creditRow, creditsRow } from '../tv/js/who/castsheet.js';
 import { hm, leftText, fmtTime, keyOf } from '../tv/js/util.js';
 import { ic, esc, sheet, radio, menu, confirm, tileOf, facts, haptic, cleanCh } from './ui.js';
 import { providerTrouble } from '../tv/js/session.js';
@@ -583,7 +583,7 @@ function draw() {
   } else {
     ov.innerHTML = `<div class="tsc"></div><div class="bsc"></div><button class="pv-ovb" data-act="close" style="left:8px" aria-label="Close">${ic('close')}</button>
       <div style="position:absolute;right:8px;top:6px;display:flex;gap:4px">${air.replace('pv-ovb', 'pv-ovb" style="position:static')}${pip.replace('pv-ovb', 'pv-ovb" style="position:static')}</div>
-      <div class="pv-corner">${cornerHtml()}</div>${netChip()}${strip ? `<button class="who-play" data-act="pause" aria-label="Play">${ic('play')}</button>` : ''}`;
+      <div class="pv-corner">${cornerHtml()}</div>${netChip()}${strip ? `<button class="who-play" data-act="pause" aria-label="Play">${ic('play')}</button><button class="who-back" data-act="rew" aria-label="Back 10 seconds">${ic('rew')}<small>10</small></button>` : ''}`;
     const x = root.querySelector('.pv-cast .rail')?.scrollLeft || 0;
     root.querySelector('.pv-under').innerHTML = `${strip ? `<div class="pv-now"><div><b>${esc(tb.name)}</b><span class="left">${isFinite(d) && d ? leftText(d - video.currentTime) : ''}</span><button data-act="options" aria-label="Options">${ic('sliders')}</button></div></div>` : ''}${titleHtml}${trackHtml()}${endsHtml(false)}${btnsHtml(false)}${actsHtml()}${zapHtml()}${strip}`;
     if (x) root.querySelector('.pv-cast .rail')?.scrollTo({ left: x, behavior: 'instant' });
@@ -715,11 +715,12 @@ function castStrip() {
   const me = P, id = P.entries[P.index]?.id;
   if (P.cast?.id !== id) {
     const c = P.cast = { id, list: [] };
-    whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.from = r?.from; c.few = c.n <= 12 && all.length === r.people.length; c.list = all.slice(0, c.few ? 12 : 8); c.list.sort((a, b) => !a.photos?.length - !b.photos?.length); if (P !== me || P.cast !== c || !c.list.length) return; draw(); findFaces(c.list, (u) => { if (P === me && P.cast === c) stripFace(c.list, u); }); }).catch(() => {});
+    whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.from = r?.from; c.few = c.n <= 12 && all.length === r.people.length; c.list = all.slice(0, c.few ? 12 : 8); c.list.sort((a, b) => !a.photos?.length - !b.photos?.length); if (P !== me || P.cast !== c || !c.list.length) return; draw(); if (c.few && c.from === 'wikidata') photoCredits(c.list).then((x) => { if (P === me && P.cast === c && [...x.values()].length) { c.by = x; draw(); } }); findFaces(c.list, (u) => { if (P === me && P.cast === c) stripFace(c.list, u); }); }).catch(() => {});
   }
   if (!P.cast.list.length) return '';
-  return `<div class="pv-cast${P.cast.few ? ' few' : ''}"><div class="h"><span>Cast${P.cast.few ? ` <i>${P.cast.n}</i>` : ''}<small>${SPOT}</small></span>${P.cast.few ? '' : `<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button>`}</div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div>${P.cast.few ? `<div class="cr">${FROM[P.cast.from] || ''}<button data-act="credits">Photo credits${ic('chevR')}</button></div>` : ''}</div>`;
+  return `<div class="pv-cast${P.cast.few ? ' few' : ''}"><div class="h"><span>Cast${P.cast.few ? ` <i>${P.cast.n}</i>` : ''}<small>${SPOT}</small></span>${P.cast.few ? '' : `<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button>`}</div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div>${P.cast.few ? `<div class="cr">${FROM[P.cast.from] || ''}</div>${P.cast.by ? `${creditsRow(!!P.cast.open, ic)}${P.cast.open ? credited().map((p, i) => creditRow(p, P.cast.by.get(p.photos[0]), `by-${i}`, esc, ic('ext'))).join('') : ''}` : ''}` : ''}</div>`;
 }
+const credited = () => P.cast.list.filter((p) => P.cast.by?.has(p.photos?.[0]));
 // a photo's face is known now: the round one is cropped to it where it stands
 function stripFace(list, u) {
   for (const b of $p()?.querySelectorAll('.pv-cast .pp') || []) {
@@ -731,13 +732,22 @@ function stripFace(list, u) {
 }
 document.addEventListener('load', (e) => { if (e.target.closest?.('.pv-cast')) crop(e.target); }, true);
 // the cast (Who is that?): the film stands still meanwhile, and its picture stays in view above the list, or beside it sideways
-function cast(atCredits = false) {
+async function cast() {
+  // upright, a short cast is all there under the player already: the page goes to it
+  if (!isLand() && video) {
+    video.pause(); draw();
+    const me = P, id = P.entries[P.index]?.id;
+    for (let i = 0; i < 20 && P === me && !P.cast?.n; i++) await new Promise((r) => setTimeout(r, 100));
+    if (P !== me || P.entries[P.index]?.id !== id) return;
+    const b = P.cast?.few && $p()?.querySelector('.pv-cast');
+    if (b) { const q = $p(), v = q.querySelector('.pv-video'); q.scrollTo({ top: q.scrollTop + b.getBoundingClientRect().top - v.getBoundingClientRect().bottom - 48, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+  }
   const play = video && !video.paused, low = isLand() ? 0 : Math.round(video?.getBoundingClientRect().bottom || 0);
   if (play) video.pause();
   if (low) document.documentElement.style.setProperty('--who-top', `${low}px`); else document.documentElement.style.removeProperty('--who-top');
   $p()?.classList.add('casting');   // (the player's own Close and corner buttons step back: the list has a Close)
   return castSheet({
-    ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, cls: 'under' }) }, names: false, full: true, atCredits, onPlay: () => video?.play().catch(() => {}), find: findFaces,
+    ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, cls: 'under' }) }, names: false, full: true, onPlay: () => video?.play().catch(() => {}), onBack: () => seekBy(-10), title: `${titleBlock().name}${isFinite(video?.duration) ? ` · ${leftText(video.duration - video.currentTime)}` : ''}`, find: findFaces,
     onClose: () => { $p()?.classList.remove('casting'); if (play) video?.play().catch(() => {}); },
     openUrl: (u) => { window.location.href = u; }, onPerson: personPage,
   });
@@ -788,7 +798,8 @@ function act(a) {
   if (a === 'infuse') return handOff(infuseUrl(P.src?.url), 'Infuse');
   if (a === 'options') return options();
   if (a === 'cast') return cast();
-  if (a === 'credits') return cast(true);
+  if (a === 'credits') { P.cast.open = !P.cast.open; draw(); return; }
+  if (/^by-\d+$/.test(a)) { window.location.href = photoPage(credited()[+a.slice(3)]?.photos[0]); return; }
   if (/^cast-\d+$/.test(a)) { const p = P.cast?.list[+a.slice(5)]; if (p) personPage(p); return; }
   if (a === 'nextcopy') { const nx = nextCopy(); if (nx) nx.go(); return; }
   if (a === 'subs') return subsSheet();

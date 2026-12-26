@@ -454,8 +454,16 @@ who.onRedraw(() => { if (P && !layout.mini) draw(); });
 function pictureRect() {
   const st = stageRect(), vw = M?.w, vh = M?.h;
   if (!st || !vw || !vh) return null;
-  const k = (P.fill ? Math.max : Math.min)(st.w / vw, st.h / vh), w = vw * k, h = vh * k;
-  return { x: (st.w - w) / 2, y: (st.h - h) / 2, w, h };
+  const r = besideRect(st), k = (P.fill ? Math.max : Math.min)(r.w / vw, r.h / vh), w = vw * k, h = vh * k;
+  return { x: (r.w - w) / 2, y: r.y - st.y + (r.h - h) / 2, w, h };
+}
+// beside the cast the picture stands between the title and the buttons, a little smaller where it has to be, so that its edge
+// doesn't cut through them; not where that would cost it a fifth of its size
+const ABOVE = 92, BELOW = 178;
+function besideRect(st) {
+  if (!document.body.classList.contains('who-side') || P.fill || !M?.w || !M?.h) return st;
+  const free = st.h - ABOVE - BELOW, h = Math.min(st.h, (st.w * M.h) / M.w);
+  return free < h * 0.8 ? st : { x: st.x, y: st.y + ABOVE, w: st.w, h: free };
 }
 function whoHtml() {
   if (!film() || !M?.pause || P.upnext || P.dim) return '';
@@ -463,7 +471,7 @@ function whoHtml() {
   return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, deep: st.h - 172, w: st.w }) : '';
 }
 const personPage = (p) => openPerson({ film: holdFilm(), role: p.role, tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
-function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide); }
+function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide, seekBy); }
 // the picture beside the cast instead of under it, where the window has the room
 function whoSide(on) {
   const side = on && innerWidth >= 1020;
@@ -567,8 +575,9 @@ function stageRect() {
 }
 function place() {
   if (!P || layout.mini) return;
-  const r = stageRect();
-  if (!r) return;
+  const st = stageRect();
+  if (!st) return;
+  const r = besideRect(st);
   if (mid && MPV) T.host.rect(mid, r);
   setPictures('main', [{ id: mid || 'pv', ...r }], onPicture);
   setMirror('main', !!(mid && MPV));
@@ -795,7 +804,7 @@ function draw() {
   const tb = titleBlock();
   const [c1, c2] = corner();
   const chip = skipChipHtml();
-  const html = `<div class="pass pv-layer${uiUp || M?.pause || P.err ? ' up' : ''}${P.dim ? ' dim' : ''}${layout.docked ? ' docked' : ''}${layout.fs ? ' fs' : ''}${M?.pause && who.state()?.names.length ? ' names' : ''}${document.body.classList.contains('who-side') && pictureRect()?.y >= 96 ? ' beside' : ''}">
+  const html = `<div class="pass pv-layer${uiUp || M?.pause || P.err ? ' up' : ''}${P.dim ? ' dim' : ''}${layout.docked ? ' docked' : ''}${layout.fs ? ' fs' : ''}${M?.pause && who.state()?.names.length ? ' names' : ''}${document.body.classList.contains('who-side') && pictureRect()?.y >= ABOVE ? ' beside' : ''}">
     <div class="nohit pv-scrim-t"></div><div class="nohit pv-scrim-b"></div>
     <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span></div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
     <div class="pv-corner"><b>${c1}</b><span>${c2 || ''}</span></div>

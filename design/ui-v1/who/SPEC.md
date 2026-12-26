@@ -111,6 +111,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Eleventh | | 8.7 | 8.0 |
 | Twelfth | | 8.6 | 8.1 |
 | Thirteenth | | 8.6 | 8.2 |
+| Fourteenth | | 8.6 | 8.0 |
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
@@ -139,6 +140,9 @@ The twelfth led to Play on the iPhone's picture once its buttons are scrolled aw
 sideways too, and on Windows an arrow on every name again and quiet names that can still be read.
 The thirteenth led to the iPhone's title and time staying under the pinned picture, a word that these are everyone in it and not just the
 scene, a darker button sideways and a third row that peeks in; on Windows the buttons clear of the picture's edge in a small window.
+The fourteenth led to 10 seconds back on the iPhone's pinned picture, one cast list instead of two for a short cast, a search in a long one,
+and the word that the iPhone can't name the faces under the heading; on Windows a picture that always ends above the buttons beside
+the list, and two buttons for another moment when no face was found.
 
 ## 8. Not known yet
 

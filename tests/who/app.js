@@ -107,7 +107,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await shot('paused');
     await p.click('[data-act="who"]');
     ok('the sheet: who is in the picture first', await wait(() => /In this picture[\s\S]*Ada Holm[\s\S]*Possibly Bo Lind[\s\S]*Rest of the cast[\s\S]*Cleo Marsh[\s\S]*Dov Aster/.test(document.querySelector('.sheet .body')?.innerText || '')));
-    ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm\s+Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.sheet .body')?.innerText || ''); }));
+    ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.sheet [data-act="credits"]')?.click(); return /Mia Fotograf, CC BY-SA 4\.0\s+Photo of Ada Holm/.test(document.querySelector('.sheet .body')?.innerText || ''); }));
     ok('a face\'s photo is cropped to it', await wait(() => /px/.test(document.querySelector('.who-ph img[data-face]')?.style.width || '')));
     ok('the names stay clear of the sheet', (await tags()).every((t) => t.x < p.viewportSize().width - 440));
     await shot('sheet');
@@ -189,20 +189,20 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await start(film);
     const open = async () => { await ev(async () => { document.querySelector('#ph-player [data-act="options"]')?.click(); }); await p.waitForTimeout(400); await p.locator('.sheet').getByText('Who is in it').first().tap(); };
     await open();
-    ok('the cast, from the player\'s options', await wait(() => /Ada Holm[\s\S]*Captain Reyes[\s\S]*Dov Aster/.test(document.querySelector('.who-row')?.closest('.body').innerText || '')), await text());
-    ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.sheet [data-act="credits"]')?.click(); return /Ada Holm\s+Mia Fotograf, CC BY-SA 4\.0/.test(document.querySelector('.who-row')?.closest('.body').innerText || ''); }));
-    ok('photos show', await wait(() => [...document.querySelectorAll('.who-ph img')].filter((i) => i.complete && i.naturalWidth).length === 3));
+    ok('the cast, from the player\'s options: under the player, all of it', await wait(() => /Ada Holm[\s\S]*Captain Reyes[\s\S]*Dov Aster/.test(document.querySelector('#ph-player .pv-cast')?.innerText || '') && document.querySelector('#ph-player .pv-cast').getBoundingClientRect().bottom <= innerHeight && !document.querySelector('.who-row')), await text());
+    ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.pv-cast [data-act="credits"]')?.click(); return /Mia Fotograf, CC BY-SA 4\.0\s+Photo of Ada Holm/.test(document.querySelector('.pv-cast')?.innerText || ''); }));
+    ok('photos show', await wait(() => [...document.querySelectorAll('.pv-cast .ph img')].filter((i) => i.complete && i.naturalWidth).length === 3));
     await shot('sheet');
-    await p.locator('.scrim').first().click({ position: { x: 5, y: 5 } }).catch(() => {}); await p.waitForTimeout(500);
-    await ev(() => document.querySelector('#ph-player video').pause());
     ok('paused: the cast under the buttons', await wait(() => document.querySelectorAll('#ph-player .pv-cast .pp').length === 4), String(await ev(() => document.querySelectorAll('#ph-player .pv-cast .pp').length)));
     await shot('paused');
-    await ev(() => document.querySelector('#ph-player .pv-cast :is(.h button, .cr button)').click()); await wait(() => !!document.querySelector('.who-row'));
+    const was = p.viewportSize();
+    await p.setViewportSize({ width: was.height, height: was.width }); await wait(() => !!document.querySelector('#ph-player .pv-act[data-act="cast"]')); await ev(() => document.querySelector('#ph-player .pv-act[data-act="cast"]').click()); await wait(() => !!document.querySelector('.who-row'));
     await p.locator('.who-row').first().tap();
     ok('a name opens the person\'s page', await wait(() => /Ada Holm/.test([...document.querySelectorAll('.pn-h h1')].find((e) => e.offsetParent)?.innerText || '')) && !(await ev(() => !document.getElementById('ph-player').hidden)));
     await shot('person');
     await ev(() => [...document.querySelectorAll('.pn-film')].find((e) => e.offsetParent)?.click());
     ok('Back plays the film on', await wait(async () => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); return ctx.cur?.items?.[0]?.id === 'tt9000001' && !document.getElementById('ph-player').hidden; }));
+    await p.setViewportSize(was);
     // the round photos: a drawn face far away in a tall photo is found, a plain picture has none
     const found = await ev(async () => {
       const svg = async (x) => { const i = new Image(), c = Object.assign(document.createElement('canvas'), { width: 400, height: 700 }); i.src = draw(x); await i.decode(); c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL(); };   // (a photo has pixels)

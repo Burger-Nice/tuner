@@ -125,7 +125,7 @@ function places(r, box, parts) {
 }
 /** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
-  const s = at?.state, says = sheetUp ? 'Hide the cast' : at?.list.length ? 'See the cast' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `<i class="q">${at.faces.length ? 'Not sure who' : 'No clear face'}</i>See the cast` : '';
+  const s = at?.state, says = sheetUp ? 'Hide the cast' : at?.list.length ? 'See the cast' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `<i class="q">${at.faces.length ? 'Not sure who' : 'No clear face'}</i><i class="q">·</i>See the cast` : '';
   return `<button class="pv-act${sheetUp ? ' sel' : ''}" data-act="who" data-tip="Who is that? · W">${/^Finding/.test(says) ? '<i class="spin"></i>' : ic('user')}${says || 'Who is that?'}</button>`;
 }
 export const person = (i) => at?.list[i]?.person || null;
@@ -135,9 +135,9 @@ export const state = () => at && { state: at.state, faces: at.faces.length, name
 /** onPerson(person): he picked someone */
 let lit = '', sheetUp = false, room = false;   // (the names stay by their faces beside the list)
 /** beside(on): the player makes the picture narrower while the list is up, so nobody is behind it; false: there is no room. */
-export function castSheet(onPerson, beside) {
+export function castSheet(onPerson, beside, onTry) {
   sheetUp = true; room = beside(true); redraw();
   return openCast({ onClose: () => { sheetUp = room = false; lit = ''; beside(false); redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
-    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'Try pausing a moment earlier or later.' : '', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
+    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'try' : '', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
 }
 const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'Couldn\'t make out a face here.', some: 'Nobody in this picture could be named for sure.', none: 'The picture could not be read, so here is the cast.' };
