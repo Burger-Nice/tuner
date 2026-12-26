@@ -63,6 +63,7 @@ export function paused(mid, { now = false } = {}) {
   gone();
   if (!auto() && !now) return;
   const me = at = { state: 'wait', faces: [], list: [] };
+  redrawCast();   // (the list says at once that it is looking somewhere else)
   t = setTimeout(async () => {
     if (!(await canLook())) { if (at === me) { me.state = 'none'; redraw(); redrawCast(); } return; }
     const [q, jpg] = await Promise.all([whoQuery(), F.frame(mid)]);
@@ -117,10 +118,10 @@ function places(r, box, parts) {
   const hits = (x, y, W, o, g) => x < o.l + o.w + g && o.l < x + W + g && y < o.t + o.h + g && o.t < y + H + g;
   let clear = true, over = 0;
   const html = at.list.map((m, i) => {
-    const hid = asked.hidden(m), name = hid ? 'Show a guess' : m.person.name, role = hid ? '' : asked.partOf(m.person), part = parts && role, me = faces.find((o) => o.f === m.face), cx = me.l + me.w / 2, y1 = me.t + me.h;
+    const hid = asked.hidden(m), name = hid ? 'Not sure · Show a guess' : m.person.name, role = hid ? '' : asked.partOf(m.person), part = parts && role, me = faces.find((o) => o.f === m.face), cx = me.l + me.w / 2, y1 = me.t + me.h;
     if (cx > R) return '';
     H = part ? H2 : H1;
-    const words = `<span><b>${m.sure || hid ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</span>${sheetUp || hid ? '' : ic('chevR')}`, W = Math.min(280 * px / 15, wide(words, px));
+    const words = `<span><b>${m.sure || hid ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</span>${hid ? '' : ic('chevR')}`, W = Math.min(280 * px / 15, wide(words, px));
     const mid = Math.max(L, Math.min(R - W, cx - W / 2)), side = Math.max(box.top, Math.min(box.bottom - H, me.t + me.h / 2 - H / 2));
     const low = [mid, box.bottom - H], big = me.h > r.h * 0.6, across = [mid, me.l, me.l + me.w - W];
     const slid = [0.35, 0.65, 0.2, 0.8].map((k) => Math.max(L, Math.min(R - W, cx - W * k)));   // (a little to the side before further down: every name on a short line)
@@ -153,7 +154,7 @@ function places(r, box, parts) {
 }
 /** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
-  const s = at?.state, says = sheetUp || at?.list.length ? 'Who is that?' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `<i class="q">${at.faces.length ? 'Nobody recognised' : 'No clear face'}</i><i class="q">·</i>Try nearby` : '';
+  const s = at?.state, says = sheetUp || at?.list.length ? 'Who is that?' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `<i class="q">${at.faces.length ? 'Nobody recognised' : 'No clear face'}</i><i class="q">·</i>Other moments` : '';
   return `<button class="pv-act${sheetUp ? ' sel' : ''}" data-act="who" data-tip="Who is that? · W">${/^Finding/.test(says) ? '<i class="spin"></i>' : ic('user')}${says || 'Who is that?'}</button>`;
 }
 /** A name was pressed: its person, or null when that only brought the guess up. */
@@ -173,7 +174,7 @@ let lit = '', sheetUp = false, room = false;   // (the names stay by their faces
 export function castSheet(onPerson, beside, onTry, back = () => '', now = () => '') {
   sheetUp = true; room = beside(true); redraw();
   return openCast({ onClose: () => { sheetUp = room = false; lit = ''; beside(false); redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
-    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, onAsked: () => redraw(), picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'try' : '', back: back(), say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state](now(), back()) } });
+    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, onAsked: () => redraw(), picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, unknown: at.state === 'done' ? at.faces.filter((f) => !at.list.some((m) => m.face === f)).map((f) => f.shot || '') : [], tip: at.state === 'done' ? 'try' : '', back: back(), busy: at.state === 'wait' || at.state === 'look', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state](now(), back()) } });
 }
 const look = (t, moved) => (moved ? `Looking at ${t}…` : 'Looking at the picture…');
-const SAY = { wait: look, look, nofaces: (t, moved) => `No clear face at ${t}${moved ? ' either.' : '. Try another moment:'}`, some: (t, moved) => `Nobody recognised at ${t}${moved ? ' either.' : '. Try another moment:'}`, none: () => 'The picture could not be read.' };
+const SAY = { wait: look, look, nofaces: (t, moved) => `No clear face at ${t}${moved ? ' either' : ''}`, some: (t, moved) => `Nobody recognised at ${t}${moved ? ' either' : ''}`, none: () => 'The picture could not be read' };

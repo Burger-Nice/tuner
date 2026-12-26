@@ -101,7 +101,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     ok('both get their names', await wait(() => document.querySelectorAll('.who-tag').length === 2), JSON.stringify(await tags()));
     let l = await tags();
     ok('the sure one by name, and not who they play', l[0]?.t === 'Ada Holm' && !l[0].maybe, l[0]?.t);
-    ok('the doubtful one is not named by itself', l[1]?.t === 'Show a guess' && l[1].maybe, l[1]?.t);
+    ok('the doubtful one is not named by itself', l[1]?.t === 'Not sure · Show a guess' && l[1].maybe, l[1]?.t);
     ok('each by its own face', l[0].x < 500 && l[1].x > 1000, JSON.stringify(l.map((x) => Math.round(x.x))));
     ok('TMDB is never asked', !asked.some((u) => /themoviedb|tmdb\.org/.test(new URL(u).host)));
     ok('only the title\'s id is sent', asked.filter((u) => /sparql/.test(u)).every((u) => decodeURIComponent(u).includes('"tt9000001"') && !/Long.?Night/.test(u)));

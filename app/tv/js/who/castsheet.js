@@ -33,14 +33,21 @@ export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture 
   const row = (p, note = '', hid = false, shot = '') => {
     const u = hid ? '' : smallPhoto(p), f = photoFace(p.photos?.[0]), i = shown.push(hid ? { ...p, hid } : p) - 1, part = hid ? '' : partOf(p);
     const words = hid ? '<span>Not sure who this is</span><small class="who-part">Show a guess</small>' : `<span>${note ? `<i class="who-may">${note}</i> ` : ''}${esc(p.name)}</span>${part ? `<small>${esc(part)}</small>` : hasPart(p) ? `<button class="who-part" data-act="r${i}" aria-label="Show ${esc(p.name)}'s character">${names ? 'Show character' : 'Character'}</button>` : names && !p.role && p.about ? `<small>${esc(shortAbout(p.about))}</small>` : ''}`;
-    return `<div class="lr who-row${hid ? ' hid' : ''}" data-i="${i}">${hid || onPerson ? `<button class="who-cover" data-act="${hid ? 'g' : 'p'}${i}" aria-label="${hid ? 'Not sure who this is. Show a guess' : esc(p.name)}"></button>` : ''}<span class="who-ph"><i>${hid ? '?' : esc(initials(p.name))}</i>${shot ? `<img class="shot" src="${shot}" alt="">` : ''}${u ? `<img src="${esc(u)}"${f ? ` data-face="${f.join()}"` : ''} alt="" loading="lazy">` : ''}</span><span class="col">${words}</span>${!hid && onPerson ? ic('chevR') : ''}</div>`;
+    return `<div class="lr who-row${hid ? ' hid' : ''}${shot && !hid ? ' may' : ''}" data-i="${i}">${hid || onPerson ? `<button class="who-cover" data-act="${hid ? 'g' : 'p'}${i}" aria-label="${hid ? 'Not sure who this is. Show a guess' : esc(p.name)}"></button>` : ''}${shot && !hid ? `<span class="who-ph film"><img class="shot" src="${shot}" alt="The face in the picture"></span>` : ''}<span class="who-ph"><i>${hid ? '?' : esc(initials(p.name))}</i>${shot && hid ? `<img class="shot" src="${shot}" alt="">` : ''}${u ? `<img src="${esc(u)}"${f ? ` data-face="${f.join()}"` : ''} alt="" loading="lazy">` : ''}</span><span class="col">${words}</span>${!hid && onPerson ? ic('chevR') : ''}</div>`;
   };
   // the photographers, whose licences ask to be named: one row at the end opens them
   const by = () => (cr ? shown.filter((p) => !p.hid && cr.has(p.photos?.[0])) : []);
   // what became of a picture with nobody named: the answer to the question, so it stands first, over the search
-  const res = () => { const pic = cast?.people.length ? picture() : null; return pic?.say && !pic.list?.length ? `<p class="who-say none">${esc(pic.say)}</p>${near(pic)}` : ''; };
+  const res = () => { const pic = cast?.people.length ? picture() : null; return pic?.say && !pic.list?.length ? `${faces(pic, pic.say)}${near(pic)}` : ''; };
+  // the faces nobody could name, as the picture has them: which ones another moment is offered for
+  const faces = (pic, says) => {
+    const l = (pic.unknown || []).slice(0, 4);
+    const discs = pic.busy ? '<span class="who-ph film busy"><i class="spin"></i></span>' : l.length ? l.map((u) => `<span class="who-ph film"><i>?</i>${u ? `<img class="shot" src="${u}" alt="">` : ''}</span>`).join('') : `<span class="who-ph film">${ic('user')}</span>`;
+    return `<div class="who-un">${discs}<span class="col"><span>${esc(says)}</span>${pic.tip && onTry ? '<small>Try a moment nearby</small>' : ''}</span></div>`;
+  };
+  const others = (n) => (n > 1 ? `${n} more faces not recognised` : 'One more face not recognised');
   // another moment close by, while somebody is without a name, and the way back to where the film was paused
-  const near = (pic) => { const go = pic?.back || (pic?.tip && (!pic.list?.length || pic.more)); return go && onTry ? `<div class="who-try"><button class="chip" data-act="t-10">10 s earlier</button><button class="chip" data-act="t10">10 s later</button>${pic.back ? `<button class="chip" data-act="tback">${ic('back')}Return to ${esc(pic.back)}</button>` : ''}</div>` : ''; };
+  const near = (pic) => { const go = pic?.back || (pic?.tip && (!pic.list?.length || pic.more)); return go && onTry ? `<div class="who-try"><button class="chip" data-act="t-10">10 s earlier</button><button class="chip" data-act="t10">10 s later</button>${pic.back ? `<button class="chip" data-act="tback">${ic('rew')}Return to ${esc(pic.back)}</button>` : ''}</div>` : ''; };
   const body = () => {
     if (cast === undefined) return '<p class="who-say">Getting the cast…</p>';
     if (!cast) return '<p class="who-say">The cast could not be reached. Check the internet and try again.</p>';
@@ -48,8 +55,8 @@ export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture 
     shown = [];
     const pic = picture(), on = pic?.list || [], keys = new Set(on.filter((m) => !hidden(m)).map((m) => m.person.key));   // (a face not named yet: its guess isn't missing from the list either)
     const rest = cast.people.filter((p) => !keys.has(p.key) && (!want || `${p.name} ${partOf(p)}`.toLowerCase().includes(want))), main = rest.filter((p) => !p.guest).slice(0, 40), g = rest.filter((p) => p.guest);
-    return `${on.length ? `<div class="who-h">In this picture</div><div class="who-on">${on.map((m) => row(m.person, m.sure ? '' : 'Possibly', hidden(m), hidden(m) ? m.face?.shot : '')).join('')}</div>${pic.more ? `<p class="who-say more">${pic.more} more face${pic.more > 1 ? 's' : ''} not recognised${pic.tip && onTry ? '. Try a moment nearby:' : ''}</p>` : ''}${near(pic)}` : ''}
-      ${!all && rest.length ? `<button class="lr who-all" data-act="fullcast">${ic('user')}<span class="col">Show full cast<small>It can give away who else turns up</small></span></button>` : ''}
+    return `${on.length ? `<div class="who-h">In this picture</div><div class="who-on">${on.map((m) => row(m.person, m.sure ? '' : 'Possibly', hidden(m), m.sure ? '' : m.face?.shot || '')).join('')}</div>${pic.more ? faces(pic, others(pic.more)) : ''}${near(pic)}` : ''}
+      ${!all && rest.length ? `<button class="lr who-all" data-act="fullcast">${ic('user')}<span class="col">Show full cast<small>It can give away who else turns up</small></span>${names ? ic('chevR') : ''}</button>` : ''}
       ${all && main.length ? `${on.length ? `<div class="who-h">Rest of the cast${want ? '' : ` · ${main.length}`}${names ? '<button class="who-few" data-act="few">Hide</button>' : ''}</div>` : pic?.say ? `<div class="who-h">The cast${names ? '<button class="who-few" data-act="few">Hide</button>' : ''}</div>` : ''}<div class="who-rows">${(names ? main : [...main].sort((a, b) => !a.photos?.length - !b.photos?.length)).map((p) => row(p)).join('')}</div>` : ''}
       ${all && g.length ? (guests ? `<div class="who-h">Guests in this episode</div>${g.map((p) => row(p)).join('')}` : `<button class="lr" data-act="guests">${ic('eye')}<span class="col">Show this episode's guests<small>It can give away who turns up</small></span></button>`) : ''}
       ${want && !main.length && !g.length ? '<p class="who-say">Nobody in the cast by that name.</p>' : on.length && !main.length && !g.length ? '<p class="who-say">Nobody else is listed for this title.</p>' : ''}

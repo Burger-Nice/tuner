@@ -142,6 +142,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Twenty-fifth | | 8.1 | |
 | Twenty-sixth | | 8.4 | |
 | Twenty-seventh | | 8.4 | |
+| Twenty-eighth | | 8.3 | |
 
 After the Windows release (0.4.301) the owner said the list took a while to close. W opened another list on top of the one
 that was up, and each needed its own Esc. Now the key that opens one of the player's menus closes it, another menu takes its
@@ -186,6 +187,10 @@ and "President of the US" where the whole of it was cut.
 
 The TV took over the same three before its next review: the button says "Who is that?", the face it isn't sure of is cut from the
 paused picture, and "Nobody recognised" is the word for it everywhere.
+
+The twenty-eighth led to the film's own face beside the photo of a guess, so the two can be compared, the faces nobody could name shown in the
+list with the other moments under them, "Looking at 0:21…" at once, a button that looks open while its list is, "Not sure · Show a
+guess" on the picture, and a picture as wide as its half of a small window.
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.

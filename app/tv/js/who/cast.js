@@ -35,9 +35,9 @@ export const commons = (file, w = 500) => `${String(file).replace(/^http:/, 'htt
 
 // "American astronaut and lunar explorer (1930–2012)" -> "American astronaut and lunar explorer"
 const bare = (s) => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
-/** The same in a line of the list: "American astronaut", "President of the United States". */
+/** The same in a line of the list: "American astronaut", "President of the US". */
 export function shortAbout(s, most = 36) {
-  let x = bare(s).replace(/\bof the United States(?: of America)?$/, 'of the US').replace(/,? (?:from|since|between|who|known|best known)\b.*$/, '');
+  let x = bare(s).replace(/,? (?:from|since|between|who|known|best known)\b.*$/, '').replace(/\bof the United States(?: of America)?$/, 'of the US');
   while (x.length > most && /, | and /.test(x)) x = x.replace(/(?:, (?:and )?| and )(?:(?!, | and ).)*$/, '');
   while (x.length > most && x.includes(' ')) x = x.replace(/\s+\S+$/, '');
   return x.replace(/(?:[,\s]+(?:of|the|and|for|in|a|an|to|from))+$/, '');
