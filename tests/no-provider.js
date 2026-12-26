@@ -83,6 +83,18 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await act('[data-act="hubfilms"]'); await shot('films'); await act('[data-act="new"]'); await shot('new-to-stremio');
   check('New to Stremio: four steps', await ev(() => [...document.querySelectorAll('.st-steps')].filter((x) => x.getClientRects().length).pop()?.children.length === 4));
   await act('[data-act="no"]'); check('and Back asks again', await vis('[data-act="new"]')); await act(TV ? '#overlays [data-act="new"]' : '[data-act="no"]'); if (TV) { await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(300); }
+  if (PC) {   // (going to another page closes the steps: the question doesn't follow)
+    await go('signin', { hub: true }); await act('[data-act="hubfilms"]'); await act('[data-act="new"]'); await go('account'); await p.waitForTimeout(400);
+    check('the steps don\'t follow to another page', !await vis('[data-act="new"], .st-steps'));
+  }
+  if (!TV) {   // Cancel while Stremio signs in: nothing opens afterwards
+    await go('signin', { hub: true }); await act('[data-act="hubfilms"]'); await act('[data-act="stremio"]'); await p.waitForTimeout(400);
+    await p.route('**/stremio-api/**', async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue(); });
+    await p.fill('#se', 'demo@example.com'); await p.fill('#sp', 'demo'); await act('[data-act="ok"]', 100); await act('[data-act="no"]', 100); await p.waitForTimeout(2600);
+    check('Cancel while it signs in: nothing opens afterwards', !/Rapt suggests/.test(await text()));
+    await p.unroute('**/stremio-api/**');
+    await ev(async () => { const A = await import(new URL('tv/js/addons.js', location.href)); await A.stremioSignOut(false); }); await go('signin', { hub: true });
+  }
   // Stremio: its add-ons, then the one Rapt suggests
   if (TV) await ev(async (H) => { const A = await import(new URL('tv/js/addons.js', location.href)); void H; await A.stremioLogin('demo@example.com', 'demo'); }, H).catch((e) => check('Stremio signs in', false, e.message));
   if (TV) {

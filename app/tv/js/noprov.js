@@ -20,7 +20,7 @@ export const watchWord = () => (noProvider() ? WORDS.addWatch : 'Watch live');
 export const WORDS = {
   live: ['Live TV needs an IPTV provider', 'IPTV is TV over the internet, from a service you pay for. Add its login, and the channels and guide show up here.', 'NBA scores and news work without it. So do films, through Stremio.'],
   watch: 'To watch games here, add an IPTV provider',
-  watchText: 'With its login in, Rapt finds the channel with the game. Scores, stats and news work without one.',
+  watchText: 'Once it is in, Rapt finds the channel with the game. Scores, stats and news work without one.',
   replay: 'The full game would come from a TV provider that keeps replays.',
   add: 'Add an IPTV provider',
   addTv: 'Add a provider',   // (where the button is narrow)
@@ -39,8 +39,8 @@ export const WORDS = {
   hubFilms: 'Through a free Stremio account. Most add\u2060-\u2060ons also need a paid service.',
   setFilms: 'Set up films and series', setShort: 'Set up films',   // (short: where the button is narrow)
   hubFilmsNone: 'You have add-ons, but none that plays films yet.',
-  hubTeam: 'Scores, stats and news. Its games lead Home.', hubFree: 'Free',
-  films: ['Films and series come through Stremio', 'Stremio is a free service. Its add\u2060-\u2060ons find films and series, and play them here in Rapt.', 'Most need a paid service too, such as Real\u2060-\u2060Debrid.', 'Stremio is a free service. Its add\u2060-\u2060ons play films and series here, most with a paid service.'],
+  hubTeam: 'Scores, stats and news. Its games come first on Home.', hubFree: 'Free',
+  films: ['Films and series come through Stremio', 'Stremio is a free service. Its add\u2060-\u2060ons find films and series, and play them here in Rapt.', 'Most need a paid service too, such as Real\u2060-\u2060Debrid.', 'Stremio is a free service. Its add\u2060-\u2060ons play films and series here. Most also need a paid service.'],
   // someone new to Stremio: what to do there, step by step (where: its page for the step, opened in the browser)
   steps: [['Make a free Stremio account', 'On its site. You don\'t need its app.', 'https://www.stremio.com/register'],
     ['Get a paid service', 'It streams the films your add\u2060-\u2060ons find, such as Real\u2060-\u2060Debrid. Most add\u2060-\u2060ons need one.', ''],

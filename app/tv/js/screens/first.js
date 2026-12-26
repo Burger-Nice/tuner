@@ -57,14 +57,14 @@ function hubPage() {
     <div class="abs" data-row style="right:48px;top:33px"><span class="hb-you fx" tabindex="-1" data-act="hubname"><span class="avatar${initial() ? '' : ' none'}">${initial() || ic('user', 'sm')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></span></div>
     <div class="abs t-body" style="left:48px;top:120px;width:864px">${hubWords(h.live, h.films, h.team)[1]}</div>
     <div class="abs hb-row" data-row>
+      ${card('hubteam', 'ball', 'Your NBA team', h.team || WORDS.hubTeam, !!h.team, h.team ? 'Change' : 'Pick a team')}
       ${card('hubfilms', 'film', 'Films and series', h.films ? `${h.ads} add-on${h.ads === 1 ? '' : 's'} on this TV` : h.ads ? WORDS.hubFilmsNone : WORDS.hubFilms, h.films, h.films ? 'Add more' : h.ads ? 'Add one that plays' : 'Set up')}
       ${card('hubtv', 'tv', 'Live TV', h.live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, h.live, h.live ? 'Change' : WORDS.add)}
-      ${card('hubteam', 'ball', 'Your NBA team', h.team || WORDS.hubTeam, !!h.team, h.team ? 'Change' : 'Pick a team')}
     </div>
     <div class="abs row-flex" data-row style="left:48px;top:444px;gap:16px"><span class="${h.live || h.films ? 'btn' : 'btn2'} fx" tabindex="-1" data-act="done" style="transform-origin:0 50%">${WORDS.toHome[any ? 1 : 0]}</span></div>`;
 }
 const drawHub = (keep) => { step = 'hub'; draw(); if (keep) focus(el.querySelector(`[data-act="${keep}"]`)); };
-const hubGo = () => { const h = hubState(); return h.live || h.films ? 'done' : 'hubfilms'; };   // (something to watch is in: on to Home; else films, what someone without a provider can bring)
+const hubGo = () => { const h = hubState(); return h.live || h.films ? 'done' : h.team ? 'hubfilms' : 'hubteam'; };   // (something to watch is in: on to Home; else the team, which costs nothing, then films)
 const LETTER = (c) => `<span>${esc(c)}</span>`;
 // 01: the code, the QR, the three steps, the waiting card (SPEC 3.1)
 function codeScreen() {
@@ -105,7 +105,7 @@ function welcome() {
       <div class="t-body" style="margin-top:8px">${refused ? `${refused.type === 'm3u' ? WORDS.refusedLink : WORDS.refused}` : WORDS.prov}</div>
       ${err && !refused ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}</div>
     <div class="abs" style="left:48px;top:${err && !refused ? 276 : refused ? 204 : 240}px;width:864px">
-      <div class="row-flex org-l" data-row style="gap:22px"><span class="btn fx" tabindex="-1" data-act="type">${ic('edit')}${refused ? 'Fix the login' : 'Type the login'}</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Use one long link (M3U)</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div><div class="t-cap" style="margin-top:14px">${refused ? WORDS.meanwhile : 'Typing is easier with the remote in the Google TV app on your phone'}</div>
+      <div class="row-flex org-l" data-row style="gap:22px"><span class="btn fx" tabindex="-1" data-act="${refused?.type === 'm3u' ? 'm3u' : 'type'}">${ic('edit')}${refused ? refused.type === 'm3u' ? 'Fix the link' : 'Fix the login' : 'Type the login'}</span><span class="btn2 fx" tabindex="-1" data-act="${refused?.type === 'm3u' ? 'type' : 'm3u'}">${refused?.type === 'm3u' ? 'Use a server and login' : 'Use one long link (M3U)'}</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div><div class="t-cap" style="margin-top:14px">${refused ? WORDS.meanwhile : 'Typing is easier with the remote in the Google TV app on your phone'}</div>
       ${acct.me() || refused ? '' : `<div class="t-label" style="margin-top:28px">Already use Rapt on a phone or PC?</div><div class="row-flex org-l" data-row style="gap:14px;margin-top:12px"><span class="btn2 sm fx" tabindex="-1" data-act="phone">${ic('phone')}Sign in on your phone</span><span class="t-cap">Your account brings its provider here</span></div>`}
       ${saved.length ? `<div class="t-label" style="margin-top:28px">Saved accounts</div><div class="row-flex org-l" data-row style="gap:12px;margin-top:10px">${saved.slice(0, 3).map((a) => `<span class="btn2 fx" tabindex="-1" data-acc="${S.accounts.indexOf(a)}" style="max-width:260px"><span class="ellipsis">${esc(a.name)}</span></span>`).join('')}</div>` : ''}
     </div>`;

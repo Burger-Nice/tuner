@@ -13,7 +13,7 @@ import { toast } from '../tv/js/ui.js';
 import { username, initial } from '../tv/js/username.js';
 import { teamVars, teamStrip } from '../tv/js/util.js';
 import { wallHtml, cardArt } from '../tv/js/startart.js';
-import { ic, esc, sheet, confirm, go, crestImg } from './ui.js';
+import { ic, esc, sheet, confirm, go, crestImg, current } from './ui.js';
 
 const PC = !!window.tuner;
 const lockup = '<img src="tv/brand/assets/lockup.svg" alt="Rapt">';
@@ -32,9 +32,9 @@ export function hubHtml() {
   return `${PC ? wallHtml() : ''}<div class="si st-hub"><div class="st-top">${acct.me() || settings().setupDone ? '' : `<button class="st-back" data-act="stback" aria-label="Back">${ic(PC ? 'back' : 'chevL')}</button>`}${lockup}<span class="sp"></span><button class="st-you" data-act="hubname"><span class="avatar${initial() ? '' : ' none'}">${initial() || ic('user')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></button></div>
     <h1>${hubWords(live, films, team)[0]}</h1><p>${hubWords(live, films, team)[1]}</p>
     <div class="st-cards">
+      ${card('hubteam', 'Your NBA team', team ? `${team.city} ${team.name}` : WORDS.hubTeam, !!team, team ? 'Change' : 'Pick a team')}
       ${card('hubfilms', 'Films and series', films ? `${n} add-on${n === 1 ? '' : 's'}` : n ? WORDS.hubFilmsNone : WORDS.hubFilms, films, films ? 'Add more' : n ? 'Add one that plays' : 'Set up')}
       ${card('hubtv', 'Live TV', live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, live, live ? 'Change' : WORDS.add)}
-      ${card('hubteam', 'Your NBA team', team ? `${team.city} ${team.name}` : WORDS.hubTeam, !!team, team ? 'Change' : 'Pick a team')}
     </div>
     <button class="${live || films ? 'pill noicon' : 'ghost'} st-go" data-act="done">${WORDS.toHome[live || films || team ? 1 : 0]}</button></div>`;
 }
@@ -85,9 +85,9 @@ let step = 1;   // (the step that leads: its button is the bright one)
 function newSheet(done) {
   const body = () => `<h3>New to Stremio</h3><p class="tx">${WORDS.films[1]}</p>${stepsHtml(step)}
     <div class="act2"><button class="ghost" data-act="no">Back</button></div>`;
-  let left = false;   // (left by a button: Esc and a click beside it go back to the question on a PC)
+  let left = false; const at = current();   // (left by a button: Esc and a click beside it go back to the question on a PC, going to another page doesn't)
   return sheet(body(), {
-    onClose: () => { if (PC && !left) setTimeout(() => filmsSheet(done), 0); },
+    onClose: () => { if (PC && !left) setTimeout(() => { if (current() === at) filmsSheet(done); }, 0); },
     center: true, cls: 'st-films', focusSel: step > 3 ? '[data-act="stremio"]' : `[data-act="step${step - 1}"]`,
     onClick: (a, t, close) => {
       if (a === 'no') { left = true; close(); filmsSheet(done); } else if (a === 'stremio') { left = true; close(); stremioSignIn(done, () => newSheet(done)); } else if (/^step\d$/.test(a)) {
@@ -117,8 +117,10 @@ function linkSheet(done) {
 }
 
 // Signed in to Stremio: its add-ons come in, then the one Rapt suggests (once the sheet has gone)
-async function bringAddons(done, close) {
+// (alive: the sheet that asked is still up; closed meanwhile, the sign-in counts but nothing opens over what came next)
+async function bringAddons(done, close, alive) {
   const got = await AD.stremioCollection();
+  if (!alive()) return;
   AD.importFromStremio(got.usable.filter((x) => x.start && !AD.addons().some((y) => y.url === x.url)), got.usable.filter((x) => !x.start));
   close(); done?.();
   if (!anyPlayingAddon()) { setTimeout(() => filmsSheet(done), 350); return; }   // (in, but none plays films: said at once, with what to do)
@@ -131,16 +133,17 @@ function codeSheet(done, back) {
   let code = null, made = 0, alive = true, timer = 0;
   const ov = sheet(`<h3>${WORDS.code[0]}</h3><p class="tx">${WORDS.code[1]}</p><div class="st-f"><div class="si-err" id="cerr" role="alert" hidden></div></div><p class="tx st-wait" hidden><span class="spin"></span>${WORDS.code[2]}</p>
     <div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="page" disabled>Open Stremio</button></div>`, {
-    center: PC, focusSel: '[data-act="page"]', onClose: () => { alive = false; clearTimeout(timer); },
+    center: PC, focusSel: '[data-act="no"]', onClose: () => { alive = false; clearTimeout(timer); },
     onClick: (a, t, close) => {
       if (a === 'no') { close(); stremioSignIn(done, back); return; }
       if (a !== 'page' || t.disabled) return;
-      if (!code) { make(); return; }
+      if (!code) { if (AD.stremioSignedIn()) bring(); else make(); return; }
       openLink(code.link); ov.el.querySelector('.st-wait').hidden = false; t.textContent = 'Open it again'; t.className = 'ghost';
     },
   });
   const page = ov.el.querySelector('[data-act="page"]'), err = ov.el.querySelector('#cerr');
-  const failed = (text) => { err.hidden = false; err.textContent = text; ov.el.querySelector('.st-wait').hidden = true; code = null; clearTimeout(timer); page.disabled = false; page.textContent = 'Try again'; page.className = 'pill noicon'; };
+  const failed = (text) => { err.hidden = false; err.textContent = text; ov.el.querySelector('.st-wait').hidden = true; code = null; clearTimeout(timer); page.disabled = false; page.textContent = 'Try again'; page.className = 'pill noicon'; if (PC) page.focus(); };
+  const bring = async () => { page.disabled = true; err.hidden = true; try { await bringAddons(done, ov.close, () => alive); } catch { if (alive) failed('Stremio signed you in, but didn\'t send your add-ons. Try again.'); } };
   async function make() {
     page.disabled = true; err.hidden = true;
     try { code = await AD.stremioCreateCode(); made = Date.now(); } catch { if (alive) failed('Stremio didn\'t answer. Check the internet, then try again.'); return; }
@@ -151,12 +154,11 @@ function codeSheet(done, back) {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       if (!alive) return;
-      if (Date.now() - made > 10 * 60e3) { failed('That page has run out. Try again for a new one.'); return; }   // (Stremio's codes last 10 minutes)
       let key = null;
       try { key = await AD.stremioReadCode(code.code); } catch {}
       if (!alive) return;
-      if (!key) { poll(); return; }
-      try { await bringAddons(done, ov.close); } catch { failed('Stremio signed you in, but didn\'t send your add-ons. Try again.'); }
+      if (key) { bring(); return; }
+      if (Date.now() - made > 10 * 60e3) failed('That page has run out. Try again for a new one.'); else poll();   // (Stremio's codes last 10 minutes; read first: a phone's timers stop while its browser is up)
     }, 2500);
   }
   make();
@@ -165,8 +167,9 @@ function codeSheet(done, back) {
 export function stremioSignIn(done, back) {   // (back: the question it came from, for Cancel)
   const f = (id, label, attrs) => `<label class="st-lb" for="${id}">${label}</label><div class="si-in"><input id="${id}" ${attrs}>${/password"/.test(attrs) ? '<button type="button" class="show" data-act="show">Show</button>' : ''}</div>`;
   const body = `${f('se', 'Email', 'type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username"')}${f('sp', 'Password', 'type="password" autocomplete="current-password" enterkeyhint="go"')}<div class="si-err" id="serr" hidden></div>`;
+  let alive = true;
   const ov = sheet(`<h3>Sign in to Stremio</h3><p class="tx">Your add-ons come from your Stremio account. Your password goes only to Stremio.</p><div class="st-f">${body}<button class="ag-link st-nopw" data-act="code">${WORDS.noPw}</button></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Sign in</button></div>`, {
-    center: PC,
+    center: PC, onClose: () => { alive = false; },
     onClick: async (a, t, close) => {
       if (a === 'show') { const i = ov.el.querySelector('#sp'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; t.textContent = on ? 'Hide' : 'Show'; return; }
       if (a === 'no') { close(); back?.(); return; }
@@ -176,8 +179,8 @@ export function stremioSignIn(done, back) {   // (back: the question it came fro
       try {
         err.hidden = true; t.disabled = true; t.textContent = 'Signing in…';
         await AD.stremioLogin(ov.el.querySelector('#se').value.trim(), ov.el.querySelector('#sp').value);
-        await bringAddons(done, close);
-      } catch (e) { err.hidden = false; err.textContent = e.wrongEmail ? 'Stremio doesn\'t know that email' : e.message || 'Stremio didn\'t sign you in'; t.disabled = false; t.textContent = 'Sign in'; }
+        await bringAddons(done, close, () => alive);
+      } catch (e) { if (!alive) return; err.hidden = false; err.textContent = e.wrongEmail ? 'Stremio doesn\'t know that email' : e.message || 'Stremio didn\'t sign you in'; t.disabled = false; t.textContent = 'Sign in'; }
     },
   });
   ov.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'se') { e.preventDefault(); ov.el.querySelector('#sp').focus(); }

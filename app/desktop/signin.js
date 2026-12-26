@@ -103,12 +103,12 @@ async function submit() {
   const was = refused; busy = true; err = ''; refused = null; const keep = typed(); draw(); restore(keep);
   try {
     await signIn(a);
-    busy = false; ensure('live').catch(() => {});
+    busy = false; kept = {}; ensure('live').catch(() => {});
     if (fromHub || !settings().setupDone) { fromHub = false; am = 'hub'; draw(); } else go('home');
   } catch (e) { busy = false; err = e.message || 'That didn\'t work'; if (was && e.code === 'wrong-login' && (was.server || was.url) === (a.server || a.url)) refused = was; draw(); restore(keep); seat(mode !== 'xtream' ? '#siUrl' : /password/i.test(err) ? '#siPass' : '#siServer'); }
 }
 let kept = {};   // (what was typed under the other kind of login: switching back finds it)
-const typed = () => ({ s: val('siServer'), u: val('siUser'), p: val('siPass'), l: val('siUrl') });
+const typed = () => (mode === 'xtream' ? { s: val('siServer'), u: val('siUser'), p: val('siPass') } : { l: val('siUrl') });
 function restore(k) { const set = (id, v) => { const i = el.querySelector(`#${id}`); if (i && v) i.value = v; }; set('siServer', k.s); set('siUser', k.u); set('siPass', k.p); set('siUrl', k.l); }
 export default {
   name: 'signin', tab: true, tabs: false,
@@ -116,7 +116,7 @@ export default {
     el = root;
     root.addEventListener('click', (e) => {
       const m = e.target.closest('[data-mode]');
-      if (m) { kept = { ...kept, ...Object.fromEntries(Object.entries(typed()).filter(([, v]) => v)) }; mode = m.dataset.mode; err = ''; draw(); restore(kept); return; }
+      if (m) { kept = { ...kept, ...typed() }; mode = m.dataset.mode; err = ''; draw(); restore(kept); return; }
       const tm = e.target.closest('[data-team]');
       if (tm) { saveSettings({ nbaTeam: tm.dataset.team === settings().nbaTeam ? 'none' : tm.dataset.team }); emit('nba'); const y = el.scrollTop; draw(); el.scrollTop = y; if (window.tuner) el.querySelector(`[data-team="${tm.dataset.team}"]`)?.focus({ preventScroll: true }); return; }
       const b = e.target.closest('[data-act]');
@@ -128,7 +128,7 @@ export default {
       if (a === 'agRec') return acctRun('recover');
       if (a === 'agForgot') { am = 'recover'; ast = {}; draw(); return; }
       if (a === 'agUpOpen') { am = 'up'; ast = {}; draw(); seat('#agInv'); return; }
-      if (a === 'hubtv') { fromHub = true; am = 'provider'; err = ''; refused = null; draw(); seat('#siServer'); return; }
+      if (a === 'hubtv') { kept = {}; fromHub = true; am = 'provider'; err = ''; refused = null; draw(); seat('#siServer'); return; }
       if (a === 'hubfilms') return filmsSheet(() => { if (am === 'hub' && isShown('signin')) draw(); });
       if (a === 'hubteam') { am = 'team'; draw(); el.scrollTop = 0; return; }
       if (a === 'stback') return stepBack();
@@ -144,7 +144,7 @@ export default {
         const l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = 'Rapt recovery key.txt'; l.click(); return;
       }
       if (a === 'rkdone') { if (!el.querySelector('#rkok')?.checked) return; ast = {}; if (!S.acc || noProvider()) toHub(); finishSignIn(() => {}); return; }
-      if (a === 'skipprov') { err = ''; if (fromHub) { fromHub = false; am = 'hub'; draw(); } else if (from && S.acc) { if (!returnFrom()) go(from.tab, from.params); } else toHub(); return; }
+      if (a === 'skipprov') { kept = {}; err = ''; if (fromHub) { fromHub = false; am = 'hub'; draw(); } else if (from && S.acc) { if (!returnFrom()) go(from.tab, from.params); } else toHub(); return; }
       if (a === 'show') { const i = el.querySelector('#siPass'); i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'Show' : 'Hide'; return; }
       if (a === 'go') { e.preventDefault(); submit(); return; }
       if (a === 'done') { saveSettings({ setupDone: true }); go('home'); }

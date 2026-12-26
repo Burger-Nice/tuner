@@ -397,7 +397,7 @@ const def = {
   mount(root) {
     el = root;
     root.innerHTML = '<div class="g-now"></div><div class="g-grid"></div><div class="g-none" hidden></div>';
-    root.addEventListener('click', (e) => { if (e.target.closest('[data-act="addprov"]')) go('first', { add: true }); else if (e.target.closest('[data-act="bring"]')) addWays(() => { if (current() === 'live') { const b = root.querySelector('.g-none .btn'); if (b) focus(b); } }); });
+    root.addEventListener('click', (e) => { if (e.target.closest('[data-act="addprov"]')) go('first', { add: true }); else if (e.target.closest('[data-act="bring"]')) addWays(() => { if (current() === 'live') def.enter(root, {}); }); });
     const grid = root.querySelector('.g-grid');
     root.addEventListener('click', (e) => { if (e.target.closest('[data-act="reload"]')) { e.stopImmediatePropagation(); def.enter(root, {}); } }, true);
     grid.addEventListener('tvfocus', () => drawNow());

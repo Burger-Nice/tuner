@@ -65,9 +65,9 @@ window.TUNER_TEST = true;
       await press(['BACK'], 'account-back', 600);
       check('Back returns to the choices', !!$('[data-act="phone"]'));
       await press(['DPAD_CENTER'], 'setup-page', 600);
-      check('Get started: the setup page, on Films and series', document.activeElement?.dataset?.act === 'hubfilms');
+      check('Get started: the setup page, on Your NBA team', document.activeElement?.dataset?.act === 'hubteam');
       localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM', newHere: false })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }));   // (a fan of the Grizzlies: someone new has no team until they pick one)
-      await press(['DPAD_RIGHT', 'DPAD_CENTER'], 'without-an-account', 600);
+      await press(['DPAD_RIGHT', 'DPAD_RIGHT', 'DPAD_CENTER'], 'without-an-account', 600);
 
       // Sign in: the keyboard comes up only on OK, Back puts it away again.
       await press(['DPAD_CENTER'], 'type-it-here');
