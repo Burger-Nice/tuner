@@ -68,6 +68,6 @@ function teamArt(abbr) {
   const line = 'fill="none" stroke="#F3EFE6" stroke-width="2.5" opacity=".5"';
   return svg(`<rect width="300" height="96" fill="${t.p}"/><path d="M196 0H300V96H168Z" fill="#15131D" opacity=".35"/><path d="M194 0H200L172 96H166Z" fill="${t.a}"/>
     <path d="M-2 14H62A34 34 0 0 1 62 82H-2" ${line}/><path d="M-2 30H58V66H-2" ${line}/><circle cx="58" cy="48" r="18" ${line}/>
-    <g transform="translate(257 48)"><circle r="27" fill="#C8642B"/><g fill="none" stroke="#15131D" stroke-width="2.4" opacity=".75"><path d="M-27 0H27M0 -27V27M-19 -19Q-4 0 -19 19M19 -19Q4 0 19 19"/></g></g>`, 'xMax');
+    ${abbr ? `<text x="261" y="57" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="800" font-size="${abbr.length > 3 ? 20 : 26}" fill="${t.fg}">${abbr}</text>` : ''}<g transform="translate(257 48)"${abbr ? ' visibility="hidden"' : ''}><circle r="27" fill="#C8642B"/><g fill="none" stroke="#15131D" stroke-width="2.4" opacity=".75"><path d="M-27 0H27M0 -27V27M-19 -19Q-4 0 -19 19M19 -19Q4 0 19 19"/></g></g>`, 'xMax');
 }
 export const cardArt = { hubtv: guideArt, hubfilms: filmsArt, hubteam: teamArt };

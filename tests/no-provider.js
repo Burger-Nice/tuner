@@ -39,13 +39,13 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await p.goto(URL_); await up(); await p.waitForTimeout(500);
   check('it opens on the welcome', /Good to have you here/.test(await text())); await shot('welcome');
   await act('[data-act="noacct"]');
-  check('Get started: the setup page', /Bring what you have/.test(await text())); await shot('setup');
+  check('Get started: the setup page', /(Bring what you have|Good start)/.test(await text())); await shot('setup');
   await act('[data-act="hubtv"]');
   check('Live TV: the provider\'s login, with a Not now', await vis('[data-act="later"], [data-act="skipprov"]')); await shot('provider');
   await act('[data-act="later"], [data-act="skipprov"]');
-  check('Not now: back on the setup page', /Bring what you have/.test(await text()));
+  check('Not now: back on the setup page', /(Bring what you have|Good start)/.test(await text()));
   check('no team is picked for them', !await vis('[data-act="hubteam"] .ok'));
-  await act('[data-act="hubteam"]'); await act('[data-c="team"][data-v="MEM"], [data-team="MEM"]'); await shot('team'); await act('[data-act="chosen"], [data-act="teamok"]');
+  await act('[data-act="hubteam"]'); await act('[data-team="MEM"]'); await shot('team'); await act('[data-act="chosen"], [data-act="teamok"]');
   check('Your team is ticked', await vis('[data-act="hubteam"] .ok')); await shot('setup-team');
   await act('[data-act="done"]', 2500);
   check('Go to Home', await screen() === 'home'); await shot('home');
@@ -56,11 +56,16 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await go('nba'); await p.waitForTimeout(1500);
   check('NBA: scores work and nothing says a channel is missing', !/No channel|Looking for the channel|Choose channel/.test(await text())); await shot('nba');
   await ev(async () => { const P = await import(new URL('tv/js/player.js', location.href)), G = await import(new URL('tv/js/games.js', location.href)); P.playGame(G.myGame() || G.nba.games?.[0]); });
-  check('Watch live asks for a provider', await wait(() => /Games play from a TV provider/.test(document.body.innerText))); await shot('watch');
+  check('Watch live asks for a provider', await wait(() => /Games play from an IPTV provider/.test(document.body.innerText))); await shot('watch');
   await act('[data-act="yes"]'); check('Add a provider: its login', await vis('[data-act="later"], [data-act="skipprov"]'));
   await act('[data-act="later"], [data-act="skipprov"]'); check('and Not now goes back to where it was', await screen() === 'nba', await screen());
+  // (from a page opened on top of a tab too; and a finished game never speaks of replays a provider would keep)
+  await ev(async (tv) => { const U = await import(new URL(tv ? 'tv/js/router.js' : window.tuner ? 'desktop/ui.js' : 'phone/ui.js', location.href)); U.push('team', { abbr: 'BOS' }); }, TV); await p.waitForTimeout(700);
+  await ev(async () => { const { emit } = await import(new URL('tv/js/state.js', location.href)); emit('add-provider'); }); await act('[data-act="later"], [data-act="skipprov"]', 600);
+  check('Not now goes back to a page opened on top as well', await screen() === 'team', await screen());
+  check('no provider, no replays', await ev(async () => { const C = await import(new URL('tv/js/catchup.js', location.href)); return !C.keepsReplays(); }));
   if (TV) await go('movie'); else await go('lib', { seg: 'movie' });
-  check('Movies says where films come from', /add-ons/.test(await text())); await shot('movies');
+  check('Movies says where films come from', /Films and series come from/.test(await text())); await shot('movies');
   await go('search'); await shot('search'); await go('saved').catch(() => {});
   await go('account'); if (TV) await act('[data-g="acct"]'); await shot('account');
   if (PC) await act('[data-grp="provider"]'); if (TV) await act('[data-g="provider"]');
@@ -111,7 +116,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await go('live'); await ev(async () => { (await import(new URL('tv/js/state.js', location.href))).emit('add-provider'); }); await p.waitForTimeout(500);
   check('a second one says so', !TV || /Add another provider/.test(await text())); await act('[data-act="later"], [data-act="skipprov"]');
   check('Not now goes back to where it was asked for', await screen() === 'live', await screen());
-  if (PC) { await go('home'); await ev(() => history.length); await p.keyboard.press('Escape'); await p.waitForTimeout(400); check('Back never opens the welcome again', !/Good to have you here|Bring what you have/.test(await text())); }
+  if (PC) { await go('home'); await ev(() => history.length); await p.keyboard.press('Escape'); await p.waitForTimeout(400); check('Back never opens the welcome again', !/Good to have you here|(Bring what you have|Good start)/.test(await text())); }
 
   // the provider refuses its login: that login again, with why; and Rapt works on without it
   await ev(() => { const a = JSON.parse(localStorage.getItem('tuner.accounts')); a[0].password = 'changed'; localStorage.setItem('tuner.accounts', JSON.stringify(a)); });

@@ -77,7 +77,10 @@ function show(name, params, fresh) {
   def.enter?.(el, params || {}, { fresh });
   for (const f of listeners) f(name);
 }
+let before = null;   // (what the sign-in was opened over: Not now goes back to it, pushed pages and all)
+export function returnFrom() { if (!before) return false; const b = before; before = null; nav.tab = b.tab; nav.stack = b.stack; show(current(), b.stack[b.stack.length - 1]?.params || null, false); return true; }
 export function go(name, params) {
+  if (nav.tab !== name) before = name === 'signin' && nav.tab ? { tab: nav.tab, stack: [...nav.stack] } : null;
   const same = nav.tab === name && !nav.stack.length;
   nav.stack = [];
   nav.tab = name;

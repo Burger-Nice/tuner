@@ -647,6 +647,8 @@ export async function stremioCollection() {
 }
 // an add-on known to give nothing playable here starts unticked (SPEC S20)
 const knownUnplayable = (m) => !!m.behaviorHints?.p2p || /publicdomainmovies/i.test(m.id || '');
+// Does it give links Rapt plays? By what it has answered so far, else by what it says about itself
+export const playsHere = (a) => (a.kind?.d ? true : !(a.kind?.t || a.kind?.e || a.kind?.i) && !knownUnplayable(a.manifest) && !/watchhub/i.test(a.manifest.id || '') && stateOf(a) !== 'setup');
 // Keeping in step: new ones at the end (a toast each), removed ones go if they came from Stremio; airglow's own choices
 // (off, order, catalog switches) are kept by link hash. At start-up and on opening Add-ons, at most once a minute.
 let lastSync = 0;

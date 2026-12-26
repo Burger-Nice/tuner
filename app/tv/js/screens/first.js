@@ -1,21 +1,19 @@
 // First launch and sign-in (design/ui-v1/no-provider/SPEC.md): Welcome, then the setup page (live TV, films and series,
 // your team: each can wait, Go to Home is always there). A provider's login: the type path (one field takes a full get.php
-// link and fills the rest) and a progress screen; the three quick choices (team, spoilers, languages) are the team's card.
+// link and fills the rest) and a progress screen; the team's page has all 30, and whether its scores wait.
 // Text fields open the TV keyboard only when you press OK on them.
-import { $, esc, ic, brandImg, host } from '../util.js';
-import { S, settings, saveSettings } from '../state.js';
+import { $, esc, ic, host, teamVars, teamStrip } from '../util.js';
+import { S, settings, saveSettings, emit } from '../state.js';
 import { ensure, catalog } from '../catalog.js';
 import { signIn, switchTo, useWithoutProvider } from '../session.js';
-import { noProvider, WORDS } from '../noprov.js';
+import { noProvider, WORDS, hubWords } from '../noprov.js';
 import { addWays } from './addons.js';
 import * as A from '../addons.js';
-import { anyStreamAddon } from '../imdb.js';
+import { anyPlayingAddon } from '../imdb.js';
 import { setShield, favTeam } from '../games.js';
-import { teamSheet } from '../teamsheet.js';
-import * as R from '../rows.js';
-import { go, current } from '../router.js';
+import { tc } from '../nba/common.js';
+import { go, current, returnFrom } from '../router.js';
 import { focus } from '../focus.js';
-import { toast } from '../ui.js';
 import * as acct from '../account/acct.js';
 import { startTvSignIn } from '../account/device.js';
 import { afterSignIn, accountProvider, accountLine } from '../account/flow.js';
@@ -25,7 +23,7 @@ import { wallHtml, cardArt } from '../startart.js';
 import { username, initial } from '../username.js';
 
 // Steps: 'door' (Get started · Sign in on your phone), 'hub' (what to set up), 'welcome' (the provider's choices), 'type',
-// 'm3u', 'verify', 'choices'; and for an airglow account (design/ui-v1/accounts-v1, 01): 'code', 'acctType', 'acctVerify'.
+// 'm3u', 'verify', 'team'; and for an airglow account (design/ui-v1/accounts-v1, 01): 'code', 'acctType', 'acctVerify'.
 let el, step = 'door', err = '', errAt = '', add = false, hub = false;   // (hub: came from the setup page, and goes back to it)
 let codeFrom = 'door';   // where the phone's code was asked for: Back goes there
 let codeState = null, stopCode = null, acctBusy = false;
@@ -40,26 +38,26 @@ function door() {
   return `${wallHtml()}<div class="center-col" style="top:${line ? 104 : 118}px">${lockup(72)}
     <div class="t-head" style="margin-top:36px">${WORDS.hello[0]}</div>
     ${line ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(line)}</span></div>`
-    : `<div class="t-body" style="margin-top:10px;width:640px;color:var(--a-text-1)">${WORDS.hello[1]}</div>`}
+    : `<div class="t-body" style="margin-top:10px;width:640px;text-wrap:balance;color:var(--a-text-1)">${WORDS.hello[1]}</div>`}
     <div class="row-flex" data-row style="gap:20px;margin-top:34px">${line ? phone('btn') + start('btn2') : start('btn') + phone('btn2')}</div>
     <div class="t-cap" style="margin-top:16px">Been here before? Your phone brings everything back.</div>
   </div>`;
 }
 // The setup page (SPEC 2): three things, in any order, none of them needed
 export function hubState() {
-  const ads = A.enabled(), live = !!S.acc && !noProvider(), films = anyStreamAddon();
+  const ads = A.enabled(), live = !!S.acc && !noProvider(), films = anyPlayingAddon();
   const team = TEAMS.find((x) => x.abbr === favTeam());
   return { live, films, ads: ads.length, team: team ? `${team.city} ${team.name}` : '' };
 }
 function hubPage() {
-  const h = hubState(), any = h.live || h.films || h.team;
+  const h = hubState(), got = [h.live, h.films, h.team].filter(Boolean).length, any = got > 0;
   const card = (act, icon, t, text, done, line) => `<div class="hb-card fx" tabindex="-1" data-act="${act}">${cardArt[act](favTeam())}<span class="hb-ic${done ? ' ok' : ''}">${ic(done ? 'check' : icon)}</span><b>${t}</b><span class="tx">${esc(text)}</span><span class="st">${esc(line)}${ic('chevR', 'sm')}</span></div>`;
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
-    <div class="abs t-head" style="left:48px;top:84px">${WORDS.hub[0]}</div>
+    <div class="abs t-head" style="left:48px;top:84px">${hubWords(got)[0]}</div>
     <div class="abs" data-row style="right:48px;top:33px"><span class="hb-you fx" tabindex="-1" data-act="hubname"><span class="avatar${initial() ? '' : ' none'}">${initial() || ic('user', 'sm')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></span></div>
-    <div class="abs t-body" style="left:48px;top:120px;width:864px">${WORDS.hub[h.live && h.films && h.team ? 3 : any ? 2 : 1]}</div>
+    <div class="abs t-body" style="left:48px;top:120px;width:864px">${hubWords(got)[1]}</div>
     <div class="abs hb-row" data-row>
-      ${card('hubtv', 'tv', 'Live TV', h.live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, h.live, h.live ? 'Added' : WORDS.add)}
+      ${card('hubtv', 'tv', 'Live TV', h.live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, h.live, h.live ? 'Change' : WORDS.add)}
       ${card('hubfilms', 'film', 'Films and series', h.films ? `${h.ads} add-on${h.ads === 1 ? '' : 's'} on this TV` : h.ads ? WORDS.hubFilmsNone : WORDS.hubFilms, h.films, h.films ? 'Add more' : h.ads ? 'Add one that plays' : WORDS.setFilms)}
       ${card('hubteam', 'ball', 'Your team', h.team || WORDS.hubTeam, !!h.team, h.team ? 'Change' : 'Pick a team')}
     </div>
@@ -101,14 +99,16 @@ function acctVerify(st) {
 
 function welcome() {
   const saved = refused ? S.accounts.filter((a) => a.id !== refused.id) : S.accounts;
-  return `<div class="center-col" style="top:${saved.length ? 70 : 100}px">${lockup(64)}
-    <div class="t-head" style="margin-top:34px">${refused ? `${esc(refused.name || 'Your provider')} didn't take your login` : add && S.accounts.length ? 'Add another provider' : 'Add your TV provider'}</div>
-    <div class="t-body" style="margin-top:8px;width:560px;text-align:center">${refused ? WORDS.refused : 'Its channels and guide show up in Rapt. Type the login it gave you, or load its playlist link.'}</div>
-    ${err && !refused ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}
-    <div class="row-flex" data-row style="gap:20px;margin-top:30px"><span class="btn fx" tabindex="-1" data-act="type">${ic('edit')}${refused ? 'Fix the login' : 'Type the login'}</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Use a playlist link (M3U)</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div>
-    ${acct.me() || refused ? '' : `<div class="t-cap" style="margin-top:34px">Use Rapt on a phone or PC already? Your account brings its provider here.</div><div class="row-flex" data-row style="margin-top:12px"><span class="btn2 sm fx" tabindex="-1" data-act="phone">${ic('phone')}Sign in on your phone</span></div>`}
-    ${saved.length ? `<div class="t-label" style="margin-top:28px">Saved accounts</div><div class="row-flex" data-row style="gap:12px;margin-top:10px;max-width:864px">${saved.slice(0, 3).map((a) => `<span class="btn2 fx" tabindex="-1" data-acc="${S.accounts.indexOf(a)}" style="max-width:260px"><span class="ellipsis">${esc(a.name)}</span></span>`).join('')}</div>` : ''}
-  </div>`;
+  return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
+    <div class="abs st-side-art">${cardArt.hubtv()}</div>
+    <div class="abs" style="left:48px;top:84px;width:540px"><div class="t-head">${refused ? `${esc(refused.name || 'Your provider')} didn't take your login` : add && S.accounts.length ? 'Add another provider' : 'Add your IPTV provider'}</div>
+      <div class="t-body" style="margin-top:8px">${refused ? WORDS.refused : WORDS.prov}</div>
+      ${err && !refused ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}</div>
+    <div class="abs" style="left:48px;top:252px;width:864px">
+      <div class="row-flex org-l" data-row style="gap:22px"><span class="btn fx" tabindex="-1" data-act="type">${ic('edit')}${refused ? 'Fix the login' : 'Type the login'}</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Use a playlist link (M3U)</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div>
+      ${acct.me() || refused ? '' : `<div class="t-label" style="margin-top:36px">Already use Rapt on a phone or PC?</div><div class="row-flex org-l" data-row style="gap:14px;margin-top:12px"><span class="btn2 sm fx" tabindex="-1" data-act="phone">${ic('phone')}Sign in on your phone</span><span class="t-cap">Your account brings its provider here</span></div>`}
+      ${saved.length ? `<div class="t-label" style="margin-top:28px">Saved accounts</div><div class="row-flex org-l" data-row style="gap:12px;margin-top:10px">${saved.slice(0, 3).map((a) => `<span class="btn2 fx" tabindex="-1" data-acc="${S.accounts.indexOf(a)}" style="max-width:260px"><span class="ellipsis">${esc(a.name)}</span></span>`).join('')}</div>` : ''}
+    </div>`;
 }
 // An error sits under the field it's about (errAt 'server' or 'pass').
 const errLine = (at) => (err && errAt === at ? `<div class="t-cap" style="margin:-8px 0 12px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : '');
@@ -135,33 +135,24 @@ function verifying(state) {
     <div class="card" style="width:520px;margin-top:24px;padding:12px 20px">${r(state.ok, state.ok ? 'Connected' : 'Connecting', state.host || '')}${r(state.ch, 'Channels', state.ch ? state.ch.toLocaleString() : state.ok ? 'loading' : '')}${r(false, 'Movies and series', 'in the background')}</div>
     <div class="t-body" style="margin-top:18px">${state.ok ? 'Home opens as soon as channels are in. The rest loads in the background.' : 'Back cancels'}</div></div>`;
 }
-function choices() {
-  const s = settings();
-  const t = (grp, v, l, on) => `<span class="chip lg fx${on ? ' sel' : ''}" tabindex="-1" data-c="${grp}" data-v="${esc(v)}">${esc(l)}</span>`;
-  const popular = ['MEM', 'BOS', 'GS', 'LAL', 'NY', 'MIA', 'DAL', 'DEN'];
-  const team = favTeam();   // '' = None
-  const teams = [...new Set([team, ...popular])].map((a) => TEAMS.find((x) => x.abbr === a)).filter(Boolean);
-  const langs = s.langs || ['English'];
+// Your team: every team in its colours. OK picks one and moves to Done; hiding its scores is asked beside it
+function teamPage() {
+  const me = favTeam(), hid = settings().shield === 'mine' || settings().shield === 'all';
+  const teams = [...TEAMS].sort((a, b) => a.name.localeCompare(b.name));
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
-    <div class="abs t-head" style="left:48px;top:82px">Your team and tastes</div><div class="abs t-body" style="left:48px;top:120px">Your team's NBA games come first on Home. You can change all of this in Account.</div>
-    <div class="abs" style="left:48px;top:160px;width:864px"><div class="t-label" style="margin-bottom:8px">NBA team</div>
-      <div class="chips" data-row>${teams.map((x) => t('team', x.abbr, `${x.city} ${x.name}`, x.abbr === team)).join('')}${t('team', 'none', 'No team', !team)}${t('more', '', 'More teams…', false)}</div>
-      <div class="t-label" style="margin:16px 0 8px">Spoilers</div>
-      <div class="chips" data-row>${[['off', 'Show scores'], ['mine', 'Hide my team\'s'], ['all', 'Hide them all']].map(([v, l]) => t('shield', v, l, (s.shield || 'off') === v)).join('')}</div>
-      <div class="t-cap" style="margin-top:8px">A hidden score stays hidden everywhere until you have watched, or ask for it.</div>
-      <div class="t-label" style="margin:16px 0 8px">Languages shown first</div>
-      <div class="chips" data-row>${['English', 'Spanish', 'French', 'Swedish', 'Dutch', 'German', 'Icelandic'].map((l) => t('lang', l, l, langs.includes(l))).join('')}</div></div>
-    <div class="abs row-flex" data-row style="left:48px;top:462px;gap:16px"><span class="btn fx" tabindex="-1" data-act="chosen" style="transform-origin:0 50%">Done</span><span class="btn2 fx" tabindex="-1" data-act="picks">${R.picked().length ? `Your rows start from ${esc(R.picked().join(', '))}` : 'Pick 3 genres'}</span></div>`;
+    <div class="abs t-head" style="left:48px;top:84px">Your team</div><div class="abs t-body" style="left:48px;top:120px">Its NBA games come first on Home. You can change it in Account.</div>
+    <div class="abs tm-grid" data-grid data-cols="5">${teams.map((t) => `<span class="tm fx${t.abbr === me ? ' sel' : ''}" tabindex="-1" data-team="${t.abbr}" style="${teamVars(t)};--ts:${teamStrip(t)}">${tc(t.abbr, 's24')}<b>${esc(t.name)}</b>${t.abbr === me ? ic('check', 'sm') : ''}</span>`).join('')}</div>
+    <div class="abs row-flex org-l" data-row style="left:48px;top:463px;gap:22px">${me ? `<span class="btn fx" tabindex="-1" data-act="chosen">Done</span><span class="btn2 fx" tabindex="-1" data-act="hidescores">${ic(hid ? 'eyeOff' : 'eye')}${hid ? 'Its scores stay hidden until you watch' : 'Hide its scores until you watch'}</span>` : '<span class="btn2 fx" tabindex="-1" data-act="chosen">No team for now</span>'}</div>`;
 }
 
 // (the setup page opens on the first thing not done yet, else on Go to Home)
 const hubEntry = () => { const h = hubState(); return h.live || h.films || h.team ? '[data-act="done"]' : '[data-act="hubtv"]'; };
 function draw(state) {
-  const html = step === 'type' ? typeIt() : step === 'm3u' ? m3u() : step === 'verify' ? verifying(state || {}) : step === 'choices' ? choices()
+  const html = step === 'type' ? typeIt() : step === 'm3u' ? m3u() : step === 'verify' ? verifying(state || {}) : step === 'team' ? teamPage()
     : step === 'hub' ? hubPage() : step === 'door' ? door() : step === 'code' ? codeScreen() : step === 'acctType' ? acctTypeScreen() : step === 'acctVerify' ? acctVerify(state || {}) : welcome();
   el.innerHTML = html;
   el._html = html;
-  const entry = step === 'type' ? '#fServer' : step === 'm3u' ? '#fUrl' : step === 'choices' ? (el.querySelector('[data-c="team"].sel:not([data-v="none"])') ? '[data-c="team"].sel' : '[data-c="team"]') : step === 'hub' ? hubEntry() : step === 'verify' || step === 'acctVerify' ? null
+  const entry = step === 'type' ? '#fServer' : step === 'm3u' ? '#fUrl' : step === 'team' ? (el.querySelector('.tm.sel') ? '.tm.sel' : '.tm') : step === 'hub' ? hubEntry() : step === 'verify' || step === 'acctVerify' ? null
     : step === 'code' ? '[data-act="acctType"]' : step === 'acctType' ? (err ? '#fAPass' : '#fEmail') : '.btn';
   if (entry) focus(el.querySelector(entry));
   else document.activeElement?.blur();   // the progress screen takes no focus, so a stray OK can't cancel it
@@ -270,7 +261,7 @@ async function accountIn() {
 function notNow() {
   err = '';
   if (hub) { hub = false; drawHub('hubtv'); return; }
-  if (add && S.acc) { go(from); return; }
+  if (add && S.acc) { if (!returnFrom()) go(from); return; }
   if (!S.acc) useWithoutProvider();
   if (settings().setupDone) go('home'); else drawHub();
 }
@@ -297,28 +288,24 @@ export default {
     root.addEventListener('click', (e) => {
       const f = e.target.closest('input.field');
       if (f) { if (f.readOnly) openField(f); return; }
-      const ch = e.target.closest('[data-c]');
-      if (ch) {
-        const { c, v } = ch.dataset, s = settings();
-        if (c === 'more') return teamSheet(() => { draw(); focus(el.querySelector('[data-c="team"].sel') || el.querySelector('[data-c="more"]')); });
-        if (c === 'team') saveSettings({ nbaTeam: v || 'none' });
-        if (c === 'shield') setShield(v);
-        if (c === 'lang') { let l = s.langs || ['English']; l = l.includes(v) ? l.filter((x) => x !== v) : [...l, v]; saveSettings({ langs: l.length ? l : ['English'] }); }
-        const keep = `[data-c="${c}"][data-v="${CSS.escape(v)}"]`;
-        draw(); focus(el.querySelector(keep));
+      const tm = e.target.closest('[data-team]');
+      if (tm) {   // (OK on the picked one takes it back)
+        const v = tm.dataset.team, off = v === favTeam();
+        saveSettings({ nbaTeam: off ? 'none' : v }); emit('nba'); draw();
+        focus(el.querySelector(off ? `[data-team="${v}"]` : '[data-act="chosen"]'));
         return;
       }
       const b = e.target.closest('[data-act],[data-acc]');
       if (!b) return;
       if (b.dataset.acc != null) { const a = S.accounts[+b.dataset.acc]; run({ name: a.name, saved: a }); return; }
       const a = b.dataset.act;
-      if (a === 'picks') { import('./home.js').then((H) => H.pickSheet(() => { draw(); focus(el.querySelector('[data-act="picks"]')); })); return; }   // (home-final SPEC 10: skippable)
+      if (a === 'hidescores') { setShield(settings().shield === 'mine' || settings().shield === 'all' ? 'off' : 'mine'); draw(); focus(el.querySelector('[data-act="hidescores"]')); return; }
       if (a === 'phone') { showCode(); return; }
       if (a === 'noacct') { acct.clearSignedOutLine(); err = ''; if (!S.acc) useWithoutProvider(); drawHub(); return; }
-      if (a === 'hubtv') { if (hubState().live) { toast('Your provider is in. More in Account'); return; } hub = true; step = 'welcome'; err = ''; draw(); return; }
+      if (a === 'hubtv') { hub = true; step = 'welcome'; err = ''; draw(); return; }
       if (a === 'hubfilms') { addWays(() => { if (step === 'hub' && current() === 'first') drawHub(hubState().films ? 'done' : 'hubfilms'); }); return; }
       if (a === 'hubname') { import('./account.js').then((A2) => A2.usernameScreen(() => { if (step === 'hub' && current() === 'first') drawHub('hubname'); })); return; }
-      if (a === 'hubteam') { step = 'choices'; draw(); return; }
+      if (a === 'hubteam') { step = 'team'; draw(); return; }
       if (a === 'chosen') { saveSettings({ teamPicked: true }); drawHub(hubGo() || 'hubteam'); return; }
       if (a === 'later') { notNow(); return; }
       if (a === 'acctType') { step = 'acctType'; err = ''; draw(); return; }
@@ -352,7 +339,7 @@ export default {
     if (step === 'acctType') { err = ''; showCode(); return true; }
     if (step === 'acctVerify') return true;
     if (step === 'type' || step === 'm3u') { step = 'welcome'; err = ''; draw(); return true; }
-    if (step === 'choices') { drawHub('hubteam'); return true; }
+    if (step === 'team') { drawHub('hubteam'); return true; }
     if (step === 'welcome') { notNow(); return true; }
     if (step === 'hub') { if (settings().setupDone) go('home'); else { step = 'door'; draw(); } return true; }
     // While connecting, Back cancels (the answer, if it still comes, is ignored); once connected Home is seconds away.

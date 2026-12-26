@@ -1,13 +1,14 @@
 // Sign in (SPEC 3.8, 09; the first start: design/ui-v1/no-provider/SPEC.md, starter.js): the provider card (Xtream Codes · M3U link) with labelled fields
 // and the attributes that make an iPhone type them right (review 2, S4: no capitals, no autocorrect, the URL keyboard,
 // Passwords can fill them). Then the team and the shield, as on the TV; films come from Account › Add-ons.
+import { wallHtml } from '../tv/js/startart.js';
 import { S, settings, saveSettings, emit } from '../tv/js/state.js';
 import { signIn, useWithoutProvider } from '../tv/js/session.js';
 import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { toast } from '../tv/js/ui.js';
 import { helloHtml, hubHtml, teamHtml, topHtml, filmsSheet } from './starter.js';
 import { ensure } from '../tv/js/catalog.js';
-import { ic, esc, go, isShown } from './ui.js';
+import { ic, esc, go, isShown, returnFrom } from './ui.js';
 import { setShield } from '../tv/js/games.js';
 import { usernameSheet } from './acctui.js';
 import * as acct from '../tv/js/account/acct.js';
@@ -24,8 +25,8 @@ const field = (id, label, attrs) => `<label for="${id}">${label}</label><div cla
 function draw() {
   const a = window.tuner && document.activeElement, was = a && el.contains(a) ? (a.id ? `#${a.id}` : a.dataset.act && a.dataset.act !== 'stback' ? `[data-act="${a.dataset.act}"]` : a.dataset.mode ? `[data-mode="${a.dataset.mode}"]` : '') : '';
   drawPage();
-  if (!window.tuner || (!was && am === 'hello')) return;
-  const first = ['.st-go.pill', '.st-card', '.st-t.sel', '.st-t', 'input', '.st-back'].map((q) => el.querySelector(q)).find(Boolean);
+  if (!window.tuner) return;
+  const first = ['[data-act="noacct"].pill', '.st-go.pill', '.st-card', '.st-t.sel', '.st-t', 'input', '.st-back'].map((q) => el.querySelector(q)).find(Boolean);
   ((was && el.querySelector(was)) || first)?.focus({ preventScroll: true });
 }
 function drawPage() {
@@ -33,25 +34,25 @@ function drawPage() {
   if (am === 'hub') { el.innerHTML = hubHtml(); return; }
   if (am === 'team') { el.innerHTML = teamHtml(); return; }
   if (am !== 'provider') {
-    el.innerHTML = `<div class="si">${topHtml(am !== 'key')}${err && am === 'in' && !ast.err ? `<div class="si-err" style="margin:0 0 10px">${esc(err)}</div>` : ''}${cardHtml(am, ast)}</div>`;
+    el.innerHTML = `${window.tuner ? wallHtml() : ''}<div class="si si-form">${topHtml(am !== 'key')}${err && am === 'in' && !ast.err ? `<div class="si-err" style="margin:0 0 10px">${esc(err)}</div>` : ''}${cardHtml(am, ast)}</div>`;
     return;
   }
   let card;
   {
     const x = mode === 'xtream';
-    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Your provider</h2><p>Type or paste the login your TV provider gave you. ${acct.me() ? 'It is kept in your Rapt account too, locked.' : 'It goes only to that provider.'}</p>
+    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Your provider</h2><p>${WORDS.prov}</p>
       ${refused ? `<div class="si-err st-ref">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${WORDS.refused}</span></div>` : ''}
       <div class="chips"><button type="button" class="chip${x ? ' sel' : ''}" data-mode="xtream">Server and login</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">One link (M3U)</button></div>
-      <p class="st-small">${x ? 'A server, a username and a password (an Xtream Codes login). They are usually in your provider\'s welcome email.' : 'One long link from your provider, usually in its welcome email.'}</p>
+      <p class="st-small">${x ? 'Look in its welcome email. Some call it an Xtream Codes login.' : 'Look for it in its welcome email.'}</p>
       <form id="siForm" autocomplete="on" onsubmit="return false">${x
         ? field('siServer', 'Server', 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="line.provider.tv:8080" enterkeyhint="next"')
           + field('siUser', 'Username', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="next"')
           + `<label for="siPass">Password</label><div class="si-in"><input id="siPass" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" enterkeyhint="go"><button type="button" class="show" data-act="show">Show</button></div>`
         : field('siUrl', 'Playlist link', 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="http://…/get.php?username=…" enterkeyhint="go"')}
       ${err && !refused ? `<div class="si-err">${esc(err)}</div>` : ''}
-      <div class="st-btns"><button type="button" class="ghost" data-act="skipprov">Not now</button><button type="submit" class="pill${busy ? '' : ''} noicon" data-act="go" id="siGo">${busy ? 'Signing in…' : 'Sign in'}</button></div></form></div>`;
+      <div class="st-btns"><button type="button" class="ghost" data-act="skipprov">Not now</button><button type="submit" class="pill${busy ? '' : ''} noicon" data-act="go" id="siGo">${busy ? 'Signing in…' : 'Sign in'}</button></div></form><p class="st-small st-goes">${acct.me() ? 'It is kept in your Rapt account too, locked.' : 'Your login goes only to that provider.'}</p></div>`;
   }
-  el.innerHTML = `<div class="si">${topHtml()}${card}</div>`;
+  el.innerHTML = `${window.tuner ? wallHtml() : ''}<div class="si si-form">${topHtml()}${card}</div>`;
 }
 // On without a provider: the setup page the first time, else Home
 let refused = null;   // the provider that didn't take its login: named, and its login filled in
@@ -60,9 +61,9 @@ let from = null;   // the tab a provider was asked for on: Not now goes back to 
 function stepBack() {
   err = '';
   if (am === 'recover') { am = 'in'; ast = {}; draw(); return true; }
-  if (am === 'in' || am === 'up') { ast = {}; if (S.acc) { if (settings().setupDone) go(from?.tab || 'account', from?.params); else { am = 'hub'; draw(); } } else { am = 'hello'; draw(); } return true; }
+  if (am === 'in' || am === 'up') { ast = {}; if (S.acc) { if (settings().setupDone) (returnFrom() || go('account')); else { am = 'hub'; draw(); } } else { am = 'hello'; draw(); } return true; }
   if (am === 'team') { am = 'hub'; draw(); return true; }
-  if (am === 'provider') { if (fromHub || !(from && S.acc)) { fromHub = false; toHub(); } else go(from.tab, from.params); return true; }
+  if (am === 'provider') { if (fromHub || !(from && S.acc)) { fromHub = false; toHub(); } else if (!returnFrom()) go(from.tab, from.params); return true; }
   if (am === 'hub') { if (settings().setupDone) go('home'); else if (!acct.me()) { am = 'hello'; draw(); } return true; }
   return am === 'key';
 }
@@ -126,7 +127,7 @@ export default {
       if (a === 'agRec') return acctRun('recover');
       if (a === 'agForgot') { am = 'recover'; ast = {}; draw(); return; }
       if (a === 'agUpOpen') { am = 'up'; ast = {}; draw(); seat('#agInv'); return; }
-      if (a === 'hubtv') { if (S.acc && !noProvider()) return toast('Your provider is in. More in Account'); fromHub = true; am = 'provider'; err = ''; refused = null; draw(); seat('#siServer'); return; }
+      if (a === 'hubtv') { fromHub = true; am = 'provider'; err = ''; refused = null; draw(); seat('#siServer'); return; }
       if (a === 'hubfilms') return filmsSheet(() => { if (am === 'hub' && isShown('signin')) draw(); });
       if (a === 'hubteam') { am = 'team'; draw(); el.scrollTop = 0; return; }
       if (a === 'stback') return stepBack();
@@ -134,6 +135,7 @@ export default {
       if (a === 'hidescores') { setShield(settings().shield === 'mine' || settings().shield === 'all' ? 'off' : 'mine'); draw(); return; }
       if (a === 'teamok') { saveSettings({ teamPicked: true }); am = 'hub'; draw(); return; }
       if (a === 'agIn') { am = 'in'; ast = {}; draw(); seat('#agEmail'); return; }
+      if (a === 'noacct' && S.acc && am === 'in') return stepBack();   // (Not now)
       if (a === 'noacct') { acct.clearSignedOutLine(); err = ''; toHub(); return; }
       if (a === 'rkcopy') { navigator.clipboard?.writeText(ast.key); b.textContent = 'Copied'; return; }
       if (a === 'rksave') {   // (Save as…: a text file with the email and the date)
@@ -141,7 +143,7 @@ export default {
         const l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = 'Rapt recovery key.txt'; l.click(); return;
       }
       if (a === 'rkdone') { if (!el.querySelector('#rkok')?.checked) return; ast = {}; if (!S.acc || noProvider()) toHub(); finishSignIn(() => {}); return; }
-      if (a === 'skipprov') { err = ''; if (fromHub) { fromHub = false; am = 'hub'; draw(); } else if (from && S.acc) go(from.tab, from.params); else toHub(); return; }
+      if (a === 'skipprov') { err = ''; if (fromHub) { fromHub = false; am = 'hub'; draw(); } else if (from && S.acc) { if (!returnFrom()) go(from.tab, from.params); } else toHub(); return; }
       if (a === 'show') { const i = el.querySelector('#siPass'); i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'Show' : 'Hide'; return; }
       if (a === 'go') { e.preventDefault(); submit(); return; }
       if (a === 'done') { saveSettings({ setupDone: true }); go('home'); }

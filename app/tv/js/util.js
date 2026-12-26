@@ -220,6 +220,8 @@ export function teamPalette(t) {
   plates.set(abbr, out);
   return out;
 }
+// The strip down a team's tile: its first colour, or its second when the first is as dark as the page
+export const teamStrip = (t) => { const p = teamPalette(t); return [1, 3, 5].reduce((n, i, k) => n + parseInt(p.p.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][k], 0) < 60 ? p.a : p.p; };
 export const teamVars = (t) => { const c = teamPalette(t); return `--tp:${c.p};--ta:${c.a};--tc:${c.fg}`; };
 // The game clock's panel in a team's colours: b = the panel, l = the line down its edge, n = the numbers, f = the small text.
 // The team's own second colour wherever it can be read (numbers 4.5:1, the line 3:1), else the panel's chalk or ink.

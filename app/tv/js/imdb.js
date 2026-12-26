@@ -6,7 +6,7 @@
 import { S, store, scoped, emit } from './state.js';
 import { imdbRows, catalog } from './catalog.js';
 import { matchLevel, recheck } from './copies.js';
-import { meta, cinemetaSearch, enabled } from './addons.js';
+import { meta, cinemetaSearch, enabled, playsHere } from './addons.js';
 
 const AKEY = () => scoped('imdb');
 const answers = () => (S.acc ? store.get(AKEY(), {}) : {});
@@ -152,4 +152,7 @@ async function indexOf(kind, c) {
 }
 export const forgetIndex = () => { byId.movie = byId.series = null; };
 // Are add-on copies worth asking for at all? (an enabled stream add-on)
+// ... and does one of them play films here? Not the ones that only find torrents, only link to other apps (WatchHub) or still
+// need their own setup: the setup page ticks Films and series by this.
+export const anyPlayingAddon = () => enabled().some((a) => (a.manifest.resources || []).some((r) => (typeof r === 'string' ? r : r.name) === 'stream') && playsHere(a));
 export const anyStreamAddon = () => enabled().some((a) => (a.manifest.resources || []).some((r) => (typeof r === 'string' ? r : r.name) === 'stream'));

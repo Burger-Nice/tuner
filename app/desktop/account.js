@@ -39,7 +39,7 @@ const when = (t) => new Date(t).toLocaleString('en-GB', { weekday: 'short', hour
 function provider() {
   if (!S.acc) return box('', [row({ icon: 'key', t: 'Sign in', s: 'Xtream Codes or an M3U link', act: 'signin' })]);
   if (noProvider()) return box('', [
-    row({ icon: 'server', t: WORDS.add, s: 'Live TV, its guide and the games you watch come from your TV provider', act: 'addprov' }),
+    row({ icon: 'server', t: WORDS.add, s: 'Live TV, its guide and the games you watch come from your IPTV provider', act: 'addprov' }),
     S.accounts.length ? row({ icon: 'server', t: 'Use a saved one', s: esc(S.accounts.map((a) => a.name).join(' · ')), act: 'switchprov' }) : '',
   ]);
   const f = accountFacts();

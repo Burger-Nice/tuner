@@ -4,6 +4,7 @@
 // The home-network phone page (SPEC 3.5) needs the native side (PORT-NATIVE.md): until TunerPlayer.info() says
 // phonePage, "Send a link from your phone" says it comes with an update, and the setup card's code opens the add-on's own
 // setup page (its Install button puts it in his Stremio account, which airglow then reads).
+import { WORDS } from '../noprov.js';
 import { esc, ic, dot } from '../util.js';
 import { S, settings, on } from '../state.js';
 import * as A from '../addons.js';
@@ -151,11 +152,11 @@ function sheet(a) {
 }
 
 // ---------- adding one: the four ways (SPEC 3.2) ----------
-export function addWays(draw) { redraw = draw; ways(); }   // (the setup page, first.js)
-function ways() {
+export function addWays(draw) { redraw = draw; ways(true); }   // (the setup page, first.js)
+function ways(first = false) {   // (first: from the setup page or Movies, for someone who may never have used Stremio)
   const phone = A.phonePageReady();
   const row = (act, icon, a, b, extra = '', dis = false) => `<div class="ad-lr fx${dis ? ' dis' : ''}" tabindex="-1" data-act="${act}"><span class="ico">${icon}</span><span class="grow"><span class="a">${a}</span><span class="b">${b}</span></span>${extra}</div>`;
-  const ov = openOverlay(`<div class="menu ad-ways"><h3>Add an add-on</h3><div data-col>
+  const ov = openOverlay(`<div class="menu ad-ways"><h3>${first ? WORDS.setFilms : 'Add an add-on'}</h3>${first && !A.addons().length ? '<div class="t-cap" style="padding:0 12px 10px;line-height:20px">New to Stremio? Make a free account on <b>stremio.com</b> and choose your add-ons there first.</div>' : ''}<div data-col>
     ${row('stremio', ic('user'), 'Use your Stremio account', 'Sign in once on your phone. Your add-ons come over', '<small>Easiest</small>')}
     ${row('list', ic('search'), 'Pick from Stremio\'s list', 'Official and community add-ons, chosen with the remote')}
     ${row('phone', ic('phone'), 'Send a link from your phone', phone ? 'For one you set up on a web page. Same home network' : 'Comes with the next Rapt update', '', !phone)}

@@ -5,22 +5,22 @@
 // one), and with a TMDB key Rapt has the streaming services' rows itself.
 import { store } from './state.js';
 import * as A from './addons.js';
-import { anyStreamAddon } from './imdb.js';
+import { anyStreamAddon, anyPlayingAddon } from './imdb.js';
 import { hasKey } from './tmdb.js';
 
 export const SUGGESTED = [{
   id: 'pw.ers.netflix-catalog',
   url: 'https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json',
   name: 'Streaming Catalogs',
-  why: 'A community add-on that lists what\'s on Netflix, Disney+, HBO Max, Prime Video and Apple TV+ in Movies and Series. It only lists them: your other add-ons play the ones they can.',
-  useful: () => anyStreamAddon() && !hasKey(),
+  why: 'A community add-on that lists what\'s on Netflix, Disney+, HBO Max, Prime Video and Apple TV+ in Movies and Series. It only lists them: your other add\u2060-\u2060ons play what they can.',
+  useful: () => anyPlayingAddon() && !hasKey(),
 }];
 const list = () => store.get('suggestList', null) || SUGGESTED;   // (the tests' own add-on)
 export const missing = () => list().filter((s) => !A.addons().some((a) => a.manifest?.id === s.id || a.url === s.url) && (s.useful ? s.useful() : anyStreamAddon() && !hasKey()));
 // Adds it; the text to show either way
 export async function add(s) {
   const r = await A.readManifest(s.url);
-  if (!r.ok || r.manifest.id !== s.id) return { ok: false, text: `${s.name} didn't answer. Add it later in Account › Add-ons.` };
+  if (!r.ok || r.manifest.id !== s.id) return { ok: false, text: `${s.name} didn't answer. You can add it later from Account.` };
   A.addAddon({ url: r.url, manifest: r.manifest }, 'list');
   return { ok: true, text: `${s.name} added` };
 }

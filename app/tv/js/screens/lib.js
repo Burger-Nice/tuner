@@ -14,7 +14,7 @@ import { barHidden, current, go } from '../router.js';
 import { focus } from '../focus.js';
 import { openOverlay, overlayOpen, contextMenu, toast, scrollList, radioMenu, SPIN } from '../ui.js';
 import { anyStreamAddon } from '../imdb.js';
-import { WORDS } from '../noprov.js';
+import { WORDS, stepsHtml } from '../noprov.js';
 import { addWays } from './addons.js';
 import * as SH from '../shelves.js';
 import * as TM from '../tmdb.js';
@@ -120,7 +120,7 @@ export default function lib(kind) {
   const lastTag = () => B.tags(view.f, kind).pop();
   function drawGrid(focusIdx) {
     if (!anyStreamAddon()) {
-      setState(`<div class="state big" style="position:relative;margin:0 auto;left:0;width:680px"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p><p class="st-paid">${WORDS.films[2]}</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="addons">${WORDS.setFilms}</span></span></div>`);
+      setState(`<div class="state big" style="position:relative;margin:-34px auto 0;left:0;width:620px"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b>${stepsHtml()}<p class="st-paid">${WORDS.films[2]}</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="addons">${WORDS.setFilms}</span></span></div>`);
       grid.style.transform = `translateY(${TOP0}px)`;
       return;
     }

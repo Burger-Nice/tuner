@@ -140,6 +140,8 @@ export function forward() {
   restore(s);
   return true;
 }
+// Leaving the sign-in for the page it was opened over (Not now), as it was
+export function returnFrom() { const s = hist.pop(); if (!s) return false; restore(s); return true; }
 export const canBack = () => hist.length > 0;
 export const canForward = () => nav.fwd.length > 0;
 export const refresh = (name = current()) => { if (isShown(name)) defs.get(name).enter?.(els.get(name), currentParams(), { fresh: false }); };

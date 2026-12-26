@@ -37,9 +37,19 @@ function show(name, params, { focusIn = true, fresh = true } = {}) {
   if (focusIn) requestAnimationFrame(() => { if (!inLayer()) focus(s.def.entry?.(s.el) || entryOf(s.el)); });
 }
 
+// What the sign-in was opened over, pushed pages and all: Not now goes back to it (first.js)
+let before = null;
+export function returnFrom() {
+  if (!before) return false;
+  const b = before, top = b.stack[b.stack.length - 1]; before = null;
+  nav.tab = b.tab; nav.stack = b.stack;
+  drawBar(); show(current(), top?.params || null, { fresh: false });
+  return true;
+}
 // Switch tab (clears pushed pages).
 export function go(name, params, opts = {}) {
   const prevTab = nav.tab;
+  if (prevTab !== name) before = name === 'first' && prevTab ? { tab: prevTab, stack: [...nav.stack] } : null;
   nav.stack = [];
   nav.tab = name;
   drawBar();

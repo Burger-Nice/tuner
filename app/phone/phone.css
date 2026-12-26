@@ -1213,7 +1213,7 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .hm-pic .st-wall i { bottom: 0; }
 .hm-pic .st-wall::after { background: rgba(21,19,29,.35); }
 .si-card .chip { min-height: 44px; }
-.sheet .act2.st-two { flex-direction: column-reverse; }
+.sheet .act2.st-two { flex-direction: column; }
 .sheet .act2.st-two > * { flex: none; width: 100%; }
 .sheet .act2.st-two .st-no { order: -1; }
 
@@ -1238,10 +1238,18 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .ac-row[data-act="reportnow"] .rp-bad { margin-top: 1px; }
 .pill.noicon { padding: 0 20px; }
 .st-card .go { color: var(--a-pink-text); }
-.st-card:disabled:active { background: var(--a-surface-1); } .st-card:disabled .go { color: var(--a-ok); }
 .st-you .avatar.none { background: var(--a-surface-3); color: var(--a-text-2); }
 .state.st-live { margin-top: 13vh; padding: 28px 20px; } .state.st-live p, .state.sr-miss p { text-wrap: balance; }
 .state .st-paid { margin-top: 10px; color: var(--a-text-1); }
 .si-err.st-ref { border: 0; background: rgba(255,180,212,.1); box-shadow: inset 0 0 0 1px rgba(255,180,212,.35); }
 .st-ref ~ form #siPass { box-shadow: 0 0 0 2px var(--a-pink-text); }
 .st-allh { margin: 22px 16px 0; padding: 0; } .si-card .st-small { font: var(--ph-sub); } .sr-res .st-tgrid { margin: 10px 16px 24px; }
+.st-steps { list-style: none; margin: 12px 0 4px; padding: 0 20px; text-align: left; font: 500 15px/21px var(--a-font-text); color: var(--a-text-1); }
+.st-steps li { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+.st-steps i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--a-surface-3); font: 700 13px/1 var(--a-font-display); font-style: normal; }
+.sheet .st-steps { margin: -4px 0 14px; } .state .st-steps { display: inline-block; padding: 0; margin: 10px 0 12px; }
+.st-more { display: flex; justify-content: center; gap: 28px; }
+.st-more .ag-link { min-height: 44px; font: 600 15px/20px var(--a-font-text); color: var(--a-pink-text); background: none; border: 0; }
+.sr-field input::placeholder { color: var(--a-text-3); opacity: 1; }
+.st-goes { margin: 12px 0 0 !important; text-align: center; }
+.si-card .si-in + .st-small { margin-top: 6px; }

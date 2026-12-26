@@ -37,7 +37,7 @@ function askAddons() {
 function missing() {
   if (!noProvider()) return '';
   const films = anyStreamAddon();
-  return `<div class="state sr-miss"><b>${films ? 'Channels need a TV provider' : WORDS.searchNone[0]}</b><p>${films ? 'Teams, films and series are here already.' : 'Films and series come from your add-ons, channels from a TV provider.'}</p><div class="st-btns">${films ? '' : `<button class="ghost" data-act="films">${WORDS.setFilms}</button>`}<button class="ghost" data-act="addprov">${WORDS.add}</button></div></div>${q.trim() ? '' : teamGrid()}`;
+  return `<div class="state sr-miss"><b>${films ? 'Channels need an IPTV provider' : WORDS.searchNone[0]}</b><p>${films ? 'Teams, films and series are here already.' : WORDS.searchText}</p><div class="st-btns">${films ? '' : `<button class="ghost" data-act="films">${WORDS.setFilms}</button>`}<button class="ghost" data-act="addprov">${WORDS.add}</button></div></div>${q.trim() ? '' : teamGrid()}`;
 }
 function drawRes() {
   const box = el?.querySelector('.sr-res');

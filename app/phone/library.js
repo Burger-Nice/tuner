@@ -3,7 +3,7 @@
 // context line and the TV's grid 3 across, read page by page (shelves.js Pager).
 // The library is the add-ons', never the provider's VOD (the owner's rule).
 import { cardArt } from '../tv/js/startart.js';
-import { WORDS } from '../tv/js/noprov.js';
+import { WORDS, stepsHtml } from '../tv/js/noprov.js';
 import { filmsSheet } from './starter.js';
 import { on, favList } from '../tv/js/state.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
@@ -26,7 +26,7 @@ function draw() {
   if (!el) return;
   const segs = [['movie', 'Movies'], ['series', 'Series'], ['saved', 'Saved']].map(([k, l]) => `<button class="${k === seg ? 'sel' : ''}" data-seg="${k}">${l}</button>`).join('');
   const top = `<div class="ph-top"><h1>Library</h1><span class="sp"></span><button class="ib" data-act="search" aria-label="Search">${ic('search')}</button>${avatar()}</div><div class="lb-seg">${segs}</div>`;
-  if (seg !== 'saved' && !anyStreamAddon()) { el.innerHTML = `${top}<div class="state st-live"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p><p class="st-paid">${WORDS.films[2]}</p><button class="pill noicon" data-act="bring">${WORDS.setFilms}</button></div>`; return; }
+  if (seg !== 'saved' && !anyStreamAddon()) { el.innerHTML = `${top}<div class="state st-live"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p>${stepsHtml()}<p class="st-paid">${WORDS.films[2]}</p><button class="pill noicon" data-act="bring">${WORDS.setFilms}</button></div>`; return; }
   const sh = seg === 'saved' ? null : shelfNow(), n = sh ? B.count(view.f) : 0;
   const chips = sh ? `<div class="chips lb-lists" style="margin-top:14px">${shelfList(seg).map((s) => `<button class="chip${s.key === sh.key ? ' sel' : ''}" data-shelf="${esc(s.key)}">${esc(s.label)}</button>`).join('')}</div>
     ${strip(seg, view.f, `<button class="ghost sm" data-act="filters">${ic('sliders')}Filters${n ? `<span class="cnt">${n}</span>` : ''}</button><button class="ghost sm" data-act="surprise" aria-label="Surprise me">${B.DICE}${n ? '' : 'Surprise me'}</button>`)}` : '';

@@ -3,7 +3,8 @@
 // Teams, Channels, Films and series, Games, Settings, Pages. Each row has one verb at its right and Enter does it; Shift
 // Enter plays now; digits alone tune (the TV's digit rule). Under the shield no row prints a score or a result.
 import { hm, esc } from '../tv/js/util.js';
-import { S, settings } from '../tv/js/state.js';
+import { S, settings, emit } from '../tv/js/state.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { searchAll, catalog } from '../tv/js/catalog.js';
 import { guideNow, onNow } from '../tv/js/guide.js';
 import { nba, show, bestChannel, isMine, favTeam } from '../tv/js/games.js';
@@ -67,11 +68,12 @@ const nowLine = (ch) => { const p = onNow(guideNow(ch)); return p ? `${programme
 function gameRows(g, add) {
   const ch = bestChannel(g), v = show(g);
   const watch = () => playGame(g);
-  if (g.state === 'in') add('Actions', { icon: ic('play'), title: `Watch ${gname(g)}`, sub: `${ch ? `${cleanCh(ch.name)} · ` : ''}${v.hidden ? 'Score hidden' : 'Live'}`, verb: 'Watch', key: 'Enter', run: watch, play: watch });
+  if (g.state === 'in' && noProvider()) add('Actions', { icon: ic('plus'), title: WORDS.addWatch, sub: gname(g), verb: 'Add', run: () => emit('add-provider') });
+  else if (g.state === 'in') add('Actions', { icon: ic('play'), title: `Watch ${gname(g)}`, sub: `${ch ? `${cleanCh(ch.name)} · ` : ''}${v.hidden ? 'Score hidden' : 'Live'}`, verb: 'Watch', key: 'Enter', run: watch, play: watch });
   if (g.state === 'pre') add('Actions', { icon: ic('bell'), title: rem.isSet(g) ? `No reminder for ${gname(g)}` : `Remind me 10 min before tip-off`, sub: `${gname(g)} · ${hm(g.date)} · a Windows notification`, verb: 'Set', key: 'Ctrl R', run: () => rem.toggle(g) });
-  if (g.state !== 'post') add('Actions', { icon: ic('grid'), title: `Add ${gname(g)} to multiview`, sub: g.state === 'pre' ? `Tunes by itself at ${hm(g.date)}` : 'The next free slot', verb: 'Add', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) });
+  if (g.state !== 'post' && !noProvider()) add('Actions', { icon: ic('grid'), title: `Add ${gname(g)} to multiview`, sub: g.state === 'pre' ? `Tunes by itself at ${hm(g.date)}` : 'The next free slot', verb: 'Add', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) });
   if (hasHighlights(g)) add('Actions', { icon: ic('play'), title: `Highlights of ${gname(g)}`, sub: 'On YouTube', verb: 'Open', run: () => highlights(g, 'open') });
-  if (g.state === 'in' || (g.state === 'post' && canReplay(g))) add('Actions', { icon: ic('tipoff'), title: `Watch ${gname(g)} from tip-off`, sub: 'The replay from the start', verb: 'Watch', run: () => watchFromTipoff(g) });
+  if (!noProvider() && (g.state === 'in' || (g.state === 'post' && canReplay(g)))) add('Actions', { icon: ic('tipoff'), title: `Watch ${gname(g)} from tip-off`, sub: 'The replay from the start', verb: 'Watch', run: () => watchFromTipoff(g) });
   add('Games', gameRow(g));
 }
 function gameRow(g) {
