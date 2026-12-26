@@ -26,6 +26,7 @@ if (target === 'tv') {
   copy('app/phone', 'phone');
   for (const d of ['js', 'brand', 'sounds']) copy(path.join('app/tv', d), path.join('tv', d));
   copy('app/tv/browse.css', 'tv/browse.css');
+  copy('app/tv/people.css', 'tv/people.css');
   for (const f of ['core.js', 'nba.js', 'titles.js']) copy(path.join('app', f), f);
   copy('node_modules/hls.js/dist/hls.min.js', 'node_modules/hls.js/dist/hls.min.js');
   copy('app/phone.html', 'index.html');
@@ -36,7 +37,9 @@ if (target === 'tv') {
 // real address is only in release builds (CI from main) and only used by the installed app; TUNER_REPORTS_DSN (CI's test
 // builds: the fake ingest, or '' for off) overrides it, and a TUNER_TEST build without one sends nothing. Everything injected goes before vendor/sentry.js.
 if (!fs.existsSync(path.join(root, 'app/vendor/sentry.js'))) require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'build-sentry.js')], { stdio: 'inherit' });
+if (target === 'phone' && !fs.existsSync(path.join(root, 'app/vendor/facefind.js'))) require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'build-facefind.js')], { stdio: 'inherit' });
 copy('app/vendor', 'vendor');
+if (target !== 'phone') fs.rmSync(path.join(out, 'vendor/facefind.js'), { force: true });   // (the TV has its own face finder)
 const reports = {
   app: target === 'phone' ? 'iphone' : 'tv',
   release: process.env.VERSION || require(path.join(root, 'package.json')).version,

@@ -39,7 +39,9 @@ module.exports = async (ctx) => {
   console.log('   tile menu:', rows.join(' | '));
   check(!rows[0].includes('Reveal') && !rows.some((r) => r.includes('Reveal') && r.endsWith('*')), 'Reveal is not first and not focused');
   await key('ArrowDown', rows.length - 1, 200); a = await where('reveal row');
-  await key('Enter', 1, 1200); a = await where('after reveal');
+  await key('Enter', 1, 900); a = await where('reveal asks');
+  check(a.act === 'no', 'it asks first, Keep hidden focused');
+  await key('ArrowRight', 1, 200); await key('Enter', 1, 1200); a = await where('after reveal');
   check(a.key === 'g:401909867', `focus stays on the tile after Reveal (${a.key})`);
   console.log('   tile now:', await ev(() => document.activeElement.innerText.replace(/\s+/g, ' ')));
   console.log('   rec now:', await ev(() => document.querySelector('[data-s="team"] .nb-rec')?.innerText.replace(/\s+/g, ' ')));

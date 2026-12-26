@@ -8,8 +8,8 @@ import { S, on, store, scoped, settings, markWatched, favList, isFav, toggleFav 
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
 import { nba, myGame, clockVars, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
-import { hasHighlights, highlightsLead } from '../tv/js/highlights.js';
-import { highlights, hlRow } from './nbakit.js';
+import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote, highlightsMain } from '../tv/js/highlights.js';
+import { highlights, hlRow, revealIds } from './nbakit.js';
 import { WINDOW, morningGame, heroRow, canReplay, findReplays, replaysOf, programmeView, videoMask } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playLive, playGame } from '../tv/js/player.js';
@@ -24,7 +24,7 @@ import * as TM from '../tv/js/tmdb.js';
 import { analyse, capFor, glowOf } from '../tv/js/art.js';
 import { avatar, ic, esc, push, go, isShown, menu, sheet, longPress, facts, crestImg, tileOf, cleanCh } from './ui.js';
 import { gameCard, posterCard, dayWord } from './cards.js';
-import { openTitle } from './detail.js';
+import { openTitle, playNow } from './detail.js';
 import { tipsIn } from '../tv/js/nba/common.js';
 
 let el, lines = [], lit = 0, rows = [], page = null, film = null, shows = [], picT = 0, picKey = '', hist = null;
@@ -146,9 +146,10 @@ function lineView(l) {
       v.verb = 'Game page'; v.noplay = true; v.right = replaysOf(g)?.length ? ['tipoff', 'Watch again'] : hasHighlights(g) ? ['highlights', 'Highlights'] : null;
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
-    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', hidHtml()]; } v.verb = 'Highlights on YouTube'; v.noplay = false; v.right = null; }   // (the game page is in the … menu: no room for both)
+    if (highlightsLead(g)) { if (row) v.facts = ['Last night', 'Score hidden']; if (hid) v.meta = ['Ended']; v.verb = highlightsMain(g).label; v.noplay = false; v.icon = highlightsMain(g).icon; v.right = null; if (highlightsOpened(g)) { v.right = ['reveal', 'Reveal score']; v.two = true; } }   // (the game page is in the … menu: no room for both)
     const ra = recordFor(g.away).text, rh = recordFor(g.home).text;
     v.line = ra || rh ? `${g.home.name === g.home.name ? '' : ''}${g.away.name} ${ra || '–'} · ${g.home.name} ${rh || '–'}${g.state !== 'pre' && (hid || live) ? ' · as of tip-off' : ''}` : '';
+    if (g.state === 'post') { v.line = ''; v.meta = [hid ? 'Ended' : 'Final']; if (highlightsLead(g) && highlightsNote(g)) v.meta.push(highlightsNote(g).line); }   // (the picture right above has the score and the records)
     v.pic = { kind: 'game', g };
     return v;
   }
@@ -176,12 +177,12 @@ const pct = (p) => (p?.d ? Math.min(100, (p.t / p.d) * 100) : 0);
 
 // ---------- drawing ----------
 function cardHtml(v) {
-  const title = v.logo ? `<img class="logo" src="${esc(v.logo)}" alt="${esc(v.big)}" onerror="this.outerHTML='<div class=&quot;big&quot;>${esc(v.big).replace(/'/g, '')}</div>'">` : `<div class="big">${esc(v.big)}</div>`;
+  const title = v.logo ? `<img class="logo" src="${esc(v.logo)}" alt="${esc(v.big)}" onerror="this.outerHTML='<div class=&quot;big&quot;>${esc(v.big).replace(/'/g, '')}</div>'">` : v.kind === 'game' ? `<button class="big gp" data-act="game">${esc(v.big)}${ic('chevR')}</button>` : `<div class="big">${esc(v.big)}</div>`;   // (a game's name opens its page)
   const meta = (v.meta || []).filter(Boolean).map((x) => (typeof x === 'string' ? x : x));
   const off = S.offline ? '<div class="off">Needs a connection to play</div>' : '';
   return `<div class="hm-card${v.sharp ? ' sharp' : ''}" data-line="${lit}"><div class="ey">${esc(v.ey)}${v.live ? '<span class="live sm">Live</span>' : ''}</div>${title}
     <div class="facts">${facts(meta)}</div>${v.line ? `<div class="line">${esc(v.line)}</div>` : ''}${v.bar != null ? `<div class="bar4" style="--p:${v.bar}%"><i></i></div>` : ''}${off}
-    <div class="act"><button class="pill${v.noplay ? ' noicon' : ''}" data-act="primary">${v.noplay ? '' : ic('play')}${esc(v.verb)}</button>${v.right ? `<button class="ghost" data-act="${v.right[0]}">${esc(v.right[1])}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More">${ic('more')}</button></div></div>`;
+    <div class="act${v.two ? ' two' : ''}"><button class="pill${v.noplay ? ' noicon' : ''}" data-act="primary">${v.noplay ? '' : ic(v.icon || 'play')}${esc(v.verb)}</button>${v.right ? `<button class="ghost" data-act="${v.right[0]}">${esc(v.right[1])}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More">${ic('more')}</button></div></div>`;
 }
 function lineRow(v, i) {
   const fs = (v.facts || []).filter(Boolean).map((x) => (typeof x === 'string' ? esc(x) : x.html)).join(' · ');
@@ -331,11 +332,12 @@ function rowMenu(r, x) {
   if (x.cont) return contMenu(x.cont.item);
   if (r.live === 'nba' || r.type === 'game') {
     const g = x;
-    return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, hlRow(g), g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) }]);
+    return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, hlRow(g), g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }, show(g).hidden && g.state !== 'pre' ? { label: 'Reveal score', icon: 'eye', run: () => revealIds([g.id], draw) } : null]);
   }
   if (r.live === 'channels' || r.type === 'channel') return menu(cleanCh(x.name), [{ label: 'Tune', icon: 'play', run: () => tune(x) }, { label: isFav(x) ? 'Remove from Saved' : 'Save', icon: 'star', run: () => toggleFav(x) }]);
   const t = SH.asTitle(x, x.imdb || x.id);
   menu(x.name, [
+    { label: 'Play now', icon: 'play', run: () => playNow(x) },
     { label: 'Details', icon: 'chevR', run: () => openTitle(x) },
     { label: isFav(t) ? 'Remove from Saved' : 'Save', icon: 'heart', run: () => toggleFav(t) },
     r.live ? null : { label: 'Not interested', icon: 'close', run: () => { R.notWanted(x); r.items = (r.items || []).filter((y) => y !== x); draw(); } },
@@ -364,6 +366,7 @@ function lineAct(act) {
     }
     if (act === 'tipoff') return watchFromTipoff(g);
     if (act === 'highlights') return highlights(g);
+    if (act === 'reveal') return revealIds([g.id], draw);
     if (act === 'golive') return playGame(g);
     if (act === 'game') return push('game', { id: g.id });
     if (act === 'guide') return go('live');
@@ -387,7 +390,7 @@ function openTitleOf(it) {
   return openTitle({ kind: 'movie', id: it.id, imdb: /^tt/.test(it.id) ? it.id : '', name: it._title || it.name, poster: it.poster, _prov: !it.copy || it.copy.source === 'provider' ? it.id : null });
 }
 function lineMenu(l) {
-  if (l.kind === 'game') { const g = l.g; return menu(`${g.away.name} at ${g.home.name}`, [hlRow(g), { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }, g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, { label: 'NBA', icon: 'ball', run: () => go('nba') }]); }
+  if (l.kind === 'game') { const g = l.g; return menu(`${g.away.name} at ${g.home.name}`, [hlRow(g), { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }, g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'Watch from tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, show(g).hidden && g.state !== 'pre' ? { label: 'Reveal score', icon: 'eye', run: () => revealIds([g.id], draw) } : null, { label: 'NBA', icon: 'ball', run: () => go('nba') }]); }
   if (l.kind === 'cont') return contMenu(l.p.item);
   if (l.kind === 'ch') return menu(cleanCh(l.ch.name), [{ label: isFav(l.ch) ? 'Remove from Saved' : 'Save', icon: 'star', run: () => toggleFav(l.ch) }, { label: 'Open the guide', icon: 'chevR', run: () => go('live') }]);
   if (l.kind === 'film') return menu(l.it.name, [{ label: 'Details', icon: 'chevR', run: () => openTitle(l.it) }, { label: 'Save', icon: 'heart', run: () => toggleFav(SH.asTitle(l.it, l.it.imdb || l.it.id)) }]);

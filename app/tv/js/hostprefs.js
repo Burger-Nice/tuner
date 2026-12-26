@@ -21,6 +21,7 @@ export const prefRow = {
   submode: (row) => row({ icon: 'cc', t: 'Subtitles', v: { always: 'Always', foreign: 'Foreign sound only', off: 'Off' }[subSettings().mode], act: 'submode' }),
   subsounds: (row) => row({ icon: 'cc', t: 'Subtitles with sounds', s: 'Lines like [door slams] and who is speaking', v: SOUNDS[subSettings().sounds ? 'prefer' : 'leave'], act: 'subsounds' }),
   subonline: (row) => row({ icon: 'globe', t: 'Find subtitles online', s: 'OpenSubtitles, when a copy has none in your languages', tog: subSettings().online, act: 'subonline' }),
+  who: (row) => row({ icon: 'user', t: 'Who is that? on pause', s: 'Names the actors in a paused film or episode. Worked out on this device', tog: settings().whoOnPause !== false, act: 'who' }),
   guidecheck: (row) => row({ icon: 'list', t: 'Check the guide', s: 'What your provider sends for the last channel you watched', act: 'guidecheck' }),
 };
 
@@ -34,6 +35,7 @@ export function prefAct(a, { radio, sheet, toast, draw, here }) {
   else if (a === 'submode') radio('Subtitles', Object.entries(MODES).map(([v, l]) => ({ v, l })), subSettings().mode, (v) => { saveSubSettings({ subMode: v }); draw(); }, { sub: 'Off still lists them in the player' });
   else if (a === 'subsounds') radio('Subtitles with sounds', Object.entries(SOUNDS).map(([v, l]) => ({ v, l })), subSettings().sounds ? 'prefer' : 'leave', (v) => { saveSubSettings({ subSounds: v }); draw(); }, { sub: 'Leave out picks plain subtitles when there are both' });
   else if (a === 'subonline') { saveSubSettings({ subOnline: !subSettings().online }); draw(); }
+  else if (a === 'who') { saveSettings({ whoOnPause: s.whoOnPause === false }); draw(); }
   else if (a === 'guidecheck') guideCheck(sheet, toast, here);
   else return false;
   return true;

@@ -5,6 +5,7 @@ import { hm, sized, teamPalette } from '../tv/js/util.js';
 import { progressOf, inProgress } from '../tv/js/state.js';
 import { show, clockText, isMine, favTeam, recordFor, shielded, behindReplay, replayProgress, liveByClock } from '../tv/js/games.js';
 import { replaysOf, videoMask } from '../tv/js/catchup.js';
+import { onlyHighlights } from '../tv/js/highlights.js';
 import { ic, esc, crestImg } from './ui.js';
 
 const team = (t) => ({ ...t, logo: t.logo || window.NBA?.logoFor?.(t.abbr) || '' });
@@ -30,7 +31,8 @@ export function gameCard(g0, { wide = true } = {}) {
   else plate = `<span class="plate"><span class="x"><span${fin && aw < hw ? ' style="opacity:.6"' : ''}>${esc(g.away.score)}</span><span${fin && hw < aw ? ' style="opacity:.6"' : ''}>${esc(g.home.score)}</span></span></span>`;
   const rec = (t) => (v.hidden || behind ? '' : recText(t));
   const row = (t, lose) => `<div class="tr${t.abbr === favTeam() ? ' mine' : ''}${lose ? ' lose' : ''}"><span class="tedge" style="--te:${edge(t)}"></span>${crestImg(team(t), 26)}<span class="nm">${esc(t.name)}</span><span class="rc">${rec(t)}</span></div>`;
-  const discs = `<span class="hv"><span class="d" data-gd="watch" data-tip="Watch · Shift Enter">${ic('play')}</span><span class="d" data-gd="mv" data-tip="Add to multiview · Ctrl M">${ic('grid')}</span><span class="d" data-gd="more" data-tip="More · right-click">${ic('more')}</span></span>`;
+  const only = onlyHighlights(g0);
+  const discs = `<span class="hv"><span class="d" data-gd="watch" data-tip="${only ? 'Highlights on YouTube' : 'Watch'} · Shift Enter">${ic('play')}</span>${g0.state === 'post' ? '' : `<span class="d" data-gd="mv" data-tip="Add to multiview · Ctrl M">${ic('grid')}</span>`}<span class="d" data-gd="more" data-tip="More · right-click">${ic('more')}</span></span>`;
   return `<button class="gcard${wide ? '' : ' sm'}" data-g="${esc(g0.id)}" draggable="true"><div class="st${mine ? ' mine' : ''}">${st}${tv}</div><div class="teams">${row(g.away, fin && aw < hw)}${row(g.home, fin && hw < aw)}</div>${plate}${discs}</button>`;
 }
 // 'TONIGHT 02:00' words for a game day (the night rule: a tip-off before 06:00 is the evening before)
@@ -45,11 +47,11 @@ export function dayWord(t) {
 }
 const pct = (p) => (p?.d ? Math.min(100, (p.t / p.d) * 100) : 0);
 // 2:3 poster with its caption (name, year · runtime · rating); a 4K chip where a copy is known, MKV when nothing plays here
-export function posterCard(it, i, { q = '', mkv = false } = {}) {
+export function posterCard(it, i, { q = '', mkv = false, sub } = {}) {
   const mk = videoMask(it);
   if (mk) return `<button class="poster" data-i="${i}"><div class="box"><div class="noart">${ic('eyeOff')}<br>${esc(mk.title)}</div></div><div class="cap">${esc(mk.title)}<small>${esc(mk.kind === 'game' ? mk.meta : 'Name hidden')}</small></div></button>`;
   const p = it.kind === 'movie' ? progressOf({ kind: 'movie', id: it.imdb || it.id }) : null;
-  const meta = [it.year || '', it.runtime ? `${Math.floor(it.runtime / 60) ? `${Math.floor(it.runtime / 60)}h ` : ''}${it.runtime % 60}m` : '', it.rating ? (+it.rating).toFixed(1) : ''].filter(Boolean).join(' · ');
+  const meta = sub ?? [it.year || '', it.runtime ? `${Math.floor(it.runtime / 60) ? `${Math.floor(it.runtime / 60)}h ` : ''}${it.runtime % 60}m` : '', it.rating ? `★ ${(+it.rating).toFixed(1)}` : ''].filter(Boolean).join(' · ');
   const art = it.poster ? `<img src="${esc(sized(String(it.poster).replace(/\/poster\/(medium|large)\//, '/poster/small/'), 342))}" alt="" loading="lazy" decoding="async">` : `<div class="noart">${esc(it.name)}</div>`;
   return `<button class="poster" data-i="${i}"><div class="box">${art}${q ? `<span class="q">${esc(q)}</span>` : ''}${p && inProgress(p) ? `<div class="pb"><i style="--p:${pct(p)}%"></i></div>` : ''}<span class="hv"><span class="d" data-pd="play" data-tip="Play now · Shift Enter">${ic('play')}</span><span class="d" data-pd="more" data-tip="More · right-click">${ic('more')}</span></span></div><div class="cap">${esc(it.name)}<small>${esc(meta)}</small></div></button>`;
 }

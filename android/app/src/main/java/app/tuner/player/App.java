@@ -8,8 +8,8 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        // (the clock test's reader has a process of its own, which needs none of this)
-        if (android.os.Build.VERSION.SDK_INT >= 28 && getProcessName().endsWith(":reader")) return;
+        // (the clock test's reader and the face finder have a process of their own, which needs none of this)
+        if (android.os.Build.VERSION.SDK_INT >= 28 && (getProcessName().endsWith(":reader") || getProcessName().endsWith(":faces"))) return;
         Reports.start(this);
         if (Reports.started) new Thread(() -> Reports.lastExit(this), "reports-exit").start();
     }

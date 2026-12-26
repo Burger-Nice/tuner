@@ -490,9 +490,13 @@ public class PlayerActivity extends AppCompatActivity {
             }
             // Back on Up next set the pause at the end: the picture holds its last frame and the end card shows (5.1)
             @Override public void onPlayWhenReadyChanged(boolean ready, int reason) {
+                if (who != null) { if (ready || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) who.gone(); else who.paused(); }
                 // (a film's next copy got ready behind the home screen: it waits there, paused, until Rapt is back in front)
                 if (ready && stopped) { resumeAfterStop = true; player.pause(); return; }
                 if (!ready && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && !live && rp == null && stayIndex == index && player.hasNextMediaItem()) showEndCardSoon();
+            }
+            @Override public void onPositionDiscontinuity(@NonNull Player.PositionInfo from, @NonNull Player.PositionInfo to, int reason) {
+                if (who != null && reason == Player.DISCONTINUITY_REASON_SEEK && !player.getPlayWhenReady()) who.paused();   // (another picture now)
             }
             @Override public void onRenderedFirstFrame() {
                 vodWaits = 0;
@@ -564,6 +568,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (subs != null) subs.itemChanged(index);   // (the app sends the next episode's subtitles)
                 if (skips != null && reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) skips.itemStarted(cur, index, ended || (wd > 0 && wp >= wd * 0.8));
                 vod.setItem(cur, index < ring.size() - 1);
+                if (who != null) who.gone();
                 view.setResizeMode(resizeMode(pictureFor(cur)));
                 vod.show();
                 TunerPlayerPlugin.emit(event("track"));
@@ -586,6 +591,7 @@ public class PlayerActivity extends AppCompatActivity {
             handler.post(tick);
         } else {
             vod = new VodControls(this, player, root);
+            who = new Who(this, root);
             skips = new Skips(this, player, root);
             skips.itemStarted(cur, index, false);
             Reports.lastPlay.clear();
@@ -1307,6 +1313,39 @@ public class PlayerActivity extends AppCompatActivity {
         updateBug();
         hintsChanged();
     }
+    // ---------- Who is that? (Who.java) ----------
+    private Who who;
+    View pictureView() { return view.getVideoSurfaceView(); }
+    boolean controlsUp() { return vod != null && vod.visible(); }
+    boolean panelOpen() { return open != null; }
+    void whoAlpha(float f) { if (who != null) who.alpha(f); }
+    /** Back from the cast: the paused picture with its controls and names. */
+    void closeWho(boolean button) { closeOverlay(); if (vod != null) { vod.show(); if (button) vod.focusWho(); } }
+    void subtitles(boolean on) { if (view.getSubtitleView() != null) view.getSubtitleView().setVisibility(on ? View.VISIBLE : View.INVISIBLE); }
+    void openWho() { if (who != null) who.open(true); }
+    /** The whole picture beside the cast while that is up (left: where the list ends, px), so that nobody in it is behind the
+     *  list; 0: the picture fills the screen again. */
+    void whoSide(int left) {
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
+        int end = left > 0 ? Ui.dp(48) : 0;
+        if (lp.leftMargin == left && lp.rightMargin == end) return;
+        lp.setMargins(left, 0, end, 0);
+        view.setLayoutParams(lp);
+    }
+    /** The names are up: the picture is what he looks at now, so it isn't dimmed. */
+    void whoClear(boolean on) { if (vod != null) vod.clear(on); }
+    int[] labelBox() { return vod == null ? null : vod.labelBox(); }
+    void whoButton(String label) { if (vod != null) vod.setWho(label); }
+    /** Opened while it plays: it stands still first (the picture is the question). True when it was playing. */
+    boolean pauseForWho() { if (player == null || !player.getPlayWhenReady()) return false; player.pause(); return true; }
+    /** Another moment to look at, from the cast (nobody was found in this one). */
+    void whoSeek(long ms) {
+        if (player == null) return;
+        long d = player.getDuration(), to = Math.max(0, player.getCurrentPosition() + ms);
+        player.seekTo(d != C.TIME_UNSET && d > 0 ? Math.min(d - 1000, to) : to);
+        recordSeek();
+    }
+    void whoDraw() { if (who != null) who.draw(); }
     boolean isOpen(Overlay o) { return o != null && open == o; }
     void cardGone(Card c) { if (rp != null) rp.cardClosed(c); if (ho != null) ho.cardClosed(c); }
     void closeOverlay() {
@@ -1540,6 +1579,7 @@ public class PlayerActivity extends AppCompatActivity {
                 : disabled(row("Subtitles", live ? "No subtitles on this channel" : "No subtitles in this file", null, "cc", null)));
         items.add(audioTracks > 1 ? row("Audio", null, audioValue(), "audio", () -> openAudio(true))
                 : disabled(row("Audio", audioTracks == 1 ? audioValue() : "One audio track", null, "audio", null)));
+        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, and names" : "Names") + " the actors in the picture", null, "user", () -> who.open(false)));
         items.add(row("Picture size", live ? "This channel" : "This title", PICTURE_NAMES[pictureIndex(pictureFor(cur))], "pic", this::openPicture2));
         items.add(row("Quality", qualityDetails(player.getVideoFormat()), qualityName(player.getVideoFormat()), "quality", () -> openQuality(true)));
         if (!items.contains(conn)) items.add(conn);
@@ -1575,7 +1615,7 @@ public class PlayerActivity extends AppCompatActivity {
             ListPanel.Item sk = skips != null && rp == null ? skips.optionsRow() : null;   // episodes: the last row (skip SPEC 4.1)
             if (sk != null) items.add(sk);
         }
-        for (ListPanel.Item it : items) it.chevron = it.ok != null && it.value != null && !"On".equals(it.value) && !"Off".equals(it.value);
+        for (ListPanel.Item it : items) it.chevron = it.ok != null && it.value != null && !"On".equals(it.value) && !"Off".equals(it.value) || "user".equals(it.icon);
         p.source(ListPanel.of(items), focusRow != null && items.contains(focusRow) ? items.indexOf(focusRow) : 0);
         focusRow = null;
         optFromLeft = false;
@@ -2700,6 +2740,7 @@ public class PlayerActivity extends AppCompatActivity {
                 }
                 case "versions": versions = new JSONObject(arg); if (vod != null && vod.visible()) fillWhat(vod); if (open instanceof ListPanel && "Quality".contentEquals(((ListPanel) open).title.getText())) openQuality(qualityFromOptions); break;
                 case "subs": if (subs != null) subs.command(arg); break;
+                case "who": if (who != null) who.command(new JSONObject(arg)); break;   // the names and the cast (app/tv/js/who/tv.js)
                 case "segments": if (skips != null) skips.command(arg); break;   // an item's intro, recap and credits (skip SPEC 9.5)
                 case "copy": if (ho != null) ho.copy(new JSONObject(arg)); break;   // a copy's link, asked for with need: copy
                 case "queue-next": queueNext(new JSONObject(arg)); break;
@@ -2943,7 +2984,7 @@ public class PlayerActivity extends AppCompatActivity {
     // with the TV on its own home screen the page may sleep.
     private final Runnable pageAwake = new Runnable() { @Override public void run() { TunerPlayerPlugin.wakePage(300); handler.postDelayed(this, 25000); } };
 
-    @Override protected void onStop() { super.onStop(); stopped = true; stopClockTest(); handler.removeCallbacks(pageAwake); cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
+    @Override protected void onStop() { super.onStop(); stopped = true; stopClockTest(); if (who != null) who.stop(); handler.removeCallbacks(pageAwake); cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
     // Live, left for more than 10 s: onStart tunes afresh whatever happens, so the stream, its decoder and its buffer are
     // let go meanwhile (the provider counts one stream less, and another app gets the memory).
     private final Runnable freeStream = () -> { if (this.stopped && live && player != null && !isFinishing()) releasePlayback(); };
@@ -2968,6 +3009,7 @@ public class PlayerActivity extends AppCompatActivity {
         handler.removeCallbacksAndMessages(null);
         if (subs != null) subs.drawer.stop();
         if (skips != null) skips.release();
+        if (who != null) who.stop();
         cancelChecks();
         try { if (netCb != null) ((ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCb); } catch (Exception ignored) {}
         try { if (debug != null) unregisterReceiver(debug); } catch (Exception ignored) {}
@@ -3951,7 +3993,6 @@ public class PlayerActivity extends AppCompatActivity {
     FrameLayout rootView() { return root; }
 
     // ---------- what Skips asks (design/ui-v1/skip) ----------
-    boolean controlsUp() { return vod != null && vod.visible(); }
     /** Where the scrims and dims go: just above the picture (and under the subtitles). */
     int overlayBase() { return root.indexOfChild(view) + 1; }
     /** The 2 min pause fade takes the hint bar with it. */
@@ -3988,7 +4029,6 @@ public class PlayerActivity extends AppCompatActivity {
         } catch (Exception ignored) {}
         return "";
     }
-    boolean panelOpen() { return open != null; }
     boolean scrubbing() { return vod != null && vod.scrubbing(); }
     long lastKeyAt() { return lastKeyAt; }
     boolean bumpHint(String where) { return bump(where); }

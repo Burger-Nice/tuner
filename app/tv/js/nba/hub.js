@@ -108,7 +108,7 @@ function heroAct(act, b) {
     if (g.state === 'post' || (g.state === 'pre' && (g.date - Date.now() > 3 * 3600e3 || !ch))) return push('game', { id: g.id });   // (the hero's "Game page")
     return playGame(g);
   }
-  if (act === 'reveal') return reveal(g.id);
+  if (act === 'reveal') return revealIt({ dataset: { g: g.id }, hasAttribute: () => true });   // (asks first: it's for good)
   if (act === 'box') return push('game', { id: g.id, tab: g.home.abbr === favTeam() ? 'home' : 'away' });
   if (act === 'plays') return push('game', { id: g.id, tab: 'plays' });
 }
@@ -130,6 +130,7 @@ export default {
     root.addEventListener('tvhold', (e) => {
       const hb = e.target.closest('.hero-plate [data-act]');
       if (hb && el._mine && heroHold(el._mine, hb.closest('[data-row-kind]')?.dataset.rowKind, hb.dataset.act)) return;
+      if (hb && el._mine && highlightsLead(el._mine)) return gameMenu(hb, el._mine);   // (the same menu as the other games')
       const card = e.target.closest('.gc');
       if (card) gameMenu(card, games.find((g) => g.id === card.dataset.g));
     });

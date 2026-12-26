@@ -34,6 +34,8 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     YouTube; the `acct` Worker finds which one (`worker/src/highlights.js`, the `YT_KEY` secret), else a search. Never show a
     video's title, nor its length while the game is hidden; a hidden game asks before a search. With no replay and a provider that keeps
     no recordings (`highlightsLead`) it is the main button everywhere and the replay controls go. Test: `tests/highlights.js tv|desktop|phone <outdir>`.
+  - Trailers of films and series (`design/ui-v1/trailers/SPEC.md`): `js/trailers.js`, all three apps: which video (TMDB, then Cinemeta, then the
+    provider), opened by `js/youtube.js` (the highlights use it too). No trailer known, no button. Test: `tests/trailers.js tv|desktop|phone <outdir>`.
   - `js/league.js` the Team/League pages' ESPN data (peek/want, kept in IndexedDB, 'league' events).
   - `js/screens/nba.js` the NBA tab host: section row `Games · [crest] team · Standings · Leaders · Team stats · News`,
     each section a module in `js/nba/` (hub, standings, leaders, teamstats, news, team, player sheet, picker, common).
@@ -76,6 +78,9 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `titles.json` in the `ratings` release (its store: the draft release `moods-work`, don't delete it); `js/alike.js` reads it,
     `js/moods.js`, `js/morelike.js` use it. Taught by `scripts/moods.txt` (→ `build-moods.js` → `js/moods-data.js`, the lists the app
     has without the file) and `scripts/moods/checked.txt` (a wrong title: add a line there). Tests: `tests/moods-test.js`, `tests/alike.js`, `tests/tv/alike.js`.
+  - Actors and directors (`design/ui-v1/people/SPEC.md`): `js/people.js` (a title's people, a person's page, which credits count), `people.css`;
+    `openPerson({ tmdb, imdb, name, photo })` in `js/screens/person.js` (TV) and `person.js` (Windows and iPhone, one file, copied).
+    Tests: `tests/people.js <outdir> [desktop|phone]`, `tests/tv/people.js`.
   - Continue watching is always Home's first row on all three apps (`rows.js` `pinFirst`; what is in it: `homeplan.js`
     `watchingNow`). Its card on Windows and iPhone is `js/contcard.js` (`.cw` in each app's CSS); the TV draws its own.
   - One look. The second look that was being built beside it (the Rapt layout, behind a Look switch) was dropped and
@@ -106,6 +111,11 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     - `tests/tv/reports-leak.js` (`serve.sh` starts the fake ingest `tests/mock-sentry.js` on :8791)
     - the emulator's leak probe
   - Our own errors throw `AppError(code, text)`: the text is shown on screen, and the code is what a report carries.
+- Who is that? (`design/ui-v1/who/SPEC.md`): a paused film or episode, its faces matched to the cast on the device. `js/who/`
+  (`engine.js` the sums, the same as the TV's `FaceMath.java`: change both; `cast.js`, `who.js`, `match.js` the rule, `castsheet.js`
+  Windows and iPhone, `tv.js`). TV: `Who.java`, `FaceReader.java` (process `:faces`). Windows: `faces.js`, `faces-helper.js`,
+  `app/desktop/who.js`. iPhone: the cast only, built but switched off until it scores 8.5 (`CAST_HERE` in `phone/player.js`; `app/phone/facefind.js` finds where a photo's face is, to crop it). Never TMDB here (its terms, SPEC 2). Models: `scripts/fetch-faces.js`, not in the
+  repo. Tests: `tests/who/engine-test.js`, `tests/who/app.js desktop|phone|tv <outdir>`, `FaceMathTest`, `tests/who/measure.js` (CI only).
 - When your team scores (`design/ui-v1/score-lights/SPEC.md`): the TV's lights (Ambilight) or a glow along the picture's edge
   flash as the picture shows the basket. `js/scoreflash.js` (Account > NBA, the TV's code, Try the flash); native `Cheer.java`
   (which basket is due, never early, only on a synced channel), `Ambilight.java` (Philips' JointSpace v6, this device only),

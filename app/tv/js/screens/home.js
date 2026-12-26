@@ -19,9 +19,9 @@ import { cleanCh, chName } from '../names.js';
 import { resumeItem, openTitle } from '../actions.js';
 import { launchOpen, launchDone } from '../launch.js';
 import { ringFor, ringName } from '../ring.js';
-import { gameMenu, highlightsFrom } from '../gamemenu.js';
-import { hasHighlights, highlightsLead } from '../highlights.js';
-import { tipsIn } from '../nba/common.js';
+import { gameMenu, highlightsFrom, highlightsItem } from '../gamemenu.js';
+import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote, highlightsMain, revealText } from '../highlights.js';
+import { tipsIn, gameName } from '../nba/common.js';
 import { morningGame, WINDOW, findReplays, replaysOf, programmeView, heroRow, videoMask, sourceCaption } from '../catchup.js';
 import { heroAct, heroHold, resumeGame, watchFromTipoff, playProgramme } from '../replay.js';
 import { resumeAddonItem } from '../titlecopies.js';
@@ -269,7 +269,7 @@ function lineView(l) {
       v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : hasHighlights(g) ? 'Highlights' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
-    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', v.meta[2]]; } v.verb = 'Highlights on YouTube'; v.play = true; v.right = 'Game page'; v.hold = 'More'; }   // (no room for a longer hint)
+    if (highlightsLead(g)) { if (row) v.facts = ['Last night', 'Score hidden']; if (hid) v.meta = ['Ended']; v.verb = highlightsMain(g).label; v.play = !highlightsNote(g); v.right = highlightsOpened(g) ? 'Reveal score' : 'Game page'; v.hold = 'More'; if (highlightsNote(g)) v.meta.push(highlightsNote(g).line); }   // (no room for a longer hint)
     const ra = recLine(g.away, g), rh = recLine(g.home, g);
     // the morning after: where the replay is and until when ("US: ESPN HD · replays until Thu 29 · late")
     if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
@@ -308,12 +308,13 @@ function compactHtml(v) {
 function cardHtml(v) {
   const title = okLogo(v.logo) ? logoHtml(v.logo, v.big, 56, 340, 'hf-lg') : `<div class="big${String(v.big).length > 18 ? ' long' : ''}">${esc(v.big)}</div>`;
   const hints = [pill(v.verb, v.play)];
-  if (v.right && R.hintShown(v.kind, 'right')) hints.push(`<span>${K.right}${esc(v.right)}</span>`);
-  if (v.hold && R.hintShown(v.kind, 'hold')) hints.push(`<span>${K.hold}${esc(v.hold)}</span>`);
+  if (v.right && (v.right === 'Reveal score' || R.hintShown(v.kind, 'right')))   // (Reveal took Game page's place: always said)
+    hints.push(`<span>${K.right}${esc(v.right)}</span>`);
+  if (v.hold && (v.right === 'Reveal score' || R.hintShown(v.kind, 'hold'))) hints.push(`<span>${K.hold}${esc(v.hold)}</span>`);
   const off = S.offline ? '<div class="off">Needs a connection to play</div>' : '';
   return `<div class="ey">${esc(v.ey)}${v.live ? '<span class="a-live compact">Live</span>' : ''}</div>${title}
     <div class="meta" data-fit>${v.metaHtml || facts(v.meta || [])}</div>${v.line ? `<div class="line">${esc(fitWords(v.line, 434))}</div>` : ''}${v.bar != null ? `<div class="bar"><i style="width:${v.bar}%"></i></div>` : ''}${off}
-    <div class="hint">${hints.join('')}</div>`;
+    <div class="hint${v.right === 'Reveal score' ? ' tight' : ''}">${hints.join('')}</div>`;
 }
 function drawLineup(keepKey) {
   const was = keepKey || (document.activeElement?.closest?.('.hf-lineup') ? document.activeElement.dataset.key : lines[lit] ? lineKey(lines[lit]) : '');
@@ -747,6 +748,7 @@ function lineAct(l, act) {
   if (l.kind === 'ch') { if (act === 'ok') return tune(l.ch); return go('live', { ch: l.ch.id }); }
   if (l.kind === 'pick' && act === 'ok') return pickSheet();
 }
+const askReveal = (g) => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: revealText(), yes: 'Reveal', risky: true, no: 'Keep hidden', onYes: () => reveal(g.id) });
 function gameAct(g, v, act) {
   const kind = v.row;
   if (act === 'ok') {
@@ -758,6 +760,7 @@ function gameAct(g, v, act) {
   // Right: the line's "more"
   const r = v.right;
   if (r === 'From tip-off' || r === 'Watch again') return watchFromTipoff(g);
+  if (r === 'Reveal score') return askReveal(g);
   if (r === 'Highlights') return highlightsFrom(document.activeElement, g);
   if (r === 'Back to live') return heroAct(g, kind, 'golive');
   if (r === 'Guide') return go('live', bestChannel(g) ? { ch: bestChannel(g).id } : undefined);
@@ -798,10 +801,10 @@ function lineHold(l, node) {
     const ch = bestChannel(g);
     if (g.state === 'in') rowsM.push({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'live', label: 'Other channels', run: () => otherFeeds(g) });
     if (g.state === 'pre' && ch) rowsM.push({ icon: 'play', label: 'Watch pre-game', run: () => playGame(g) });
-    if (hasHighlights(g)) rowsM.push({ icon: 'play', label: 'Highlights on YouTube', run: () => highlightsFrom(node, g) });
-    if (hid) rowsM.push({ icon: 'eyeOff', label: 'Reveal score', run: () => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'The score, the clock and the records show everywhere.', yes: 'Reveal', no: 'Keep hidden', onYes: () => reveal(g.id) }) });
+    if (hasHighlights(g)) rowsM.push(highlightsItem(node, g));
     rowsM.push({ icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) }, { icon: 'chevR', label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) }, { icon: 'chevR', label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) });
-    return contextMenu(node, rowsM);
+    if (hid) rowsM.push({ icon: 'eye', label: 'Reveal score', run: () => askReveal(g) });
+    return contextMenu(node, rowsM, { title: gameName(g), scrim: true });
   }
   if (l.kind === 'ch') return chMenu(node, l.ch);
 }
@@ -829,7 +832,7 @@ function chMenu(node, ch) {
     { icon: 'live', label: 'Open in the guide', run: () => go('live', { ch: ch.id }) },
   ]);
 }
-function posterMenu(node, x, r) {
+export function posterMenu(node, x, r) {
   const fav = { kind: x.kind, id: x.imdb || x.id, key: x.imdb || x.id, name: x.name, poster: x.poster, year: x.year ? String(x.year) : '', addon: { type: x.kind }, _genres: x.genres };
   const list = [
     { icon: 'play', label: 'Play now', run: () => playNow(x) },
@@ -838,7 +841,7 @@ function posterMenu(node, x, r) {
     { icon: 'close', label: 'Not interested', run: () => { R.notWanted(x); toast(`${x.name} won't be suggested for 30 days`); } },
   ];
   if (r && !r.live) list.push({ icon: 'info', label: 'Why this row?', run: () => whySheet(r) }, { icon: 'eyeOff', label: 'Hide this row', run: () => { R.hideRow(r); toast(`${r.name} is hidden. Account > Home rows brings it back`, 4000); } });
-  return contextMenu(node, list);
+  return contextMenu(node, list, { title: x.name });
 }
 async function whySheet(r) {
   const w = await R.whyRow(r);

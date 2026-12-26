@@ -117,6 +117,20 @@ final class Ui {
         });
         return d;
     }
+    /** The same scrim with its middle let through: for the faces between a title at the left and a clock at the right.
+     *  (Before Android 9 two gradients can't be combined on the screen: the whole scrim lighter instead.) */
+    static Drawable openScrim(int[] colors, float[] stops) {
+        if (android.os.Build.VERSION.SDK_INT < 28) { Drawable d = scrim(colors, stops); d.setAlpha(150); return d; }
+        ShapeDrawable d = new ShapeDrawable(new RectShape());
+        d.setShaderFactory(new ShapeDrawable.ShaderFactory() {
+            @Override public Shader resize(int w, int h) {
+                Shader down = new LinearGradient(0, 0, 0, h, colors, stops, Shader.TileMode.CLAMP);
+                Shader across = new LinearGradient(0, 0, w, 0, new int[] { 0xFF000000, 0xFF000000, 0x30000000, 0x30000000, 0xFF000000, 0xFF000000 }, new float[] { 0, 0.2f, 0.4f, 0.6f, 0.78f, 1 }, Shader.TileMode.CLAMP);
+                return new android.graphics.ComposeShader(down, across, android.graphics.PorterDuff.Mode.DST_IN);
+            }
+        });
+        return d;
+    }
     static View scrimView(Context c, int[] colors, float[] stops) { View v = new View(c); v.setBackground(scrim(colors, stops)); return v; }
 
     /** A transport disc (44): a glyph or "−10", chalk on glass with a 1 dp edge. */
@@ -223,14 +237,16 @@ final class Ui {
         t.setPadding(dp(icon != null ? 14 : 18), 0, dp(chevron ? 14 : 18), 0);
         return t;
     }
-    static void pillState(TextView t, boolean primary, boolean focused) {
+    static void pillState(TextView t, boolean primary, boolean focused) { pillState(t, primary, focused, false); }
+    /** quiet: at rest its edge is as thin as the discs' beside it. */
+    static void pillState(TextView t, boolean primary, boolean focused, boolean quiet) {
         GradientDrawable g;
         if (primary) {
             g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { PINK, ORCHID });
             g.setCornerRadius(dp(999));
         } else g = round(focused ? S3 : GLASS_PILL, 999);
         if (focused) g.setStroke(dp(3), FOCUS);
-        else if (!primary) g.setStroke(dp(2), BORDER_STRONG);
+        else if (!primary) g.setStroke(dp(quiet ? 1 : 2), quiet ? GLASS_EDGE : BORDER_STRONG);
         t.setBackground(g);
         int fg = primary ? INK : T1;
         t.setTextColor(fg);
@@ -260,7 +276,7 @@ final class Ui {
         TextView ini = text(c, "", sizeDp >= 56 ? 18 : sizeDp >= 40 ? 14 : 12, T2, outfit700);
         ini.setGravity(Gravity.CENTER);
         f.addView(ini, new FrameLayout.LayoutParams(-1, -1));
-        ImageView img = new ImageView(c);
+        Photo img = new Photo(c);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int p = dp(sizeDp >= 44 ? 5 : 3);
         img.setPadding(p, p, p, p);
@@ -268,9 +284,51 @@ final class Ui {
         f.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
         return f;
     }
+    /** A logo tile as a person's photo (round, filled) or as a logo again: a list's rows are used over and over. */
+    static void logoKind(FrameLayout tile, int sizeDp, boolean face) {
+        Photo img = (Photo) tile.getChildAt(1);
+        if (img.fill == face && tile.getLayoutParams().width == dp(sizeDp)) return;
+        img.fill = face;
+        int p = face ? 0 : dp(sizeDp >= 44 ? 5 : 3);
+        img.setPadding(p, p, p, p);
+        GradientDrawable g = round(S2, face ? 999 : sizeDp >= 56 ? 12 : 8);
+        if (face) g.setStroke(Math.max(1, dp(1)), 0x4DF3EFE6);   // (the initials' disc stays a disc on the focused row)
+        tile.setBackground(g);
+        tile.getLayoutParams().width = tile.getLayoutParams().height = dp(sizeDp);
+        tile.requestLayout();
+        img.invalidate();
+    }
+    static void faceAt(FrameLayout tile, float[] at) { Photo p = (Photo) tile.getChildAt(1); if (p.face != at) { p.face = at; p.invalidate(); } }
+    /** fill: the picture covers its place, cropped mostly from below (a portrait's face is near the top). */
+    static final class Photo extends ImageView {
+        boolean fill;
+        float[] face;   // where the face is, as parts of the photo x, y, w, h (null: not known, the upper part shows)
+        Photo(Context c) { super(c); }
+        @Override protected void onDraw(@NonNull android.graphics.Canvas c) {
+            Drawable d = getDrawable();
+            if (!fill || d == null || d.getIntrinsicWidth() <= 0) { super.onDraw(c); return; }
+            int w = d.getIntrinsicWidth(), h = d.getIntrinsicHeight();
+            float s = Math.max((float) getWidth() / w, (float) getHeight() / h);
+            if (face != null) s = Math.max(s, 0.72f * getHeight() / (face[3] * h));
+            float x = (getWidth() - w * s) / 2, y = (getHeight() - h * s) * 0.2f;
+            if (face != null) {
+                x = Math.min(0, Math.max(getWidth() - w * s, getWidth() / 2f - (face[0] + face[2] / 2) * w * s));
+                y = Math.min(0, Math.max(getHeight() - h * s, getHeight() / 2f - (face[1] + face[3] / 2) * h * s));
+            }
+            c.save();
+            android.graphics.Path round = new android.graphics.Path();
+            round.addCircle(getWidth() / 2f, getHeight() / 2f, getWidth() / 2f, android.graphics.Path.Direction.CW);
+            c.clipPath(round);
+            c.translate(x, y);
+            c.scale(s, s);
+            d.setBounds(0, 0, w, h);
+            d.draw(c);
+            c.restore();
+        }
+    }
     static void bindLogo(FrameLayout tile, String name, String url) {
         ((TextView) tile.getChildAt(0)).setText(initials(name));
-        Images.load(url, (ImageView) tile.getChildAt(1), tile.getLayoutParams() != null ? Math.max(tile.getLayoutParams().width, dp(32)) : dp(56));
+        Images.load(url, (ImageView) tile.getChildAt(1), tile.getLayoutParams() != null ? Math.max(tile.getLayoutParams().width, dp(32)) * (((Photo) tile.getChildAt(1)).fill ? 4 : 1) : dp(56));   // (a face is a part of its photo)
     }
 
     /** "US: ESPN HD" -> ES, "Sky Sports Main Event" -> SS; mirrors initials() in app/tv/js/util.js. */
@@ -326,6 +384,7 @@ final class Ui {
                 case "star": d("M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2 6.6 20.1l1-6.1L3.2 9.7l6.1-.9z"); f = true; break;
                 case "starO": d("M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2 6.6 20.1l1-6.1L3.2 9.7l6.1-.9z"); break;
                 case "score": rect(3, 5.5f, 18, 13, 2.5f); d("M12 5.5v13M6.5 10h2.5M15 10h2.5M6.5 14h2.5M15 14h2.5"); break;
+                case "user": path.addCircle(12, 8.2f, 3.8f, Path.Direction.CW); d("M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"); break;
                 case "tv": rect(3, 5, 18, 12, 2); d("M8 21h8M12 17v4"); break;
                 case "refresh": d("M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"); break;
                 case "clock": path.addCircle(12, 12, 9, Path.Direction.CW); d("M12 7v5l3.2 2"); break;
@@ -479,6 +538,22 @@ final class Ui {
             c.drawArc(r, -90, 360 * left, false, arc);
             if (seconds > 0 && seconds <= 3) c.drawText(String.valueOf(seconds), s / 2, s / 2 + dp(5), digit);
         }
+    }
+
+    /** A small arc that turns, in a button while something is being looked up. */
+    static final class Turn extends Drawable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Runnable next = this::invalidateSelf;
+        Turn() { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2.2f)); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(T1); }
+        @Override public void draw(@NonNull Canvas c) {
+            RectF r = new RectF(getBounds());
+            r.inset(dp(2.5f), dp(2.5f));
+            c.drawArc(r, (android.os.SystemClock.uptimeMillis() % 1000) * 0.36f, 270, false, p);
+            scheduleSelf(next, android.os.SystemClock.uptimeMillis() + 33);
+        }
+        @Override public void setAlpha(int a) { p.setAlpha(a); }
+        @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     /** Reconnecting: a pink arc that turns. */

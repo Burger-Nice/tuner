@@ -121,6 +121,9 @@ jobs:
             console.log(checks.length + ' checks, ' + bad.length + ' failed' + (r.some((x) => x.step === 'done') ? '' : ', the test did not finish'));
             if (!checks.length || bad.length || !r.some((x) => x.step === 'done')) process.exit(1);
           "
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.tests != 'pointer'
+        with: { name: windows-shots, path: windows-shots, if-no-files-found: ignore, retention-days: 14 }
       - name: Share the test screenshots
         if: always() && inputs.tests != 'pointer'
         continue-on-error: true
@@ -157,7 +160,7 @@ jobs:
         run: node tests/account-crypto-test.js && node tests/account-merge-test.js && node tests/report-scrub-test.js
       - name: Test the copy ranking (English first) and the English check for descriptions
         working-directory: .
-        run: node tests/copies-test.js && node tests/english-test.js && node tests/titles-test.js && node tests/hostkit-test.js && node tests/feedrank-test.js && node tests/nextep-test.js && node tests/moods-test.js
+        run: node tests/copies-test.js && node tests/english-test.js && node tests/titles-test.js && node tests/hostkit-test.js && node tests/feedrank-test.js && node tests/nextep-test.js && node tests/moods-test.js && node tests/who/engine-test.js
       - name: The highlights' finder against the real YouTube (never holds up a release)
         continue-on-error: true
         env:
@@ -228,6 +231,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
       - run: sh tests/make-media.sh tests/media
+        env: { PEOPLE: '1' }
       - uses: actions/upload-artifact@v4
         with: { name: test-media, path: tests/media }
 
@@ -337,6 +341,7 @@ jobs:
       - name: Build the Google TV app
         run: |
           node scripts/build-web.js tv
+          node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must
           npx cap sync android
           cd android
           # Maven Central sometimes answers 429 for a minute: only then, wait and try again (a compile error fails at once)
@@ -359,8 +364,8 @@ jobs:
           # Same file under the old name, so the first Downloader link keeps working.
           cp ../Tuner-TV.apk ../Tuner.apk
           ls -la ../Tuner-TV.apk
-      - name: Test the native rules (error reports, the clock test, the score flash)
-        run: cd android && ./gradlew testDebugUnitTest --tests app.tuner.player.ReportsTest --tests app.tuner.player.ClockReadTest --tests app.tuner.player.CheerTest --tests app.tuner.player.AmbilightTest --no-daemon -q
+      - name: Test the native rules (error reports, the clock test, the score flash, the faces' arithmetic)
+        run: cd android && ./gradlew testDebugUnitTest --tests app.tuner.player.ReportsTest --tests app.tuner.player.ClockReadTest --tests app.tuner.player.CheerTest --tests app.tuner.player.AmbilightTest --tests app.tuner.player.FaceMathTest --no-daemon -q
       - if: steps.key.outputs.signed == 'yes'
         uses: actions/upload-artifact@v4
         with:
@@ -390,6 +395,7 @@ jobs:
       - name: Build the test version
         run: |
           TUNER_TEST=tests/android-${{ inputs.tests == 'hold' && 'hold' || 'test' }}-boot.js TUNER_TEST_API=http://10.0.2.2:8899 TUNER_REPORTS_DSN=http://k@10.0.2.2:8791/1 node scripts/build-web.js tv
+          node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must
           npx cap sync android
           cd android && ./gradlew assembleDebug --no-daemon -q -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsDsn=http://k@10.0.2.2:8791/1 -PreportsTest
       - name: Start the fake provider

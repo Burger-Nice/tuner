@@ -52,6 +52,7 @@ function playback() {
   const s = settings();
   return box('', [
     prefRow.skipintro(row),
+    prefRow.who(row),
     prefRow.replays(row),
     prefRow.format(row),
     row({ icon: 'pip', t: 'Mini player when you leave a game', s: 'Leaving a live game or channel keeps it in the corner', tog: prefs?.miniOnLeave !== false, act: 'p:miniOnLeave' }),

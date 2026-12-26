@@ -18,6 +18,9 @@ import { ic, esc, push, back, current, isShown, menu, longPress, facts } from '.
 import { playsHere, handOff, infuseUrl, vlcUrl } from './streams.js';
 import { posterCard } from './cards.js';
 import { moreLike } from '../tv/js/morelike.js';
+import { titleTrailers, trailerLabel, openTrailer, cancelTrailer } from '../tv/js/trailers.js';
+import { castOf, castTitle, castLine, fitLine, facesHtml } from '../tv/js/people.js';
+import { openPerson, personCard } from './person.js';
 
 // The version line in words (the design's: `4K · Dolby Vision · 5.1`): the best copy's quality, never its add-on or count
 function friendly(c) {
@@ -29,7 +32,9 @@ function friendly(c) {
   return out.length ? out : [c.source === 'provider' ? 'Your provider' : 'Ready to play'];
 }
 function creditsHtml() {
-  const d = info || {};
+  const d = info || {}, mine = my;
+  who = castOf(t.kind, { imdb: tc?.match?.id || (/^tt\d+$/.test(String(t.id)) ? String(t.id) : ''), tmdb: +info?.tmdb || 0 }, d.error ? null : info, () => { if (mine === my) soon(); });
+  if (who.length) return `<div class="row dt-who"><div class="sec-h">${castTitle(who)}</div><div class="cards pp-row">${who.map(personCard).join('')}</div></div>`;
   const rows = [d.director ? `<div><b>Directed by</b> ${esc(d.director)}</div>` : '', d.cast ? `<div><b>Cast</b> ${esc(String(d.cast).split(/,\s*/).slice(0, 6).join(', '))}</div>` : ''].filter(Boolean);
   return rows.length ? `<div class="credits">${rows.join('')}</div>` : '';
 }
@@ -45,7 +50,7 @@ async function loadMore(tt, mine) {
   if (more.length) draw();
 }
 
-let el, t = null, info = null, tc = null, season = null, my = 0, open = false, more = null;
+let el, t = null, info = null, tc = null, season = null, my = 0, open = false, more = null, who = [];
 const linkOf = (c) => (c ? (c.source === 'provider' ? c.v?.url : c.url) : '');
 const here = (c) => playsHere({ url: linkOf(c), filename: c?.filename, mime: '' });
 // the ranking: the TV's order (every copy plays here)
@@ -174,20 +179,35 @@ function draw() {
     return `<button class="ep${e === cur ? ' cur' : ''}" data-ep="${i}"><span class="th">${e.still ? `<img src="${esc(sized(e.still, 300))}" alt="" loading="lazy">` : ''}<span class="n">${e.ep}</span>${done ? `<span class="seen">${ic('tick')}</span>` : ''}${p && inProgress(p) ? `<span class="pb"><i style="--p:${Math.min(100, (p.t / p.d) * 100)}%"></i></span>` : ''}</span><span class="col"><span class="t">${esc(epName(e))}</span><span class="m">${esc([epLen(e.duration), done ? 'Watched' : p && inProgress(p) ? `${Math.max(1, Math.round((p.d - p.t) / 60))} min left` : '', e._row?.soon ? `Out ${new Date(e._row.soon).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''].filter(Boolean).join(' · '))}</span>${e.plot ? `<span class="l">${esc(e.plot)}</span>` : ''}</span></button>`;
   }).join('') : '';
   const left = sea ? sea.eps.filter((e) => { const p = epProg(e); return !p?.done && !(p && !inProgress(p) && p.t >= p.d * 0.94); }).length : 0;
+  // a series' people are under its episodes: a line up here says who, and goes there
+  const people = creditsHtml(), line = seasons.length && who.length ? `<button class="dt-cl" data-act="people"><span class="fs">${facesHtml(who)}</span><span class="tx">${esc(castLine(who))}</span>${ic('chevD')}</button>` : '';
   const seasonsHtml = seasons.length ? `<div class="dt-seasons"><div class="chips">${seasons.map((s) => `<button class="chip${s.n === season ? ' sel' : ''}" data-season="${esc(s.n)}">${+s.n === 0 ? 'Specials' : `Season ${esc(s.n)}`}</button>`).join('')}</div><div class="note">${sea ? `${sea.eps.length} episode${sea.eps.length === 1 ? '' : 's'} · ${left} left` : ''}</div></div><div class="dt-eps">${eps}</div>` : '';
   const loadingSeries = !movie && !info ? '<div class="sk" style="height:200px;margin:16px"></div>' : '';
+  const tr = trailers();
+  if (trailerOf !== my) { trailerAt = 0; trailerOf = my; } else if (tr.length && !hadTrailer) trailerAt = Date.now();   // (it joins a page that is already there, where another button was: a click on its way to that one isn't for it)
+  hadTrailer = !!tr.length;
+  const trailer = tr.length ? `<button class="ghost" data-act="trailer" data-tip="Opens YouTube">${ic('trailer')}${trailerLabel(tr)}</button>` : '';
   const y = el.scrollTop;
+  const sx = ['.dt-who', '.dt-more-h'].map((c) => [`${c} .cards`, el.querySelector(`${c} .cards`)?.scrollLeft || 0]);   // (a row he has moved stays there)
+  const a = el.contains(document.activeElement) && [...document.activeElement.attributes].find((x) => /^data-(?!tip)/.test(x.name));   // (the keyboard's place, too)
   el.innerHTML = `<div class="dt-pic">${bg ? `<img src="${esc(sized(bg, 1280))}" alt="">` : ''}<div class="cap"></div><div class="st"></div><div class="sb"></div></div>
     <button class="disc l" data-act="back" aria-label="Back">${ic('back')}</button><button class="disc r" data-act="more" aria-label="More">${ic('more')}</button>
     <div class="dt-head"><div class="ey">${esc([movie ? 'Film' : 'Series', ...genres].join(' · '))}</div>${logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(t.name)}" onerror="this.outerHTML='<h1>${esc(t.name).replace(/'/g, '')}</h1>'">` : `<h1>${esc(t.name)}</h1>`}
     <div class="facts">${facts(fs)}</div>${info?.plot ? `<div class="plot${open ? ' open' : ''}" data-act="plot">${esc(info.plot)}</div>` : info?.error ? `<div class="note" style="margin:8px 0 0">${esc(info.error)}</div>` : ''}
-    <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in its own window</button>` : `<button class="pill" data-act="play">${ic(dl ? 'download' : 'play')}${esc(verb)}</button>`}<button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${all.length > 1 ? `<button class="ghost" data-act="copies">${ic('film')}Copies · ${all.length}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More" data-tip="More">${ic('more')}</button></div>${copy}</div>${seasonsHtml}${loadingSeries}${creditsHtml()}${moreHtml()}`;
+    <div class="act">${noHere ? `<button class="pill noicon" data-act="infuse">Open in its own window</button>` : `<button class="pill" data-act="play">${ic(dl ? 'download' : 'play')}${esc(verb)}</button>`}<button class="ghost" data-act="save">${ic('heart')}${isFav(t) ? 'Saved' : 'Save'}</button>${trailer}${all.length > 1 ? `<button class="ghost" data-act="copies">${ic('film')}Copies · ${all.length}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More" data-tip="More">${ic('more')}</button></div>${copy}${line}</div>${seasonsHtml}${loadingSeries}${people}${moreHtml()}`;
+  fitLine(el.querySelector('.dt-cl .tx'), who);
   el.scrollTop = y;
+  for (const [q, x] of sx) if (x) { const c = el.querySelector(q); if (c) c.scrollTo({ left: x, behavior: 'instant' }); }
+  if (a) [...el.querySelectorAll(`[${a.name}="${CSS.escape(a.value)}"]`)].find((x) => x.offsetParent)?.focus({ preventScroll: true });
 }
+// This title's trailers, the best first (trailers.js); drawn again when more is known
+const trailers = () => { const mine = my; return titleTrailers(t, { tc, info }, () => { if (mine === my) soon(); }); };
+let trailerAt = 0, trailerOf = 0, hadTrailer = false;
 let soonT = 0;
 const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => { if (isShown('detail')) draw(); }, 120); };
 const rowsNow = () => seasonsList().flatMap((s) => s.eps).map((x) => rowOf.get(x));
 function playEpisode(e, restart = false) {
+  cancelTrailer();
   if (e._row?.soon) return toast(`${epName(e)} isn't out yet`);
   const row = rowOf.get(e);
   const all = seasonsList().flatMap((s) => s.eps);
@@ -206,6 +226,7 @@ function playEpisode(e, restart = false) {
   playVod(e, { queue: episodesFrom(all.filter((x) => !x._row), e), restart });
 }
 function play(restart) {
+  cancelTrailer();
   if (t.kind !== 'movie') { const r = seriesResume(); if (r) playEpisode(r.e, restart); return; }
   if (tc?.active) { if (tc.waiting()) { tc.stopWait(); return tc.play({ now: true, restart }); } return tc.play({ restart }); }
   const v = t.versions?.length ? defaultVersion(t) : null;
@@ -227,6 +248,8 @@ export default {
     root.addEventListener('click', (e) => {
       const s = e.target.closest('[data-season]');
       if (s) { season = s.dataset.season; draw(); return; }
+      const pp = e.target.closest('[data-pi]');
+      if (pp) { const x = who[+pp.dataset.pi]; if (x) openPerson(x); return; }
       const mo = e.target.closest('[data-more]');
       if (mo) { const x = more?.[+mo.dataset.more]; if (x) openTitle(x); return; }
       const ep = e.target.closest('[data-ep]');
@@ -235,8 +258,10 @@ export default {
       if (!b) return;
       const a = b.dataset.act;
       if (a === 'back') return back();
+      if (a === 'people') { if (!e.detail) root.querySelector('.dt-who .pp')?.focus({ preventScroll: true });   /* (by the keyboard: it goes along) */ root.querySelector('.dt-who')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); return; }
       if (a === 'plot') { open = !open; draw(); return; }
       if (a === 'play') return play(false);
+      if (a === 'trailer') { if (Date.now() - trailerAt < 500) return; const mine = my; tc?.stopWait(); openTrailer({ name: t.name, year: t.year || info?.year, kind: t.kind, get: trailers, here: () => mine === my && isShown('detail') }); return; }
       if (a === 'save') { toggleFav(t); draw(); return; }
       if (a === 'infuse' || a === 'vlc') { const c = tc?.best(); return handOff(a === 'vlc' ? vlcUrl(linkOf(c)) : infuseUrl(linkOf(c)), a === 'vlc' ? 'VLC' : 'Infuse'); }
       if (a === 'more') return moreMenu();

@@ -24,12 +24,17 @@ import java.util.List;
 class ListPanel extends Overlay {
     static final class Item {
         String title = "", sub, value, badge, icon, num, logoName, logoUrl;
-        boolean radio, radioOn, live, disabled, current, chevron, pin, clock;
+        boolean radio, radioOn, live, disabled, current, chevron, pin, clock, wrap;   // wrap: a sentence, on two lines when it needs them
         // the subtitles design (design/ui-v1/subtitles SPEC 7.2, 7.7): a section head (30 high, caps, no focus), a row
         // indented under the one it belongs to, and the checked tick before line 1 or line 2 (centred, 6 dp from its text)
+        boolean quiet;         // a small remark between the rows
         boolean head, tickA, tickB, info, subLit;   // info: takes no focus but reads as normal text (Quality's "Now: …"); subLit: line 2 too
         int indent;
         float progress = -1;
+        String by;             // whose photo it is
+        String cue;            // what "more" calls it when it is the only thing left below
+        float[] faceAt;        // where the face is in it (Ui.Photo)
+        boolean face, maybe;   // a person (Who is that?): a round photo, cropped to fill; maybe: "Possibly" before the name, quieter
         int height = 46;   // (player v2: eight rows and the header fit the 453 cap)
         Runnable ok;
         Object data;
@@ -46,6 +51,8 @@ class ListPanel extends Overlay {
     final TextView title, count, caption, foot;
     final ImageView backIcon;
     final List<Item> fixed = new ArrayList<>();   // rows above the scrolling list (the pinned game)
+    final TextView more;   // "7 more" under the rows, where a list asks for it (countMore)
+    boolean countMore;
     Source src;
     int sel, top;
     Runnable onLeft, onRight, onTopUp;
@@ -88,6 +95,10 @@ class ListPanel extends Overlay {
         rows = new LinearLayout(c);
         rows.setOrientation(LinearLayout.VERTICAL);
         box.addView(rows);
+        more = Ui.line(c, "", 14, Ui.T2, Ui.inter600);
+        more.setGravity(Gravity.CENTER);
+        more.setVisibility(View.GONE);
+        box.addView(more, new LinearLayout.LayoutParams(-1, Ui.dp(24)));
         foot = Ui.text(c, "", 14, Ui.T3, Ui.inter500);
         foot.setPadding(Ui.dp(10), Ui.dp(8), Ui.dp(10), 0);
         foot.setVisibility(View.GONE);
@@ -123,7 +134,7 @@ class ListPanel extends Overlay {
 
     /** Space for the scrolling rows: the panel's cap less its header, caption, fixed rows and footer. */
     private int room() {
-        int h = Ui.dp(MAX_H) - Ui.dp(24) - Ui.dp(36);
+        int h = Ui.dp(MAX_H) - Ui.dp(24) - Ui.dp(36) - (countMore ? Ui.dp(24) : 0);
         if (caption.getVisibility() == View.VISIBLE) h -= Ui.dp(44);
         if (foot.getVisibility() == View.VISIBLE) h -= Ui.dp(30);
         h -= Ui.dp(extraDp);
@@ -149,20 +160,38 @@ class ListPanel extends Overlay {
             while (top > 0 && top - 1 + visibleFrom(top - 1, n, avail) >= n) top--;   // (near the end: fill the room left with the rows above)
         }
         if (li >= 0 && li < top) top = li;
+        if (countMore && li == top) while (top > 0 && src.get(top - 1).disabled) top--;   // (what stands over the first row, a heading or a sentence, comes back with it)
         while (li >= 0 && li >= top + visibleFrom(top, n, avail)) top++;
         int shown = visibleFrom(top, n, avail);
         while (pool.size() < shown) { Row r = new Row(a); pool.add(r); rows.addView(r); }
         for (int i = 0; i < pool.size(); i++) {
             Row r = pool.get(i);
             int idx = top + i;
-            if (i < shown && idx < n) { r.setVisibility(View.VISIBLE); r.bind(src.get(idx), li == idx); }
+            if (i < shown && idx < n) { r.setVisibility(View.VISIBLE); r.bind(src.get(idx), li == idx && !(src.get(idx).info && src.get(idx).disabled)); }   // (a line to read is never lit)
             else r.setVisibility(View.GONE);
         }
+        if (countMore && shown > 1 && top + shown < n && top + shown - 1 > li && src.get(top + shown - 1).head) pool.get(--shown).setVisibility(View.GONE);   // (no heading with nothing under it)
+        int left = 0;
+        for (int i = top + shown; countMore && i < n; i++) if (src.get(i).face) left++;   // (people: the row that shows the guests isn't one)
+        boolean below = countMore && top + shown < n;
+        more.setText(left > 0 ? left + " more  ▾" : below ? (src.get(n - 1).cue != null ? src.get(n - 1).cue : src.get(n - 1).title) + "  ▾" : "");
+        more.setVisibility(below ? View.VISIBLE : View.GONE);
     }
     private int visibleFrom(int from, int n, int avail) {
         int used = 0, k = from;
         while (k < n) { Item it = src.get(k); int h = Ui.dp(it.head ? 38 : it.height + 4); if (used + h > avail) break; used += h; k++; }
         return Math.max(1, k - from);
+    }
+
+    /** A screenful up or down, to a row that takes the focus. */
+    void page(int d) {
+        int n = total(), i = Math.max(0, Math.min(n - 1, sel + d * Math.max(1, shownCount() - 1)));
+        while (i > 0 && i < n - 1 && itemAt(i).disabled) i += d;
+        for (int k = d > 0 ? -1 : 1; i >= 0 && i < n && itemAt(i).disabled; ) i += k;   // (nothing that way: the last one that does)
+        if (i < 0 || i >= n) return;
+        sel = i;
+        render();
+        if (onMove != null) onMove.accept(listIndex());
     }
 
     @Override boolean key(int code, boolean repeat) {
@@ -295,7 +324,7 @@ class ListPanel extends Overlay {
             if (focused) setBackground(Ui.rowBg(true, false));
             else if (it.pin) { android.graphics.drawable.GradientDrawable g = Ui.round(Ui.S1, 12); g.setStroke(Math.max(1, Ui.dp(1)), Ui.BORDER); setBackground(g); }
             else setBackground(Ui.rowBg(false, it.current));
-            int main = it.disabled && !it.info ? Ui.T4 : Ui.T1;
+            int main = it.disabled && !it.info ? Ui.T4 : it.quiet ? Ui.T3 : Ui.T1;
             show(num, it.num != null);
             if (it.num != null) num.setText(it.num);
             show(icon, it.icon != null);
@@ -304,11 +333,21 @@ class ListPanel extends Overlay {
             radio.on = it.radioOn;
             radio.invalidate();
             show(logo, it.logoName != null);
-            if (it.logoName != null) Ui.bindLogo(logo, it.logoName, it.logoUrl);
-            a.setText(it.title);
+            if (it.logoName != null) {
+                Ui.logoKind(logo, it.face ? 38 : 32, it.face);
+                Ui.faceAt(logo, it.faceAt);
+                Ui.bindLogo(logo, it.logoName, it.logoUrl);
+            }
+            if (it.maybe) {
+                android.text.SpannableString s = new android.text.SpannableString("Possibly " + it.title);
+                s.setSpan(new android.text.style.ForegroundColorSpan(Ui.T3), 0, 8, 0);
+                a.setText(s);
+            } else a.setText(it.title);
+            a.setSingleLine(!it.wrap);
+            if (it.wrap) a.setMaxLines(2);
             a.setTextColor(main);
             if (it.clock) { a.setTypeface(Ui.inter700); a.setTextSize(20); }
-            else { a.setTypeface(it.radio || it.icon != null ? Ui.inter500 : Ui.inter650); a.setTextSize(16); }
+            else { a.setTypeface(it.radio || it.icon != null || it.quiet ? Ui.inter500 : Ui.inter650); a.setTextSize(it.quiet ? 14 : 16); }
             show(tickA, it.tickA);
             show(tickB, it.tickB);
             show(rb, it.sub != null && !it.sub.isEmpty());

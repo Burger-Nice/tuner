@@ -1,0 +1,146 @@
+// Who is that? on Windows (design/ui-v1/who/SPEC.md): a film or an episode paused, the faces in the picture get their
+// actors' names, and the cast sheet (W, or the button) lists who is in it, the ones on screen first. The player
+// (player.js) says when the picture stands still and where it is; the shared part is app/tv/js/who/who.js.
+import { whoQuery } from '../tv/js/player.js';
+import { castFor, gallery, named } from '../tv/js/who/who.js';
+import { castSheet as openCast, redrawCast } from '../tv/js/who/castsheet.js';
+import { settings } from '../tv/js/state.js';
+import { ic, esc, sheet } from './ui.js';
+
+const F = window.tuner?.faces || null;
+const REST = 450, WARM = 60;   // ms the picture rests before it's looked at; seconds of play before the photos are read
+let ready = null;              // can this PC look at pictures (the models are there)
+const canLook = () => (ready ||= F ? F.ready().catch(() => false) : Promise.resolve(false));
+let at = null;                 // the pause being looked at: { q, faces, list, state: 'wait' | 'look' | 'done' | 'none' | 'nocast', g }
+let t = 0, warmed = '', redraw = () => {};
+
+export const onRedraw = (f) => { redraw = f; };
+export const auto = () => settings().whoOnPause !== false;
+
+// a picture's bytes as pixels, no larger than the engine gains from
+async function pixels(blob, most) {
+  const b = await createImageBitmap(blob), k = Math.min(1, most / Math.max(b.width, b.height)), w = Math.max(1, Math.round(b.width * k)), h = Math.max(1, Math.round(b.height * k));
+  const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(b, 0, 0, w, h);
+  b.close();
+  return { data: x.getImageData(0, 0, w, h).data, width: w, height: h };
+}
+async function lookPhoto(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  if (r.status === 404 || r.status === 410) return [];   // (gone for good: nothing to try again)
+  if (!r.ok) return null;
+  const pic = await pixels(await r.blob(), 1000);
+  return (await F.look(pic))?.map((f) => ({ ...f, box: [f.x / pic.width, f.y / pic.height, f.w / pic.width, f.h / pic.height] })) || null;
+}
+
+/** Playing for a while: the cast's photos are read now, so the first pause has its names at once. */
+let since = { id: null, t: 0 };
+export async function playing(id, sec) {
+  if (since.id !== id || sec < since.t) since = { id, t: sec };
+  if (sec - since.t < WARM || warmed === id || !auto()) return;
+  warmed = id;
+  if (!(await canLook())) return;
+  const q = await whoQuery();
+  if (q) gallery(q, lookPhoto);
+}
+
+/** The picture stands still (or stands somewhere else now): look at it once it has rested. mid: mpv's picture. */
+export function paused(mid, { now = false } = {}) {
+  gone();
+  if (!auto() && !now) return;
+  const me = at = { state: 'wait', faces: [], list: [] };
+  t = setTimeout(async () => {
+    if (!(await canLook())) { if (at === me) { me.state = 'none'; redraw(); redrawCast(); } return; }
+    const [q, jpg] = await Promise.all([whoQuery(), F.frame(mid)]);
+    if (at !== me) return;
+    if (!q || !jpg) { me.state = q ? 'none' : 'nocast'; redraw(); redrawCast(); return; }
+    me.q = q; me.state = 'look'; redraw();
+    castFor(q).then((c) => { if (c && !c.people.length) { me.bare = true; if (at === me) redraw(); } });   // (the button doesn't offer a list that isn't there)
+    const pic = await pixels(new Blob([jpg], { type: 'image/jpeg' }), 1920).catch(() => null);
+    const faces = pic && await F.look(pic);
+    if (at !== me) return;
+    // (as parts of the picture, whatever size it's shown at; h stays in pixels too: a tiny face is never a sure one)
+    me.faces = (faces || []).map((f) => ({ ...f, box: [f.x / pic.width, f.y / pic.height, f.w / pic.width, f.h / pic.height] }));
+    if (!me.faces.length) { me.state = 'done'; redraw(); redrawCast(); return; }
+    const step = (people) => { if (at !== me) return; me.list = named(me.faces, people); if (me.g?.done) me.state = 'done'; redraw(); redrawCast(); };
+    me.g = gallery(q, lookPhoto, step);
+    step(me.g.people);
+  }, now ? 0 : REST);
+}
+export function gone() { clearTimeout(t); at?.g?.off?.(); if (at) { at = null; redraw(); } }
+
+/**
+ * The names over the picture, each with a line to its face. A name goes under its face, else over it, else beside it, and
+ * for a face that fills the picture low on it (the chin); else further off on a longer line. Never on somebody else's face or
+ * another name: without room the parts go first, and then the name is left to the list. The TV's rule is the same (Who.java place).
+ * r: where the picture itself is in the layer { x, y, w, h }; box: the free part { top, bottom, w }.
+ */
+const GAP = 16, sheetWide = () => (innerWidth < 1100 ? 340 : 440);   // (desktop.css .fl.clear .sheet: the names stay clear of it)
+// a name's width as the page itself sets it, in the same font (a canvas measured some too narrow, and they were cut)
+let ruler = null;
+function wide(html, px) {
+  if (!ruler?.isConnected) { ruler = document.createElement('div'); ruler.className = 'who-ruler'; document.body.append(ruler); }
+  if (ruler._h !== html) { ruler._h = html; ruler.innerHTML = html; }
+  ruler.style.fontSize = `${px}px`;
+  return Math.ceil(ruler.getBoundingClientRect().width) + 3;
+}
+export function tags(r, box) {
+  if (!at?.list.length || !r) return '';
+  const b = sheetUp && !room ? { ...box, w: box.w - sheetWide() } : box, a = places(r, b, true);
+  if (a.clear && !(sheetUp && a.over)) return a.html;
+  const c = places(r, b, false);
+  return (a.clear && c.over >= a.over ? a : c).html;   // (beside the list, a name stays under its chin before it keeps its part: the list has that)
+}
+function places(r, box, parts) {
+  const px = Math.round(Math.max(15, Math.min(21, r.h / 50))), H2 = Math.round(46 * px / 15), H1 = Math.round(32 * px / 15), put = [], L = 12, R = box.w - 12;
+  const faces = at.faces.map((f) => ({ f, l: r.x + f.box[0] * r.w, t: r.y + f.box[1] * r.h, w: f.box[2] * r.w, h: f.box[3] * r.h }));
+  let H = H1;   // (one line or two)
+  const hits = (x, y, W, o, g) => x < o.l + o.w + g && o.l < x + W + g && y < o.t + o.h + g && o.t < y + H + g;
+  let clear = true, over = 0;
+  const html = at.list.map((m, i) => {
+    const { name, role } = m.person, part = parts && role, me = faces.find((o) => o.f === m.face), cx = me.l + me.w / 2, y1 = me.t + me.h;
+    if (cx > R) return '';
+    H = part ? H2 : H1;
+    const words = `<span><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</span>${ic('chevR')}`, W = Math.min(280 * px / 15, wide(words, px));
+    const mid = Math.max(L, Math.min(R - W, cx - W / 2)), side = Math.max(box.top, Math.min(box.bottom - H, me.t + me.h / 2 - H / 2));
+    const low = [mid, box.bottom - H], big = me.h > r.h * 0.6, across = [mid, me.l, me.l + me.w - W];
+    const slid = [0.35, 0.65, 0.2, 0.8].map((k) => Math.max(L, Math.min(R - W, cx - W * k)));   // (a little to the side before further down: every name on a short line)
+    const lower = []; for (let d = GAP + 10; d <= me.h * 1.1; d += 10) lower.push([mid, y1 + d]);   // (lower on his own chest before over his head)
+    const spots = [...across.map((x) => [x, y1 + GAP]), ...slid.map((x) => [x, y1 + GAP]), ...lower.flatMap(([, y]) => [[mid, y], ...slid.map((x) => [x, y])]), ...across.map((x) => [x, me.t - GAP - H]), ...(big ? [low] : []), [me.l + me.w + GAP, side], [me.l - GAP - W, side]], near = spots.length;
+    for (let d = GAP; d <= 160; d += 12) spots.push(...across.map((x) => [x, y1 + d]), ...across.map((x) => [x, me.t - d - H]));   // (further off, on a longer line)
+    // (first where it doesn't lie on the body under somebody else's face either: it would read as theirs)
+    const body = (x, y) => faces.some((o) => o !== me && hits(x, y, W, { l: o.l, t: o.t + o.h, w: o.w, h: o.h * 1.2 }, 0));
+    const hair = (x, y) => faces.some((o) => o !== me && hits(x, y, W, { l: o.l - o.w * 0.12, t: o.t - o.h * 0.3, w: o.w * 1.24, h: o.h * 1.3 }, 4));   // (nor against somebody else's hair, where there's a choice)
+    const fits = ([x, y], k) => x >= L && x + W <= R && y >= box.top && y + H <= (k < near ? box.bottom : box.deep) && !put.some((o) => hits(x, y, W, o, 4)) && !faces.some((o) => o !== me && hits(x, y, W, o, 0));
+    const clean = (s, k) => k < near && fits(s, k) && !body(...s);
+    const spot = spots.find((s, k) => clean(s, k) && !hair(...s)) || spots.find(clean) || spots.find(fits);
+    if (!spot) { clear = false; return ''; }   // (never on another face: smaller names are tried next, and then the list has it)
+    const [left, top] = spot;
+    put.push({ l: left, t: top, w: W, h: H });
+    if (top + H <= me.t) over++;
+    const under = top >= y1, from = under ? y1 : top + H, to = under ? top : me.t;
+    const quiet = lit && m.person.key !== lit && at.list.some((x) => x.person.key === lit) ? ' off' : '';
+    const next = left >= me.l + me.w || left + W <= me.l, sx = left >= me.l + me.w ? me.l + me.w : left + W, sw = left >= me.l + me.w ? left - sx : me.l - sx;
+    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}${quiet}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}${quiet}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${lit && m.person.key === lit ? ' lit' : quiet}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px;font-size:${px}px">${words}</button>`;
+  }).join('');
+  return { html, clear, over };
+}
+/** The button while paused: what became of the picture. It opens the cast whatever it says. */
+export function button() {
+  const s = at?.state, says = sheetUp ? 'Hide the cast' : at?.list.length ? 'See the cast' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `<i class="q">${at.faces.length ? 'Not sure who' : 'No clear face'}</i><i class="q">·</i>See the cast` : '';
+  return `<button class="pv-act${sheetUp ? ' sel' : ''}" data-act="who" data-tip="Who is that? · W">${/^Finding/.test(says) ? '<i class="spin"></i>' : ic('user')}${says || 'Who is that?'}</button>`;
+}
+export const person = (i) => at?.list[i]?.person || null;
+export const state = () => at && { state: at.state, faces: at.faces.length, names: at.list.map((m) => ({ name: m.person.name, sure: m.sure })), done: !!at.g?.done };
+
+// ---------- the cast sheet ----------
+/** onPerson(person): he picked someone */
+let lit = '', sheetUp = false, room = false;   // (the names stay by their faces beside the list)
+/** beside(on): the player makes the picture narrower while the list is up, so nobody is behind it; false: there is no room. */
+export function castSheet(onPerson, beside, onTry) {
+  sheetUp = true; room = beside(true); redraw();
+  return openCast({ onClose: () => { sheetUp = room = false; lit = ''; beside(false); redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
+    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'try' : '', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
+}
+const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'Couldn\'t make out a face here.', some: 'Nobody in this picture could be named for sure.', none: 'The picture could not be read, so here is the cast.' };

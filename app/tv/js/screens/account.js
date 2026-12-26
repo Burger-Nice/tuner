@@ -133,6 +133,7 @@ function body() {
     const maxC = accountFacts().maxCons;
     return `<div class="t-title" style="margin-bottom:10px">Playback</div>
       ${row('zap', 'Up arrow in the player', more(s.zapUp === 'prev' ? 'Previous channel' : 'Next channel'), 'Down goes the other way. Also in the channel list')}
+      ${row('who', 'Who is that? on pause', more(s.whoOnPause === false ? 'Off' : 'On'), 'Names the actors in a paused film or episode, worked out on this TV')}
       ${row('skip', 'Skip intros and recaps', more({ auto: 'Skip by itself', off: 'Off' }[s.skipIntro] || 'Show a button'), 'In series, from TheIntroDB')}
       ${row('format', 'Stream format', more(s.liveFormat === 'ts' ? 'Transport stream' : 'HLS'), 'Try the other one if a channel stutters')}
       ${row('ua', 'User agent', more(s.ua || 'Default'), 'Some providers only answer known players')}
@@ -268,6 +269,7 @@ function act(a) {
     if (!(await acct.signOut())) return confirmMenu({ title: 'Changes made offline will be lost', text: 'Rapt\'s server didn\'t answer, so what changed on this TV since the last sync stays here only.', yes: 'Sign out anyway', onYes: () => acct.signOut({ force: true }) });
   } });
   else if (a === 'acctall') confirmMenu({ title: 'Sign out everywhere?', text: 'Every device asks for your password or your phone again. The TV keeps working without an account.', yes: 'Sign out everywhere', onYes: () => acct.signOutEverywhere().catch((e) => toast(e.message, 4000)) });
+  else if (a === 'who') { saveSettings({ whoOnPause: s.whoOnPause === false }); draw(); }
   else if (a === 'skip') radioMenu({ title: 'Skip intros and recaps', value: s.skipIntro || 'button', rows: [{ v: 'button', l: 'Show a button', sub: 'One press skips it' }, { v: 'auto', l: 'Skip by itself', sub: 'You can go back for 5 s' }, { v: 'off', l: 'Off', sub: 'No buttons' }], onPick: (v) => { saveSettings({ skipIntro: v }); draw(); } });   // (design/ui-v1/skip/SPEC.md 4.1)
   else if (a === 'zap') radioMenu({ title: 'Up arrow in the player', value: s.zapUp || 'next', rows: [{ v: 'next', l: 'Next channel' }, { v: 'prev', l: 'Previous channel' }], onPick: (v) => { saveSettings({ zapUp: v }); draw(); } });
   else if (a === 'format') radioMenu({ title: 'Stream format', value: s.liveFormat, rows: [{ v: 'hls', l: 'HLS', sub: 'Most providers' }, { v: 'ts', l: 'Transport stream', sub: 'Steadier on some' }], onPick: (v) => { if (v === s.liveFormat) return; saveSettings({ liveFormat: v }); resetCatalogs(); draw(); } });   // (the lists are made again only for a real change)

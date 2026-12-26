@@ -73,10 +73,10 @@ export function radioMenu({ title, rows, value, onPick, extra = '', style = 'rig
 // Context menu for hold OK on a card: Save to Saved first and focused, so hold then OK saves.
 // rows: [{ icon, lead (markup in place of the icon: a crest), label, run, dis }]; opts.cls: 'cu-w' (the 292 px menu of
 // catch-up 5.4, whose first row is Watch from tip-off), and with it the placement rule of 5.4.
-export function contextMenu(anchor, rows, { cls = '', title = '' } = {}) {
+export function contextMenu(anchor, rows, { cls = '', title = '', scrim = false } = {}) {
   const r = anchor.getBoundingClientRect();
   const ov = openOverlay(`<div class="ctxmenu${cls ? ' ' + cls : ''}" style="left:${Math.max(48, r.left + 12)}px;top:${Math.max(27, r.top + 24)}px" data-col>${title ? `<div class="t-label t-2 ctxhead">${esc(title)}</div>` : ''}${rows.map((row, i) => `<div class="lr fx${row.dis ? ' dis' : ''}" tabindex="-1" data-act="${i}">${row.lead || ic(row.icon || 'chevR', 'sm')}${esc(row.label)}</div>`).join('')}</div>`, {
-    scrim: false,
+    scrim,
     focusSel: rows.focus != null ? `[data-act="${rows.focus}"]` : null,
     onClick: (act) => { ov.close(); rows[+act]?.run(); },
   });
@@ -99,10 +99,12 @@ export function contextMenu(anchor, rows, { cls = '', title = '' } = {}) {
   return ov;
 }
 
-export function confirmMenu({ title, text, yes, no = 'Cancel', onYes }) {
-  const ov = openOverlay(`<div class="menu" style="left:50%;top:50%;transform:translate(-50%,-50%);width:420px"><h3>${esc(title)}</h3>${text ? `<p class="t-body" style="padding:0 8px 12px">${esc(text)}</p>` : ''}<div data-row class="row-flex" style="gap:12px;padding:4px 8px"><span class="btn2 fx" tabindex="-1" data-act="no">${esc(no)}</span><span class="btn fx" tabindex="-1" data-act="yes">${esc(yes)}</span></div></div>`, {
-    focusSel: '[data-act="no"]',
-    onClick: (act) => { ov.close(); if (act === 'yes') onYes(); },
+export function confirmMenu({ title, text, yes, no = 'Cancel', onYes, alt = '', onAlt, yesFirst = false, risky = false }) {   // (alt: a third way; yesFirst: the yes risks nothing, so it leads and has the focus; risky: it can show a score, so it isn't the bright one)
+  const born = Date.now();   // (a double press: its second half isn't an answer)
+  const noB = `<span class="btn2 fx" tabindex="-1" data-act="no">${esc(no)}</span>`, yesB = `<span class="${risky ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="yes">${esc(yes)}</span>`, altB = alt ? `<span class="btn2 fx" tabindex="-1" data-act="alt">${esc(alt)}</span>` : '';
+  const ov = openOverlay(`<div class="menu" style="left:50%;top:50%;transform:translate(-50%,-50%);width:${alt ? 516 : 420}px"><h3>${esc(title)}</h3>${text ? `<p class="t-body" style="padding:0 8px 12px">${esc(text)}</p>` : ''}<div data-row class="row-flex" style="gap:20px;padding:4px 8px">${yesFirst ? yesB + noB + altB : noB + altB + yesB}</div></div>`, {
+    focusSel: yesFirst ? '[data-act="yes"]' : '[data-act="no"]',
+    onClick: (act) => { if (Date.now() - born < 400) return; ov.close(); if (act === 'yes') onYes(); else if (act === 'alt') onAlt(); },
   });
   return ov;
 }
@@ -150,4 +152,30 @@ export function fieldKeys(root, order, after) {
     if (e.key === 'Escape' || e.keyCode === 4) { e.preventDefault(); e.stopPropagation(); f.readOnly = true; focus(f); }
   }, true);
   root.addEventListener('focusout', (e) => { const f = e.target.closest?.('input.field'); if (f && !f.readOnly && !opening) f.readOnly = true; });
+}
+// Something to read (a film's description, a person's biography): a sheet that ▲▼ scroll when it's long. Markup in.
+export function readSheet(title, facts, body) {
+  const ov = openOverlay(`<div class="sheet about" style="width:520px"><h3 class="clamp2">${title}</h3>${facts ? `<div class="t-cap" style="margin-top:-4px">${facts}</div>` : ''}
+    <div class="sheet-body"><div class="inner fx" tabindex="-1" data-col style="outline:none">
+      ${body}
+    </div></div><div class="t-cap" data-more style="text-align:right"></div></div>`, {
+    focusSel: '.inner',
+    onKey: (k) => {
+      if (k !== 'up' && k !== 'down') return false;
+      const inner = ov.el.querySelector('.inner'), box = inner.parentElement;
+      const max = Math.max(0, inner.scrollHeight - box.clientHeight + 16);
+      const y = Math.max(0, Math.min(max, (inner._y || 0) + (k === 'down' ? 120 : -120)));
+      inner._y = y; inner.style.transform = `translateY(${-y}px)`;
+      hint();
+      return true;
+    },
+  });
+  const hint = () => {
+    const inner = ov.el.querySelector('.inner'), box = inner.parentElement, y = inner._y || 0;
+    const more = inner.scrollHeight - box.clientHeight + 16 - y > 4;
+    ov.el.querySelector('[data-more]').textContent = more ? '▼ More' : y > 0 ? '▲ Back to the top' : '';
+    box.classList.toggle('more', more); box.classList.toggle('less', y > 0);   // (the text fades where it goes on)
+  };
+  hint();
+  return ov;
 }

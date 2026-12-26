@@ -1,0 +1,173 @@
+# Who is that?
+
+Pause a film or an episode and the actors in the picture get their names. Asked for on 25 Dec 2026. Section 8 says what has
+not been tried on a real TV or PC.
+
+## 1. What it does
+
+- **Windows and the TV**: when a film or an episode has stood still for about half a second, the faces in the picture get a
+  name and the part they play. A seek while paused looks again, Play takes the names away, and they come and go with the
+  controls.
+- **The button** (TV and Windows): a "Who is that?" pill stands in the buttons row while the picture is still, and on the TV ▲
+  goes to it. It says what became of the picture: "Finding names…", "No clear face · See the cast", "Not sure who · See the cast", "No cast list"; with the names up, "See the cast". It opens the cast
+  whatever it says, and Back returns to it.
+- **The cast sheet**: the button or ▼ Options > Who is that? on the TV (opened while it plays, it pauses first), W or the button
+  on Windows, the cast under the buttons of the paused player (upright), a Cast button (sideways) or Options > Cast on the iPhone. Who is in the picture first, then the cast. When nobody is named it says why:
+  still looking, no faces in this picture, nobody could be named for sure, the TV doesn't share its picture, or faces can't be
+  read on this TV. While it is up the whole picture moves beside it, smaller (TV, and Windows from 1020 px), so nobody in it is
+  behind the list; it isn't dimmed, and the names go with the faces. On the iPhone the list opens under the picture, sideways
+  beside it.
+- **Where a name stands**: under its face with a line to it (a shorter line on the TV before it goes on the hair), else over it, else beside it, and for a face that fills the
+  picture low on it. On the TV the focused person's name is outlined. Never on somebody else's face or another name: it stands
+  further off on a longer line instead, then the parts are left out, and with no room at all the name is only in the list. On the TV the
+  dim goes and the top scrim opens in the middle while names are up, so the faces are seen. "Possibly" is quieter than the name, and its edge is dashed.
+- **The round photos** are cropped to the face once the app has read the photo; until then the upper part
+  shows. The iPhone finds the face with a small detector of its own (`app/phone/facefind.js`, tracking.js, BSD): where a face is, never whose. Without a photo: initials. The photographers: on the person's page, the footer for the focused person on the TV, "Photo credits" at the
+  end of the sheet on Windows and the iPhone, each opening the photo's own page with its licence.
+- An episode's guests stay behind "Show this episode's guests": that list can give away who turns up.
+- Picking someone opens their page (`design/ui-v1/people/SPEC.md`). The player closes first, its place kept, and Back from the
+  page plays the film on from there (`holdFilm` / `resumeFilm` in `app/tv/js/player.js`); the page says so.
+- **The iPhone has the cast sheet only.** Copying a frame out of its web player isn't something to count on, and wasn't tried.
+- Account > Playback > **Who is that? on pause** (`whoOnPause`, on from the start). Off, a pause looks at nothing; opening
+  the sheet on a paused picture still does.
+- Films and episodes only. Never live TV, games or replays.
+
+## 2. The rules: why not TMDB's photos
+
+- TMDB's own terms page refuses automated readers, so it was not read. Other developers quote it as barring TMDB's API and
+  content in connection with machine learning and AI, and matching faces is that. **This feature asks TMDB for nothing.**
+- Films: the cast from Wikidata (CC0) and photos from Wikimedia Commons. Most Commons licences ask for the photographer's
+  name, so each photo's credit is in the sheet.
+- Series: the cast, the guests and the photos, some of them in the part, from TVmaze (CC BY-SA, credited in the sheet).
+  TVmaze also fills in for a film's cast without a Commons photo: the same name and the same birthday, or not at all.
+- What those sites learn: the title's IMDb id and which photos were fetched. The paused picture and the faces' numbers never
+  leave the device.
+- **Open**: SFace's training pictures are not documented (opencv_zoo issue 313, unanswered), and such sets are often for
+  research only. The model itself is Apache 2.0. Ask again if Rapt is ever sold.
+
+## 3. How a face gets a name (`app/tv/js/who/`)
+
+- `engine.js` (Windows) and `FaceMath.java` (TV) are the same sums: OpenCV's YuNet finds the faces, SFace turns each into 128
+  numbers that are close for the same person. `tests/who/face-math.txt` holds both to the same answers.
+- `cast.js` who is in it and their photos. `who.js` the photos' numbers, made on the device once and kept, and who is who.
+- `match.js` the rule. The nearest of the cast must be near enough (`MAYBE`) and clearly nearer than the next (`GAP`), and
+  nobody is in a picture twice. Near enough to be sure (`SURE`) and not a tiny face: the name. In between: "Possibly".
+  Otherwise nothing, because a wrong name is worse than none.
+- The cast's photos are read after a minute or so of play, so that the first pause has its names soon.
+
+## 4. The devices
+
+- **Windows**: `faces.js` copies the frame with mpv's `screenshot-to-file … video` (no subtitles or controls) and deletes the
+  file at once; `faces-helper.js` runs onnxruntime-web in an Electron utility process, started when first needed.
+- **TV**: `Who.java` copies the video plane with PixelCopy; `FaceReader.java` runs onnxruntime in its own process (`:faces`)
+  that ends 45 s after its last question, or at once when the player closes. Its priority is waived, so when memory is short
+  it goes before the app does. The page (`who/tv.js`) does the matching.
+- The models come from `scripts/fetch-faces.js`, checked against their published SHA-256, at build time. Not in the repo.
+
+## 5. Measured
+
+25 Dec 2026, `tests/who/measure.js` on CI, with the real cast lists and photos (18 series and 20 films, chosen by name before
+anything was run). `SURE` 0.45, `MAYBE` 0.363, `GAP` 0.06:
+
+| Whose face it was | Faces | Named plainly | Said "Possibly" | Wrong |
+|---|---|---|---|---|
+| Actors in the part (TVmaze's stills), against their show's whole cast | 383 | 327 | 32 | 3 |
+| The same actors, against the casts of films they are in | 13 | 9 | 2 | 0 |
+| Someone who isn't in the cast at all (an extra) | 1,200 | 2 | 22 | 24 |
+| Old film trailers' own frames | 7 | 4 | 0 | 0 |
+
+- The 3 wrong in the first row: an actor taken for his twin brother, and two small children whose picture there is of the older
+  actress who took over their part.
+- **Stills are kinder than a paused film**: sharp, lit and facing the camera. The trailers are the honest test and there were only
+  7, because Wikimedia limits how fast it can be asked. Expect fewer names on real films. How often is not known.
+- The cast: all 38 were found. Of each cast's first ten, nearly everyone has a photo.
+  Few films have the billing order on Wikidata, so the best known come first.
+
+## 6. Tests
+
+- `tests/who/engine-test.js` and `FaceMathTest`: the sums and the rule for a name.
+- `tests/who/app.js desktop|phone|tv <outdir>`: the app's part, with the sites and the engine played by the test.
+- `tests/make-media.sh` with `PEOPLE=1` (CI): NASA's portrait of the Apollo 11 crew as a film, played on the emulator and on Windows
+  as the film whose real cast has most of them (`tests/who/people-film.js`: For All Mankind). 25 Dec 2026: all three named on the TV. Who was named is reported, not checked: the sites can refuse.
+- The emulator: a photo with a face, a paused film copied and looked at, the names drawn and taken away.
+- `tests/who/measure.js` (workflow `who-measure`): real photos and film frames, section 5.
+
+## 7. Design reviews
+
+Independent reviewer, out of 10, 25 Dec 2026:
+
+| | TV | Windows | iPhone |
+|---|---|---|---|
+| First | 6.5 | 7.9 | 7.1 |
+| Second | 7.3 | 7.8 | 7.3 |
+| Third | 7.6 | 8.0 | 7.2 |
+| Fourth | | | 7.5 |
+| Fifth | 7.8 | 8.4 | 8.0 |
+| Sixth | 8.4 | 8.3 | 7.9 |
+| Seventh | 8.4 | 8.6 | 7.9 |
+| Eighth | 8.7 | 8.5 | 8.1 |
+| Ninth | 8.5 | 8.6 | 8.2 |
+| Tenth | | 8.4 | 7.8 |
+| Eleventh | | 8.7 | 8.0 |
+| Twelfth | | 8.6 | 8.1 |
+| Thirteenth | | 8.6 | 8.2 |
+| Fourteenth | | 8.6 | 8.0 |
+| Fifteenth | | 8.6 | 8.2 |
+| Sixteenth | 8.3 | 8.7 | |
+
+The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
+button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
+The third led to the iPhone's Cast button, the button's words, the line from a name beside its face, names kept off faces nobody
+could name, and the subtitle hidden behind the TV's list.
+The fourth led to the iPhone's list opening under the picture, the film standing still meanwhile, and the word about the player
+closing at the top. Then Biggi asked for at least 8.5 on every app: the way back to the film, the cast on the paused iPhone, the photos' own pages,
+"7 more" under the TV's list, and a real photograph of people in the tests on CI, so that a reviewer sees real faces.
+The fifth led to names never on another face, the undimmed faces on the TV, the quieter button and steadier foot there; the close
+button, the words and the empty state on Windows; two rows of the cast and the line about names on the iPhone.
+The sixth led to names under the chin rather than on the hair (TV), never across the body under somebody else's face, the
+button saying "See the cast" once the names are up, round buttons that stay round in a small window, an arrow on Windows' names,
+the iPhone's photos cropped to the face, its list's own Close, whole names and parts, and the photographer on the person's page.
+The seventh led to the TV's picture staying bright while the names are looked for, smaller names beside its list and five people in it
+instead of four, "couldn't make out a face" in place of "no faces", tighter photos, eight of the cast on the paused iPhone and a word
+about where faces get names, and one way of saying the film keeps its place.
+The eighth led to one name for the list (Cast) on every app, the iPhone's heading in one line and its faces on the page's margins,
+names that grow with the window on Windows and no shading beside its list, and the part in the film on a person's page.
+The ninth led to a Play button on the iPhone's picture while the list is open, all of a short cast on its paused screen and why there
+are no names there, whole letters in Windows' small names, a reason on the button when nobody was named, and room around the TV's photos.
+The tenth led to the iPhone's picture staying in view while the faces are scrolled, the people with a photo first there and clearer words,
+and on Windows a name lower on the chest before it goes over the head, a turning ring while it looks, and the count.
+The eleventh led to the iPhone's picture without its shade while the cast is under it and the same large faces in its list, larger photos of
+the people in the picture and the count of faces nobody could name on Windows, and the part in the film on every person's page.
+The twelfth led to Play on the iPhone's picture once its buttons are scrolled away, words there that say what a tap does, a bright picture
+sideways too, and on Windows an arrow on every name again and quiet names that can still be read.
+The thirteenth led to the iPhone's title and time staying under the pinned picture, a word that these are everyone in it and not just the
+scene, a darker button sideways and a third row that peeks in; on Windows the buttons clear of the picture's edge in a small window.
+The fourteenth led to 10 seconds back on the iPhone's pinned picture, one cast list instead of two for a short cast, a search in a long one,
+and the word that the iPhone can't name the faces under the heading; on Windows a picture that always ends above the buttons beside
+the list, and two buttons for another moment when no face was found.
+The fifteenth led to people with photos first among the iPhone's eight too, "See all" at the end, a count and a clear button in the
+search; on Windows the search as well, and the picture beside the list in line with the bar. (People without a photo go last on the
+iPhone on purpose: there the faces are matched by eye.)
+
+The sixteenth led to the TV's two rows for another moment when nobody is found, a screenful at a time with left and right, a ring while it
+looks, and a word about faces nobody could name; on Windows to plates as tall as their words, names a little to the side before far below.
+
+**The iPhone waits (26 Dec):** Biggi released the TV and Windows and wants the iPhone's part once it is ready too. It is built, tested and
+switched off (`CAST_HERE` in `app/phone/player.js`).
+
+## 8. Not known yet
+
+- **The owner's TV**: whether it lets an app copy a paused 4K HDR or Dolby Vision picture, what its colours do to the
+  matching, and how long it takes. If it refuses, the sheet says so and lists the cast.
+- **The owner's PC**: HDR films there.
+- A dark scene, a face from the side, heavy make-up or a cartoon: mostly no name.
+
+## Research
+
+- YuNet and SFace, licences and accuracy: https://github.com/opencv/opencv_zoo
+- The open question about SFace's training data: https://github.com/opencv/opencv_zoo/issues/313
+- TVmaze's API, licence and rate limits: https://www.tvmaze.com/api
+- Wikidata's licence: https://www.wikidata.org/wiki/Wikidata:Licensing
+- Reusing Commons photos: https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia
+- TMDB's terms, as others quote them: https://github.com/tijlk/qmdb/issues/23
+- PixelCopy: https://developer.android.com/reference/android/view/PixelCopy

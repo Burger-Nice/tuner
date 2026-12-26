@@ -194,7 +194,7 @@ final class Hud {
         speed.setVisibility(View.GONE);
         dimTo(false);
         a.handler.removeCallbacks(fadeR);
-        if (faded) { faded = false; a.hintAlpha(1); }
+        if (faded) { faded = false; a.hintAlpha(1); a.whoAlpha(1); }
     }
     private float target(View v) { return faded && v != scrimTop && v != scrimBottom ? 0.35f : 1f; }
 
@@ -216,10 +216,19 @@ final class Hud {
         if (!p && faded) fade(false);
         touch();
     }
-    private void dimTo(boolean on) {
+    /** Who is that? has its names up: no dim, and the top scrim only behind the title and the clock, so the faces are seen. */
+    void clear(boolean on) {
+        if (on == clear) return;
+        clear = on;
+        scrimTop.setBackground(on ? Ui.openScrim(Ui.SCRIM_TOP, Ui.SCRIM_TOP_AT) : Ui.scrim(Ui.SCRIM_TOP, Ui.SCRIM_TOP_AT));
+        if (up && paused) dimTo(true);
+    }
+    private boolean clear;
+    private void dimTo(boolean want) {
+        boolean on = want && !clear;
         dim.animate().cancel();
         if (on) { if (dim.getVisibility() != View.VISIBLE) { dim.setAlpha(0); dim.setVisibility(View.VISIBLE); } dim.animate().alpha(1).setDuration(150).start(); }
-        else if (dim.getVisibility() == View.VISIBLE) dim.animate().alpha(0).setDuration(150).withEndAction(() -> { if (!(up && paused)) dim.setVisibility(View.GONE); }).start();
+        else if (dim.getVisibility() == View.VISIBLE) dim.animate().alpha(0).setDuration(150).withEndAction(() -> { if (!(up && paused) || clear) dim.setVisibility(View.GONE); }).start();
     }
     /** A key: the 2 min count starts again (while paused and up). */
     void touch() {
@@ -234,6 +243,7 @@ final class Hud {
         label.animate().cancel();
         label.animate().alpha(f ? 0.35f : 1f).setDuration(320).start();
         a.hintAlpha(f ? 0.35f : 1f);
+        a.whoAlpha(f ? 0.35f : 1f);
         if (!f) touch();
     }
     /** Any key while faded: back to full; true when it was faded (the caller decides whether the key also acts). */
@@ -273,6 +283,13 @@ final class Hud {
     }
     /** For the emulator test: the name over the focused button ("" on the thumb). */
     String labelText() { return focused != null && up ? labelText : ""; }
+    /** Where that name stands in the window (x, y, w, h), or null when there is none. */
+    int[] labelBox() {
+        if (label.getVisibility() != View.VISIBLE) return null;
+        int[] at = new int[2];
+        root.getLocationInWindow(at);
+        return new int[] { at[0] + (int) label.getTranslationX(), at[1] + root.getHeight() - Ui.dp(540 - 374) - Ui.dp(24), label.getMeasuredWidth(), Ui.dp(24) };
+    }
     private void placeLabel(boolean ask) {
         if (focused == null || !up || scrub || labelText.isEmpty() || focused.getParent() != row) { label.setVisibility(View.GONE); return; }
         if (focused.getWidth() == 0) { label.setVisibility(View.GONE); if (ask) row.requestLayout(); return; }

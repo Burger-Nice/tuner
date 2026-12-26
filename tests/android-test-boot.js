@@ -311,9 +311,105 @@ window.TUNER_TEST = true;
       await press(['BACK'], 'movies-sort-closed');
       await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_CENTER'], 'detail', 1500);
       check('detail page', state()?.screen === 'detail');
+      // Who is that? with real faces and the real cast: NASA's portrait of the Apollo 11 crew as the film (make-media.sh), the
+      // cast from Wikidata and the photos from Commons. Those sites can be slow or refuse, so who was named is reported, not checked
+      try {
+        const PL = await import('./tv/js/player.js'), nat = (await import('./tv/js/native.js')).native, got = [], find = (t) => got.filter((e) => e.type === t).pop();
+        nat.player.onEvent((e) => { if (/^who-/.test(e.type)) got.push(e); });
+        const base = `${API}/addon-media/k/people.mp4`, there = +(await fetch(base, { headers: { Range: 'bytes=0-1' } }).then((r) => r.headers.get('content-range')?.split('/')[1]).catch(() => 0));
+        const film = { id: 'tt8760684', name: 'Apollo 11', ...(await fetch(`${API}/addon-media/k/people.json`).then((r) => r.json()).catch(() => ({}))) };
+        await PL.playVod({ ...film, kind: 'movie', _title: film.name, url: base });
+        await until(() => state()?.watching, 15000);
+        await wait(4000);
+        await press(['DPAD_CENTER'], 'who-real-paused', 1500);
+        await until(() => find('who-faces'), 30000);
+        const say = async () => { got.length = 0; nat.player.command(['who', JSON.stringify({ do: 'say' })]); await until(() => find('who-state'), 5000); return find('who-state')?.shown || ''; };
+        const faces = find('who-faces')?.faces?.length;
+        let shown = '';
+        for (let i = 0; i < 20 && shown.split(', ').filter(Boolean).length < 3; i++) { await wait(3000); shown = await say(); }
+        report('info', { who: shown, faces, film: film.name, size: there });
+        await press(['DPAD_UP'], 'who-real-names');
+        await press(['DPAD_CENTER'], 'who-real-cast', 5000);
+        await shot('who-real-cast-photos');
+        await press(['DPAD_RIGHT', 'DPAD_RIGHT'], 'who-real-cast-page', 2500);
+        await press(['DPAD_LEFT', 'DPAD_LEFT', 'DPAD_LEFT', 'DPAD_LEFT'], 'who-real-cast-page-back', 800);
+        await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN'], 'who-real-cast-down', 2500);
+        await press(['DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_CENTER'], 'who-real-person', 5000);
+        if (state()?.screen === 'person') {
+          await press(['BACK'], 'who-real-back', 4000);
+          check('who is that: Back from a person plays the film on', state()?.watching);
+        }
+        await PL.stopPlayer?.();
+        nat.player.stop();
+        await until(() => !state()?.watching, 10000);
+        await wait(1500);
+      } catch (e) { check('who is that: the film with real faces ran', false, { error: String(e?.message || e) }); }
       await press(['DPAD_CENTER'], 'vod', 3500);
       check('vod in the native player', state()?.watching);
       if (state()?.watching) {   // (if it didn't play, these Backs would walk out of the app)
+        // Who is that? (design/ui-v1/who/SPEC.md): the engine's own process reads a photo with a face, a pause copies the
+        // picture and looks at it (the test film has no faces), and names and the cast are drawn where they belong
+        try {
+          const nat = (await import('./tv/js/native.js')).native;
+          const got = [], find = (t) => got.filter((e) => e.type === t).pop();
+          const who = (m) => nat.player.command(['who', JSON.stringify(m)]);
+          nat.player.onEvent((e) => { if (/^who-/.test(e.type)) got.push(e); });
+          await press(['DPAD_CENTER'], 'who-paused', 1500);
+          await until(() => find('who-faces'), 30000);
+          const f = find('who-faces');
+          who({ do: 'say' }); await until(() => find('who-state'), 5000);
+          check('who is that: a paused film is copied and looked at', Array.isArray(f?.faces) && f.look > 0, { answer: String(JSON.stringify(f)).slice(0, 160), state: find('who-state')?.state });
+          const t0 = Date.now();
+          who({ do: 'photo', id: 9001, url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=500' });   // (NASA, public domain)
+          await until(() => got.some((e) => e.type === 'who-photo' && e.id === 9001), 60000);
+          const ph = got.find((e) => e.type === 'who-photo' && e.id === 9001);
+          check('who is that: the engine finds the face in a photo', ph?.faces?.length === 1 && atob(ph.faces[0].vec).length === 512, { ms: Date.now() - t0, answer: String(JSON.stringify(ph)).slice(0, 160) });
+          const some = [{ key: 'a', name: 'Ada Holm', role: 'Captain Reyes', photo: '', sure: true, box: [0.2, 0.3, 0.1, 0.2] }, { key: 'b', name: 'Bo Lind', role: 'The Doctor', photo: '', sure: false, box: [0.6, 0.35, 0.1, 0.2] }];
+          await press(['DPAD_UP', 'DPAD_CENTER'], 'who-none', 1500);   // (the button is where ▲ goes: nobody found yet)
+          await press(['BACK'], 'who-none-back');
+          who({ do: 'names', look: f?.look, list: some, done: true });
+          await wait(300);
+          await press(['DPAD_UP'], 'who-names');
+          got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
+          check('who is that: the names are over the picture', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
+          who({ do: 'open' });
+          await wait(3000);   // (the app's own answer for a made-up film first: nobody is listed)
+          await press(['DPAD_DOWN'], 'who-cast-none');
+          who({ do: 'cast', credit: 'Cast: Wikidata. Photos: Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250', face: ph?.faces?.[0]?.box }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] });
+          await wait(4000);
+          await press(['DPAD_DOWN'], 'who-cast');
+          // nobody found: another moment from the list, and it looks again
+          who({ do: 'names', look: f?.look, list: [], faces: some.map((x) => x.box), done: true });
+          await wait(300);
+          await press(['DPAD_UP', 'DPAD_UP'], 'who-cast-miss', 600);
+          await press(['DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_UP'], 'who-cast-miss-top', 600);
+          got.length = 0;
+          await press(['DPAD_DOWN', 'DPAD_CENTER'], 'who-cast-miss-looking', 0);
+          report('info', { lookedAgain: !!find('who-faces') });
+          await until(() => find('who-faces'), 30000);
+          const f2 = find('who-faces');
+          check('who is that: another moment from the cast is looked at too', f2?.look > f?.look && Array.isArray(f2?.faces), { answer: String(JSON.stringify(f2)).slice(0, 120) });
+          who({ do: 'names', look: f2?.look, list: some, faces: [...some.map((x) => x.box), [0.8, 0.3, 0.05, 0.1]], done: true });
+          await wait(300);
+          await shot('who-cast-more-faces');
+          if (f2?.look) f.look = f2.look;
+          await press(['BACK'], 'who-cast-back');   // (the paused picture again, its names there)
+          got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
+          check('who is that: Back from the cast is the paused picture with its names', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
+          await press(['DPAD_DOWN'], 'who-back-focus', 800);   // (from the button's row to the seek bar)
+          await press(['DPAD_DOWN'], 'who-options');
+          await press(['BACK'], 'who-options-closed');
+          // a face that fills the picture, and four near each other: where the names stand (the screenshots)
+          who({ do: 'names', look: f?.look, done: true, list: [{ ...some[0], box: [0.32, 0.05, 0.36, 0.85] }] });
+          await press(['DPAD_UP'], 'who-closeup');
+          who({ do: 'names', look: f?.look, done: true, list: [some[0], some[1], { ...some[0], key: 'c', name: 'Cleo Marsh', role: 'Ines' }, { ...some[0], key: 'd', name: 'Greta Solberg-Hansen', role: 'The woman in the lighthouse' }].map((x, i) => ({ ...x, box: [0.26 + i * 0.12, 0.36 + (i % 2) * 0.03, 0.08, 0.19] })) });
+          await press(['DPAD_RIGHT'], 'who-group');
+          await press(['DPAD_DOWN'], 'who-group-seek', 500);
+          await press(['MEDIA_PLAY'], 'who-playing');
+          got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
+          check('who is that: Play takes the names away', find('who-state')?.shown === '', { shown: find('who-state')?.shown });
+          await press(['BACK'], 'who-done');
+        } catch (e) { check('who is that: ran', false, { error: String(e) }); }
         await press(['DPAD_DOWN'], 'vod-options');
         await press(['BACK'], 'vod-options-closed');
         await press(['DPAD_UP'], 'vod-buttons');

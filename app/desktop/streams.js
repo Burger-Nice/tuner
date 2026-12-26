@@ -3,9 +3,11 @@
 // window" is the way out (the title page's and the player's ⋯).
 import { S } from '../tv/js/state.js';
 import { toast } from '../tv/js/ui.js';
+import { cancelTrailer } from '../tv/js/trailers.js';
 
 export const playsHere = () => true;
 export function handOff(url) {
+  cancelTrailer();   // (one app at a time: his last press wins)
   if (!url) { toast('There is no link to hand over'); return; }
   window.tuner?.openExternalPlayer?.(url).then((ok) => { if (!ok) toast('mpv could not open it'); });
 }

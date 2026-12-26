@@ -12,7 +12,8 @@ import { problem, whyFacts } from '../tv/js/reports.js';
 import { S, on, emit, settings } from '../tv/js/state.js';
 import { catalog } from '../tv/js/catalog.js';
 import { gameById, shielded, isSeen } from '../tv/js/games.js';
-import { playLive } from '../tv/js/player.js';
+import { playLive, holdFilm } from '../tv/js/player.js';
+import { revealText } from '../tv/js/highlights.js';
 import { hm, leftText, fmtTime, teamPalette } from '../tv/js/util.js';
 import { ic, esc, menu, radio, confirm, sheet, tileOf, cleanCh, crestImg } from './ui.js';
 import { floatRoot, setMirror, setPictures, setCursor, onPointerMove, sizeRoot } from './float.js';
@@ -22,6 +23,8 @@ import { tip } from './keys.js';
 import { langName, trackLang } from '../tv/js/subs/lang.js';
 import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, fileSub, insteadOf, pickedOwn, nextAsker, metaAsker } from '../tv/js/hostkit.js';
 import { isPlaceholder } from '../tv/js/copies.js';
+import * as who from './who.js';
+import { openPerson } from './person.js';
 
 const T = window.tuner || null;
 const MPV = T?.mpv || null;
@@ -143,7 +146,7 @@ MPV?.onEvent((e) => {
     const k = { 'track-list': 'tracks', width: 'w', height: 'h', 'hwdec-current': 'hwdec', 'eof-reached': 'eof', 'paused-for-cache': 'buffering' }[e.name] || e.name;
     if (e.name === 'track-list') M.tracks = trackRows(e.value); else M[k] = e.value;
     if (P?.recon?.pending) M.pause = false;   // (mpv pauses itself at the end of a stream, keep-open: that isn't him pausing)
-    if (e.name === 'pause') { pausedAt = M.pause ? Date.now() : 0; mediaKeys(); }
+    if (e.name === 'pause') { pausedAt = M.pause ? Date.now() : 0; mediaKeys(); stands(); }
     if (e.name === 'eof-reached' && e.value) onEnded();
     if (['pause', 'mute', 'volume', 'width', 'hwdec-current', 'track-list', 'paused-for-cache'].includes(e.name)) draw();
     if (e.name === 'track-list' && P) { ownSubs(); applySubPick(); }
@@ -387,7 +390,7 @@ function onEnded() {
     const i = P.index;
     sendProgress(true);
     if (hasNext()) {
-      if (P.upnext?.cancelled && !P.wantNext) { P.ended = true; endCard(); return; }
+      if ((P.upnext?.cancelled || (upCounts() && upHeld())) && !P.wantNext) { P.ended = true; endCard(); return; }   // (nor does it move on under an open menu)
       goNext();
       return;
     }
@@ -414,7 +417,8 @@ function goNext() {
   if (!P) return;
   emitEvent({ type: 'watched', session: P.s, index: P.index });
   if (P.entries[P.index + 1]) return nextEpisode();
-  P.wantNext = true; askNext(true); say('Getting the next episode…');
+  if (upCounts()) P.upnext = { cancelled: true };
+  P.wantNext = true; askNext(true); draw();   // (the card says so: Getting the next episode)
 }
 const nextLine = () => { const n = P.entries?.[P.index + 1]; return n ? { title: n.title || '', sub: n.sub || '' } : P.nextInfo && !P.nextInfo.last ? { title: P.nextInfo.title || '', sub: P.nextInfo.sub || '' } : { title: '', sub: '' }; };
 function nextEpisode() {
@@ -437,11 +441,45 @@ function tick() {
   if (!P) return;
   if (P.mode === 'vod' && M.t > 0 && Date.now() - (P.lastProg || 0) > 5000) sendProgress(false);
   if (P.playing && !P.err) nextTick();
+  if (film() && P.playing && !M.pause && mid) who.playing(P.entries[P.index]?.id, M.t);
   if (P.mode === 'live') askMeta([chNow().id]);
   segments();
   if (++progN % 2 === 0) drawTrack();
   if (P.waiting && P.playing === false && M.t > 0) { P.waiting = false; P.playing = true; draw(); }
   if (pausedAt && Date.now() - pausedAt > 120e3 && !P.dim) { P.dim = true; draw(); mediaKeys(); }   // (the OLED rule: paused 2 min, the controls fade)
+}
+// Who is that? (who.js): a film or an episode that stands still is looked at, and again after a seek while paused
+const film = () => P?.mode === 'vod' && !P.R && !P.err && !P.clip;
+function stands(now = false) { if (mid && film() && M?.pause && !M.eof && !P.ended && !layout.mini) who.paused(mid, { now }); else who.gone(); }
+who.onRedraw(() => { if (P && !layout.mini) draw(); });
+// where the picture itself is inside the layer (the black bars around it left out; Fill has none)
+function pictureRect() {
+  const st = stageRect(), vw = M?.w, vh = M?.h;
+  if (!st || !vw || !vh) return null;
+  const r = besideRect(st), k = (P.fill ? Math.max : Math.min)(r.w / vw, r.h / vh), w = vw * k, h = vh * k;
+  return { x: r.x - st.x + (r.w - w) / 2, y: r.y - st.y + (r.h - h) / 2, w, h };
+}
+// beside the cast the picture stands between the title and the buttons, a little smaller where it has to be, so that its edge
+// doesn't cut through them; not where that would cost it a fifth of its size
+const ABOVE = 80, BELOW = 178, SIDE = 48;   // (its sides are the bar's)
+function besideRect(st) {
+  if (!document.body.classList.contains('who-side') || P.fill || !M?.w || !M?.h) return st;
+  const free = st.h - ABOVE - BELOW, w = st.w - 2 * SIDE, h = Math.min(st.h, (w * M.h) / M.w);
+  return free < h * 0.8 ? st : { x: st.x + SIDE, y: st.y + ABOVE, w, h: free };
+}
+function whoHtml() {
+  if (!film() || !M?.pause || upnextHtml() || P.dim) return '';
+  const st = stageRect();
+  return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, deep: st.h - 172, w: st.w }) : '';
+}
+const personPage = (p) => openPerson({ film: holdFilm(), role: p.role, tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
+function whoSheet() { if (!film()) return; if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide, seekBy); }
+// the picture beside the cast instead of under it, where the window has the room
+function whoSide(on) {
+  const side = on && innerWidth >= 1020;
+  document.body.classList.toggle('who-side', side);
+  if (P && !layout.mini) place();
+  return side;
 }
 function sendProgress(final) {
   if (!P || P.mode !== 'vod' || !M || !maySave()) return;
@@ -519,7 +557,7 @@ function enterTheater() {
   showUi();
 }
 function exitTheater() {
-  document.body.classList.remove('playing', 'docked', 'fs');
+  document.body.classList.remove('playing', 'docked', 'fs', 'who-side');
   document.documentElement.classList.remove('theater');
   layout.docked = false;
   if (layout.fs) { T?.win?.fullscreen(false); layout.fs = false; }
@@ -539,12 +577,14 @@ function stageRect() {
 }
 function place() {
   if (!P || layout.mini) return;
-  const r = stageRect();
-  if (!r) return;
+  const st = stageRect();
+  if (!st) return;
+  const r = besideRect(st);
   if (mid && MPV) T.host.rect(mid, r);
   setPictures('main', [{ id: mid || 'pv', ...r }], onPicture);
   setMirror('main', !!(mid && MPV));
   draw();
+  placeLayer();   // (the same controls in a window of another size: draw() has nothing to do then)
 }
 window.addEventListener('resize', () => { if (P && !layout.mini) requestAnimationFrame(place); });
 T?.win?.onState?.((s) => { if ('fullscreen' in s && P) { layout.fs = !!s.fullscreen; document.body.classList.toggle('fs', layout.fs); setTimeout(place, 60); } if (s.hidden && P && !M?.pause) mset('pause', true); });
@@ -563,7 +603,7 @@ function onPicture(ev) {
   if (!P) return;
   if (layout.mini && ev.win === 'mini') return miniPointer(ev);
   showUi();
-  if (ev.type === 'click') { if (P.upnext && !P.upnext.cancelled) return; togglePause(); }
+  if (ev.type === 'click') togglePause();
   else if (ev.type === 'dblclick') { togglePause(); fullscreen(); }
   else if (ev.type === 'wheel') volume(ev.dy < 0 ? 5 : -5);
   else if (ev.type === 'contextmenu') options({ x: ev.x, y: ev.y });
@@ -651,6 +691,7 @@ function corner() {
     return m.end ? [`Ends at ${hm(m.end)}`, leftText((m.end - Date.now()) / 1000)] : ['', ''];
   }
   const d = M?.d, t = M?.t || 0;
+  if (P.ended) return ['Finished', ''];
   if (M?.pause && d) return ['Paused', `Ends at ${hm(Date.now() + (d - t) * 1000)} if you play now`];
   return d ? [`Ends at ${hm(Date.now() + (d - t) * 1000)}`, leftText(d - t)] : ['', ''];
 }
@@ -681,13 +722,16 @@ function hintLine() {
   if (!hintDue(k)) return '';
   if (!P.hinted) { P.hinted = true; hintSeen(k); }
   const H = {
-    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · ? All shortcuts',
-    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · ? All shortcuts',
+    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W Who is that? · ? All shortcuts',
+    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W Who is that? · ? All shortcuts',
     game: 'Space Pause · End Back to live · G Game panel · P Mini player · PgUp PgDn Feeds · ? All shortcuts',
     live: 'PgUp PgDn Zap · 0–9 Channel · L Channels · F Full screen · P Mini player · ? All shortcuts',
     replay: 'Space Pause · ← → 1 min · End Back to live · G Game panel · ? All shortcuts',
   };
-  return `<div class="pv-hint">${esc(H[k])}</div>`;
+  // one line: what is said on the buttons too goes first
+  const keep = H[k].split(' · '), room = (floatRoot('main').querySelector('.pv-bottom')?.offsetWidth || innerWidth - 96) / 7;
+  for (const x of [/^F /, /^P /, /^↑/, /^C /]) if (keep.join(' · ').length > room) { const i = keep.findIndex((s) => x.test(s)); if (i > 0) keep.splice(i, 1); }
+  return `<div class="pv-hint">${esc(keep.join(' · ').replace('Space Pause', M?.pause ? 'Space Play' : 'Space Pause'))}</div>`;
 }
 const disc = (act, icon, label, key, cls = '') => `<button class="pv-k ${cls}" data-act="${act}" aria-label="${esc(label)}" data-tip="${esc(tip(label, key))}">${icon}</button>`;
 function buttonsHtml() {
@@ -706,6 +750,7 @@ function buttonsHtml() {
     if (v.nextCh) acts.push(`<button class="pv-act" data-act="skipch">Skip to ${esc(v.nextCh.label === 'Halftime' ? 'Half' : v.nextCh.label)} ${ic('chevR')}</button>`);
     if (v.live && P.R.live) acts.push(`<button class="pv-act" data-act="tolive"><span class="a-live compact">Live</span>Back to live</button>`);
   } else if (live && P.game?.kept && P.game?.started) acts.push(`<button class="pv-act" data-act="tipoff">${ic('tipoff')}From tip-off</button>`);
+  if (film() && paused) acts.push(who.button());
   if (hasNext()) acts.push(`<button class="pv-act" data-act="next" data-tip="${esc(tip('Next episode', 'p-next'))}">Next episode ${ic('chevR')}</button>`);
   if (P.mode === 'vod' && !P.R && P.entries.length > 1) acts.push(`<button class="pv-act" data-act="eps" data-tip="${esc(tip('Episodes', 'p-eps'))}">${ic('list')}Episodes</button>`);
   if (game) acts.push(`<button class="pv-act${layout.docked ? ' sel' : ''}" data-act="panel" data-tip="${esc(tip(layout.docked ? 'Hide the panel' : 'Game panel', 'p-panel'))}">${ic('panel')}Game panel</button>`);
@@ -717,7 +762,8 @@ function buttonsHtml() {
     disc('mini', ic('pip'), 'Mini player', 'p-mini'),
     disc('full', ic(layout.fs ? 'unfull' : 'full'), layout.fs ? 'Leave full screen' : 'Full screen', 'p-full'),
   ];
-  return `<div class="pv-btns">${left.join('')}<span class="pv-acts">${acts.join('')}</span><span class="sp"></span>${right.join('')}</div>`;
+  const tight = document.body.classList.contains('who-side') && innerWidth < 1100;   // (a class of its own: the overlay window doesn't have the page's body)
+  return `<div class="pv-btns${tight ? ' tight' : ''}">${left.join('')}<span class="pv-acts">${acts.join('')}</span><span class="sp"></span>${right.join('')}</div>`;
 }
 function trackHtml() {
   const m = trackModel();
@@ -747,14 +793,31 @@ function bannerHtml() {
   const p = m.start && m.end ? (Date.now() - m.start) / (m.end - m.start) : 0;
   return `<div class="pv-banner">${tileOf(c)}<div class="col"><div class="no">${esc(String(c.num || ''))} · ${esc(cleanCh(c.name))}${P.game ? '' : ' <span class="a-live compact">Live</span>'}</div><b>${esc(P.game ? P.game.title : m.now || 'No guide information')}</b>${m.start ? `<div class="tm">${hm(m.start)} – ${hm(m.end)}<span class="bar4"><i style="width:${pct(p)}"></i></span>${m.next ? `<span>Next · ${esc(m.next)}${m.nextStart ? ` ${hm(m.nextStart)}` : ''}</span>` : ''}</div>` : ''}</div><div class="feeds">${esc(P.ringName)} · ${P.index + 1} of ${P.ring.length}</div></div>`;
 }
+const upCounts = () => !!P?.upnext && !P.upnext.cancelled;
+// what is left of the count: never more than what is left of the episode, which moves on at its end anyway
+const toEnd = () => (M?.d ? Math.max(0, M.d - (M.t || 0)) / (M.speed || 1) : 15);
+const upLeft = () => Math.max(0, Math.ceil(Math.min((P.upnext.at + 15000 - Date.now()) / 1000, toEnd())));
+// (a key or a click meant for something else, just as the card came)
+const tooSoon = () => Date.now() - (P.upnext?.shown || 0) < 700;
+// (an open sheet or menu can cover the card: the count waits for it, as it does while paused)
+const upHeld = () => !!M?.pause || !!document.querySelector('#floats .fl');
+const upTitle = (short) => (P.wantNext ? 'Getting the next episode…' : !upCounts() ? 'Next episode' : `Next ${short ? '' : 'episode '}in ${upLeft()} s`);
+const upLine = () => [upCounts() && M?.pause ? 'Paused' : '', upName()].filter(Boolean).join(' · ');
+// "Getting the next episode…" called off: it is lined up when it comes, and doesn't start by itself
+function cancelNext() { P.wantNext = false; if (P.ended || M?.eof) { P.ended = true; endCard(); } else draw(); }
+function stayHere() { P.upnext = { ...P.upnext, cancelled: true }; draw(); }
+// ("S1 · E3 · Episode 3: Whiteout" says its number twice)
+const upName = () => { const n = nextLine(); return (n.sub || n.title || '').replace(/(E0*(\d+) · )Episode 0*\2(?:\s*[:–-]\s*)(?=\S)/i, '$1'); };
 function upnextHtml() {
-  const u = P.upnext;
-  const nl = nextLine();
-  if (!u || u.cancelled) return u?.endCard ? `<div class="pv-upnext"><span class="disc">${ic('next')}</span><div class="col"><small>Next episode</small><b>${esc(nl.title)}</b><span>${esc(nl.sub)}</span></div><button class="pill noicon" data-act="upnow">Play now · Enter</button><button class="ghost" data-act="close">Close</button></div>` : '';
-  const left = Math.max(0, Math.ceil((u.at + 15000 - Date.now()) / 1000));
-  return `<div class="pv-upnext"><span class="ring" style="--p:${pct(1 - left / 15)}"><b>${left}</b></span><div class="col"><small>Next episode in ${left} s</small><b>${esc(nl.title)}</b><span>${esc(nl.sub)}</span></div><button class="pill noicon" data-act="upnow">Play now · Enter</button><button class="ghost" data-act="upstay">Stay here</button></div>`;
+  const u = P.upnext, counts = upCounts(), paused = counts && !!M?.pause;
+  if (!counts && !u?.endCard && !P.wantNext) return '';
+  const name = upLine(), left = counts ? upLeft() : 0;
+  const disc = `<span class="ring${counts ? '' : ' end'}" style="--p:${pct(left / (u?.from || 15))}"><i>${ic('next')}</i></span>`;
+  const no = P.wantNext ? '<button class="ghost" data-act="upcancel">Cancel<span class="k">Esc</span></button>' : counts ? '<button class="ghost" data-act="upstay">Stay here<span class="k">Esc</span></button>' : '<button class="ghost" data-act="close">Close player<span class="k">Esc</span></button>';
+  return `<div class="pv-upnext${counts && Date.now() - u.at < 400 ? ' new' : ''}${paused ? ' held' : ''}">${disc}<div class="col"><b>${upTitle()}</b>${name ? `<small>${esc(name)}</small>` : ''}</div>${P.wantNext ? '' : '<button class="pill noicon" data-act="upnow">Play now<span class="k">Enter</span></button>'}${no}</div>`;
 }
 let lastHtml = '';
+// (Up next is the layer's own, not the controls': it shows while they are hidden, and stays where it is when they come)
 function draw() {
   document.documentElement.classList.toggle('pv-up', !!P && !layout.mini && !!(uiUp || M?.pause || P.err));
   if (!P) { floatRoot('main').querySelector('.pv-layer')?.remove(); return; }
@@ -762,12 +825,12 @@ function draw() {
   const tb = titleBlock();
   const [c1, c2] = corner();
   const chip = skipChipHtml();
-  const html = `<div class="pass pv-layer${uiUp || M?.pause || P.err ? ' up' : ''}${P.dim ? ' dim' : ''}${layout.docked ? ' docked' : ''}${layout.fs ? ' fs' : ''}">
+  const html = `<div class="pass pv-layer${uiUp || M?.pause || P.err ? ' up' : ''}${P.dim ? ' dim' : ''}${layout.docked ? ' docked' : ''}${layout.fs ? ' fs' : ''}${M?.pause && who.state()?.names.length ? ' names' : ''}${document.body.classList.contains('who-side') && pictureRect()?.y >= ABOVE ? ' beside' : ''}">
     <div class="nohit pv-scrim-t"></div><div class="nohit pv-scrim-b"></div>
     <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span></div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
     <div class="pv-corner"><b>${c1}</b><span>${c2 || ''}</span></div>
-    <div class="pv-bottom">${upnextHtml()}${buttonsHtml()}${trackHtml()}${hintLine()}</div>
-    ${bannerHtml()}${chip}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}
+    <div class="pv-bottom">${buttonsHtml()}${trackHtml()}${document.body.classList.contains('who-side') && innerWidth < 1100 ? '' : hintLine()}</div>
+    ${bannerHtml()}${upnextHtml() || chip}${whoHtml()}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}
   </div>`;
   const layer = floatRoot('main').querySelector('.pv-layer');
   if (html === lastHtml && layer) return;
@@ -792,6 +855,8 @@ function drawTrack() {
   if (P.upnext || P.say || P.mode === 'live' || P.R) { draw(); return; }
   const m = trackModel();
   const tr = l.querySelector('.pv-track');
+  // (the length came after the last redraw, as after a switch of episode: until it is drawn again the bar takes no clicks)
+  if (tr && tr.classList.contains('seek') !== !!m.seek) { draw(); return; }
   if (tr && !dragging) tr.style.setProperty('--p', pct(m.p));
   const a = l.querySelector('.pv-ends .l'); if (a && a.textContent !== m.left) a.textContent = m.left;
   const b = l.querySelector('.pv-ends .r'); if (b && !m.endHidden && b.textContent !== m.right) b.textContent = m.right;
@@ -837,7 +902,10 @@ floatRoot('main').addEventListener('mousedown', (e) => {
   window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
 });
 function scrub(x) {
-  const tr = dragging.tr, r = tr.getBoundingClientRect();
+  // (a redraw during the drag puts a new bar there; the old one has no width, and would read as the very end)
+  const tr = dragging.tr.isConnected ? dragging.tr : dragging.tr = floatRoot('main').querySelector('.pv-track.seek') || dragging.tr;
+  const r = tr.getBoundingClientRect();
+  if (!r.width) return;
   let f = Math.max(0, Math.min(1, (x - r.left) / r.width));
   let sec;
   if (P.R) { const v = replayView(); let ms = f * v.win; if (v.live) ms = Math.min(ms, v.livePt - 5000); f = ms / v.win; sec = ms / 1000; } else sec = (M?.d || 0) * f;
@@ -847,6 +915,7 @@ function scrub(x) {
   if (bub) { bub.hidden = false; bub.style.left = pct(f); bub.textContent = fmtTime(sec); }
 }
 function act(a, e, b) {
+  if (b?.closest('.pv-upnext') && a !== 'upcancel' && tooSoon()) return;
   if (a === 'pause') return togglePause();
   if (a === 'rew' || a === 'fwd') return seekBy((a === 'rew' ? -1 : 1) * (isGame() ? 60 : 10));
   if (a === 'start') return seekTo(0);
@@ -869,7 +938,10 @@ function act(a, e, b) {
   if (a === 'panel') return dock();
   if (a === 'skip-seg') return doSkip('press');
   if (a === 'upnow') return goNext();
-  if (a === 'upstay') { P.upnext = { ...P.upnext, cancelled: true }; draw(); return; }
+  if (a === 'upstay') return stayHere();
+  if (a === 'upcancel') return cancelNext();
+  if (a === 'who') return whoSheet();
+  if (/^who-\d+$/.test(a)) { const p = who.person(+a.slice(4)); if (p) personPage(p); return; }
   if (a === 'close') return end({});
   if (a === 'skipback') { const b0 = P.skipped; P.skipped = null; if (b0) seekTo(b0.from); return; }
   if (a === 'seekbar') return;
@@ -894,7 +966,9 @@ function seekTo(sec) {
   to = Math.max(0, to);
   if (M) M.t = to;
   mcmd(['seek', to, 'absolute+exact']);
-  if (P.upnext && !P.upnext.cancelled) P.upnext = null;
+  if (M?.pause) stands();
+  if (upCounts()) P.upnext = null;
+  if (P.upnext?.endCard) { P.upnext = { cancelled: true }; P.ended = false; draw(); }   // (back into this one: the card at its end comes again there)
   drawTrack();
 }
 function seekBy(sec) { if (!P || P.mode !== 'vod') return; seekTo(posNow() + sec); say(`${sec < 0 ? '−' : '+'}${Math.abs(sec) >= 60 ? `${Math.abs(sec) / 60} min` : `${Math.abs(sec)} s`}`, 900); }
@@ -958,7 +1032,8 @@ export function key(id, e) {
     case 'p-mini': return toMini();
     case 'p-next': if (hasNext()) goNext(); return;
     case 'p-eps': return episodesSheet();
-    case 'p-skip': if (skipNow()) return doSkip('press'); if (P.upnext && (!P.upnext.cancelled || P.upnext.endCard)) return goNext(); return false;   // (not after Stay here)
+    case 'p-who': return whoSheet();
+    case 'p-skip': if (skipNow()) return doSkip('press'); if (upCounts() || P.upnext?.endCard) return tooSoon() ? undefined : goNext(); return false;   // (not after Stay here)
     case 'p-esc': return escape();
     case 'p-close': return end({});
     case 'l-zap': if (live) return tune(P.index + (/up/i.test(e.key) ? -1 : 1)); return false;
@@ -977,6 +1052,10 @@ function digit(d) { digs = (digs + d).slice(-4); say(`Channel ${digs}`, 1500); c
 // Esc: full screen, then the controls, then the player (SPEC 8's one ladder)
 export function escape() {
   if (!P) return;
+  if (P.wantNext) return cancelNext();
+  if ((upCounts() || P.upnext?.endCard) && tooSoon()) return;
+  if (upCounts()) return stayHere();
+  if (P.upnext?.endCard) return end({});   // (as Back on the TV's)
   if (layout.fs) return fullscreen(false);
   if (uiUp && !M?.pause && !P.err) { uiUp = false; setCursor('main', 'none'); draw(); return; }
   leave();
@@ -994,7 +1073,7 @@ export async function leave() {
 function reveal() {
   const g = P.game?.id ? gameById(P.game.id) : P.R?.gameId ? gameById(P.R.gameId) : null;
   if (!g) return;
-  confirm({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'Its score shows everywhere on this PC from now on.', no: 'Keep it hidden', yes: 'Reveal', onYes: () => emitEvent({ type: 'reveal', session: P.s, id: g.id }) });
+  confirm({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: revealText(), no: 'Keep hidden', yes: 'Reveal', risky: true, onYes: () => emitEvent({ type: 'reveal', session: P.s, id: g.id }) });
 }
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 function setSpeed(d) { const cur = M?.speed || 1; const i = Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(SPEEDS.reduce((a, b) => (Math.abs(b - cur) < Math.abs(a - cur) ? b : a))) + d)); mset('speed', SPEEDS[i]); if (M) M.speed = SPEEDS[i]; say(`Speed ${SPEEDS[i]}×`, 1200); }
@@ -1011,6 +1090,7 @@ function options(at) {
     isGame() ? { label: layout.docked ? 'Hide the game panel' : 'Game panel', icon: 'panel', key: 'G', run: () => dock() } : null,
     P.rp && P.R.gameId && rSrc().kind === 'channel' ? { label: 'Not the game?', sub: 'Move this channel\'s replays by an hour', icon: 'hist', run: () => radio('The replay starts', [{ v: 1, l: 'Too early', sub: 'Start 1 hour later' }, { v: -1, l: 'Too late', sub: 'Start 1 hour earlier' }], null, (h) => { say(+h > 0 ? 'Moving the replay 1 hour later…' : 'Moving the replay 1 hour earlier…'); emitEvent({ type: 'not-the-game', session: P.s, source: P.R.source, hours: +h }); }) } : null,
     seg0()?.show ? { label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[seg0().mode] || 'Same as Account', icon: 'tipoff', run: introMenu } : null,
+    film() ? { label: 'Who is that?', sub: 'The cast, and who is on screen', icon: 'user', key: 'W', run: whoSheet } : null,
     { label: 'Connection', sub: connLine(), icon: 'globe', info: true },
     { label: 'Open in its own window', icon: 'ext', run: () => handOff(P.src?.url) },
   ];
@@ -1245,15 +1325,18 @@ function segments() {
   // Up next: at the credits (known), else the last 40 s of an episode with one after it
   if (hasNext() && !P.upnext && d) {
     const cr = (s.credits || [])[0]?.start || (s.preview || [])[0]?.start || 0;
-    const at = cr > 0 && cr < d ? cr : d - 40000;
-    if (t >= at && t < d - 1000) { P.upnext = { at: Date.now() }; draw(); }
+    const at = cr > 0 && cr < d ? Math.min(cr, d - 15000 * (M.speed || 1)) : d - 40000;   // (the whole count fits)
+    if (t >= at && t < d - 1000) { P.upnext = { at: Date.now(), shown: Date.now(), from: Math.min(15, toEnd()) }; draw(); }
   }
-  if (P.upnext && !P.upnext.cancelled && M.pause) P.upnext.at += Date.now() - segAt;   // (paused: its count waits)
+  if (upCounts()) {
+    if (upHeld()) { P.upnext.at += Date.now() - segAt; P.upnext.held = !M.pause; }
+    else if (P.upnext.held) { P.upnext.held = false; P.upnext.at = Math.max(P.upnext.at, Date.now() - 10000); }   // (at least 5 s once the menu closes)
+  }
   segAt = Date.now();
   if (P.upnext && !P.upnext.cancelled && Date.now() - P.upnext.at >= 15000) { P.upnext = { cancelled: true }; goNext(); }
   else if (P.upnext && !P.upnext.cancelled) draw();
 }
-function endCard() { P.upnext = { cancelled: true, endCard: true }; uiUp = true; draw(); }
+function endCard() { P.upnext = { cancelled: true, endCard: true, shown: Date.now() }; uiUp = true; draw(); }
 function introMenu() {
   const s = seg0();
   radio('Intros in this show', [{ v: 'auto', l: 'Skip by themselves' }, { v: 'button', l: 'Show the Skip intro button' }, { v: '', l: 'Same as Account' }], s.show?.choice || '', (v) => emitEvent({ type: 'setting', session: P.s, key: 'skipShow', show: s.show.key, value: v || null, index: P.index }));
@@ -1364,9 +1447,12 @@ function drawMini() {
   if (!P || !layout.mini) return;
   const tb = titleBlock(), g = P.game, live = P.mode === 'live';
   const line = P.recon || P.offline ? esc(P.offline ? 'This PC is offline' : 'Trying again…') : g?.hidden ? `${ic('eyeOff')}Score hidden` : live ? esc(corner()[0] || '') : esc(corner()[1] || '');
-  const html = `<div class="pass mini-layer${miniUp || M?.pause ? ' up' : ''}"><div class="nohit mini-scrim"></div>
+  const up = upCounts() || P.upnext?.endCard || P.wantNext, name = up ? upLine() : '';
+  // (its own row at the bottom: with the pointer there, the buttons come above it and it doesn't move)
+  const row = up ? `<div class="mini-un"${upCounts() ? ` style="--f:${(upLeft() / (P.upnext.from || 15)).toFixed(3)}"` : ''}><div class="col"><b>${upTitle(miniSize?.width < 420)}</b>${name ? `<small>${esc(name)}</small>` : ''}</div>${P.wantNext ? '' : '<button class="pill noicon sm" data-mact="next">Play now</button>'}${upCounts() ? '<button class="ghost sm" data-mact="stay">Stay here</button>' : P.wantNext ? '<button class="ghost sm" data-mact="nonext">Cancel</button>' : ''}</div>` : '';
+  const html = `<div class="pass mini-layer${miniUp || M?.pause ? ' up' : ''}${up ? ' un' : ''}"><div class="nohit mini-scrim"></div>
     <div class="mini-top" data-drag="1">${live ? '<span class="a-live compact">Live</span>' : ''}<span class="ch">${esc(cleanCh(chNow()?.name || tb.sub?.[0] || ''))}</span><span class="sp"></span><button class="ib" data-mact="top" aria-label="Pin">${ic('pin')}</button><button class="ib" data-mact="close" aria-label="Close">${ic('close')}</button></div>
-    <div class="mini-bot"><div class="col"><b>${esc(tb.name)}</b><small>${line}</small></div><button class="ib" data-mact="pause" aria-label="Pause">${ic(M?.pause ? 'play' : 'pause')}</button><button class="ib" data-mact="mute" aria-label="Mute">${ic(M?.mute ? 'mute' : 'vol')}</button><button class="ib" data-mact="back" aria-label="Back to Rapt">${ic('full')}</button></div></div>`;
+    <div class="mini-bot"><div class="col">${up ? '' : `<b>${esc(tb.name)}</b><small>${line}</small>`}</div><button class="ib" data-mact="pause" aria-label="Pause">${ic(M?.pause ? 'play' : 'pause')}</button><button class="ib" data-mact="mute" aria-label="Mute">${ic(M?.mute ? 'mute' : 'vol')}</button><button class="ib" data-mact="back" aria-label="Back to Rapt">${ic('full')}</button></div>${row}</div>`;
   const r = floatRoot('mini');
   if (r._html !== html) { r.innerHTML = html; r._html = html; }
 }
@@ -1376,6 +1462,10 @@ floatRoot('mini').addEventListener('click', (e) => {
   const a = b.dataset.mact;
   if (a === 'pause') togglePause();
   if (a === 'mute') mute();
+  if ((a === 'stay' || a === 'next') && tooSoon()) return;
+  if (a === 'stay') stayHere();
+  if (a === 'nonext') cancelNext();
+  if (a === 'next') goNext();
   if (a === 'back') fromMini();
   if (a === 'top') toggleTop();
   if (a === 'close') end({});

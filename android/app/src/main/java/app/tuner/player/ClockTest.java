@@ -189,7 +189,7 @@ final class ClockTest {
     }
 
     /** One colour all over: what a TV that keeps its picture to itself hands back (usually black). */
-    private static boolean flat(Bitmap b) {
+    static boolean flat(Bitmap b) {
         int lo = 255, hi = 0;
         for (int y = H / 32; y < H; y += H / 16) for (int x = W / 64; x < W; x += W / 32) {
             int p = b.getPixel(x, y), g = (((p >> 16) & 255) * 3 + ((p >> 8) & 255) * 6 + (p & 255)) / 10;
