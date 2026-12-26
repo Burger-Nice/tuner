@@ -37,6 +37,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     if (/guestcast/.test(u)) return J(r, TV.guests);
     return J(r, []);
   });
+  if (which === 'phone') await p.addInitScript(() => { window.__castHere = true; });   // (not in the iPhone app yet)
   if (which === 'desktop') await p.addInitScript({ path: path.join(__dirname, '../desktop/stub.js') });
   if (which === 'tv') await p.addInitScript(() => {
     const subs = [], cmds = window.__cmds = [];

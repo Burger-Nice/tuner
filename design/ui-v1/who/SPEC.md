@@ -148,6 +148,9 @@ The fifteenth led to people with photos first among the iPhone's eight too, "See
 search; on Windows the search as well, and the picture beside the list in line with the bar. (People without a photo go last on the
 iPhone on purpose: there the faces are matched by eye.)
 
+**The iPhone waits (26 Dec):** Biggi released the TV and Windows and wants the iPhone's part once it is ready too. It is built, tested and
+switched off (`CAST_HERE` in `app/phone/player.js`).
+
 ## 8. Not known yet
 
 - **The owner's TV**: whether it lets an app copy a paused 4K HDR or Dolby Vision picture, what its colours do to the

@@ -706,13 +706,15 @@ function actList() {
     if (P.game.kept && P.game.started) out.push(`<button class="pv-act" data-act="tipoff">${ic('tipoff')}From tip-off</button>`);
     out.push(`<button class="pv-act" data-act="game">${ic('ball')}Game</button>`);
   } else if (hasNext()) out.push(`<button class="pv-act" data-act="next">Next episode ${ic('chevR')}</button>`);
-  if (P.mode === 'vod' && !P.R && video?.paused && (isLand() || !P.cast?.list.length)) out.push(`<button class="pv-act" data-act="cast">${ic('user')}See the cast</button>`);   // (standing still is when one asks)
+  if (CAST_HERE && P.mode === 'vod' && !P.R && video?.paused && (isLand() || !P.cast?.list.length)) out.push(`<button class="pv-act" data-act="cast">${ic('user')}See the cast</button>`);   // (standing still is when one asks)
   return out;
 }
 const personPage = (p) => openPerson({ film: holdFilm(), role: p.role, tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
 // upright and standing still, the cast is there under the buttons, without a press (an episode's guests only in the list, when asked for)
+// (built, but the owner wants it out only once it's as good as on the TV and Windows: design/ui-v1/who/SPEC.md 7. The tests turn it on.)
+const CAST_HERE = globalThis.__castHere === true;
 function castStrip() {
-  if (P.mode !== 'vod' || P.R || !video?.paused || !P.playing) return '';
+  if (!CAST_HERE || P.mode !== 'vod' || P.R || !video?.paused || !P.playing) return '';
   const me = P, id = P.entries[P.index]?.id;
   if (P.cast?.id !== id) {
     const c = P.cast = { id, list: [] };
@@ -854,7 +856,7 @@ function options() {
   ];
   if (!P.R) rows.push(P.mode === 'live' ? { label: 'Feeds', sub: 'This channel at another quality', icon: 'tv', run: copiesSheet } : { label: 'Copies', sub: copiesSub(), icon: 'film', run: copiesSheet });
   if (P.mode === 'vod' && !P.R) rows.push({ label: `Speed: ${video.playbackRate}×`, icon: 'fwd', run: () => radio('Speed', [0.75, 1, 1.25, 1.5, 2].map((x) => ({ v: x, l: `${x}×` })), video.playbackRate, (x) => { video.playbackRate = +x; }) });
-  if (P.mode === 'vod' && !P.R) rows.push({ label: 'See the cast', sub: 'Who is in it, with their photos', icon: 'user', run: () => cast() });
+  if (CAST_HERE && P.mode === 'vod' && !P.R) rows.push({ label: 'See the cast', sub: 'Who is in it, with their photos', icon: 'user', run: () => cast() });
   if (isGame() && (!P.R || P.R.sources?.[P.R.source]?.kind === 'channel')) rows.push({ label: 'Sync', sub: 'Match the score to the clock on the picture', icon: 'tipoff', run: () => { say('Getting the game clocks…'); emitEvent({ type: 'need', session: P.s, what: 'clocks', seenAt: Date.now(), played: (video?.currentTime || 0) * 1000 }); } });
   if (P.R?.gameId && P.R.sources?.[P.R.source]?.kind === 'channel') rows.push({ label: 'Not the game?', sub: 'Move this channel\'s replays by an hour', icon: 'hist', run: () => radio('The replay starts', [{ v: 1, l: 'Too early', sub: 'Start 1 hour later' }, { v: -1, l: 'Too late', sub: 'Start 1 hour earlier' }], null, (h) => { say('Moving the replay 1 hour…'); emitEvent({ type: 'not-the-game', session: P.s, source: P.R.source, hours: +h }); }) });
   if (segNow()?.show) rows.push({ label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[segNow().mode] || 'Same as Account', icon: 'fwd', run: () => { const s = segNow(); radio('Intros in this show', [{ v: 'auto', l: 'Skip by themselves' }, { v: 'button', l: 'Show the Skip intro button' }, { v: '', l: 'Same as Account' }], s.show.choice || '', (v) => emitEvent({ type: 'setting', session: P.s, key: 'skipShow', show: s.show.key, value: v || null, index: P.index })); } });

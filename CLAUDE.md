@@ -114,7 +114,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
 - Who is that? (`design/ui-v1/who/SPEC.md`): a paused film or episode, its faces matched to the cast on the device. `js/who/`
   (`engine.js` the sums, the same as the TV's `FaceMath.java`: change both; `cast.js`, `who.js`, `match.js` the rule, `castsheet.js`
   Windows and iPhone, `tv.js`). TV: `Who.java`, `FaceReader.java` (process `:faces`). Windows: `faces.js`, `faces-helper.js`,
-  `app/desktop/who.js`. iPhone: the cast only (`app/phone/facefind.js` finds where a photo's face is, to crop it). Never TMDB here (its terms, SPEC 2). Models: `scripts/fetch-faces.js`, not in the
+  `app/desktop/who.js`. iPhone: the cast only, built but switched off until it scores 8.5 (`CAST_HERE` in `phone/player.js`; `app/phone/facefind.js` finds where a photo's face is, to crop it). Never TMDB here (its terms, SPEC 2). Models: `scripts/fetch-faces.js`, not in the
   repo. Tests: `tests/who/engine-test.js`, `tests/who/app.js desktop|phone|tv <outdir>`, `FaceMathTest`, `tests/who/measure.js` (CI only).
 - When your team scores (`design/ui-v1/score-lights/SPEC.md`): the TV's lights (Ambilight) or a glow along the picture's edge
   flash as the picture shows the basket. `js/scoreflash.js` (Account > NBA, the TV's code, Try the flash); native `Cheer.java`
