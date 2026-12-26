@@ -34,7 +34,7 @@ export const WORDS = {
   // (the setup page: nothing in yet, only a team, something to watch, all of it)
   hub: [['Bring what you have', 'Rapt has no channels or films of its own: it plays what you add. Start with any of these.'], ['Good start', 'Add the rest now, or later in Account.', 'Scores are ready. To watch something, add live TV or films.'], ['Ready to watch', 'The rest can wait. Add it now, or later in Account.'], ['You\'re all set', 'You can change any of it in Account.']],
   hubTv: 'Channels and a guide, from a paid IPTV service.',
-  hubFilms: 'Through Stremio, a free app. Often needs a paid service too.',
+  hubFilms: 'Through Stremio, a free app. Often needs a paid service.',
   setFilms: 'Set up films and series', setShort: 'Set up films',   // (short: where the button is narrow)
   hubFilmsNone: 'You have add-ons, but none that plays films yet.',
   hubTeam: 'Your team\'s NBA games come first on Home.',
@@ -49,7 +49,7 @@ export const WORDS = {
   openStep: ['Open Stremio\'s sign-up page', '', 'Open Stremio\'s add-ons page'],
   // (the two answers: used by the PC's and the phone's question)
   use: ['I use Stremio', 'Sign in and bring your add\u2060-\u2060ons'],
-  fresh: ['I\'m new to Stremio', 'How to start. Usually needs a paid service'],
+  fresh: ['I\'m new to Stremio', 'What it takes, step by step'],
   filmsNone: ['None of your add\u2060-\u2060ons plays films yet', 'Choose one that does in Stremio, then check again.'],
   search: 'Channels need an IPTV provider.',
   searchText: 'Films and series come through Stremio, channels from an IPTV provider.',
