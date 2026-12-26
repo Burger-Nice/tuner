@@ -83,6 +83,14 @@ anything was run). `SURE` 0.45, `MAYBE` 0.363, `GAP` 0.06:
 | Someone who isn't in the cast at all (an extra) | 1,200 | 2 | 22 | 24 |
 | Old film trailers' own frames | 7 | 4 | 0 | 0 |
 
+Again on 26 Dec 2026 with the longer casts (everybody, the season's regulars, Wikipedia's cast sections; up to 86 people a title):
+507 faces in the part, 430 named plainly, 42 "Possibly", 3 plainly wrong and 1 "Possibly"; 1,200 who aren't in the cast: 2 named,
+27 "Possibly". More faces were tried and named, and the wrong ones stay as rare.
+
+Who has a photo, by their place in the billing (`tests/who/cover.js`, 15 films against their Wikipedia article), before and after:
+6th to 10th 79 % and 87 %, 11th to 20th 75 % and 91 %, later 65 % and 96 %. In 13 episodes everybody in the main cast has one, and the guests 100 % (first
+five), 84 % (next five), 77 % (to the twentieth), 52 % (later ones, mostly one-scene parts).
+
 - The 3 wrong in the first row: an actor taken for his twin brother, and two small children whose picture there is of the older
   actress who took over their part.
 - **Stills are kinder than a paused film**: sharp, lit and facing the camera. The trailers are the honest test and there were only

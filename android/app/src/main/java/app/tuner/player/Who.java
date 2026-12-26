@@ -279,7 +279,7 @@ final class Who {
     private long pausedAt = -1;   // where he paused, once another moment was looked at from the cast: the film goes on from there
     private Object[] kept;       // what was found there: the names, the faces, the step
     private boolean returning;
-    private void back() { if (pausedAt >= 0) { long to = pausedAt; pausedAt = -1; trying = false; returning = kept != null; if (!returning) { named = new JSONArray(); step("look"); } a.whoGo(to); } }
+    private void back() { if (pausedAt >= 0) { long to = pausedAt; pausedAt = -1; trying = false; returning = kept != null; named = new JSONArray(); step("look"); draw(); a.whoGo(to); } }
     private void open(String key) { back(); JSObject e = a.event("who-person"); e.put("key", key); e.put("part", parts.contains(key)); TunerPlayerPlugin.emit(e); }   // (the page closes the film, its place kept, and opens the person)
     private static boolean hits(int x, int y, int w, int h, int[] o, int g) { return x < o[0] + o[2] + g && o[0] < x + w + g && y < o[1] + o[3] + g && o[1] < y + h + g; }
     /** A face's place on the screen: x, y, w, h. */
@@ -333,7 +333,7 @@ final class Who {
                 boolean strict = k < near;
                 int[] s = spots.get(strict ? k : k - near);
                 boolean ok = s[0] >= left && s[0] + tw <= right && s[1] >= top && s[1] + th <= bottom;
-                for (int[] p : put) ok &= !hits(s[0], s[1], tw, th, p, Ui.dp(6));
+                for (int[] p : put) ok &= !hits(s[0], s[1], tw, th, p, Ui.dp(10));   // (the ring round the focused one needs its air)
                 for (int[] o : all) if (!java.util.Arrays.equals(o, f)) ok &= !hits(s[0], s[1], tw, th, o, 0);
                 for (int q = 0; q < n; q++) if (q != i && faces[q] != null) ok &= !hits(s[0], s[1], tw, th, faces[q], 0);
                 for (int[] o : all) if (strict && !java.util.Arrays.equals(o, f)) ok &= !hits(s[0], s[1], tw, th, new int[] { o[0], o[1] + o[3], o[2], (int) (o[3] * 1.2) }, 0);
@@ -423,7 +423,7 @@ final class Who {
         }
         android.text.SpannableString s = new android.text.SpannableString(hid ? arrow ? "Show a guess" : "Not sure" : (sure ? "" : "Possibly ") + o.optString("name"));
         if (!sure && !hid) s.setSpan(new android.text.style.ForegroundColorSpan(light ? 0xFF4A4558 : back ? QUIET : Ui.T3), 0, 8, 0);
-        TextView n = Ui.line(a, "", size, light ? Ui.INK : back ? QUIET : Ui.T1, Ui.inter650);
+        TextView n = Ui.line(a, "", size, light ? Ui.INK : back ? Ui.T2 : Ui.T1, Ui.inter650);
         n.setText(s);
         n.setGravity(Gravity.CENTER);
         l.addView(n);

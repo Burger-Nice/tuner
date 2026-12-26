@@ -609,7 +609,8 @@ public class PlayerActivity extends AppCompatActivity {
             cur.held = false;
             player.setMediaSources(sources(ring), index, held ? cur.startMs : cur.start > 30 ? cur.start * 1000 : 0);
             player.prepare();
-            if (!held) player.play();
+            if (held) resumeAfterStop = false;   // (onStart plays on otherwise)
+            else player.play();
             vod.setItem(cur, index < ring.size() - 1);
             vod.show();
             TunerPlayerPlugin.emit(event("track"));
