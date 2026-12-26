@@ -2,6 +2,7 @@
 // faces, in it and in the cast's photos; this page knows the cast and says whose they are. Called by player.js with the
 // player's events. Slowly on purpose while a film plays: one photo at a time, and the engine is let go of after.
 import { castFor, gallery, named, photoCredits, photoFace, photoFaces, smallPhoto } from './who.js';
+import { shortAbout } from './cast.js';
 import { settings } from '../state.js';
 
 const WARM = 90;   // seconds of play before the cast's photos are read
@@ -50,7 +51,7 @@ export async function event(e) {
     const q = await query(), c = q ? await castFor(q) : { people: [], from: '' };
     const l = c?.people.slice(0, 60);
     if (l) await photoFaces(l);
-    const tell = (by) => send({ do: 'cast', people: l?.map((p) => ({ key: p.key, name: p.name, role: p.role, about: p.about || '', guest: !!p.guest, photo: smallPhoto(p), face: photoFace(p.photos?.[0]), by: by?.get(p.photos?.[0]) || '' })), credit: c ? TELL[c.from] || '' : '' });
+    const tell = (by) => send({ do: 'cast', people: l?.map((p) => ({ key: p.key, name: p.name, role: p.role, about: shortAbout(p.about), guest: !!p.guest, photo: smallPhoto(p), face: photoFace(p.photos?.[0]), by: by?.get(p.photos?.[0]) || '' })), credit: c ? TELL[c.from] || '' : '' });
     tell();
     if (c?.from === 'wikidata') tell(await photoCredits(l));   // (the photographers: Commons' licences ask for them)
   }

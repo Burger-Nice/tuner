@@ -397,6 +397,8 @@ window.TUNER_TEST = true;
           await wait(1500);
           await shot('who-cast-miss');   // (opened with nobody named: on the other moments)
           await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_UP', 'DPAD_UP'], 'who-cast-miss-again', 600);
+          who({ do: 'say' }); await until(() => find('who-state')?.at != null, 5000);
+          const at0 = find('who-state')?.at;
           got.length = 0;
           await press(['DPAD_RIGHT', 'DPAD_CENTER'], 'who-cast-miss-looking', 0);
           report('info', { lookedAgain: !!find('who-faces') });
@@ -406,7 +408,18 @@ window.TUNER_TEST = true;
           who({ do: 'names', look: f2?.look, list: some, faces: [...some.map((x) => x.box), [0.8, 0.3, 0.05, 0.1]], done: true });
           await wait(300);
           await shot('who-cast-more-faces');
-          if (f2?.look) f.look = f2.look;
+          // Back: the film stands where it was paused, and is looked at again there
+          got.length = 0;
+          await press(['BACK'], 'who-cast-returned', 800);
+          await until(() => find('who-faces'), 30000);
+          const f3 = find('who-faces');
+          who({ do: 'say' }); await until(() => find('who-state'), 5000);
+          check('who is that: Back from another moment returns to where the film was paused', f3?.look > f2?.look && Math.abs(find('who-state')?.at - at0) < 1500, { at0, at: find('who-state')?.at });
+          if (f3?.look) f.look = f3.look;
+          who({ do: 'names', look: f.look, list: some, done: true });
+          await wait(300);
+          who({ do: 'open' });
+          await wait(2500);
           await press(['BACK'], 'who-cast-back');   // (the paused picture again, its names there)
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
           check('who is that: Back from the cast is the paused picture with its names', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });

@@ -34,7 +34,15 @@ const QUERY = (tt) => `SELECT ?p ?name ?about ?img ?nm ?tmdb ?born ?role ?part ?
 export const commons = (file, w = 500) => `${String(file).replace(/^http:/, 'https:')}?width=${w}`;
 
 // "American astronaut and lunar explorer (1930–2012)" -> "American astronaut and lunar explorer"
-export const aboutOf = (s) => { const x = String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim(); return x && x[0].toUpperCase() + x.slice(1); };
+const bare = (s) => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+/** The same in a line of the list: "American astronaut", "President of the United States". */
+export function shortAbout(s, most = 36) {
+  let x = bare(s).replace(/,? (?:from|since|between|who|known|best known)\b.*$/, '');
+  while (x.length > most && /, | and /.test(x)) x = x.replace(/(?:, (?:and )?| and )(?:(?!, | and ).)*$/, '');
+  while (x.length > most && x.includes(' ')) x = x.replace(/\s+\S+$/, '');
+  return x.replace(/(?:[,\s]+(?:of|the|and|for|in|a|an|to|from))+$/, '');
+}
+export const aboutOf = (s) => { const x = bare(s); return x && x[0].toUpperCase() + x.slice(1); };
 export function wikidataPeople(j) {
   const by = new Map();
   for (const b of j?.results?.bindings || []) {

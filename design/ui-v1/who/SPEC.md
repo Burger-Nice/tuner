@@ -118,6 +118,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Eighteenth | 8.3 | 8.5 | – |
 | Nineteenth | 8.3 | 8.6 | – |
 | Twentieth | 8.2 | | |
+| Twenty-first | 8.3 | | |
 
 After the Windows release (0.4.301) the owner said the list took a while to close. W opened another list on top of the one
 that was up, and each needed its own Esc. Now the key that opens one of the player's menus closes it, another menu takes its
@@ -126,6 +127,9 @@ place, and playing on or the mini player closes the list.
 The twentieth led to a person's page that says who they are without a TMDB key (Wikidata's own words and the birthday), the
 time in the picture when the TV looks again, quiet buttons while a face is picked, one name for the list, and who somebody is
 where no part is written down.
+
+The twenty-first led to Back returning to where the film was paused after another moment was looked at, one ring (the list's),
+the heading that stays when the list is scrolled, fewer keys, and a subtitle that stays unless a name stands on it.
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.

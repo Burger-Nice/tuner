@@ -209,10 +209,10 @@ class ListPanel extends Overlay {
         if (bp.height != bh) { bp.height = bh; box.setLayoutParams(bp); }
         int over = 0;
         for (int i = 0; i < top && i < n; i++) if (src.get(i).face) over++;
-        above.setText(top <= 0 ? "" : src.get(0).head && top > firstGroup() ? src.get(0).title + "  ▴" : over > 0 ? over + " more  ▴" : "▴");   // (all of the first group is up there: its name says more than a number)
+        above.setText(top <= 0 ? "" : top < n && src.get(top).head ? "▴" : src.get(0).head ? groupOf(top) + "  ▴" : over > 0 ? over + " more  ▴" : "▴");   // (the heading of the rows under it stays in sight)
     }
-    /** The last row of the list's first group. */
-    private int firstGroup() { int i = 1; while (i < src.count() && !src.get(i).head) i++; return i - 1; }
+    /** The heading a row stands under. */
+    private String groupOf(int i) { while (i > 0 && !src.get(i).head) i--; return src.get(i).title; }
     private boolean long_;
     /** There is more of the list than fits. */
     boolean pages() { return long_; }

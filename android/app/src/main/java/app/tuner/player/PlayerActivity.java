@@ -1327,9 +1327,9 @@ public class PlayerActivity extends AppCompatActivity {
      *  list; 0: the picture fills the screen again. */
     void whoSide(int left) {
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
-        int end = left > 0 ? Ui.dp(48) : 0;
+        int end = left > 0 ? Ui.dp(48) : 0, low = left > 0 ? Ui.dp(44) : 0;   // (its middle is the list's)
         if (lp.leftMargin == left && lp.rightMargin == end) return;
-        lp.setMargins(left, 0, end, 0);
+        lp.setMargins(left, 0, end, low);
         view.setLayoutParams(lp);
     }
     /** The names are up: the picture is what he looks at now, so it isn't dimmed. */
@@ -1345,6 +1345,9 @@ public class PlayerActivity extends AppCompatActivity {
         player.seekTo(d != C.TIME_UNSET && d > 0 ? Math.min(d - 1000, to) : to);
         recordSeek();
     }
+    long whoAt() { return player == null ? -1 : player.getCurrentPosition(); }
+    /** Back to where he paused, after another moment was looked at. */
+    void whoGo(long ms) { if (player == null) return; player.seekTo(ms); recordSeek(); }
     String whoTime() { return player == null ? "" : Timeline.clock(player.getCurrentPosition()); }
     void whoDraw() { if (who != null) who.draw(); }
     /** The names on the picture take the focus, from the buttons under them. */

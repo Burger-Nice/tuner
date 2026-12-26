@@ -192,7 +192,7 @@ final class Who {
             case "cast": cast = o; fill(); break;
             case "rest": unbind(); break;
             case "open": open(false); break;   // (the emulator test; people come from Options)
-            case "say": { JSObject e = a.event("who-state"); e.put("state", state); e.put("shown", shown()); TunerPlayerPlugin.emit(e); break; }   // (the emulator test)
+            case "say": { JSObject e = a.event("who-state"); e.put("state", state); e.put("shown", shown()); e.put("at", a.whoAt()); TunerPlayerPlugin.emit(e); break; }   // (the emulator test)
             case "auto": auto = o.optBoolean("on", true); break;   // (Account: Who is that? on pause)
         }
     }
@@ -208,9 +208,9 @@ final class Who {
         tags.setVisibility(on ? View.VISIBLE : View.GONE);
         a.whoClear(look != 0 && (auto || byHand) && !list && a.controlsUp() && !a.panelOpen());   // (bright from the start: he is looking at a face)
         if (list) { tags.animate().cancel(); tags.setAlpha(1); }
-        a.subtitles(!on && !list);   // (the keys' line stands where they do)
         int left = Ui.dp(list ? 48 + WIDE + 16 : 48);
         if (on && !place(true, list, left)) { tags.removeAllViews(); stands.clear(); place(false, list, left); }
+        a.subtitles(!list && !(on && low));   // (a pause is for reading a line too; the list's keys stand where it does)
         java.util.Collections.sort(stands, (x, y) -> x[1] - y[1]);
         if (stands.size() != told) { told = stands.size(); a.hintsChanged(); }
         if (!a.whoFocus()) return;   // (the focus was on a name: it stays on one, or goes back to the button)
@@ -219,6 +219,7 @@ final class Who {
         pick(0);
         draw();
     }
+    private boolean low;   // a name stands where the subtitle does
     private int told;   // how many names the keys' line knows of
     /** How many names on the picture can take the focus. */
     int names() { return stands.size(); }
@@ -230,7 +231,9 @@ final class Who {
         if (!stands.isEmpty()) picked = stands.get(at < 0 ? 0 : Math.max(0, Math.min(stands.size() - 1, at + d)))[0];
     }
     void openPicked() { String k = pickedKey(); if (k != null) open(k); }
-    private void open(String key) { JSObject e = a.event("who-person"); e.put("key", key); TunerPlayerPlugin.emit(e); }   // (the page closes the film, its place kept, and opens the person)
+    private long from = -1;   // where he paused, once another moment was looked at from the cast: the film goes on from there
+    private void back() { if (from >= 0) { long to = from; from = -1; trying = false; a.whoGo(to); } }
+    private void open(String key) { back(); JSObject e = a.event("who-person"); e.put("key", key); TunerPlayerPlugin.emit(e); }   // (the page closes the film, its place kept, and opens the person)
     private static boolean hits(int x, int y, int w, int h, int[] o, int g) { return x < o[0] + o[2] + g && o[0] < x + w + g && y < o[1] + o[3] + g && o[1] < y + h + g; }
     /** A face's place on the screen: x, y, w, h. */
     private static int[] at(JSONArray b, View v, int[] at, int[] base) {
@@ -250,6 +253,7 @@ final class Who {
         List<int[]> all = new ArrayList<>();
         for (int i = 0; seen != null && i < seen.length(); i++) if (seen.optJSONArray(i) != null) all.add(at(seen.optJSONArray(i), v, at, base));
         boolean clear = true;
+        low = false;
         List<int[]> put = new ArrayList<>();
         int[] label = list ? null : a.labelBox();   // (the focused button's name, over it)
         if (label != null) put.add(new int[] { label[0] - base[0], label[1] - base[1], label[2], label[3] });
@@ -289,6 +293,7 @@ final class Who {
             if (best == null) { clear = false; continue; }   // (never on another face: smaller names are tried next, and then the list has it)
             int x = best[0], y = best[1];
             put.add(new int[] { x, y, tw, th });
+            low |= y + th > Ui.dp(326) && x < Ui.dp(730) && x + tw > Ui.dp(230);
             stands.add(new int[] { i, cx });
             boolean under = y >= y1;
             int from = under ? y1 : y + th, to = under ? y : f[1];
@@ -304,7 +309,7 @@ final class Who {
             if (big && y > f[1] && y < y1 && cx > x && cx < x + tw) { mark(cx - Ui.dp(2), y - Ui.dp(12), Ui.dp(4), Ui.dp(12), 0); mark(cx - Ui.dp(4), y - Ui.dp(16), Ui.dp(8), Ui.dp(8), 4); }   // (low on a face that fills the picture)
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(tw, th, Gravity.TOP | Gravity.START);
             lp.setMargins(x, y, 0, 0);
-            if (lit() != null && lit().equals(named.optJSONObject(i).optString("key"))) {   // (its ring stands outside the words' room, in the same place)
+            if (!list && lit() != null && lit().equals(named.optJSONObject(i).optString("key"))) {   // (its ring stands outside the words' room, in the same place)
                 int e = Ui.dp(5);
                 lp.width += 2 * e; lp.height += 2 * e;
                 lp.setMargins(x - e, y - e, 0, 0);
@@ -349,11 +354,12 @@ final class Who {
         l.setGravity(Gravity.CENTER);
         l.setPadding(Ui.dp(12), 0, Ui.dp(arrow ? 4 : 12), 0);
         boolean sure = o.optBoolean("sure"), lit = lit() != null && lit().equals(o.optString("key"));   // lit: its row has the focus
-        GradientDrawable g = Ui.round(lit && a.whoFocus() ? Ui.S3 : 0xE015131D, 10);
+        GradientDrawable g = Ui.round(lit ? Ui.S3 : 0xE015131D, 10);
         if (sure) g.setStroke(Math.max(1, Ui.dp(1)), Ui.GLASS_EDGE); else g.setStroke(Ui.dp(1.5f), Ui.BORDER_STRONG, Ui.dp(4), Ui.dp(3));
-        if (lit) g.setStroke(Ui.dp(a.whoFocus() ? 3 : 2), Ui.T1);
+        boolean ring = lit && a.whoFocus();   // (beside the list, whose row has the ring, it is only lighter and larger)
+        if (ring) g.setStroke(Ui.dp(3), Ui.T1);
         android.graphics.drawable.Drawable back = g;
-        if (lit) {   // (a dark edge outside the ring: it shows on a white shirt too)
+        if (ring) {   // (a dark edge outside the ring: it shows on a white shirt too)
             android.graphics.drawable.LayerDrawable d = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { Ui.round(0xE00A090E, 12), g });
             int e = Ui.dp(2);
             d.setLayerInset(1, e, e, e, e);
@@ -398,8 +404,8 @@ final class Who {
         panel.foot.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);   // (a long name gives way before the licence)
         ((LinearLayout.LayoutParams) panel.title.getLayoutParams()).setMarginStart(Ui.dp(2));   // (on the headings' edge)
         panel.foot.setPadding(Ui.dp(12), Ui.dp(4), Ui.dp(12), 0);   // (on the rows' edge)
-        panel.backTo = () -> a.closeWho(button);
-        panel.onClosed = () -> { panel = null; trying = false; a.whoSide(0); a.subtitles(true); draw(); };
+        panel.backTo = () -> { back(); a.closeWho(button); };
+        panel.onClosed = () -> { panel = null; trying = false; from = -1; a.whoSide(0); a.subtitles(true); draw(); };
         panel.onLeft = () -> panel.page(-1);
         panel.onRight = () -> panel.page(1);
         panel.onMove = (i) -> { touched = true; if (panel.itemAt(panel.sel).pair != null) nearby = panel.itemAt(panel.sel).at; foot(); again(); draw(); };
@@ -459,7 +465,7 @@ final class Who {
             if (!main.isEmpty()) { items.add(ListPanel.Item.heading((named.length() > 0 ? "Rest of the cast" : "The cast") + " · " + main.size())); items.addAll(main); }
             if (!more.isEmpty() && !guests) {
                 ListPanel.Item g = new ListPanel.Item("Show this episode's guests");
-                g.sub = "It can give away who turns up"; g.icon = "chevR"; g.data = "guests"; g.cue = "Guests";
+                g.sub = "It can give away who turns up"; g.icon = "chevR"; g.data = "guests"; g.cue = "Guests · " + more.size();
                 g.ok = () -> { guests = true; int s = p.sel; fillRows(); p.sel = Math.min(s + 1, p.total() - 1); foot(); p.render(); };
                 items.add(g);
             }
@@ -488,7 +494,10 @@ final class Who {
         ListPanel.Item it = p.total() > 0 && p.sel < p.total() ? p.itemAt(p.sel) : null;
         String from = cast == null ? "" : cast.optString("credit"), by = it == null || it.by == null ? "" : it.by;
         boolean someone = it != null && it.face;
-        p.hintKeys = someone ? p.pages() ? new String[][] { { "OK", "Open their page (the film waits)" }, { "▲ ▼", "Move" }, { "◀ ▶", "Skip" }, { "Back", "Close" } } : new String[][] { { "OK", "Open their page (the film waits)" }, { "▲ ▼", "Move" }, { "Back", "Close" } } : it != null && it.pair != null ? new String[][] { { "OK", it.at == 0 ? "Look 10 s earlier" : "Look 10 s later" }, { "◀ ▶", "Earlier or later" }, { "▼", "The cast" }, { "Back", "Close" } } : it != null && it.ok != null ? null : new String[][] { { "Back", "Close" } };
+        String[] shut = { "Back", from >= 0 ? "Return to " + Timeline.clock(from) : "Close" };
+        if (someone) p.hintKeys = new String[][] { { "OK", "Open their page" }, { "▲ ▼", "Move" }, shut };
+        else if (it != null && it.pair != null) p.hintKeys = "look".equals(step) ? new String[][] { shut } : new String[][] { { "OK", it.at == 0 ? "Look 10 s earlier" : "Look 10 s later" }, { "◀ ▶", "Earlier or later" }, { "▼", "The cast" }, shut };
+        else p.hintKeys = it != null && it.ok != null ? null : new String[][] { shut };
         a.hintsChanged();
         p.setFoot(by.isEmpty() ? from : "Photo: " + by);
     }
@@ -514,7 +523,7 @@ final class Who {
         ListPanel.Item it = new ListPanel.Item("");
         it.pair = new String[] { "10 s earlier", "10 s later" };
         it.at = nearby; it.height = 44; it.data = "moments"; it.lead = true;
-        it.pairOk = (at) -> { if ("look".equals(step)) return; nearby = at; trying = true; a.whoSeek(at == 0 ? -10000 : 10000); };
+        it.pairOk = (at) -> { if ("look".equals(step)) return; nearby = at; trying = true; if (from < 0) from = a.whoAt(); a.whoSeek(at == 0 ? -10000 : 10000); };
         return it;
     }
     private static ListPanel.Item said(String s) { ListPanel.Item it = new ListPanel.Item(s); it.info = true; it.disabled = true; if (s.length() > 30) { it.wrap = true; it.height = 56; } return it; }
