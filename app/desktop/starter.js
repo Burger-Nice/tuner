@@ -34,7 +34,7 @@ export function hubHtml() {
     <div class="st-cards">
       ${card('hubfilms', 'Films and series', films ? `${n} add-on${n === 1 ? '' : 's'}` : n ? WORDS.hubFilmsNone : WORDS.hubFilms, films, films ? 'Add more' : n ? 'Add one that plays' : 'Set up')}
       ${card('hubtv', 'Live TV', live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, live, live ? 'Change' : WORDS.add)}
-      ${card('hubteam', 'Your team', team ? `${team.city} ${team.name}` : WORDS.hubTeam, !!team, team ? 'Change' : 'Pick a team')}
+      ${card('hubteam', 'Your NBA team', team ? `${team.city} ${team.name}` : WORDS.hubTeam, !!team, team ? 'Change' : 'Pick a team')}
     </div>
     <button class="${live || films ? 'pill noicon' : 'ghost'} st-go" data-act="done">${WORDS.toHome[live || films || team ? 1 : 0]}</button></div>`;
 }
@@ -83,7 +83,7 @@ export function filmsSheet(done) {
 }
 let step = 1;   // (the step that leads: its button is the bright one)
 function newSheet(done) {
-  const body = () => `<h3>New to Stremio</h3><p class="tx">${WORDS.films[1]}</p>${stepsHtml(step)}
+  const body = () => `<h3>New to Stremio</h3><p class="tx">${WORDS.need}</p>${stepsHtml(step)}
     <div class="act2"><button class="ghost" data-act="no">Back</button></div>`;
   let left = false;   // (left by a button: Esc and a click beside it go back to the question on a PC)
   return sheet(body(), {
@@ -116,23 +116,65 @@ function linkSheet(done) {
   setTimeout(() => i.focus(), PC ? 30 : 300);
 }
 
+// Signed in to Stremio: its add-ons come in, then the one Rapt suggests (once the sheet has gone)
+async function bringAddons(done, close) {
+  const got = await AD.stremioCollection();
+  AD.importFromStremio(got.usable.filter((x) => x.start && !AD.addons().some((y) => y.url === x.url)), got.usable.filter((x) => !x.start));
+  close(); toast(`${got.usable.length} add-on${got.usable.length === 1 ? '' : 's'} from your Stremio account`); done?.();
+  setTimeout(() => offer(confirm, toast, done), 350);
+}
+// Stremio's own page signs in (Google, Apple and Facebook accounts, a forgotten password): the TV's link code, opened in
+// the browser here. The page opens on a press, never by itself: an iPhone only allows it then
+function codeSheet(done, back) {
+  let code = null, made = 0, alive = true, timer = 0;
+  const ov = sheet(`<h3>${WORDS.code[0]}</h3><p class="tx">${WORDS.code[1]}</p><div class="st-f"><div class="si-err" id="cerr" role="alert" hidden></div></div><p class="tx st-wait" hidden><span class="spin"></span>${WORDS.code[2]}</p>
+    <div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="page" disabled>Open Stremio</button></div>`, {
+    center: PC, focusSel: '[data-act="page"]', onClose: () => { alive = false; clearTimeout(timer); },
+    onClick: (a, t, close) => {
+      if (a === 'no') { close(); stremioSignIn(done, back); return; }
+      if (a !== 'page' || t.disabled) return;
+      if (!code) { make(); return; }
+      openLink(code.link); ov.el.querySelector('.st-wait').hidden = false; t.textContent = 'Open it again';
+    },
+  });
+  const page = ov.el.querySelector('[data-act="page"]'), err = ov.el.querySelector('#cerr');
+  const failed = (text) => { err.hidden = false; err.textContent = text; ov.el.querySelector('.st-wait').hidden = true; code = null; clearTimeout(timer); page.disabled = false; page.textContent = 'Try again'; };
+  async function make() {
+    page.disabled = true; err.hidden = true;
+    try { code = await AD.stremioCreateCode(); made = Date.now(); } catch { if (alive) failed('Stremio didn\'t answer. Check the internet, then try again.'); return; }
+    if (!alive) return;
+    page.disabled = false; page.textContent = 'Open Stremio'; if (PC) page.focus(); poll();
+  }
+  function poll() {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (!alive) return;
+      if (Date.now() - made > 10 * 60e3) { failed('That page has run out. Try again for a new one.'); return; }   // (Stremio's codes last 10 minutes)
+      let key = null;
+      try { key = await AD.stremioReadCode(code.code); } catch {}
+      if (!alive) return;
+      if (!key) { poll(); return; }
+      try { await bringAddons(done, ov.close); } catch { failed('Stremio signed you in, but didn\'t send your add-ons. Try again.'); }
+    }, 2500);
+  }
+  make();
+}
+
 export function stremioSignIn(done, back) {   // (back: the question it came from, for Cancel)
   const f = (id, label, attrs) => `<label class="st-lb" for="${id}">${label}</label><div class="si-in"><input id="${id}" ${attrs}>${/password"/.test(attrs) ? '<button type="button" class="show" data-act="show">Show</button>' : ''}</div>`;
   const body = `${f('se', 'Email', 'type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username"')}${f('sp', 'Password', 'type="password" autocomplete="current-password" enterkeyhint="go"')}<div class="si-err" id="serr" hidden></div>`;
-  const ov = sheet(`<h3>Sign in to Stremio</h3><p class="tx">Your add-ons come from your Stremio account. Your password goes only to Stremio.</p><div class="st-f">${body}</div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Sign in</button></div>`, {
+  const ov = sheet(`<h3>Sign in to Stremio</h3><p class="tx">Your add-ons come from your Stremio account. Your password goes only to Stremio.</p><div class="st-f">${body}<button class="ag-link st-nopw" data-act="code">${WORDS.noPw}</button></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Sign in</button></div>`, {
     center: PC,
     onClick: async (a, t, close) => {
       if (a === 'show') { const i = ov.el.querySelector('#sp'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; t.textContent = on ? 'Hide' : 'Show'; return; }
       if (a === 'no') { close(); back?.(); return; }
+      if (a === 'code') { close(); codeSheet(done, back); return; }
       if (a !== 'ok' || t.disabled) return;
       const err = ov.el.querySelector('#serr');
       try {
         err.hidden = true; t.disabled = true; t.textContent = 'Signing in…';
         await AD.stremioLogin(ov.el.querySelector('#se').value.trim(), ov.el.querySelector('#sp').value);
-        const got = await AD.stremioCollection();
-        AD.importFromStremio(got.usable.filter((x) => x.start && !AD.addons().some((y) => y.url === x.url)), got.usable.filter((x) => !x.start));
-        close(); toast(`${got.usable.length} add-on${got.usable.length === 1 ? '' : 's'} from your Stremio account`); done?.();
-        setTimeout(() => offer(confirm, toast, done), 350);   // (once the sign-in sheet has gone)
+        await bringAddons(done, close);
       } catch (e) { err.hidden = false; err.textContent = e.wrongEmail ? 'Stremio doesn\'t know that email' : e.message || 'Stremio didn\'t sign you in'; t.disabled = false; t.textContent = 'Sign in'; }
     },
   });

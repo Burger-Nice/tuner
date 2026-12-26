@@ -27,32 +27,37 @@ export const WORDS = {
   addWatch: 'Add a provider to watch',   // (on a game, in place of Watch live)
   refusedBy: (name) => `${name || 'Your provider'} didn't accept this login.`,
   refused: 'Check the username and password. If they are right, ask your provider whether the login has ended.',
+  refusedLink: 'Check the link, or ask your provider for a new one.',
+  meanwhile: 'NBA scores and news work without it.',
   toHome: ['Skip for now', 'Go to Home'],   // (nothing brought yet, something brought)
   hello: ['Good to have you here', 'Films, series, live TV and your NBA team in one place, from the services you connect. No ads from Rapt, ever.'],
   // (which kind of provider: a cable company's login is the first thing people try)
   prov: 'IPTV is TV over the internet, from a service you pay for. Its welcome email has a server, a username and a password, or one long link (M3U). A cable or satellite login won\'t work.',
   // (the setup page: nothing in yet, only a team, something to watch, all of it)
-  hub: [['Bring what you have', 'Rapt has no channels or films of its own: it plays what you add. NBA scores work right away.'], ['Good start', 'Add the rest now, or later in Account.', 'Scores are ready. To watch something, add live TV or films.'], ['Ready to watch', 'The rest can wait. Add it now, or later in Account.'], ['You\'re all set', 'You can change any of it in Account.']],
+  hub: [['Bring what you have', 'Rapt has no channels or films of its own: it plays what you add.'], ['Good start', 'Add the rest now, or later in Account.', 'Scores are ready. To watch something, add live TV or films.'], ['Ready to watch', 'The rest can wait. Add it now, or later in Account.'], ['You\'re all set', 'You can change any of it in Account.']],
   hubTv: 'Channels and a guide, from a paid IPTV service.',
   hubFilms: 'Through Stremio. Often needs a paid service.',
   setFilms: 'Set up films and series', setShort: 'Set up films',   // (short: where the button is narrow)
   hubFilmsNone: 'You have add-ons, but none that plays films yet.',
-  hubTeam: 'Its games come first on Home.',
-  films: ['Films and series come through Stremio', 'Stremio is a free service. Its add\u2060-\u2060ons find films and series, and play them here in Rapt.', 'Playing them often needs a paid service too, such as Real\u2060-\u2060Debrid.', 'Films play through the add\u2060-\u2060ons in your Stremio account.'],
+  hubTeam: 'Free, and works right away. Its games come first on Home.',
+  films: ['Films and series come through Stremio', 'Stremio is a free service. Its add\u2060-\u2060ons find films and series, and play them here in Rapt.', 'Playing them often needs a paid service too, such as Real\u2060-\u2060Debrid.', 'Stremio is a free service. Its add\u2060-\u2060ons play films and series here in Rapt.'],
+  need: 'Stremio is free to join. Most add\u2060-\u2060ons that play films also need a paid service, such as Real\u2060-\u2060Debrid.',   // (someone new to it: the cost first)
   // someone new to Stremio: what to do there, step by step (where: its page for the step, opened in the browser)
   steps: [['Make a free account', 'On Stremio\'s site. You don\'t need its app.', 'https://www.stremio.com/register'],
-    ['Install an add\u2060-\u2060on that plays films', 'Look for “streams” in its description. Others only list titles or add subtitles.', 'https://web.stremio.com/#/addons'],
-    ['If it asks, add a paid service', 'Many do. The films stream from it, such as Real\u2060-\u2060Debrid. You pay for it separately.', ''],
-    ['Come back and sign in', 'Rapt says if none of your add\u2060-\u2060ons plays films.', '']],
+    ['Install an add\u2060-\u2060on that plays films', 'Open one that says it plays streams, and press Install. Not one that only plays torrents.', 'https://web.stremio.com/#/addons'],
+    ['Add your paid service to it', 'Most add\u2060-\u2060ons ask for it as you install them.', ''],
+    ['Come back and sign in', 'Rapt checks that one of your add\u2060-\u2060ons can play films.', '']],
   openStep: ['Open Stremio\'s sign-up page', 'Open Stremio\'s add-ons page'],
   // (the two answers: used by the PC's and the phone's question)
   use: ['I use Stremio', 'Sign in and bring your add\u2060-\u2060ons'],
+  noPw: 'No password, or forgot it? Use Stremio\'s page',   // (Google, Apple and Facebook accounts have none)
+  code: ['Sign in on Stremio\'s page', 'It opens in your browser. Sign in there any way you like, then come back here.', 'Waiting for you to sign in'],
   fresh: ['I\'m new to Stremio', 'What it takes, step by step'],
   filmsNone: ['None of your add\u2060-\u2060ons plays films yet', 'Choose one that does in Stremio, then check again.'],
   search: 'Channels need an IPTV provider.',
   searchText: 'Films and series come through Stremio, channels from an IPTV provider.',
   searchNone: ['Add films or channels to search them', 'Search NBA teams'],
-  saved: ['Nothing saved yet', 'Set up films first. The ones you save then wait here.'],
+  saved: ['Nothing saved yet', 'Set up films first. Films you save appear here.'],
   home: ['Finish setting up', 'Add films or live TV'],   // (Home's card with neither a provider nor an add-on that plays)
 };
 

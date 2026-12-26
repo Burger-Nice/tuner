@@ -41,7 +41,7 @@ function drawPage() {
   {
     const x = mode === 'xtream';
     card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>${refused ? 'Your provider' : 'Add an IPTV provider'}</h2>${refused || err ? '' : `<p>${WORDS.prov}</p>`}
-      ${refused ? `<div class="si-err st-ref" role="alert">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${WORDS.refused}</span></div>` : err ? `<div class="si-err st-ref" role="alert">${ic('bang')}<span>${esc(err)}</span></div>` : ''}
+      ${refused ? `<div class="si-err st-ref" role="alert">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${refused.type === 'm3u' ? WORDS.refusedLink : WORDS.refused} ${WORDS.meanwhile}</span></div>` : err ? `<div class="si-err st-ref" role="alert">${ic('bang')}<span>${esc(err)}</span></div>` : ''}
       <div class="chips"><button type="button" class="chip${x ? ' sel' : ''}" data-mode="xtream">Server and login</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">One link (M3U)</button></div>
       ${x ? '<p class="st-small">Some call it an Xtream Codes login.</p>' : ''}
       <form id="siForm" autocomplete="on" onsubmit="return false">${x
@@ -100,13 +100,14 @@ async function submit() {
       if (/get\.php\?.*username=/.test(url)) { const p = window.Core.parseLogin(url); a = { type: 'xtream', ...p, name: host(p.server) }; } else a = { type: 'm3u', url, name: host(url) };
     }
   } catch (e) { err = e.message; const was = typed(); draw(); restore(was); seat(['#siServer', '#siUser', '#siPass', '#siUrl'].find((q) => el.querySelector(q) && !el.querySelector(q).value) || '#siServer'); return; }
-  busy = true; err = ''; refused = null; const keep = typed(); draw(); restore(keep);
+  const was = refused; busy = true; err = ''; refused = null; const keep = typed(); draw(); restore(keep);
   try {
     await signIn(a);
     busy = false; ensure('live').catch(() => {});
     if (fromHub || !settings().setupDone) { fromHub = false; am = 'hub'; draw(); } else go('home');
-  } catch (e) { busy = false; err = e.message || 'That didn\'t work'; draw(); restore(keep); seat(mode !== 'xtream' ? '#siUrl' : /password/i.test(err) ? '#siPass' : '#siServer'); }
+  } catch (e) { busy = false; err = e.message || 'That didn\'t work'; if (was && e.code === 'wrong-login' && (was.server || was.url) === (a.server || a.url)) refused = was; draw(); restore(keep); seat(mode !== 'xtream' ? '#siUrl' : /password/i.test(err) ? '#siPass' : '#siServer'); }
 }
+let kept = {};   // (what was typed under the other kind of login: switching back finds it)
 const typed = () => ({ s: val('siServer'), u: val('siUser'), p: val('siPass'), l: val('siUrl') });
 function restore(k) { const set = (id, v) => { const i = el.querySelector(`#${id}`); if (i && v) i.value = v; }; set('siServer', k.s); set('siUser', k.u); set('siPass', k.p); set('siUrl', k.l); }
 export default {
@@ -115,7 +116,7 @@ export default {
     el = root;
     root.addEventListener('click', (e) => {
       const m = e.target.closest('[data-mode]');
-      if (m) { mode = m.dataset.mode; err = ''; draw(); return; }
+      if (m) { kept = { ...kept, ...Object.fromEntries(Object.entries(typed()).filter(([, v]) => v)) }; mode = m.dataset.mode; err = ''; draw(); restore(kept); return; }
       const tm = e.target.closest('[data-team]');
       if (tm) { saveSettings({ nbaTeam: tm.dataset.team === settings().nbaTeam ? 'none' : tm.dataset.team }); emit('nba'); const y = el.scrollTop; draw(); el.scrollTop = y; if (window.tuner) el.querySelector(`[data-team="${tm.dataset.team}"]`)?.focus({ preventScroll: true }); return; }
       const b = e.target.closest('[data-act]');
@@ -156,14 +157,14 @@ export default {
   },
   back: () => stepBack(),
   enter(root, params) {
-    refused = params.acc || null; err = params.error || acct.signedOutLine() || ''; fromHub = false; ast = {}; from = params.from ? { tab: params.from, params: params.fromParams } : null;
+    kept = {}; refused = params.acc || null; err = params.error || acct.signedOutLine() || ''; fromHub = false; ast = {}; from = params.from ? { tab: params.from, params: params.fromParams } : null;
     const live = !!S.acc && !noProvider();
     if (params.acct) am = params.acct;
     else if (params.add || params.provider) am = 'provider';
     else if (params.hub || (acct.me() && !live)) { if (!S.acc) useWithoutProvider(); am = 'hub'; }
     else am = err ? 'in' : 'hello';   // (just signed out of the account: signing in again leads)
     draw();
-    if (am === 'provider') { if (refused?.type === 'xtream') { mode = 'xtream'; draw(); restore({ s: refused.server, u: refused.username }); seat('#siPass'); } else seat('#siServer'); }
+    if (am === 'provider') { if (refused?.type === 'xtream') { mode = 'xtream'; draw(); restore({ s: refused.server, u: refused.username }); seat('#siPass'); } else if (refused?.type === 'm3u') { mode = 'm3u'; draw(); restore({ l: refused.url }); seat('#siUrl'); } else seat('#siServer'); }
     if (am === 'in') seat('#agEmail');
   },
 };

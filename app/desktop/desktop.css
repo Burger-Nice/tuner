@@ -1998,3 +1998,4 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .sheet p.tx ~ .st-ways { padding-top: 0; }
 .st-hub > p { max-width: 860px; } .st-more [data-act="link"] { color: var(--a-pink-text); } .ag-link.quiet { color: var(--a-text-2) !important; }
 .state.st-live .pill, .state.st-live .ghost { margin: 10px 6px 0; }
+.st-nopw { display: block;  font-size: 14px; color: var(--a-pink-text); margin: 10px 0 0; padding: 6px 0; text-align: left; } .st-wait { display: flex; align-items: center; gap: 10px; } .st-wait[hidden] { display: none; }

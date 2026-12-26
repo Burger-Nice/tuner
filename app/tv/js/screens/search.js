@@ -76,7 +76,7 @@ const bigLoad = { failed: {} };
 function missing() {
   const live = !noProvider(), films = anyStreamAddon();
   if (live) return '';
-  return `<div class="state" style="margin-top:0;width:340px"><div class="st-strip">${films ? cardArt.hubtv() : cardArt.hubteam()}</div><b>${films ? 'Teams, films and series' : WORDS.searchNone[0]}</b><p>${films ? WORDS.search : WORDS.searchText}</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${films ? '' : `<span class="btn2 sm fx" tabindex="-1" data-act="addons">${WORDS.setShort}</span>`}<span class="btn2 sm fx" tabindex="-1" data-act="addprov">${WORDS.add}</span></div></div>`;
+  return `<div class="state" style="margin-top:0;width:340px"><div class="st-strip">${films ? cardArt.hubtv() : cardArt.hubfilms()}</div><b>${films ? 'Teams, films and series' : WORDS.searchNone[0]}</b><p>${films ? WORDS.search : WORDS.searchText}</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${films ? '' : `<span class="btn2 sm fx" tabindex="-1" data-act="addons">${WORDS.setShort}</span>`}<span class="btn2 sm fx" tabindex="-1" data-act="addprov">${WORDS.addTv}</span></div></div>`;
 }
 function results() {
   if (!q.trim()) {

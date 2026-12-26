@@ -1280,3 +1280,4 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .st-teams > .st-top { box-shadow: 0 1px 0 var(--a-border); margin-bottom: 0; }
 .st-more [data-act="link"] { color: var(--a-pink-text); } .ag-link.quiet { color: var(--a-text-2) !important; }
 .state.st-live .ghost { margin: 10px auto 0; }
+.st-nopw { display: block;  font-size: 14px; color: var(--a-pink-text); margin: 10px 0 0; padding: 6px 0; text-align: left; } .st-wait { display: flex; align-items: center; gap: 10px; } .st-wait[hidden] { display: none; }

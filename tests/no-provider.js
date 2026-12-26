@@ -19,7 +19,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await p.addInitScript((H) => {
     const set = (k, v) => localStorage.setItem(`tuner.${k}`, JSON.stringify(v));
     window.TUNER_TEST = 1;
-    set('nbaBase', `${H}/espn`); set('nbaWebBase', `${H}/espnweb`); set('nbaContentBase', `${H}/espncontent`); set('cinemetaBase', `${H}/addon/cinemeta`); set('stremioApi', `${H}/stremio-api`); set('ratingsUrl', `${H}/ratings`); set('acctHost', 'http://127.0.0.1:8790');
+    set('nbaBase', `${H}/espn`); set('nbaWebBase', `${H}/espnweb`); set('nbaContentBase', `${H}/espncontent`); set('cinemetaBase', `${H}/addon/cinemeta`); set('stremioApi', `${H}/stremio-api`); set('stremioLink', `${H}/stremio-link`); set('ratingsUrl', `${H}/ratings`); set('acctHost', 'http://127.0.0.1:8790');
   }, H);
   // (the add-on Rapt suggests, answered here: its own address isn't asked by a test)
   await ctx.route('https://*.baby-beamup.club/**', (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { id: 'pw.ers.netflix-catalog', version: '1.0.0', name: 'Streaming Catalogs', description: 'Your favourite streaming services', resources: ['catalog'], types: ['movie', 'series'], catalogs: [{ type: 'movie', id: 'nfx', name: 'Netflix' }] } }));
@@ -84,12 +84,18 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   check('New to Stremio: four steps', await ev(() => [...document.querySelectorAll('.st-steps')].filter((x) => x.getClientRects().length).pop()?.children.length === 4));
   await act('[data-act="no"]'); check('and Back asks again', await vis('[data-act="new"]')); await act(TV ? '#overlays [data-act="new"]' : '[data-act="no"]'); if (TV) { await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(300); }
   // Stremio: its add-ons, then the one Rapt suggests
-  await ev(async (H) => { const A = await import(new URL('tv/js/addons.js', location.href)); void H; await A.stremioLogin('demo@example.com', 'demo'); }, H).catch((e) => check('Stremio signs in', false, e.message));
+  if (TV) await ev(async (H) => { const A = await import(new URL('tv/js/addons.js', location.href)); void H; await A.stremioLogin('demo@example.com', 'demo'); }, H).catch((e) => check('Stremio signs in', false, e.message));
   if (TV) {
     await go('first', { hub: true }); await act('[data-act="hubfilms"]'); await act('#overlays [data-act="stremio"]', 1500); await shot('stremio');
     await act('#overlays [data-act="add"]', 700);
   } else {
-    await ev(async () => { const A = await import(new URL('tv/js/addons.js', location.href)); const g = await A.stremioCollection(); A.importFromStremio(g.usable.filter((x) => x.start), g.usable.filter((x) => !x.start)); window.__tunerTest.go('signin', { hub: true }); const G = await import(new URL('tv/js/suggest.js', location.href)), U = await import(new URL(`${window.tuner ? 'desktop' : 'phone'}/ui.js`, location.href)), T = await import(new URL('tv/js/ui.js', location.href)); G.offer(U.confirm, T.toast); });
+    // (an account with no password: Stremio's own page, opened in the browser)
+    await fetch(`${H}/_stremio/reset`, { method: 'POST' });
+    await ev(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; if (window.tuner) window.tuner.openExternal = (u) => { window.__opened.push(u); }; });
+    await act('[data-act="hubfilms"]'); await act('[data-act="stremio"]'); await shot('stremio-sign-in'); await act('[data-act="code"]');
+    check('no password: Stremio\'s own page', await wait(() => { const b = document.querySelector('[data-act="page"]'); return b && !b.disabled; })); await act('[data-act="page"]'); await shot('stremio-page');
+    check('it opens in the browser', await ev(() => window.__opened.some((u) => /^https:\/\/link\.stremio\.com\/\w{4}$/.test(u))), await ev(() => window.__opened.join()));
+    await fetch(`${H}/_stremio/approve`, { method: 'POST' });
   }
   check('Rapt suggests the add-on that is missing', await wait(() => /Rapt suggests Streaming Catalogs/.test(document.body.innerText))); await shot('suggest');
   await act('[data-act="yes"]', 1200);

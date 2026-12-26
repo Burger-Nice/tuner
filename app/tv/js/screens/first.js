@@ -59,7 +59,7 @@ function hubPage() {
     <div class="abs hb-row" data-row>
       ${card('hubfilms', 'film', 'Films and series', h.films ? `${h.ads} add-on${h.ads === 1 ? '' : 's'} on this TV` : h.ads ? WORDS.hubFilmsNone : WORDS.hubFilms, h.films, h.films ? 'Add more' : h.ads ? 'Add one that plays' : 'Set up')}
       ${card('hubtv', 'tv', 'Live TV', h.live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, h.live, h.live ? 'Change' : WORDS.add)}
-      ${card('hubteam', 'ball', 'Your team', h.team || WORDS.hubTeam, !!h.team, h.team ? 'Change' : 'Pick a team')}
+      ${card('hubteam', 'ball', 'Your NBA team', h.team || WORDS.hubTeam, !!h.team, h.team ? 'Change' : 'Pick a team')}
     </div>
     <div class="abs row-flex" data-row style="left:48px;top:444px;gap:16px"><span class="${h.live || h.films ? 'btn' : 'btn2'} fx" tabindex="-1" data-act="done" style="transform-origin:0 50%">${WORDS.toHome[any ? 1 : 0]}</span></div>`;
 }
@@ -102,9 +102,9 @@ function welcome() {
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
     ${refused ? refused.server ? `<div class="abs card st-tried"><div class="t-label">Tried with</div><div class="tr"><span>Server</span><b class="ellipsis">${esc(host(refused.server))}</b></div><div class="tr"><span>Username</span><b class="ellipsis">${esc(refused.username || '')}</b></div></div>` : '' : `<div class="abs st-side-art">${cardArt.hubtv()}</div>`}
     <div class="abs" style="left:48px;top:84px;width:540px"><div class="t-head"${refused ? ' style="display:flex;align-items:center;gap:12px"' : ''}>${refused ? `${ic('warn')}<span>${esc(refused.server ? 'Your provider' : refused.name || 'Your provider')} didn't accept your login</span>` : add && S.accounts.length ? 'Add another provider' : 'Add an IPTV provider'}</div>
-      <div class="t-body" style="margin-top:8px">${refused ? WORDS.refused : WORDS.prov}</div>
+      <div class="t-body" style="margin-top:8px">${refused ? `${refused.type === 'm3u' ? WORDS.refusedLink : WORDS.refused} ${WORDS.meanwhile}` : WORDS.prov}</div>
       ${err && !refused ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}</div>
-    <div class="abs" style="left:48px;top:${err && !refused ? 252 : refused ? 204 : 222}px;width:864px">
+    <div class="abs" style="left:48px;top:${err && !refused ? 252 : refused ? 228 : 222}px;width:864px">
       <div class="row-flex org-l" data-row style="gap:22px"><span class="btn fx" tabindex="-1" data-act="type">${ic('edit')}${refused ? 'Fix the login' : 'Type the login'}</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Use one long link (M3U)</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div>${refused ? '' : '<div class="t-cap" style="margin-top:14px">Typing is easier with the remote in the Google TV app on your phone</div>'}
       ${acct.me() || refused ? '' : `<div class="t-label" style="margin-top:28px">Already use Rapt on a phone or PC?</div><div class="row-flex org-l" data-row style="gap:14px;margin-top:12px"><span class="btn2 sm fx" tabindex="-1" data-act="phone">${ic('phone')}Sign in on your phone</span><span class="t-cap">Your account brings its provider here</span></div>`}
       ${saved.length ? `<div class="t-label" style="margin-top:28px">Saved accounts</div><div class="row-flex org-l" data-row style="gap:12px;margin-top:10px">${saved.slice(0, 3).map((a) => `<span class="btn2 fx" tabindex="-1" data-acc="${S.accounts.indexOf(a)}" style="max-width:260px"><span class="ellipsis">${esc(a.name)}</span></span>`).join('')}</div>` : ''}
@@ -311,7 +311,7 @@ export default {
       if (a === 'acctType') { step = 'acctType'; err = ''; draw(); return; }
       if (a === 'acctGo') { signInTypedAcct(); return; }
       if (a === 'type') { step = 'type'; err = ''; draw(); if (refused?.type === 'xtream') { el.querySelector('#fServer').value = refused.server || ''; el.querySelector('#fUser').value = refused.username || ''; focus(el.querySelector('#fPass')); } }
-      else if (a === 'm3u') { step = 'm3u'; err = ''; draw(); }
+      else if (a === 'm3u') { step = 'm3u'; err = ''; draw(); if (refused?.type === 'm3u') el.querySelector('#fUrl').value = refused.url || ''; }
       else if (a === 'signin') signInTyped();
       else if (a === 'loadm3u') loadM3u();
       else if (a === 'done') { saveSettings({ setupDone: true }); go('home'); }
