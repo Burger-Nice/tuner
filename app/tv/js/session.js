@@ -1,6 +1,6 @@
 // Accounts and signing in. A signed-in account opens straight away on what the device remembers; the login is checked
 // in the background (a wrong password returns to sign-in, an unreachable server only shows a note).
-import { S, PERSON, store, startSession, endSession, emit } from './state.js';
+import { S, PERSON, store, settings, saveSettings, startSession, endSession, emit } from './state.js';
 import { resetCatalogs } from './catalog.js';
 import { resetGuides } from './guide.js';
 import { toast } from './ui.js';
@@ -23,6 +23,7 @@ export function resume() {
   const a = activeAccount();
   if (!a && store.get('noProvider', false)) { begin(NONE, source(), {}); return true; }
   if (!a) return false;
+  if (!settings().setupDone) saveSettings({ setupDone: true });   // (had a provider before the setup page came: that page isn't for them)
   const acc = withText(a);
   if (a.type === 'm3u') {
     // A playlist opens on its saved lists; it's only downloaded again when those are refreshed.
@@ -43,7 +44,7 @@ export function resume() {
     if (S.acc?.id !== a.id) return;
     if (/password|account is/i.test(err.message)) {
       // (refused: another provider of the Rapt account may have taken its place)
-      openAnother().then((b) => { if (S.acc?.id !== a.id) return; if (b) emit('provider-switched', b); else { emit('signed-out', err.message); signOut(true); } });
+      openAnother().then((b) => { if (S.acc?.id !== a.id) return; if (b) emit('provider-switched', b); else { signOut(true); emit('signed-out', err.message); } });   // (the session ends first: the screen that opens looks at it)
     }
     else { S.offline = true; emit('offline', err.message); }
   });

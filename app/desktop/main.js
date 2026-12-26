@@ -272,7 +272,7 @@ function digit(d) {
 export function tuneNumber(n) {
   const list = catalog.live?.items || [];
   const ch = list.find((c) => !c._sep && +c.num === n);
-  if (!ch) { import('../tv/js/ui.js').then((u) => u.toast(`No channel ${n}`)); return; }
+  if (!ch) { import('../tv/js/ui.js').then((u) => u.toast(noProvider() ? WORDS.live[0] : `No channel ${n}`)); return; }
   playLive(ch, list.filter((c) => !c._sep), 'All channels');
 }
 
@@ -323,17 +323,17 @@ document.addEventListener('click', (e) => {
 busy.showing = (k) => current() === (k === 'live' ? 'live' : 'lib');
 busy.gameOn = () => !nba.stale && myGame()?.state === 'in';
 on('session', () => { S.offline = false; offline(false); if (S.acc) startNba(); redraw(); rem.trayNext(); });
-on('signed-out', (msg) => go('signin', { error: msg }));
+on('signed-out', (msg) => go('signin', { provider: true, error: msg }));
 // airglow accounts: signed out here or from elsewhere; a provider that left with the account
 on('acct-out', (r) => { if (!S.acc) go('signin', { error: r?.line || '' }); });
-on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin'); });
+on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin', { provider: true }); });
 // (account/flow.js: a provider added or changed on another device is open here now)
 on('provider-switched', (a) => { stayPlaying = true; go('home'); stayPlaying = false; toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
 on('acct-sync', drawBar);
 for (const e of ['acct', 'username', 'acct-data']) on(e, drawBar);
 // Play or Watch without a provider (player.js, replay.js, multiview.js)
 on('need-provider', () => confirm({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.add, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
-on('add-provider', () => go('signin', { add: true }));
+on('add-provider', () => go('signin', { add: true, from: nav.tab, fromParams: nav.tabParams }));
 on('acct', drawBar);
 on('nba', () => rem.trayNext());
 let offT = 0;
@@ -361,7 +361,7 @@ async function start() {
   drawBar();
   if (resume()) {
     await Promise.race([ensure('live').catch(() => null), sleep(700)]);
-    go('home');
+    if (S.acc && !current()) go('home');   // (refused meanwhile: the provider's login is already up, with why)
   } else go('signin');
   redraw();
   rem.trayNext();

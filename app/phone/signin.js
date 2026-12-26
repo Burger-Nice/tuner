@@ -49,6 +49,7 @@ function draw() {
   el.innerHTML = `<div class="si"><div class="si-lockup"><img src="tv/brand/assets/lockup.svg" alt="Rapt"><p>Your channels, your team, your films.<br>No ads, ever.</p></div>${card}${am === 'provider' ? '<div class="si-note">Your login goes only to your provider.</div>' : ''}</div>`;
 }
 // On without a provider: the setup page the first time, else Home
+let from = null;   // the tab a provider was asked for on: Not now goes back to it
 function toHub() {
   if (!S.acc) useWithoutProvider();
   if (settings().setupDone) { go('home'); return; }
@@ -127,7 +128,7 @@ export default {
         return;
       }
       if (a === 'rkdone') { if (!el.querySelector('#rkok')?.checked) return; ast = {}; if (!S.acc || noProvider()) toHub(); finishSignIn(() => {}); return; }
-      if (a === 'skipprov') { err = ''; if (fromHub) { fromHub = false; am = 'hub'; draw(); } else toHub(); return; }
+      if (a === 'skipprov') { err = ''; if (fromHub) { fromHub = false; am = 'hub'; draw(); } else if (from && S.acc) go(from.tab, from.params); else toHub(); return; }
       if (a === 'go') { e.preventDefault(); submit(); return; }
       if (a === 'team') return teamSheet(draw);
       if (a === 'shield') return shieldSheet(draw);
@@ -138,7 +139,7 @@ export default {
       if (e.key === 'Enter' && e.target.id === 'agPw') { e.preventDefault(); acctRun(am === 'up' ? 'up' : am === 'recover' ? 'recover' : 'in'); return; } if (e.key === 'Enter' && e.target.id === 'siPass') submit(); if (e.key === 'Enter' && e.target.id === 'siUrl') submit(); });
   },
   enter(root, params) {
-    err = params.error || acct.signedOutLine() || ''; fromHub = false; ast = {};
+    err = params.error || acct.signedOutLine() || ''; fromHub = false; ast = {}; from = params.from ? { tab: params.from, params: params.fromParams } : null;
     const live = !!S.acc && !noProvider();
     if (params.acct) am = params.acct;
     else if (params.add || params.provider) am = 'provider';

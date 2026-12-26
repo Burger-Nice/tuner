@@ -97,7 +97,7 @@ function acctVerify(st) {
 function welcome() {
   const saved = S.accounts;
   return `<div class="center-col" style="top:${saved.length ? 70 : 100}px">${lockup(64)}
-    <div class="t-head" style="margin-top:34px">${add ? 'Add another provider' : 'Add your TV provider'}</div>
+    <div class="t-head" style="margin-top:34px">${add && S.accounts.length ? 'Add another provider' : 'Add your TV provider'}</div>
     <div class="t-body" style="margin-top:8px;width:560px;text-align:center">Its channels and guide show up in Rapt. Paste your provider's link, or type the server, username and password.</div>
     ${err ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}
     <div class="row-flex" data-row style="gap:14px;margin-top:30px"><span class="btn fx" tabindex="-1" data-act="type">${ic('tv')}Type it here</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Load an M3U link</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div>
@@ -263,11 +263,11 @@ async function accountIn() {
 function notNow() {
   err = '';
   if (hub) { hub = false; drawHub('hubtv'); return; }
-  if (add && S.acc) { go('account'); return; }
+  if (add && S.acc) { go(from); return; }
   if (!S.acc) useWithoutProvider();
   if (settings().setupDone) go('home'); else drawHub();
 }
-let opening = false;
+let opening = false, from = 'account';   // (from: the tab a provider was asked for on, where Not now goes back to)
 function openField(f) {
   opening = true;
   f.readOnly = false;
@@ -330,7 +330,7 @@ export default {
     root.addEventListener('focusout', (e) => { const f = e.target.closest?.('input.field'); if (f && !f.readOnly && !opening) { f.readOnly = true; if (f.id === 'fServer') splitLink(f); } });
   },
   enter(root, params) {
-    add = !!params.add; hub = false; err = params.error || '';
+    add = !!params.add; hub = false; from = params.from || 'account'; err = params.error || '';
     // (adding a provider, or one that was just removed: the provider's choices; signed in to an account with none yet, or
     // asked for from Home: the setup page; otherwise the welcome)
     if (params.hub || (acct.me() && !add && !params.provider && !params.code)) { if (!S.acc) useWithoutProvider(); drawHub(); return; }

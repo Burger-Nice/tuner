@@ -67,13 +67,13 @@ onNav(() => { tabsEl.classList.remove('mini'); lastY = 0; });
 busy.showing = (k) => current() === (k === 'live' ? 'live' : 'lib');
 busy.gameOn = () => !nba.stale && myGame()?.state === 'in';
 on('session', () => { S.offline = false; offline(false); if (S.acc) startNba(); drawTabs(); });
-on('signed-out', (msg) => go('signin', { error: msg }));
+on('signed-out', (msg) => go('signin', { provider: true, error: msg }));
 // airglow accounts: signed out (here or from elsewhere), a provider that left with the account, airglow://tv links
 on('acct-out', (r) => { if (!S.acc) go('signin', { error: r?.line || '' }); });
 // Play or Watch without a provider (player.js, replay.js)
 on('need-provider', () => confirm({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.add, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
-on('add-provider', () => go('signin', { add: true }));
-on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin'); });
+on('add-provider', () => go('signin', { add: true, from: nav.tab, fromParams: nav.tabParams }));
+on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin', { provider: true }); });
 // (account/flow.js: a provider added or changed on another device is open here now)
 on('provider-switched', (a) => { go('home'); toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
 try {
@@ -109,7 +109,7 @@ async function start() {
   launchReady();   // (the TV's launch animation isn't drawn here; its "done" lets the guide scans start)
   if (resume()) {
     await Promise.race([ensure('live').catch(() => null), sleep(700)]);
-    go('home');
+    if (S.acc && !current()) go('home');   // (refused meanwhile: the provider's login is already up, with why)
   } else go('signin');
   drawTabs();
   startLater();

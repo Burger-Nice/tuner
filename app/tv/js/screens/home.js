@@ -801,7 +801,7 @@ function lineHold(l, node) {
     const hid = show(g).hidden;
     const rowsM = [];
     const ch = bestChannel(g);
-    if (g.state === 'in') rowsM.push({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'live', label: 'Other channels', run: () => otherFeeds(g) });
+    if (g.state === 'in') rowsM.push({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, ...(noProvider() ? [] : [{ icon: 'live', label: 'Other channels', run: () => otherFeeds(g) }]));
     if (g.state === 'pre' && ch) rowsM.push({ icon: 'play', label: 'Watch pre-game', run: () => playGame(g) });
     if (hasHighlights(g)) rowsM.push(highlightsItem(node, g));
     rowsM.push({ icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) }, { icon: 'chevR', label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) }, { icon: 'chevR', label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) });

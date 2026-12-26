@@ -69,7 +69,7 @@ function draw() {
   else if (g.state === 'in' && best) watch += `<span class="btn2 fx" tabindex="-1" data-act="tipoff" data-hold>${ic('tipoff')}From tip-off</span>`;
   else if (g.state === 'post' && !v.hidden && best) watch = `${until ? `<span class="t-cap" style="margin-left:auto">Replays until ${esc(until)}</span>` : ''}<span class="btn fx" tabindex="-1" data-act="again" data-hold>${ic('play')}Watch again</span>`;
   // no replay found by itself: he can say which channel showed it (its replays), or pick a video
-  else if (g.state !== 'pre' && !v.hidden && reps && !reps.length && keepsReplays()) watch += `<span class="btn2 fx" tabindex="-1" data-act="rewatch">${ic('hist')}Rewatch…</span>`;
+  else if (g.state !== 'pre' && !v.hidden && reps && !reps.length && keepsReplays() && !noProvider()) watch += `<span class="btn2 fx" tabindex="-1" data-act="rewatch">${ic('hist')}Rewatch…</span>`;
   // its highlights on YouTube: the main button when there is no replay to watch instead
   const hidLead = v.hidden && g.state === 'post' && highlightsLead(g0);
   if (hasHighlights(g0) && !hidLead) watch += `<span class="${/class="btn fx"/.test(watch) || (v.hidden && (best || inReplay)) ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="highlights">${highlightsLead(g0) ? `${ic(highlightsMain(g0).icon)}${highlightsMain(g0).label}` : `${ic('play')}Highlights`}</span>`;

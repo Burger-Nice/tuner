@@ -20,8 +20,9 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
     const set = (k, v) => localStorage.setItem(`tuner.${k}`, JSON.stringify(v));
     window.TUNER_TEST = 1;
     set('nbaBase', `${H}/espn`); set('nbaWebBase', `${H}/espnweb`); set('nbaContentBase', `${H}/espncontent`); set('cinemetaBase', `${H}/addon/cinemeta`); set('stremioApi', `${H}/stremio-api`); set('ratingsUrl', `${H}/ratings`); set('acctHost', 'http://127.0.0.1:8790');
-    set('suggestList', [{ id: 'org.kestrel', url: `${H}/addon/kestrel/manifest.json`, name: 'Kestrel', why: 'More lists in Movies and Series.' }]);   // (the fake provider's, in place of the real one)
   }, H);
+  // (the add-on Rapt suggests, answered here: its own address isn't asked by a test)
+  await ctx.route('https://*.baby-beamup.club/**', (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { id: 'pw.ers.netflix-catalog', version: '1.0.0', name: 'Streaming Catalogs', description: 'Your favourite streaming services', resources: ['catalog'], types: ['movie', 'series'], catalogs: [{ type: 'movie', id: 'nfx', name: 'Netflix' }] } }));
   let n = 0;
   const ev = (f, a) => p.evaluate(f, a);
   const shot = async (name) => { await p.waitForTimeout(450); await p.screenshot({ path: `${out}/${String(++n).padStart(2, '0')}-${name}.png` }); };
@@ -56,7 +57,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await ev(async () => { const P = await import(new URL('tv/js/player.js', location.href)), G = await import(new URL('tv/js/games.js', location.href)); P.playGame(G.myGame() || G.nba.games?.[0]); });
   check('Watch live asks for a provider', await wait(() => /Games play from a TV provider/.test(document.body.innerText))); await shot('watch');
   await act('[data-act="yes"]'); check('Add a provider: its login', await vis('[data-act="later"], [data-act="skipprov"]'));
-  await act('[data-act="later"], [data-act="skipprov"]'); check('and Not now goes back into the app', ['account', 'home'].includes(await screen()), await screen());
+  await act('[data-act="later"], [data-act="skipprov"]'); check('and Not now goes back to where it was', await screen() === 'nba', await screen());
   if (TV) await go('movie'); else await go('lib', { seg: 'movie' });
   check('Movies says where films come from', /add-ons/.test(await text())); await shot('movies');
   await go('search'); await shot('search'); await go('saved').catch(() => {});
@@ -75,13 +76,11 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await ev(async (H) => { const A = await import(new URL('tv/js/addons.js', location.href)); void H; await A.stremioLogin('demo@example.com', 'demo'); }, H).catch((e) => check('Stremio signs in', false, e.message));
   if (TV) {
     await go('first', { hub: true }); await act('[data-act="hubfilms"]'); await act('#overlays [data-act="stremio"]', 1500); await shot('stremio');
-    // (Kestrel is in the fake account too: left out, so it is the missing one)
-    await ev(() => [...document.querySelectorAll('#overlays [data-act="tick"]')].filter((x) => /Kestrel/.test(x.textContent) && x.querySelector('.ck.on')).forEach((x) => x.click()));
     await act('#overlays [data-act="add"]', 700);
   } else {
-    await ev(async () => { const A = await import(new URL('tv/js/addons.js', location.href)); const g = await A.stremioCollection(); A.importFromStremio(g.usable.filter((x) => x.start && !/kestrel/.test(x.url)), g.usable.filter((x) => !x.start || /kestrel/.test(x.url))); const G = await import(new URL('tv/js/suggest.js', location.href)), U = await import(new URL(`${window.tuner ? 'desktop' : 'phone'}/ui.js`, location.href)), T = await import(new URL('tv/js/ui.js', location.href)); G.offer(U.confirm, T.toast); });
+    await ev(async () => { const A = await import(new URL('tv/js/addons.js', location.href)); const g = await A.stremioCollection(); A.importFromStremio(g.usable.filter((x) => x.start), g.usable.filter((x) => !x.start)); const G = await import(new URL('tv/js/suggest.js', location.href)), U = await import(new URL(`${window.tuner ? 'desktop' : 'phone'}/ui.js`, location.href)), T = await import(new URL('tv/js/ui.js', location.href)); G.offer(U.confirm, T.toast); });
   }
-  check('Rapt suggests the add-on that is missing', await wait(() => /Rapt suggests Kestrel/.test(document.body.innerText))); await shot('suggest');
+  check('Rapt suggests the add-on that is missing', await wait(() => /Rapt suggests Streaming Catalogs/.test(document.body.innerText))); await shot('suggest');
   await act('[data-act="yes"]', 1200);
   const ad = () => ev(async () => { const A = await import(new URL('tv/js/addons.js', location.href)), G = await import(new URL('tv/js/suggest.js', location.href)); return { ids: A.addons().map((a) => a.manifest.id), missing: G.missing().length, again: G.offer(() => {}, () => {}) }; });
   const a1 = await ad(); check('Add it: added, and not suggested again', a1.missing === 0 && !a1.again, JSON.stringify(a1));
@@ -104,6 +103,21 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   check('nothing is left behind without a provider', !(await ev(() => Object.keys(localStorage).some((k) => k.startsWith('tuner.x:') || k === 'tuner.noProvider'))), await ev(() => Object.keys(localStorage).filter((k) => k.startsWith('tuner.x:')).join()));
   await go('live'); check('Live has its channels', await wait(() => /\d/.test(document.body.innerText) && !/needs a provider/.test(document.body.innerText)) && !await vis('[data-act="addprov"]')); await shot('live-after');
   await go('home'); check('the letter is still the username\'s', await letter() === 'Ö', await letter());
+  // someone who had a provider before this version (nothing says the setup was done): nothing changes but the letter
+  await go('live'); await ev(() => { const s = JSON.parse(localStorage.getItem('tuner.settings')); delete s.setupDone; delete s.teamPicked; localStorage.setItem('tuner.settings', JSON.stringify(s)); });
+  await p.reload(); await up(); await p.waitForTimeout(1000);
+  check('an update opens Home, not the setup page', await screen() === 'home', await screen());
+  await go('live'); await ev(async () => { (await import(new URL('tv/js/state.js', location.href))).emit('add-provider'); }); await p.waitForTimeout(500);
+  check('a second one says so', !TV || /Add another provider/.test(await text())); await act('[data-act="later"], [data-act="skipprov"]');
+  check('Not now goes back to where it was asked for', await screen() === 'live', await screen());
+  if (PC) { await go('home'); await ev(() => history.length); await p.keyboard.press('Escape'); await p.waitForTimeout(400); check('Back never opens the welcome again', !/Welcome to Rapt|Bring what you have/.test(await text())); }
+
+  // the provider refuses its login: that login again, with why; and Rapt works on without it
+  await ev(() => { const a = JSON.parse(localStorage.getItem('tuner.accounts')); a[0].password = 'changed'; localStorage.setItem('tuner.accounts', JSON.stringify(a)); });
+  await p.reload();
+  check('a refused login: the provider\'s page says why', await wait(() => /password/i.test([...document.querySelectorAll('[data-act="later"], [data-act="skipprov"]')].filter((x) => x.getClientRects().length).length ? document.body.innerText : '') && /Wrong username or password/i.test(document.body.innerText), 0, 15000), (await text()).slice(0, 200)); await shot('refused');
+  await act('[data-act="later"], [data-act="skipprov"]', 1200);
+  check('Not now: Home, without a provider', await screen() === 'home' && await ev(() => window.__tunerTest.state().acc === false), await screen());
   check('no errors on the page', !errs.length, errs.slice(0, 4).join(' | '));
   await b.close();
   console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);

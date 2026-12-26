@@ -167,7 +167,7 @@ on('session', () => {
   setBar({ avatar: initial() });   // (your username's first letter, never the provider's: username.js)
   startNba();
 });
-on('signed-out', (msg) => go('first', { error: msg }));
+on('signed-out', (msg) => go('first', { provider: true, error: msg }));   // (the provider refused its login: that login again, with why)
 // airglow accounts: signed out here or from elsewhere (design/ui-v1/accounts-v1 3.5). A provider that came with the
 // account leaves with it; then the first screen comes back with the one-time line.
 on('acct-out', (r) => { if (!S.acc) go('first', { error: r?.line || '' }); else if (r?.line) toast(r.line, 6000); });
@@ -177,7 +177,7 @@ on('provider-switched', (a) => { go('home'); toast(`Now using ${a.name || 'your 
 for (const e of ['acct', 'username', 'acct-data']) on(e, () => { if (S.acc) setBar({ avatar: initial() }); });
 // Play or Watch without a provider (player.js)
 on('need-provider', () => confirmMenu({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.add, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
-on('add-provider', () => go('first', { add: true }));
+on('add-provider', () => go('first', { add: true, from: nav.tab }));
 setBusy(() => watching());
 // Offline: a slim bar that stays while the provider can't be reached (a toast went by unseen under the launch),
 // and a quiet retry every 30 s; when it answers again the bar goes and the guide is asked again.
@@ -207,7 +207,7 @@ async function start() {
   if (resume()) {
     // Home's first look needs the channel list (last channel, On now); the saved copy loads inside the launch.
     await Promise.race([ensure('live').catch(() => null), sleep(700)]);
-    go('home');
+    if (S.acc && !current()) go('home');   // (refused meanwhile: the provider's login is already up, with why)
   } else go('first');
   // drawn: the launch can go in to it, whichever screen came first: Home, the first-run screen, or Home behind a play
   // the page took over again (Home doesn't draw while something plays)

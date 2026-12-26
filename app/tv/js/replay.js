@@ -388,6 +388,7 @@ export function playVideoFor(g, m) {
 
 // ---------- the sources sheet (5.6) ----------
 export async function sourcesSheet(g) {
+  if (noProvider()) { emit('need-provider'); return null; }
   const list = await findReplays(g);
   const pick = replayPick(g.id);
   const curI = Math.max(0, pick ? list.findIndex((x) => x.kind === pick.kind && x.id === pick.id) : 0);
@@ -416,6 +417,7 @@ export async function sourcesSheet(g) {
 // plays from tip-off (from 15 min before it: the channel's guide can't place it, so the tip-off point is a guess).
 export function pickChannel(g) {
   if (!g) return;
+  if (noProvider()) { emit('need-provider'); return; }
   const { list, kept, days } = keptFor(g);
   if (!kept) { toast('Your provider keeps no channels for replays, so there\'s nothing to rewatch from. Account › Provider › Check the guide shows it.', 7000); return; }
   if (!list.length) { toast(`Your provider keeps replays for ${days} day${days === 1 ? '' : 's'}: this game is older than that.`, 6000); return; }

@@ -101,7 +101,7 @@ export function go(name, params) {
   if (!defs.has(name)) return;
   const same = nav.tab === name && !nav.stack.length;
   if (same && !params) { const el = els.get(name); el?.scrollTo({ top: 0, behavior: 'smooth' }); defs.get(name).toTop?.(el); return; }
-  if (nav.tab) { hist.push(snap()); nav.fwd = []; }
+  if (nav.tab && nav.tab !== 'signin') { hist.push(snap()); nav.fwd = []; }   // (Back never returns to the sign-in or the setup page)
   nav.stack = []; nav.tab = name; nav.tabParams = params || null;
   show(name, params, true);
 }
