@@ -55,7 +55,7 @@ Independent reviews: `REVIEW-independent-1.md` (TV 7.6, Windows 8.0, iPhone 7.2;
 (TV 8.2, Windows 9.0, iPhone 8.7; fixed likewise), `REVIEW-independent-3.md` (TV 8.8, Windows 9.1, iPhone 8.9; both Shoulds fixed, and Coulds 3, 4 and 7),
 `REVIEW-independent-4.md` (TV 9.1, Windows 9.2, iPhone 8.7; its Should, Open in Infuse cancelling a trailer too, is fixed).
 Together with the cast row, on the title pages: `REVIEW-independent-5.md` (TV 8.8, Windows 9.0, iPhone 8.5; both Shoulds fixed: less picture above
-the words on the iPhone, `--dh`; and on Windows the keyboard goes along to the people).
+the words on the iPhone, `--dh`; and on Windows the keyboard goes along to the people), then `REVIEW-independent-6.md` (Windows 8.7, iPhone 8.9).
 
 ## 5. Only the real thing can tell
 
