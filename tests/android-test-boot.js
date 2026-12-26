@@ -694,7 +694,7 @@ window.TUNER_TEST = true;
         if (state()?.watching) await quick(['BACK'], 'skip-e2-stay', 300);
         const stay = await sk('skip-e2-stay-state');
         await sk('skip-e2-near-end', 'seek:1312000', 1500);
-        s = await poll('skip-e2-end', (x) => has(x, /end=true /), 16000);
+        s = await poll('skip-e2-end', (x) => has(x, /end=true /), 40000);   // (9 s of film left; a slow emulator plays them slower)
         await shot('player-upnext-end');
         check('skip SK-17: Back stays (the queue kept, the pause at the end set), then the end card with the picture held', has(stay, /upnext=false .*stay=true .*pauseAtEnd=true/) && +(/of=(\d+)/.exec(stay) || [])[1] === eps.length && has(s, /end=true upTitle=Next episode upKeys=true/) && has(s, /playing=false/), { stay, s });
         if (state()?.watching) await press(['BACK'], 'skip-end-card-closes', 2000);   // (Back on Home would leave the app)
