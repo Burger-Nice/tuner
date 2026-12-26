@@ -162,4 +162,4 @@ export function castSheet(onPerson, beside, onTry, back = () => '', now = () => 
     onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, onAsked: () => redraw(), picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'try' : '', back: back(), say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state](now(), back()) } });
 }
 const look = (t, moved) => (moved ? `Looking at ${t}…` : 'Looking at the picture…');
-const SAY = { wait: look, look, nofaces: (t, moved) => `No clear face at ${t}${moved ? ' either' : ''}. Try another moment:`, some: (t, moved) => `Nobody recognised at ${t}${moved ? ' either' : ''}. Try another moment:`, none: () => 'The picture could not be read.' };
+const SAY = { wait: look, look, nofaces: (t, moved) => `No clear face at ${t}${moved ? ' either.' : '. Try another moment:'}`, some: (t, moved) => `Nobody recognised at ${t}${moved ? ' either.' : '. Try another moment:'}`, none: () => 'The picture could not be read.' };

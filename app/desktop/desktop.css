@@ -1688,7 +1688,7 @@ button.who-q:hover { background: rgba(61,59,69,.95); border-color: var(--a-text-
 .lr.who-all { margin-top: 10px; }
 .who-say { margin: 12px; color: var(--a-text-2); }
 .who-res { flex: none; margin: 0 12px; }
-.who-say.none { margin: 6px 12px 12px; font: 650 16px/22px var(--a-font-text); color: var(--a-text-1); }
+.who-say.none { margin: 14px 12px 12px; font: 650 16px/22px var(--a-font-text); color: var(--a-text-1); }
 .who-say span { color: var(--a-text-3); }
 .fl.clear .sheet { padding-bottom: 0; }
 .fl.clear .sheet .body { padding-bottom: 32px; }
