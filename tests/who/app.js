@@ -63,7 +63,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     window.__look = []; window.__scene = [];
     if (window.tuner) window.tuner.faces = {
       ready: async () => window.__noengine !== true,
-      frame: async () => { window.__look.push('frame'); const c = new OffscreenCanvas(1920, 1080); c.getContext('2d').fillRect(0, 0, 1920, 1080); return new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg' })).arrayBuffer()); },
+      frame: async () => { window.__look.push('frame'); const c = new OffscreenCanvas(1920, 1080), g = c.getContext('2d'); g.fillStyle = '#26303c'; g.fillRect(0, 0, 1920, 1080); for (const [, x, y, h] of window.__scene) { const w = h * 0.8, m = x + w / 2; g.fillStyle = '#5b4a6b'; g.beginPath(); g.ellipse(m, y + h * 1.7, w, h * 0.75, 0, 0, 7); g.fill(); g.fillStyle = '#c99b7c'; g.beginPath(); g.ellipse(m, y + h / 2, w / 2, h / 2, 0, 0, 7); g.fill(); g.fillStyle = '#2a1d18'; g.beginPath(); g.ellipse(m, y + h * 0.16, w * 0.52, h * 0.25, 0, 0, 7); g.fill(); } return new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg' })).arrayBuffer()); },
       look: async (pic) => {
         if (pic.width > 1000) return window.__scene.map(([n, x, y, h, k]) => ({ x, y, w: h * 0.8, h, score: 0.9, vec: vec(n, k) }));
         window.__look.push('photo');
@@ -109,6 +109,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await p.click('[data-act="who"]');
     const says = () => ev(() => document.querySelector('.sheet .body')?.innerText || '');
     ok('the sheet: only who is in the picture', await wait(() => /In this picture[\s\S]*Ada Holm[\s\S]*Not sure who this is[\s\S]*Show full cast/.test(document.querySelector('.sheet .body')?.innerText || '')) && !/Bo Lind|Cleo|Dov|Captain|Doctor|Ines/.test(await ev(() => document.querySelector('.sheet').innerHTML)), await says());
+    ok('the face it asks about is the picture\'s own', await wait(() => /^data:image/.test(document.querySelector('.who-row.hid .shot')?.src || '')));
     await p.waitForTimeout(400); await shot('sheet-first');
     ok('a face without a name is marked beside the list', (await ev(() => document.querySelectorAll('.who-q').length)) === 1);
     await p.click('.who-try [data-act="t10"]');

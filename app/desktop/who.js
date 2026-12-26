@@ -27,6 +27,18 @@ async function pixels(blob, most) {
   b.close();
   return { data: x.getImageData(0, 0, w, h).data, width: w, height: h };
 }
+/** The faces themselves, small and square: the list shows whose name it would rather ask about. On this PC only. */
+async function shots(pic, faces) {
+  if (!faces.length) return;
+  const all = new OffscreenCanvas(pic.width, pic.height);
+  all.getContext('2d').putImageData(new ImageData(pic.data, pic.width, pic.height), 0, 0);
+  await Promise.all(faces.map(async (f) => {
+    const S = 1.5 * Math.max(f.box[2] * pic.width, f.box[3] * pic.height), c = new OffscreenCanvas(120, 120);
+    c.getContext('2d').drawImage(all, (f.box[0] + f.box[2] / 2) * pic.width - S / 2, (f.box[1] + f.box[3] / 2) * pic.height - S / 2, S, S, 0, 0, 120, 120);
+    const u = new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: 0.85 })).arrayBuffer());
+    f.shot = `data:image/jpeg;base64,${btoa(String.fromCharCode(...u))}`;
+  }));
+}
 async function lookPhoto(url) {
   const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
   if (r.status === 404 || r.status === 410) return [];   // (gone for good: nothing to try again)
@@ -64,6 +76,8 @@ export function paused(mid, { now = false } = {}) {
     if (at !== me) return;
     // (as parts of the picture, whatever size it's shown at; h stays in pixels too: a tiny face is never a sure one)
     me.faces = (faces || []).map((f) => ({ ...f, box: [f.x / pic.width, f.y / pic.height, f.w / pic.width, f.h / pic.height] }));
+    await shots(pic, me.faces).catch(() => {});   // (without them a "?" stands there)
+    if (at !== me) return;
     if (!me.faces.length) { me.state = 'done'; redraw(); redrawCast(); return; }
     const step = (people) => { if (at !== me) return; me.list = named(me.faces, people); if (me.g?.done) me.state = 'done'; redraw(); redrawCast(); };
     me.g = gallery(q, lookPhoto, step);

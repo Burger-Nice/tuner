@@ -1649,6 +1649,8 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .who-find svg { width: 16px; height: 16px; flex: none; }
 .who-find input { flex: 1; min-width: 0; height: 40px; background: none; border: 0; outline: 0; color: var(--a-text-1); font: 500 14px/20px var(--a-font-text); }
 .who-find input::-webkit-search-cancel-button { display: none; }
+.who-try [data-act="tback"] { margin-left: 6px; }
+.who-row.hid .who-ph { outline: 1.5px dashed rgba(243,239,230,.6); outline-offset: 2px; }   /* (as its name in the picture) */
 .who-try .chip:hover { background: var(--a-surface-2); color: var(--a-text-1); }
 :is(.who-tag, .who-ruler) b { font: 650 1em/1.267 var(--a-font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.who-tag, .who-ruler) b i { font-style: normal; font-weight: 500; color: var(--a-text-3); }
@@ -1674,16 +1676,12 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .who-q { padding: 0; position: absolute; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(21,19,29,.86); border: 1px solid rgba(243,239,230,.4); font: 650 15px/1 var(--a-font-text); font-style: normal; color: var(--a-text-1); }
 button.who-q { cursor: pointer; }
 button.who-q:hover { background: rgba(61,59,69,.95); border-color: var(--a-text-1); }
-.who-part i { font-style: normal; }
-.who-part span + i { margin-left: .3em; text-transform: lowercase; }
-.who-rows .who-row:not(:hover, :focus-within, :has(.is-focus)) .who-part i { margin: 0; text-transform: none; }
 .who-part::after { content: ''; position: absolute; inset: -5px -6px; }   /* (easier to hit: the row under it opens a page) */
 .who-row.hid .who-part::after { display: none; }
 .who-rows .who-row .col > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .sheet .body + .who-find { margin: 8px 24px 16px; }
 .who-part:hover, .who-part:focus-visible { background: var(--a-surface-3, rgba(243,239,230,.14)); color: var(--a-text-1); }
-.who-rows .who-row:not(:hover, :focus-within, :has(.is-focus)) .who-part { box-shadow: none; color: var(--a-text-3); }   /* (a quiet word until the row is meant: thirty of them would be all one sees) */
-.who-rows .who-row:not(:hover, :focus-within, :has(.is-focus)) .who-part span { display: none; }
+.who-rows .who-row:not(:hover, :focus-within, :has(.is-focus)) .who-part { box-shadow: none; color: var(--a-text-3); }   /* (quiet words until the row is meant: thirty of them would be all one sees) */
 .who-few { margin-left: 10px; padding: 0 10px; border-radius: 999px; font: 600 13px/22px var(--a-font-text); color: var(--a-text-2); box-shadow: inset 0 0 0 1px rgba(243,239,230,.3); }
 .who-few:hover { background: var(--a-surface-2); color: var(--a-text-1); }
 .who-rows .who-row .col:has(.who-part) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }   /* (beside the name, which stays in the middle of its row) */
@@ -1704,8 +1702,7 @@ button.who-q:hover { background: rgba(61,59,69,.95); border-color: var(--a-text-
 .who-x svg { width: 20px; height: 20px; }
 .fl.clear .sheet h3 small { margin-left: 4px; font: 500 14px/20px var(--a-font-text); color: var(--a-text-3); }
 .pv-act .spin { width: 16px; height: 16px; border-width: 2px; border-top-color: var(--a-text-1); }
-.who-h { margin: 14px 12px 4px; font: 650 14px/20px var(--a-font-text); color: var(--a-text-1); }
-.who-h:has(+ .who-on) { font-size: 16px; color: var(--a-text-1); }   /* (the answer) */
+.who-h { margin: 16px 12px 8px; font: 650 16px/22px var(--a-font-text); color: var(--a-text-1); }
 .who-row small { font-size: 14px; line-height: 19px; }
 .who-row .col > span { font-weight: 650; }
 .who-row .col .who-may { font-weight: 500; }
