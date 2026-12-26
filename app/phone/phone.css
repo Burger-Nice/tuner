@@ -1273,9 +1273,10 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .si-card .chip.sel::before { display: none; }
 @media (max-height: 700px) { .si { padding-top: calc(var(--st) + 22px); padding-bottom: calc(var(--sb) + 12px); } .st-hub > .st-go { height: 48px; } .st-cards { margin: 10px 0 12px; } }
 .st-more .ag-link { color: var(--a-text-2); }
-.hm-lines .e.setup { padding-left: 0; } .hm-lines .e.setup small { flex: none; min-width: 0; margin-left: auto; padding: 6px 14px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--a-pink-text); } .hm-lines .e.setup svg { display: none; }
+.hm-lines .e.setup { display: grid; grid-template-columns: 1fr 20px; align-items: center; column-gap: 12px; row-gap: 2px; height: auto; min-height: 64px; margin-top: 4px; padding: 10px 14px 10px 16px; border-radius: 14px; background: var(--a-surface-1); box-shadow: inset 0 0 0 1px var(--a-border); } .hm-lines .e.setup b { font-size: 17px; line-height: 22px; } .hm-lines .e.setup small { grid-row: 2; } .hm-lines .e.setup svg { grid-column: 2; grid-row: 1 / 3; }
 .st-hub > .st-go { background-color: var(--a-surface-1); } .st-hub > .st-go.pill { background-color: transparent; }
 .sheet p.tx ~ .act2, .un-row ~ .act2 { padding-left: 20px; padding-right: 20px; }
 .si-card .pill, .si-card .st-btns > * { height: 52px; }
-.hm-lines .e.setup small { padding: 10px 16px; }
 .st-teams > .st-top { box-shadow: 0 1px 0 var(--a-border); margin-bottom: 0; }
+.st-more [data-act="link"] { color: var(--a-pink-text); } .ag-link.quiet { color: var(--a-text-2) !important; }
+.state.st-live .ghost { margin: 10px auto 0; }

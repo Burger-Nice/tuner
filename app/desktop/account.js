@@ -29,7 +29,7 @@ import * as acct from '../tv/js/account/acct.js';
 
 const SUB_LANGS = ['English', 'Icelandic', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Swedish', 'Norwegian', 'Danish', 'Polish', 'Turkish', 'Arabic', 'Hindi'];
 const GROUPS = [['acct', 'Rapt account', 'user'], ['provider', 'Provider', 'server'], ['playback', 'Playback', 'play'], ['nba', 'NBA', 'ball'], ['languages', 'Languages', 'cc'], ['films', 'Films and series', 'film'], ['rows', 'Home rows', 'home'], ['windows', 'Windows', 'win'], ['updates', 'Updates', 'refresh'], ['about', 'About and reports', 'bang']];
-let el, grp = acct.me() ? 'acct' : 'provider', prefs = null, strm = null, upd = { state: 'idle' }, devices = null;
+let el, grp = acct.me() || noProvider() ? 'acct' : 'provider', prefs = null, strm = null, upd = { state: 'idle' }, devices = null;
 const T = window.tuner;
 
 const row = ({ icon, t, s, v, vcls = '', act, chev = true, tog, off }) => `<button class="ac-row${off ? ' off' : ''}"${off ? ' aria-disabled="true"' : ''}${act ? ` data-act="${act}"` : ''}><span class="ico">${ic(icon)}</span><span class="col"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</span>${v != null && v !== '' ? `<span class="v ${vcls}">${v}</span>` : ''}${tog != null ? `<span class="tog${tog ? ' on' : ''}" role="switch" aria-checked="${tog ? 'true' : 'false'}"></span>` : chev && act ? ic('chevR', 'chev') : ''}</button>`;

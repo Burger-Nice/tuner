@@ -7,6 +7,8 @@ import { cardArt } from '../tv/js/startart.js';
 import { hm, leftText } from '../tv/js/util.js';
 import { S, on, emit, store, scoped, favList, toggleFav, isFav } from '../tv/js/state.js';
 import { noProvider, WORDS } from '../tv/js/noprov.js';
+import { anyPlayingAddon } from '../tv/js/imdb.js';
+import { filmsSheet } from './starter.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideFor, guideNow, guideFailed, onNow, nextUp, warm, pastFor, pastNow } from '../tv/js/guide.js';
 import { myGame, gameOn, feedsNow, findFeeds, liveGames, knownGames } from '../tv/js/games.js';
@@ -81,7 +83,7 @@ function hint() { try { const n = +localStorage.getItem(HINTS) || 0; if (n >= 5)
 function draw() {
   if (!el) return;
   if (!S.acc || noProvider()) {
-    el.innerHTML = `<div class="ph-top"><h1>Live</h1><span class="sp"></span>${avatar()}</div><div class="state st-live"><div class="st-strip">${cardArt.hubtv()}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><p class="st-paid">${WORDS.live[2]}</p><button class="pill noicon" data-act="addprov">${WORDS.add}</button></div>`;
+    el.innerHTML = `<div class="ph-top"><h1>Live</h1><span class="sp"></span>${avatar()}</div><div class="state st-live"><div class="st-strip">${cardArt.hubtv()}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><p class="st-paid">${WORDS.live[2]}</p><button class="pill noicon" data-act="addprov">${WORDS.add}</button>${anyPlayingAddon() ? '' : `<button class="ghost" data-act="bring">${WORDS.setFilms}</button>`}</div>`;
     return;
   }
   const c = catalog.live;
@@ -156,6 +158,7 @@ export default {
     el = root;
     root.addEventListener('click', (e) => {
       if (e.target.closest('[data-act="addprov"]')) return emit('add-provider');
+      if (e.target.closest('[data-act="bring"]')) return filmsSheet(draw);
       const gb = e.target.closest('[data-group]');
       if (gb) { group = gb.dataset.group; q = ''; searching = false; store.set(scoped('phLiveGroup'), group); shown = 60; draw(); el.scrollTo({ top: 0 }); return; }
       const b = e.target.closest('[data-act]');

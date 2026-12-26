@@ -363,16 +363,17 @@ input.field[readonly]{caret-color:transparent}
 .tm.sel{background:var(--tp);color:var(--tc)}.tm.sel::before{display:none}
 .tm.fx:focus{box-shadow:var(--a-focus-ring);z-index:2;transform:none}
 .st-steps{list-style:none;margin:0;padding:0;text-align:left}
-.st-steps li{display:flex;gap:14px;align-items:flex-start;margin-top:14px}
+.st-steps li{display:flex;gap:14px;align-items:flex-start;margin-top:12px}
 .st-steps i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--a-surface-3);font:700 17px/1 var(--a-font-display)}
 .st-steps b{display:block;font:650 18px/24px var(--a-font-text)}.st-steps small{display:block;font:500 16px/22px var(--a-font-text);color:var(--a-text-2)}
 .onoff{margin-left:6px;font:650 15px/20px var(--a-font-text);color:var(--a-text-3)}.onoff.on{color:var(--a-ok)}
 .tm{gap:8px;padding-right:8px}.tm b{font-size:15px}
 .menu .ad-why,.menu .ad-cost{padding:0 12px 4px 8px;font:500 15px/21px var(--a-font-text);white-space:normal;color:var(--a-text-2)}.menu .ad-cost{padding-bottom:12px;color:var(--a-text-1)}
-.st-qrs{right:48px;top:166px;display:flex;gap:40px}.st-qrs>div{text-align:center}.st-qrs span.qr{display:block;padding:10px;border-radius:14px;background:#fff;line-height:0;margin-bottom:12px}
+.st-qrs{right:48px;top:166px;display:flex;gap:24px}.st-qrs>div{text-align:center}.st-qrs span.qr{display:block;overflow:hidden;border-radius:14px;background:#fff;line-height:0;margin-bottom:12px}
 .st-qrs b{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border-radius:50%;background:var(--a-surface-3);font:700 14px/1 var(--a-font-display)}
 .st-tried{left:640px;top:84px;width:272px;box-sizing:border-box;padding:16px 18px}.st-tried b,.st-tried span{display:block;margin-top:6px;font:650 17px/24px var(--a-font-text)}.st-tried span{margin-top:0;font-weight:500;color:var(--a-text-2)}
 .st-steps small.st-cost{color:var(--a-text-1)}
 .row-flex.org-l[data-row]:has(>.btn+.btn2){gap:28px!important}
 .state.big .st-paid{font-size:15px}
 .menu .ad-why{padding-bottom:12px}
+.st-tried .tr{display:flex;gap:12px;margin-top:6px}.st-tried .tr span{flex:none;width:80px;margin:0}.st-tried .tr b{margin:0;min-width:0}

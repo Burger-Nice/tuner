@@ -40,7 +40,7 @@ function drawPage() {
   let card;
   {
     const x = mode === 'xtream';
-    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>${refused ? 'Your provider' : 'Add a TV provider'}</h2>${refused || err ? '' : `<p>${WORDS.prov}</p>`}
+    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>${refused ? 'Your provider' : 'Add an IPTV provider'}</h2>${refused || err ? '' : `<p>${WORDS.prov}</p>`}
       ${refused ? `<div class="si-err st-ref" role="alert">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${WORDS.refused}</span></div>` : err ? `<div class="si-err st-ref" role="alert">${ic('bang')}<span>${esc(err)}</span></div>` : ''}
       <div class="chips"><button type="button" class="chip${x ? ' sel' : ''}" data-mode="xtream">Server and login</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">One link (M3U)</button></div>
       ${x ? '<p class="st-small">Some call it an Xtream Codes login.</p>' : ''}

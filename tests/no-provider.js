@@ -52,7 +52,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   check('the corner shows a person, not a letter', await letter() === '');
 
   // every screen, with nothing set up
-  await go('live'); check('Live says what it needs', /Live TV needs a provider/.test(await text()) && await vis('[data-act="addprov"]')); await shot('live');
+  await go('live'); check('Live says what it needs', /Live TV needs an IPTV provider/.test(await text()) && await vis('[data-act="addprov"]')); await shot('live');
   await go('nba'); await p.waitForTimeout(1500);
   check('NBA: scores work and nothing says a channel is missing', !/No channel|Looking for the channel|Choose channel/.test(await text())); await shot('nba');
   await ev(async () => { const P = await import(new URL('tv/js/player.js', location.href)), G = await import(new URL('tv/js/games.js', location.href)); P.playGame(G.myGame() || G.nba.games?.[0]); });
@@ -65,7 +65,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   check('Not now goes back to a page opened on top as well', await screen() === 'team', await screen());
   check('no provider, no replays', await ev(async () => { const C = await import(new URL('tv/js/catchup.js', location.href)); return !C.keepsReplays(); }));
   if (TV) await go('movie'); else await go('lib', { seg: 'movie' });
-  check('Movies says where films come from', /Films and series come from/.test(await text())); await shot('movies');
+  check('Movies says where films come from', /Films and series come through/.test(await text())); await shot('movies');
   await go('search'); await shot('search'); await go('saved').catch(() => {});
   await go('account'); if (TV) await act('[data-g="acct"]'); await shot('account');
   if (PC) await act('[data-grp="provider"]'); if (TV) await act('[data-g="provider"]');
@@ -112,7 +112,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   const acc = (await store('accounts'))[0].id, favs = await store(`a:${acc}:favs`), prog = await store(`a:${acc}:progress`), ads = await store(`a:${acc}:addons`);
   check('Saved, Continue watching and the add-ons came along', Object.keys(favs || {}).length === 1 && Object.keys(prog || {}).length === 1 && (ads || []).length === a1.ids.length, JSON.stringify([favs, prog, ads?.length]));
   check('nothing is left behind without a provider', !(await ev(() => Object.keys(localStorage).some((k) => k.startsWith('tuner.x:') || k === 'tuner.noProvider'))), await ev(() => Object.keys(localStorage).filter((k) => k.startsWith('tuner.x:')).join()));
-  await go('live'); check('Live has its channels', await wait(() => /\d/.test(document.body.innerText) && !/needs a provider/.test(document.body.innerText)) && !await vis('[data-act="addprov"]')); await shot('live-after');
+  await go('live'); check('Live has its channels', await wait(() => /\d/.test(document.body.innerText) && !/needs an IPTV provider/.test(document.body.innerText)) && !await vis('[data-act="addprov"]')); await shot('live-after');
   await go('home'); check('the letter is still the username\'s', await letter() === 'Ö', await letter());
   // someone who had a provider before this version (nothing says the setup was done): nothing changes but the letter
   await go('live'); await ev(() => { const s = JSON.parse(localStorage.getItem('tuner.settings')); delete s.setupDone; delete s.teamPicked; localStorage.setItem('tuner.settings', JSON.stringify(s)); });

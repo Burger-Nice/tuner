@@ -68,7 +68,7 @@ export function filmsSheet(done) {
     onClick: async (a, t, close) => {
       if (a === 'no') close();
       else if (a === 'new') { close(); newSheet(done); }
-      else if (a === 'open') openLink(WORDS.steps[2][2]);
+      else if (a === 'open') openLink(WORDS.steps[1][2]);
       else if (a === 'all') { close(); go('account', { open: 'addons' }); }
       else if (a === 'link') { close(); linkSheet(done); }
       else if (a === 'stremio') { close(); stremioSignIn(done, () => filmsSheet(done)); }
@@ -83,15 +83,17 @@ export function filmsSheet(done) {
 }
 let step = 1;   // (the step that leads: its button is the bright one)
 function newSheet(done) {
-  const body = () => `<h3>New to Stremio</h3><p class="tx">${WORDS.need}</p>${stepsHtml(step)}
+  const body = () => `<h3>New to Stremio</h3><p class="tx">${WORDS.films[1]}</p>${stepsHtml(step)}
     <div class="act2"><button class="ghost" data-act="no">Back</button></div>`;
+  let left = false;   // (left by a button: Esc and a click beside it go back to the question on a PC)
   return sheet(body(), {
+    onClose: () => { if (PC && !left) setTimeout(() => filmsSheet(done), 0); },
     center: true, cls: 'st-films', focusSel: step > 3 ? '[data-act="stremio"]' : `[data-act="step${step - 1}"]`,
     onClick: (a, t, close) => {
-      if (a === 'no') { close(); filmsSheet(done); } else if (a === 'stremio') { close(); stremioSignIn(done, () => newSheet(done)); } else if (/^step\d$/.test(a)) {
-        openLink(WORDS.steps[+a[4]][2]); step = Math.max(step, a === 'step0' ? 3 : 4);
+      if (a === 'no') { left = true; close(); filmsSheet(done); } else if (a === 'stremio') { left = true; close(); stremioSignIn(done, () => newSheet(done)); } else if (/^step\d$/.test(a)) {
+        openLink(WORDS.steps[+a[4]][2]); step = Math.max(step, a === 'step0' ? 2 : 4);
         const box = t.closest('.st-films') || document;
-        for (const [sel, n] of [['step0', 1], ['step2', 3], ['stremio', 4]]) { const b = box.querySelector(`[data-act="${sel}"]`); if (b) b.className = n === step ? 'pill noicon' : 'ghost'; }
+        for (const [sel, n] of [['step0', 1], ['step1', 2], ['stremio', 4]]) { const b = box.querySelector(`[data-act="${sel}"]`); if (b) b.className = n === step ? 'pill noicon' : 'ghost'; }
       }
     },
   });

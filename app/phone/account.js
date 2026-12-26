@@ -58,7 +58,7 @@ function mainHtml() {
     ${group('Rapt account', groupRows(row))}
     ${noProvider() ? group('What you watch', [
       row({ icon: 'server', g: true, t: WORDS.add, s: 'Live TV, its guide and the games you watch come from your IPTV provider', act: 'addprov' }),
-      anyPlayingAddon() ? '' : row({ icon: 'film', t: WORDS.setFilms, s: 'Through Stremio, a free app, and its add\u2060-\u2060ons', act: 'setfilms' }),
+      anyPlayingAddon() ? '' : row({ icon: 'film', t: WORDS.setFilms, s: 'Through Stremio, a free service', act: 'setfilms' }),
       S.accounts.length ? row({ icon: 'server', t: 'Use a saved one', s: esc(S.accounts.map((a) => a.name).join(' · ')), act: 'switchprov' }) : '',
     ]) : group('Provider', [
       row({ icon: 'server', g: true, t: esc(host || 'Provider'), s: esc(exp), v: f ? (f.active ? `${ic('tick')}${esc(f.status === 'Playlist' ? 'Playlist' : 'Active')}` : esc(f.status)) : '', vcls: f?.active ? 'ok' : 'bad', chev: false }),

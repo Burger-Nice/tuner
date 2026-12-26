@@ -49,7 +49,7 @@ export function cardHtml(mode, st) {
     <form onsubmit="return false" autocomplete="on">${field('agEmail', 'Email', EMAIL)}${field('agPw', 'Password', 'type="password" autocomplete="current-password" enterkeyhint="go"')}
     ${err}<button class="pill noicon" data-act="agGo" style="width:100%;margin-top:14px">${st.busy ? 'Signing in…' : 'Sign in'}</button></form>
     <button class="ag-link" data-act="agForgot">Forgot it? Use your recovery key</button></div>
-    <div class="si-next" style="display:flex;flex-direction:column;gap:10px;align-items:stretch"><button class="ag-link" data-act="agUpOpen">Got an invite? Create an account</button><button class="ag-link" data-act="noacct">${S.acc ? 'Not now' : 'Use Rapt without an account'}</button></div>`;
+    <div class="si-next" style="display:flex;flex-direction:column;gap:10px;align-items:stretch"><button class="ag-link" data-act="agUpOpen">Got an invite? Create an account</button><button class="ag-link quiet" data-act="noacct">${S.acc ? 'Not now' : 'Use Rapt without an account'}</button></div>`;
 }
 // The phone's merge question (02's words)
 export function askMergePhone(sum) {
@@ -122,7 +122,7 @@ export async function approveSheet(code, k = '') {
 // ---------- Account's group (SPEC 3.2) ----------
 const userRow = (row) => row({ icon: 'edit', t: 'Username', s: 'What Rapt calls you, and the letter in the corner', v: esc(username() || 'Not set'), act: 'agUser' });
 export function usernameSheet(redraw) {
-  const s = sheet(`<h3>Your username</h3><div class="un-row"><span class="avatar" id="unyou"></span><p class="tx">Its first letter shows in the corner. ${acct.me() ? 'It follows your account to every device. You still sign in with your email.' : `It stays on this ${ON} until you have an account.`}</p></div><div style="padding:0 ${PC ? 24 : 20}px"><div class="si-in"><input id="agun" placeholder="Username" aria-label="Username" maxlength="${MAX}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="nickname" value="${esc(username())}"></div><div class="si-err" id="agune" hidden>Type a username first</div></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Save</button></div>`, {
+  const s = sheet(`<h3>Your username</h3><div class="un-row"><span class="avatar" id="unyou"></span><p class="tx">Its first letter shows in the corner. ${acct.me() ? 'It follows your account to every device. You still sign in with your email.' : 'With a Rapt account, it follows you to every device.'}</p></div><div style="padding:0 ${PC ? 24 : 20}px"><div class="si-in"><input id="agun" placeholder="Username" aria-label="Username" maxlength="${MAX}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="nickname" value="${esc(username())}"></div><div class="si-err" id="agune" hidden>Type a username first</div></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Save</button></div>`, {
     center: PC,
     onClick: (a, t, close) => {
       if (a === 'no') return close();

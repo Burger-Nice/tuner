@@ -79,7 +79,7 @@ function buildLines() {
   // a first evening (no history, no picks): Pick what you like starts the rows (the TV's cold start)
   if (hist === false && !cont && !R.picked().length && anyStreamAddon()) out.splice(Math.min(out.length, 2), 0, { kind: 'pick' });
   // nothing to watch from yet: setting up (it opens the setup page)
-  if (noProvider() && !anyStreamAddon()) out.splice(Math.min(out.length, 2), 0, { kind: 'setup', g: !!g });
+  if (noProvider() && !anyStreamAddon()) out.splice(Math.min(out.length, 2), 0, { kind: 'setup' });
   const base = out.slice(0, 3);
   if (g) { if (lead) base.unshift({ kind: 'game', g }); else base.push({ kind: 'game', g }); }
   if (!base.length) base.push({ kind: 'browse' });
@@ -171,7 +171,7 @@ function lineView(l) {
     return v;
   }
   if (l.kind === 'setup') {
-    v.setup = true; v.name = WORDS.home[0]; v.facts = [WORDS.home[l.g ? 2 : 1]]; v.ey = 'New here'; v.big = WORDS.home[0];
+    v.setup = true; v.name = WORDS.home[0]; v.facts = [WORDS.home[1]]; v.ey = 'New here'; v.big = WORDS.home[0];
     v.meta = ['Live TV', 'Films and series', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
     v.verb = 'Set up'; v.noplay = true; v.right = null; v.pic = { kind: 'wall' };
     return v;

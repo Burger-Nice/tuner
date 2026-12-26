@@ -14,6 +14,8 @@ import { playLive, watching } from '../player.js';
 import { current, go, mayFocus } from '../router.js';
 import { noProvider, WORDS } from '../noprov.js';
 import { focus } from '../focus.js';
+import { anyPlayingAddon } from '../imdb.js';
+import { addWays } from './addons.js';
 import { openOverlay, toast, scrollList } from '../ui.js';
 import { chName, cleanGroup } from '../names.js';
 
@@ -395,7 +397,7 @@ const def = {
   mount(root) {
     el = root;
     root.innerHTML = '<div class="g-now"></div><div class="g-grid"></div><div class="g-none" hidden></div>';
-    root.addEventListener('click', (e) => { if (e.target.closest('[data-act="addprov"]')) go('first', { add: true }); });
+    root.addEventListener('click', (e) => { if (e.target.closest('[data-act="addprov"]')) go('first', { add: true }); else if (e.target.closest('[data-act="bring"]')) addWays(() => { if (current() === 'live') { const b = root.querySelector('.g-none .btn'); if (b) focus(b); } }); });
     const grid = root.querySelector('.g-grid');
     root.addEventListener('click', (e) => { if (e.target.closest('[data-act="reload"]')) { e.stopImmediatePropagation(); def.enter(root, {}); } }, true);
     grid.addEventListener('tvfocus', () => drawNow());
@@ -430,7 +432,7 @@ const def = {
     const none = noProvider(), box = root.querySelector('.g-none');
     box.hidden = !none; root.querySelector('.g-now').hidden = none; root.querySelector('.g-grid').hidden = none;
     if (none) {
-      setHtml(box, `<div class="state big"><div class="st-strip">${cardArt.hubtv()}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><p class="st-paid">${WORDS.live[2]}</p><div data-row><span class="btn fx" tabindex="-1" data-act="addprov">${WORDS.add}</span></div></div>`);
+      setHtml(box, `<div class="state big"><div class="st-strip">${cardArt.hubtv()}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><p class="st-paid">${WORDS.live[2]}</p><div data-row class="row-flex" style="justify-content:center;gap:24px"><span class="btn fx" tabindex="-1" data-act="addprov">${WORDS.add}</span>${anyPlayingAddon() ? '' : `<span class="btn2 fx" tabindex="-1" data-act="bring">${WORDS.setShort}</span>`}</div></div>`);
       if (mayFocus()) focus(box.querySelector('.btn'));
       return;
     }
