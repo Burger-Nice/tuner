@@ -164,8 +164,10 @@ nobody could name; on Windows to names without parts beside the list, the answer
 The nineteenth asks of the TV: the ring clear of the words, names that stay solid when another has the focus, no subtitle behind the keys,
 one ▲ from the pause to the names, and the row of the list that stands empty. Nothing major. Not done yet.
 
-**The iPhone waits (26 Dec):** Biggi released the TV and Windows and wants the iPhone's part once it is ready too. It is built, tested and
-switched off (`CAST_HERE` in `app/phone/player.js`).
+**Windows first (26 Dec):** the owner chose to release Windows now and the TV once it reaches 8.5. The TV's part is left out of its app: built
+only with `-PwhoTv` (the build workflow's `who` input, for the emulator test), which also brings the library and the models.
+
+**The iPhone waits too:** the owner wants its part once it is ready. It is built, tested and switched off (`CAST_HERE` in `app/phone/player.js`).
 
 ## 8. Not known yet
 

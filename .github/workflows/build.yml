@@ -11,6 +11,10 @@ on:
         type: choice
         options: [both, tv, phone, windows, pointer, hold, accounts]
         default: both
+      who:
+        description: 'Build Who is that? into the TV app (off until its design is there; never in a release)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -341,7 +345,7 @@ jobs:
       - name: Build the Google TV app
         run: |
           node scripts/build-web.js tv
-          node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must
+          ${{ inputs.who && 'node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must' || '' }}
           npx cap sync android
           cd android
           # Maven Central sometimes answers 429 for a minute: only then, wait and try again (a compile error fails at once)
@@ -355,7 +359,7 @@ jobs:
             return 1
           }
           # Surface compiler errors as annotations (the raw log isn't always easy to get to).
-          if ! gradle_try assembleRelease --no-daemon -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsEnv=${{ github.ref_name == 'main' && 'production' || 'dev' }}; then
+          if ! gradle_try assembleRelease --no-daemon -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsEnv=${{ github.ref_name == 'main' && 'production' || 'dev' }} ${{ inputs.who && '-PwhoTv' || '' }}; then
             grep -E "error:|e: |What went wrong|FAILURE|Could not|> " gradle.log | head -40 | sed 's/^/::error title=Android build::/'
             tail -25 gradle.log | sed 's/^/::error title=Android build tail::/'
             exit 1
@@ -395,9 +399,9 @@ jobs:
       - name: Build the test version
         run: |
           TUNER_TEST=tests/android-${{ inputs.tests == 'hold' && 'hold' || 'test' }}-boot.js TUNER_TEST_API=http://10.0.2.2:8899 TUNER_REPORTS_DSN=http://k@10.0.2.2:8791/1 node scripts/build-web.js tv
-          node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must
+          ${{ inputs.who && 'node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must' || '' }}
           npx cap sync android
-          cd android && ./gradlew assembleDebug --no-daemon -q -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsDsn=http://k@10.0.2.2:8791/1 -PreportsTest
+          cd android && ./gradlew assembleDebug --no-daemon -q -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsDsn=http://k@10.0.2.2:8791/1 -PreportsTest ${{ inputs.who && '-PwhoTv' || '' }}
       - name: Start the fake provider
         run: |
           MEDIA_DIR=tests/media nohup node tests/mock-provider.js > mock.log 2>&1 &

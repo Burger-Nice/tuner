@@ -313,7 +313,9 @@ window.TUNER_TEST = true;
       check('detail page', state()?.screen === 'detail');
       // Who is that? with real faces and the real cast: NASA's portrait of the Apollo 11 crew as the film (make-media.sh), the
       // cast from Wikidata and the photos from Commons. Those sites can be slow or refuse, so who was named is reported, not checked
-      try {
+      const whoHere = !!(await import('./tv/js/native.js')).native?.info?.()?.who;   // (only in a build with -PwhoTv)
+      report('info', { whoHere });
+      if (whoHere) try {
         const PL = await import('./tv/js/player.js'), nat = (await import('./tv/js/native.js')).native, got = [], find = (t) => got.filter((e) => e.type === t).pop();
         nat.player.onEvent((e) => { if (/^who-/.test(e.type)) got.push(e); });
         const base = `${API}/addon-media/k/people.mp4`, there = +(await fetch(base, { headers: { Range: 'bytes=0-1' } }).then((r) => r.headers.get('content-range')?.split('/')[1]).catch(() => 0));
@@ -351,7 +353,7 @@ window.TUNER_TEST = true;
       if (state()?.watching) {   // (if it didn't play, these Backs would walk out of the app)
         // Who is that? (design/ui-v1/who/SPEC.md): the engine's own process reads a photo with a face, a pause copies the
         // picture and looks at it (the test film has no faces), and names and the cast are drawn where they belong
-        try {
+        if (whoHere) try {
           const nat = (await import('./tv/js/native.js')).native;
           const got = [], find = (t) => got.filter((e) => e.type === t).pop();
           const who = (m) => nat.player.command(['who', JSON.stringify(m)]);

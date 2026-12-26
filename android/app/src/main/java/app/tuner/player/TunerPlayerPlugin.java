@@ -168,7 +168,7 @@ public class TunerPlayerPlugin extends Plugin {
         // Skip intro / recap and Up next at the credits (design/ui-v1/skip/SPEC.md 9.5): the segments command
         r.put("segments", true);
         // Who is that? (design/ui-v1/who/SPEC.md): the who command, the who-faces and who-photo events
-        r.put("who", true);
+        r.put("who", BuildConfig.WHO_TV);
         // Add-ons (design/ui-v1/addons/PORT-NATIVE.md 0): the entry fields and the copy messages, the home-network phone
         // page, the safe launcher for another app's link, and the TV's own region for countryWhitelist
         r.put("addons", true);

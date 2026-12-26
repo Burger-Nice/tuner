@@ -133,7 +133,7 @@ function body() {
     const maxC = accountFacts().maxCons;
     return `<div class="t-title" style="margin-bottom:10px">Playback</div>
       ${row('zap', 'Up arrow in the player', more(s.zapUp === 'prev' ? 'Previous channel' : 'Next channel'), 'Down goes the other way. Also in the channel list')}
-      ${row('who', 'Who is that? on pause', more(s.whoOnPause === false ? 'Off' : 'On'), 'Names the actors in a paused film or episode, worked out on this TV')}
+      ${native?.info().who ? row('who', 'Who is that? on pause', more(s.whoOnPause === false ? 'Off' : 'On'), 'Names the actors in a paused film or episode, worked out on this TV') : ''}
       ${row('skip', 'Skip intros and recaps', more({ auto: 'Skip by itself', off: 'Off' }[s.skipIntro] || 'Show a button'), 'In series, from TheIntroDB')}
       ${row('format', 'Stream format', more(s.liveFormat === 'ts' ? 'Transport stream' : 'HLS'), 'Try the other one if a channel stutters')}
       ${row('ua', 'User agent', more(s.ua || 'Default'), 'Some providers only answer known players')}

@@ -591,7 +591,7 @@ public class PlayerActivity extends AppCompatActivity {
             handler.post(tick);
         } else {
             vod = new VodControls(this, player, root);
-            who = new Who(this, root);
+            if (BuildConfig.WHO_TV) who = new Who(this, root);
             skips = new Skips(this, player, root);
             skips.itemStarted(cur, index, false);
             Reports.lastPlay.clear();
