@@ -1637,6 +1637,8 @@ button.who-row { cursor: pointer; }
 .who-x { position: absolute; top: 14px; right: 16px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--a-text-2); }
 .who-x:hover { background: var(--a-surface-2); color: var(--a-text-1); }
 .who-x svg { width: 20px; height: 20px; }
+.fl.clear .sheet h3 small { margin-left: 4px; font: 500 14px/20px var(--a-font-text); color: var(--a-text-3); }
+.pv-act .spin { width: 16px; height: 16px; border-width: 2px; border-top-color: var(--a-text-1); }
 .who-h { margin: 14px 12px 4px; font: 650 13px/18px var(--a-font-text); color: var(--a-text-3); }
 .who-ph { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--a-surface-2); display: grid; place-items: center; }
 .who-row > svg { flex: none; width: 18px; height: 18px; color: var(--a-text-3); }

@@ -107,6 +107,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Seventh | 8.4 | 8.6 | 7.9 |
 | Eighth | 8.7 | 8.5 | 8.1 |
 | Ninth | 8.5 | 8.6 | 8.2 |
+| Tenth | | 8.4 | 7.8 |
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
@@ -127,6 +128,8 @@ The eighth led to one name for the list (Cast) on every app, the iPhone's headin
 names that grow with the window on Windows and no shading beside its list, and the part in the film on a person's page.
 The ninth led to a Play button on the iPhone's picture while the list is open, all of a short cast on its paused screen and why there
 are no names there, whole letters in Windows' small names, a reason on the button when nobody was named, and room around the TV's photos.
+The tenth led to the iPhone's picture staying in view while the faces are scrolled, the people with a photo first there and clearer words,
+and on Windows a name lower on the chest before it goes over the head, a turning ring while it looks, and the count.
 
 ## 8. Not known yet
 

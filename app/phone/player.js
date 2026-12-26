@@ -20,7 +20,7 @@ import { findFaces } from './facefind.js';
 import { castFor, photoFace, smallPhoto } from '../tv/js/who/who.js';
 import { initials } from '../tv/js/people.js';
 import { openPerson } from './person.js';
-import { castSheet, NOFACES, crop } from '../tv/js/who/castsheet.js';
+import { castSheet, SPOT, crop } from '../tv/js/who/castsheet.js';
 import { hm, leftText, fmtTime, keyOf } from '../tv/js/util.js';
 import { ic, esc, sheet, radio, menu, confirm, tileOf, facts, haptic, cleanCh } from './ui.js';
 import { providerTrouble } from '../tv/js/session.js';
@@ -706,10 +706,10 @@ function castStrip() {
   const me = P, id = P.entries[P.index]?.id;
   if (P.cast?.id !== id) {
     const c = P.cast = { id, list: [] };
-    whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.few = c.n <= 12 && all.length === r.people.length; c.list = all.slice(0, 14); if (P !== me || P.cast !== c || !c.list.length) return; draw(); findFaces(c.list, (u) => { if (P === me && P.cast === c) stripFace(c.list, u); }); }).catch(() => {});
+    whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.few = c.n <= 12 && all.length === r.people.length; c.list = all.slice(0, c.few ? 12 : 8); c.list.sort((a, b) => !a.photos?.length - !b.photos?.length); if (P !== me || P.cast !== c || !c.list.length) return; draw(); findFaces(c.list, (u) => { if (P === me && P.cast === c) stripFace(c.list, u); }); }).catch(() => {});
   }
   if (!P.cast.list.length) return '';
-  return `<div class="pv-cast${P.cast.few ? ' few' : ''}"><div class="h"><span>Cast<small>${esc(NOFACES)}</small></span>${P.cast.few ? '' : `<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button>`}</div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div>${P.cast.few ? `<button class="cr" data-act="credits">Photo credits${ic('chevR')}</button>` : ''}</div>`;
+  return `<div class="pv-cast${P.cast.few ? ' few' : ''}"><div class="h"><span>Cast<small>${esc(SPOT)}</small></span>${P.cast.few ? '' : `<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button>`}</div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div>${P.cast.few ? `<button class="cr" data-act="credits">Photo credits${ic('chevR')}</button>` : ''}</div>`;
 }
 // a photo's face is known now: the round one is cropped to it where it stands
 function stripFace(list, u) {

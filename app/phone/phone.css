@@ -405,7 +405,7 @@ body.playing::before { display: none; }
 /* sideways: a panel on the right, and the picture moves over beside it */
 @media (orientation: landscape) {
   .sheet.under { left: auto; width: calc(340px + var(--sr)); height: 100%; padding-right: var(--sr); --sheet-r: var(--sr); border-radius: 0; transform: translateX(100%); }
-  .sheet.under .who-play { left: auto; right: calc(100% + 20px); bottom: calc(var(--sb) + 20px); }
+  .sheet.under .who-play { left: calc(100% - 100vw + var(--sl, 0px) + 16px); bottom: calc(50% - (100vw - 340px - var(--sr)) * 9 / 32 + 14px); }
   .sheet.under .grab { visibility: hidden; margin: 0 auto; }
   #ph-player.casting .pv.land .pv-video { right: calc(340px + var(--sr)); width: auto; }
   #ph-player.casting .pv-video .ov { opacity: 0; pointer-events: none; }
@@ -905,6 +905,7 @@ body.playing::before { display: none; }
 .who-x { position: absolute; z-index: 1; top: 10px; right: calc(10px + var(--sheet-r, 0px)); width: 44px; height: 44px; display: grid; place-items: center; color: var(--a-text-2); }
 .who-x::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: var(--a-surface-2); }
 .who-x svg { position: relative; width: 18px; height: 18px; }
+.sheet.under h3 small { font: var(--ph-sub); color: var(--a-text-3); }
 .who-say { margin: 12px 14px; color: var(--a-text-2); font: var(--ph-body); }
 .who-h { margin: 14px 14px 4px; font: var(--ph-cap); font-weight: 650; color: var(--a-text-3); }
 .who-ph { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--a-surface-2); display: grid; place-items: center; }
@@ -915,6 +916,7 @@ body.playing::before { display: none; }
 .who-cr { color: var(--a-text-2); }
 .who-cr > svg { flex: none; width: 18px; height: 18px; color: var(--a-text-3); }
 .pv-cast { margin: 26px 0 0; }
+.pv:not(.land):has(.pv-cast) .pv-video { position: sticky; top: var(--st); z-index: 3; box-shadow: 0 calc(-1 * var(--st)) 0 var(--a-bg-0); }   /* (the picture stays while the faces are looked through) */
 .pv-cast .h { display: flex; align-items: center; justify-content: space-between; margin: 0 16px 6px; font: var(--ph-title); }
 .pv-cast .h button { min-height: 44px; margin-right: -5px; padding: 0 0 0 12px; font: var(--ph-sub); color: var(--a-text-2); display: flex; align-items: center; gap: 4px; }
 .pv-cast :is(.h, .cr) svg { width: 16px; height: 16px; }
@@ -927,14 +929,14 @@ body.playing::before { display: none; }
   .pv-cast .rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; padding: 0 16px 16px; overflow: hidden; }
   .pv-cast .rail .pp { width: auto; min-width: 0; }
   .pv-cast .rail .pp .ph { width: 100%; height: auto; aspect-ratio: 1; }
-  .pv-cast .rail .pp :is(b, small) { margin: 0 -4px; }
+  .pv-cast .rail .pp :is(b, small) { margin: 0 -2px; }
   .pv-cast .rail .pp:nth-child(n+9) { display: none; }
   .pv-cast.few .rail .pp { display: block; }   /* (a short cast: all of them, no list needed) */
 }
 .pv-cast .pp { width: 92px; text-align: center; }
 .pv-cast .pp .ph { width: 76px; height: 76px; margin: 0 auto 8px; }
-.pv-cast .pp b { font: 600 13px/16px var(--a-font-text); letter-spacing: -.015em; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.pv-cast .pp small { font: 500 12px/15px var(--a-font-text); white-space: normal; display: -webkit-box; -webkit-line-clamp: 1; word-break: break-all; -webkit-box-orient: vertical; }
+.pv-cast .pp b { font: 600 12.5px/16px var(--a-font-text); letter-spacing: -.015em; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pv-cast .pp small { font: 500 12px/15px var(--a-font-text); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .who-may { font-style: normal; color: var(--a-text-3); }
 .who-from { margin: 16px 14px 8px; font: var(--ph-cap); color: var(--a-text-3); }
 
