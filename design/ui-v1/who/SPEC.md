@@ -118,6 +118,10 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Eighteenth | 8.3 | 8.5 | – |
 | Nineteenth | 8.3 | 8.6 | – |
 
+After the Windows release (0.4.301) the owner said the list took a while to close. W opened another list on top of the one
+that was up, and each needed its own Esc. Now the key that opens one of the player's menus closes it, another menu takes its
+place, and playing on or the mini player closes the list.
+
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
 The third led to the iPhone's Cast button, the button's words, the line from a name beside its face, names kept off faces nobody
