@@ -979,3 +979,58 @@ body.playing::before { display: none; }
 [data-screen="person"] .poster .cap .nm { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
 .pn-bar b small { display: block; margin-top: -8px; font: 500 12px/14px var(--a-font-text); color: var(--a-text-2); }
 .pn-bar b:has(small) { height: 48px; line-height: 34px; }
+/* Highlights: the hidden eye sits on its words' line; a third way in a question */
+.nb-meta, .gcard .tr .rc, .nb-hero .tr .rc { display: inline-flex; align-items: center; gap: 4px; }
+.nb-meta svg, .gcard .tr .rc svg, .nb-hero .tr .rc svg { width: 14px; height: 14px; flex: none; }
+.nb-hero .slab span { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.nb-hero .slab span svg { width: 14px; height: 14px; margin: 0; flex: none; }
+.gm-head + .nb-act + .gm-body, .gm-hero + .gm-body { margin-top: 18px; }
+.nb-hero .tr .sc { margin-left: auto; font: italic 800 26px/1 var(--a-font-live); }
+.nb-days { gap: 6px; }
+.nb-days .chip { padding: 0 11px; }
+.sheet .act2.three { flex-wrap: wrap; }
+.sheet .act2.three [data-act="yes"] { order: -1; flex: 1 0 100%; }
+.hm-card .big.gp { display: flex; align-items: center; gap: 4px; text-align: left; color: inherit; background: none; border: 0; padding: 0; min-height: 44px; margin: 0; }
+.hm-card .big.gp svg { width: 20px; height: 20px; color: var(--a-text-3); flex: none; }
+.gm-act { gap: 6px; }
+.gm-act > * { padding: 0 14px; }
+.nb-hero .slab span { display: block; max-width: 84px; margin: 1px auto 0; }
+.nb-hero .slab span svg { display: none; }
+.nb-hero .act, .tp-head .nb-act { gap: 6px; }
+.nb-hero .act > *, .tp-head .nb-act > * { padding: 0 14px; }
+.gm-cov .act .ghost.sm { height: 44px; padding: 0 14px; }
+.nb-hero .ey svg { width: 14px; height: 14px; margin-left: -4px; flex: none; }   /* (the card's names open its game page) */
+/* the game page's top: the teams' colours, as on Home */
+.gm-hero { position: relative; padding-bottom: 18px; overflow: hidden; }
+.gm-hero > :not(.field) { position: relative; }
+.gm-hero .ph-top { background: none; }
+.gm-hero .field .home, .gm-hero .field .edge { left: 58%; }
+.gm-hero .field .shade { height: 62%; }
+.gm-hero .gm-st, .gm-hero .gm-side > span { color: var(--a-text-1); }
+.gm-hero .gm-mid { padding: 10px; border-radius: 12px; background: rgba(21,19,29,.82); }
+.gm-hero .gm-hid { flex-direction: column; color: var(--a-text-1); }
+.gm-hero .crest { background: none; }
+.gm-hero .gm-act { justify-content: center; }
+.gm-hero .ph-back { color: var(--a-text-1); }
+button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16px; height: 16px; flex: none; color: var(--a-text-3); }
+.sheet .lr > .crest { margin: 0 -4px; }   /* (as wide as the icons: the labels line up) */
+.gm-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 16px 0; }
+.gm-teams .ghost.sm { height: 52px; border-radius: 14px; padding: 0 12px; justify-content: flex-start; min-width: 0; }
+.gm-teams .ghost svg { width: 16px; height: 16px; margin-left: auto; flex: none; }
+.gm-teams .ellipsis, .gm-body .ghost .ellipsis { line-height: 20px; }
+.gm-full p { margin: 4px 0 0; }
+.gm-full b { font: 650 15px/20px var(--a-font-text); }
+.gm-hero .gm-say { text-wrap: balance; margin: 20px 24px 0; text-align: center; font: var(--ph-sub); color: var(--a-text-2); }
+.gm-hero .gm-say b { display: block; font: 650 17px/24px var(--a-font-text); color: var(--a-text-1); }
+.gm-cov.gm-full .act { margin-top: 12px; }
+.hm-card .act.two { flex-wrap: wrap; }
+.hm-card .act.two .pill { flex: 1 0 60%; }
+.hm-card .act.two [data-act="reveal"] { order: 3; flex: 1 0 100%; }
+.gm-say button { padding: 12px 4px; margin: -12px -4px; border: 0; background: none; font: inherit; color: var(--a-text-1); text-decoration: underline; text-underline-offset: 3px; }
+.nb-hero .act .say, .tp-head .nb-act .say { flex: 1; min-width: 0; padding: 0 0 0 4px; font: 500 13px/16px var(--a-font-text); color: var(--a-text-2); text-wrap: balance; }
+.gm-hero .gm-say + .gm-act { margin-top: 14px; }
+.gm-hero .gm-side .crest { width: 104px !important; height: 104px !important; }
+.gm-hero .gm-head { margin-top: 22px; }
+.gm-full p { transition: color .2s; }
+.gm-full.lit p { color: var(--a-text-1); }
+.pill svg.i-refresh, .pill svg.i-search { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; }   /* (drawn with lines: filled, they are a blot) */

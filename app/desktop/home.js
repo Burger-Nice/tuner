@@ -9,8 +9,8 @@ import { S, on, store, scoped, settings, markWatched, favList, isFav, toggleFav 
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
 import { nba, myGame, clockVars, clockText, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
-import { hasHighlights, highlightsLead } from '../tv/js/highlights.js';
-import { highlights, hlRow } from './nbakit.js';
+import { hasHighlights, onlyHighlights, highlightsLead, highlightsOpened, highlightsNote, highlightsMain, highlightsRow } from '../tv/js/highlights.js';
+import { highlights, hlRow, revealIds } from './nbakit.js';
 import { WINDOW, morningGame, heroRow, canReplay, findReplays, replaysOf, programmeView, videoMask } from '../tv/js/catchup.js';
 import { watchFromTipoff, resumeGame } from '../tv/js/replay.js';
 import { playLive, playGame } from '../tv/js/player.js';
@@ -147,11 +147,11 @@ function lineView(l) {
       v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.noplay = row.kind !== 'morning'; v.right = row.kind === 'looking' && hasHighlights(g) ? ['highlights', 'Highlights'] : ['game', 'Game page'];
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
-      v.meta = hid ? ['Ended', hidHtml()] : [dayWord(g.date)];
+      v.meta = hid ? ['Ended', hidHtml()] : ['Final'];
       v.verb = 'Game page'; v.noplay = true; v.right = replaysOf(g)?.length ? ['tipoff', 'Watch again'] : hasHighlights(g) ? ['highlights', 'Highlights'] : null;
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
-    if (highlightsLead(g)) { if (row) { v.facts = ['Last night', 'Score hidden']; v.meta = ['Ended', hidHtml()]; } v.verb = 'Highlights on YouTube'; v.noplay = false; v.right = ['game', 'Game page']; }
+    if (highlightsLead(g)) { if (row) v.facts = ['Last night', 'Score hidden']; if (hid) v.meta = ['Ended']; v.verb = highlightsMain(g).label; v.noplay = false; v.icon = highlightsMain(g).icon; v.right = highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', 'Game page']; if (highlightsNote(g)) v.meta.push(highlightsNote(g).line); }
     v.pic = { kind: 'game', g };
     return v;
   }
@@ -184,7 +184,7 @@ function cardHtml(v) {
   const off = S.offline ? '<div class="off">Needs a connection to play</div>' : '';
   return `<div class="hm-card${v.sharp ? ' sharp' : ''}" data-line="${lit}"><div class="ey">${esc(v.ey)}${v.live ? '<span class="live sm">Live</span>' : ''}</div>${title}
     <div class="facts">${facts(meta)}</div>${v.line ? `<div class="line">${esc(v.line)}</div>` : ''}${v.bar != null ? `<div class="bar4" style="--p:${v.bar}%"><i></i></div>` : ''}${off}
-    <div class="act"><button class="pill${v.noplay ? ' noicon' : ''}" data-act="primary">${v.noplay ? '' : ic('play')}${esc(v.verb)}</button>${v.right ? `<button class="ghost" data-act="${v.right[0]}">${esc(v.right[1])}</button>` : ''}${v.kind === 'game' && lines[lit]?.g?.state !== 'post' ? `<button class="ghost" data-act="multiview" data-tip="Add to multiview · Ctrl M">${ic('grid')}Multiview</button>` : ''}${v.kind === 'game' && lines[lit]?.g?.state === 'pre' ? `<button class="ghost sq" data-act="remind" data-tip="Remind me · Ctrl R">${ic('bell')}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More" data-tip="More · right-click">${ic('more')}</button></div></div>`;
+    <div class="act"><button class="pill${v.noplay ? ' noicon' : ''}" data-act="primary">${v.noplay ? '' : ic(v.icon || 'play')}${esc(v.verb)}</button>${v.right ? `<button class="ghost" data-act="${v.right[0]}">${esc(v.right[1])}</button>` : ''}${v.kind === 'game' && lines[lit]?.g?.state !== 'post' ? `<button class="ghost" data-act="multiview" data-tip="Add to multiview · Ctrl M">${ic('grid')}Multiview</button>` : ''}${v.kind === 'game' && lines[lit]?.g?.state === 'pre' ? `<button class="ghost sq" data-act="remind" data-tip="Remind me · Ctrl R">${ic('bell')}</button>` : ''}<button class="ghost sq" data-act="more" aria-label="More" data-tip="More · right-click">${ic('more')}</button></div></div>`;
 }
 function lineRow(v, i) {
   const fs = (v.facts || []).filter(Boolean).map((x) => (typeof x === 'string' ? esc(x) : x.html)).join(' · ');
@@ -193,7 +193,7 @@ function lineRow(v, i) {
 function fieldHtml(g) {
   const sv = show(g), hid = sv.hidden || (shielded(g) && behindReplay(g));
   const a = teamPalette(g.away), h = teamPalette(g.home);
-  const rec = (t) => { const r = recordFor(t).text; return r ? esc(r) : ''; };
+  const rec = (t) => { const r = recordFor(t).text; return r ? `${esc(r)}${g.state !== 'pre' && (hid || live) ? ' · as of tip-off' : ''}` : ''; };
   const live = g.state === 'in' || heldLive(g);
   const chip = g.state === 'pre' ? hm(g.date) : live ? (hid ? 'Live' : clockText(sv.g) || 'Live') : hid ? 'Ended' : 'Final';
   const plate = g.state === 'pre' ? `${esc(dayWord(g.date))}` : `${ic('eyeOff')}Score hidden`;
@@ -340,7 +340,7 @@ function cardOf(r, x, i) {
 function playRowItem(r, x) {
   if (x.cont) return resumeItem(x.cont.item);
   if (x.show) return playShow(x.show);
-  if (r.live === 'nba' || r.type === 'game') { if (x.state === 'in') return playGame(x); if (x.state === 'post' && replaysOf(x)?.length) return watchFromTipoff(x); return push('game', { id: x.id }); }
+  if (r.live === 'nba' || r.type === 'game') { if (x.state === 'in') return playGame(x); if (x.state === 'post' && replaysOf(x)?.length) return watchFromTipoff(x); if (onlyHighlights(x)) return highlights(x, highlightsRow(x).does); return push('game', { id: x.id }); }
   if (r.live === 'channels' || r.type === 'channel') return tune(x);
   return playNow(x);
 }
@@ -371,7 +371,7 @@ function rowMenu(r, x) {
   if (x.cont) return contMenu(x.cont.item);
   if (r.live === 'nba' || r.type === 'game') {
     const g = x;
-    return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, hlRow(g), g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null, g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g) } : null, { label: 'Open the game', icon: 'chevR', run: () => push('game', { id: g.id }) }]);
+    return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, hlRow(g), g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null, g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g) } : null, { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }, show(g).hidden && g.state !== 'pre' ? { label: 'Reveal score', icon: 'eye', run: () => revealIds([g.id], draw) } : null]);
   }
   if (r.live === 'channels' || r.type === 'channel') return menu(cleanCh(x.name), [{ label: 'Watch', icon: 'play', run: () => tune(x) }, { label: isFav(x) ? 'Remove from favourites' : 'Favourite', icon: 'star', run: () => toggleFav(x) }, { label: 'Open in the guide', icon: 'liveTab', run: () => go('live', { ch: x.id }) }, { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addChannel(x)) }]);
   const t = SH.asTitle(x, x.imdb || x.id);
@@ -407,6 +407,7 @@ function lineAct(act) {
     }
     if (act === 'tipoff') return watchFromTipoff(g);
     if (act === 'highlights') return highlights(g);
+    if (act === 'reveal') return revealIds([g.id], draw);
     if (act === 'golive') return playGame(g);
     if (act === 'game') return push('game', { id: g.id });
     if (act === 'guide') return go('live');
@@ -430,7 +431,7 @@ function openTitleOf(it) {
   return openTitle({ kind: 'movie', id: it.id, imdb: /^tt/.test(it.id) ? it.id : '', name: it._title || it.name, poster: it.poster, _prov: !it.copy || it.copy.source === 'provider' ? it.id : null });
 }
 function lineMenu(l) {
-  if (l.kind === 'game') { const g = l.g; return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, hlRow(g), g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null, g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g) } : null, { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }]); }
+  if (l.kind === 'game') { const g = l.g; return menu(`${g.away.name} at ${g.home.name}`, [g.state === 'in' ? { label: 'Watch live', icon: 'play', run: () => playGame(g) } : null, hlRow(g), g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null, g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null, g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g) } : null, { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) }, show(g).hidden && g.state !== 'pre' ? { label: 'Reveal score', icon: 'eye', run: () => revealIds([g.id], draw) } : null]); }
   if (l.kind === 'cont') return contMenu(l.p.item);
   if (l.kind === 'ch') return menu(cleanCh(l.ch.name), [{ label: isFav(l.ch) ? 'Remove from Saved' : 'Save', icon: 'star', run: () => toggleFav(l.ch) }, { label: 'Open the guide', icon: 'chevR', run: () => go('live') }]);
   if (l.kind === 'film') return menu(l.it.name, [{ label: 'Details', icon: 'chevR', run: () => openTitle(l.it) }, { label: 'Save', icon: 'heart', run: () => toggleFav(SH.asTitle(l.it, l.it.imdb || l.it.id)) }]);
@@ -465,7 +466,7 @@ export default {
         openRowItem(r, x);
       }
     });
-    root.addEventListener('dblclick', (e) => { const card = e.target.closest('.row [data-i], .row .gcard[data-g]'); if (!card) return; const r = rows[+card.closest('.row').dataset.ri], x = card.dataset.i != null ? r?.list[+card.dataset.i] : r?.list.find((g) => g.id === card.dataset.g); if (x) playRowItem(r, x); });
+    root.addEventListener('dblclick', (e) => { if (e.target.closest('.d, button')) return; const card = e.target.closest('.row [data-i], .row .gcard[data-g]'); if (!card) return; const r = rows[+card.closest('.row').dataset.ri], x = card.dataset.i != null ? r?.list[+card.dataset.i] : r?.list.find((g) => g.id === card.dataset.g); if (x) playRowItem(r, x); });
     // the lit line answers the hovered line after 150 ms (the lines under it slide); the picture after its 600 ms rest
     let hovT = 0;
     root.addEventListener('mouseover', (e) => { const ln = e.target.closest('.hm-lineup .e[data-line]'); clearTimeout(hovT); if (ln) hovT = setTimeout(() => drawLit(+ln.dataset.line), 150); });
