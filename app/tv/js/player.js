@@ -24,6 +24,7 @@ import { nba, fetchSummary, gameOn, gameById, setWatching, setLag, show, watch, 
 import { guideFor, guideNow, onNow, nextUp, resetGuides } from './guide.js';
 import { episodesFrom } from './nextep.js';
 import { ringFor, ringName as ringLabel } from './ring.js';
+import { noProvider } from './noprov.js';
 import { providerTrouble } from './session.js';
 import { go } from './router.js';
 import { teamPalette, hm } from './util.js';
@@ -118,6 +119,7 @@ export async function playLive(ch, ring, ringName = 'All channels', { game = '' 
 let gamePress = 0;
 export async function playGame(g, { none = null } = {}) {
   if (!g) return;
+  if (noProvider()) return emit('need-provider');
   const my = ++gamePress, was = ctx.cur;
   const slow = setTimeout(() => toast('Finding the channel with the game…', 4000), 700);
   const list = await feedsForPlay(g).catch(() => []);

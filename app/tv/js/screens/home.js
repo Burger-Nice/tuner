@@ -28,6 +28,7 @@ import { resumeAddonItem } from '../titlecopies.js';
 import { checkCopies } from '../subs.js';
 import { anyStreamAddon } from '../imdb.js';
 import * as R from '../rows.js';
+import { noProvider, WORDS } from '../noprov.js';
 import { findBackdrop } from '../backdrop.js';
 import { removeFromHome, lineData, resetLineData, loadLineData, buildLines, shownRows, rowItems, lastChannel, imdbOfItem } from '../homeplan.js';
 import * as SH from '../shelves.js';
@@ -440,7 +441,7 @@ function homeGameCard(g, i) {
   return hid ? h.replace(/<div class="st">[\s\S]*?<\/div>/, '<div class="st"><span class="a-live">Live</span><span>Score hidden</span></div>') : h;
 }
 const doorCard = (d, i) => `<div class="hf-w door fx" tabindex="-1" data-i="${i}" data-key="door:${esc(d.kind)}:${esc(d.shelf)}"><b>${esc(d.label)}</b><span>${d.kind === 'movie' ? 'Movies' : 'Series'}</span></div>`;
-const noteCard = (i) => `<div class="hf-w note fx" tabindex="-1" data-i="${i}" data-key="note:addons">${ic('plus')}<b>Add a Stremio add-on for films and series</b><span>OK opens Account &gt; Add-ons</span></div>`;
+const noteCard = (i) => `<div class="hf-w note fx" tabindex="-1" data-i="${i}" data-key="note:addons">${ic('plus')}${noProvider() ? '<b>Bring your channels, films and team</b><span>OK opens the setup page</span>' : '<b>Add a Stremio add-on for films and series</b><span>OK opens Account &gt; Add-ons</span>'}</div>`;
 const rowCard = (r, x, i, near) => (r.type === 'poster' ? posterCard(x, i, near) : r.type === 'game' ? homeGameCard(x, i) : r.type === 'channel' ? chCard(x, i) : r.type === 'door' ? doorCard(x, i) : r.type === 'note' ? noteCard(i) : wideCard(x, i, near));
 function cardsHtml(r, upto, near) {
   const n = Math.min(r.list.length, upto);
@@ -660,6 +661,7 @@ function colHtml(r, x) {
     return `<div class="title">${esc(`${g.away.name} at ${g.home.name}`)}</div><div class="meta">${facts(st.filter(Boolean))}</div>${plotHtml(recs)}${hint('Game page', g.state === 'in' ? 'Watch live, From tip-off' : 'Teams, more')}`;
   }
   if (r.type === 'door') return `<div class="title">${esc(x.label)}</div><div class="meta">${facts([x.kind === 'movie' ? 'Movies' : 'Series', 'A long shelf to browse'])}</div>${hint('Open the shelf', '')}`;
+  if (r.type === 'note' && noProvider()) return `<div class="title">${WORDS.home[0]}</div><div class="meta"><span>Each one can wait</span></div>${hint('Set up', '')}`;
   if (r.type === 'note') return `<div class="title">Films and series</div><div class="meta"><span>They come from your Stremio add-ons</span></div>${hint('Account > Add-ons', '')}`;
   return '';
 }
@@ -904,7 +906,7 @@ function cardAct(r, x, node) {
   if (r.type === 'game') return push('game', { id: x.id });
   if (r.type === 'channel') return tune(x);
   if (r.type === 'door') return go(x.kind, { shelf: x.shelf });
-  if (r.type === 'note') return go('account', { group: 'addons' });
+  if (r.type === 'note') return noProvider() ? go('first', { hub: true }) : go('account', { group: 'addons' });
   if (x.cont) return resumeItem(x.cont.item);
   if (x.show) return playEpisode(x.show.imdb, x.show.name, x.show.next, x.show.meta);
 }

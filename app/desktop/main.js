@@ -11,7 +11,7 @@ import { initSubs } from '../tv/js/subs.js';
 import { playLive, playGame } from '../tv/js/player.js';
 import { register as tvRegister } from '../tv/js/router.js';
 import { sleep } from '../tv/js/util.js';
-import { ic, esc, register, go, push, back, forward, current, onNav, nav, canBack, floatOpen, closeTopFloat, menu } from './ui.js';
+import { ic, esc, register, go, push, back, forward, current, onNav, nav, canBack, floatOpen, closeTopFloat, menu, confirm } from './ui.js';
 import { match, tip, openSheet } from './keys.js';
 import * as player from './player.js';
 import * as palette from './palette.js';
@@ -30,6 +30,8 @@ import signin from './signin.js';
 import { toast } from '../tv/js/ui.js';
 import { startLater } from '../tv/js/account/flow.js';
 import * as acct from '../tv/js/account/acct.js';
+import { username, initial } from '../tv/js/username.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { syncStatus } from '../tv/js/account/sync.js';
 // The account button (SPEC 3.3): synced, offline or sign in
 const acctWord = () => (!acct.me() ? 'Account · sign in' : /offline|error/.test(syncStatus().state) ? 'Account · offline' : 'Account · synced');
@@ -37,7 +39,7 @@ import { endSession } from '../tv/js/state.js';
 
 const T = window.tuner || null;
 const root = document.documentElement;
-window.__dkAcc = () => S.acc?.name || '';
+window.__dkAcc = username;   // (the letter in the corner)
 window.__phAcc = window.__dkAcc;
 [home, live, dayPage, nbaTab, gamePage, teamScreen, lib, saved, detail, person, search, account, signin].forEach(register);
 // The TV's own code pushes its pages by name (replay.js: the game page; actions.js: a title's page): its router's
@@ -69,13 +71,13 @@ function drawBar() {
   if (player.theater()) { tbar.className = 'tbar strip'; tbar.innerHTML = player.stripHtml(); tbar._html = ''; return; }
   const sel = mv.isOpen() ? '' : secOf(), mini = player.miniState();
   const upd = (window.TUNER_NATIVE.updates.status() || {}).state === 'ready';
-  const n = (S.acc?.name || '').match(/\p{L}/u)?.[0]?.toUpperCase();
+  const n = initial();
   const items = SECTIONS.map(([k, l], i) => `<button class="tb-i${sel === k ? ' sel' : ''}" data-sec="${k}"${sel === k ? ' aria-current="page"' : ''} data-tip="${esc(`${l} · Ctrl ${i + 1}`)}"><span>${l}</span>${k === 'nba' ? liveMark() : ''}</button>`).join('');
   const html = `<button class="tb-back${canBack() ? '' : ' off'}" data-act="back" aria-label="Back" data-tip="${esc(tip('Back', 'back'))}">${ic('back')}</button>
     <button class="tb-logo" data-sec="home" aria-label="Rapt, Home"><img src="tv/brand/assets/lockup-compact.svg" alt="Rapt" draggable="false"></button>
     <nav class="tb-nav" aria-label="Sections">${items}</nav>
     <div class="tb-r">${S.offline ? `<span class="offl">${ic('globe')}<span>${accountFacts().ended ? 'Subscription ended' : 'Provider not answering'}</span></span>` : ''}${mini ? `<button class="tb-np" data-act="np" data-tip="Back to the player · Ctrl P">${ic('pip')}<span>${esc(mini.title)}</span></button>` : ''}
-      ${S.acc ? `<button class="omni sq${mv.isOpen() ? ' sel' : ''}" data-act="mv" data-tip="Multiview · Ctrl Shift M" aria-label="Multiview">${ic('grid')}</button>` : ''}<button class="omni" data-act="palette" data-tip="Search · Ctrl K" aria-label="Search">${ic('search')}<span>Search</span></button>
+      ${S.acc && !noProvider() ? `<button class="omni sq${mv.isOpen() ? ' sel' : ''}" data-act="mv" data-tip="Multiview · Ctrl Shift M" aria-label="Multiview">${ic('grid')}</button>` : ''}<button class="omni" data-act="palette" data-tip="Search · Ctrl K" aria-label="Search">${ic('search')}<span>Search</span></button>
       ${S.acc ? `<button class="avatar${current() === 'account' && !mv.isOpen() ? ' sel' : ''}" data-act="me" aria-label="${esc(acctWord())}" data-tip="${esc(acctWord())}">${n ? esc(n) : ic('user')}${upd ? '<i class="dotu"></i>' : ''}</button>` : ''}</div>`;
   if (tbar._html !== html) { tbar.innerHTML = html; tbar._html = html; }
   shade();
@@ -99,7 +101,7 @@ function meMenu(at) {
   menu(acctWord(), [
     upd ? { label: 'Restart to update', icon: 'refresh', run: () => window.TUNER_NATIVE.updates.install?.() } : null,
     { label: 'Account and settings', icon: 'user', key: 'Ctrl ,', run: () => go('account') },
-    { label: 'Multiview', icon: 'grid', key: 'Ctrl Shift M', run: () => mv.open() },
+    noProvider() ? null : { label: 'Multiview', icon: 'grid', key: 'Ctrl Shift M', run: () => mv.open() },
     { label: 'Keyboard shortcuts', icon: 'kbd', key: '?', run: () => openSheet() },
   ], { at });
 }
@@ -328,6 +330,10 @@ on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin')
 // (account/flow.js: a provider added or changed on another device is open here now)
 on('provider-switched', (a) => { stayPlaying = true; go('home'); stayPlaying = false; toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
 on('acct-sync', drawBar);
+for (const e of ['acct', 'username', 'acct-data']) on(e, drawBar);
+// Play or Watch without a provider (player.js, replay.js, multiview.js)
+on('need-provider', () => confirm({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.add, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
+on('add-provider', () => go('signin', { add: true }));
 on('acct', drawBar);
 on('nba', () => rem.trayNext());
 let offT = 0;

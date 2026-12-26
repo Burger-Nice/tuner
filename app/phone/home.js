@@ -4,6 +4,7 @@
 // tonight, the last channel. The rows are rows.js's page; the live rows (Continue watching, the NBA, Saved, Channels) are
 // drawn from what the app has.
 import { hm, leftText, sized, teamPalette } from '../tv/js/util.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { S, on, store, scoped, settings, markWatched, favList, isFav, toggleFav } from '../tv/js/state.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
@@ -258,7 +259,7 @@ function drawLit(i) {
 }
 
 // ---------- the rows ----------
-const NAMES = { yourshows: 'Continue watching', nba: 'Tonight in the NBA', saved: 'Saved', library: 'Browse your library', channels: 'Channels', noaddons: 'Films and series' };
+const NAMES = { yourshows: 'Continue watching', nba: 'Tonight in the NBA', saved: 'Saved', library: 'Browse your library', channels: 'Channels', get noaddons() { return noProvider() ? 'Get set up' : 'Films and series'; } };
 function rowItems(r) {
   if (r.live === 'yourshows') return watchingNow(shows);
   if (r.live === 'nba') return nba.today.slice(0, 15);
@@ -279,7 +280,7 @@ function reasonOf(r, items) {
   if (r.live === 'nba') { const n = items.length, lv = items.filter((g) => g.state === 'in').length, fin = items.filter((g) => g.state === 'post').length, pre = items.filter((g) => g.state === 'pre').length; return [`${n} game${n === 1 ? '' : 's'}`, lv && `${lv} live`, fin && `${fin} final`, pre && `${pre} later`].filter(Boolean).join(' · '); }
   if (r.live === 'saved') return `${items.length} title${items.length === 1 ? '' : 's'}`;
   if (r.live === 'channels') return 'Saved and recent';
-  if (r.live === 'noaddons') return 'Add a Stremio add-on in Account › Add-ons';
+  if (r.live === 'noaddons') return noProvider() ? WORDS.home[1] : 'Add a Stremio add-on in Account › Add-ons';
   return r.reason || '';
 }
 function rowsMarkup() {
@@ -290,7 +291,7 @@ function rowsMarkup() {
     const tmp = [{ id: 'yourshows', type: 'wide', live: 'yourshows' }, { id: 'nba', type: 'game', live: 'nba' }, { id: 'channels', type: 'channel', live: 'channels' }];
     rows = tmp.map((r) => { const items = rowItems(r); return items.length ? { ...r, name: NAMES[r.live], reason: reasonOf(r, items), list: items } : null; }).filter(Boolean);
   }
-  return rows.map((r, ri) => `<div class="row" data-ri="${ri}" data-id="${esc(r.id)}"><div class="sec-h"><span class="ellipsis">${esc(r.name)}</span>${r.isNew ? '<span class="badge">New row</span>' : ''}<span class="sp"></span>${ri === 0 ? `<button class="more" data-act="index">All rows ${ic('chevD')}</button>` : ''}</div>${r.reason ? `<div class="why">${esc(r.reason)}</div>` : ''}<div class="cards">${r.list.slice(0, 30).map((x, i) => cardOf(r, x, i)).join('')}</div></div>`).join('') + (anyStreamAddon() ? '' : '<div class="state"><b>Films and series</b><p>Add a Stremio add-on for films and series.</p><button class="ghost" data-act="addons">Account › Add-ons</button></div>')
+  return rows.map((r, ri) => `<div class="row" data-ri="${ri}" data-id="${esc(r.id)}"><div class="sec-h"><span class="ellipsis">${esc(r.name)}</span>${r.isNew ? '<span class="badge">New row</span>' : ''}<span class="sp"></span>${ri === 0 ? `<button class="more" data-act="index">All rows ${ic('chevD')}</button>` : ''}</div>${r.reason ? `<div class="why">${esc(r.reason)}</div>` : ''}<div class="cards">${r.list.slice(0, 30).map((x, i) => cardOf(r, x, i)).join('')}</div></div>`).join('') + (anyStreamAddon() ? '' : noProvider() ? `<div class="state"><b>Bring your channels, films and team</b><p>${WORDS.home[1]}. Each one can wait.</p><button class="pill noicon" data-act="hub">${WORDS.home[0]}</button></div>` : '<div class="state"><b>Films and series</b><p>Add a Stremio add-on for films and series.</p><button class="ghost" data-act="addons">Account › Add-ons</button></div>')
     + (anyStreamAddon() && !TM.hasKey() ? '<div class="state"><b>More rows with your TMDB key</b><p>Trending, top rated, the streaming services and rows for what you like come from TMDB. Type the key from the TV here once.</p><button class="ghost" data-act="tmdb">Account › TMDB key</button></div>' : '')
     + (anyStreamAddon() && hist === false && !R.picked().length ? '<div class="state"><b>Pick what you like</b><p>Three genres start your own rows.</p><button class="pill noicon" data-act="pick">Pick genres</button></div>' : '');
 }
@@ -407,6 +408,7 @@ export default {
         const a = b.dataset.act;
         if (a === 'account') return push('account');
         if (a === 'index') return indexSheet();
+        if (a === 'hub') return go('signin', { hub: true });
         if (a === 'addons') return push('account', { open: 'addons' });
         if (a === 'tmdb') return push('account', { open: 'tmdb' });
         if (a === 'pick') return pickSheet();

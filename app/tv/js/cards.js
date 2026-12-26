@@ -1,6 +1,7 @@
 // Card and hero markup shared by the screens. Class names are the design kit's (design/ui-v1/kit), styled by ui.css.
 import { esc, ic, tag, dot, liveP, logo, crest, teamVars, initials, hm, leftText, sized } from './util.js';
 import { progressOf } from './state.js';
+import { noProvider } from './noprov.js';
 import { LANG_SHORT, prefLangs } from './catalog.js';
 import { nba, show, clockText, isMine, mySide, clockVars, ordinal, recordFor, behindReplay, liveShown, liveByClock, shielded, replayProgress, watchedOn } from './games.js';
 import { tipsIn } from './nba/common.js';
@@ -131,7 +132,7 @@ export function gameHero(g0, { channel, feeds = 0, top, hub = false, focusPrimar
   const row = heroRow(g0);
   if (row && !(row.kind === 'live-tipoff' && !channel)) return replayHero(g0, row, { channel, top, hub });
   const v = show(g0), g = v.g;
-  const pre = g.state === 'pre', shield = v.hidden, choose = !channel && !pre && g.state !== 'post';
+  const pre = g.state === 'pre', shield = v.hidden, choose = !channel && !pre && g.state !== 'post' && !noProvider();
   // more than 3 h before tip-off, or no channel yet: the hub's hero opens the game page (Remind me comes with Reminders).
   // (its primary stays data-act="primary" whatever it says, so focus stays on it when the state changes: hubFar())
   const far = hub && pre && (g.date - Date.now() > 3 * 3600e3 || !channel);

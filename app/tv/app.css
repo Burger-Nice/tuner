@@ -315,3 +315,14 @@ input.field[readonly]{caret-color:transparent}
 .hl-more [data-act=look]{min-width:172px;justify-content:center;box-sizing:border-box}
 .cu-state .hl-more .t-cap b{display:block;margin:0;font:650 16px/20px var(--a-font-text);color:var(--a-text-1)}
 .hl-more .t-cap.lit{color:var(--a-text-1)}
+/* The setup page and Live without a provider (design/ui-v1/no-provider/SPEC.md) */
+.hb-row{left:48px;top:184px;width:864px;display:flex;gap:18px}
+.hb-card{flex:1 1 0;min-width:0;height:224px;box-sizing:border-box;padding:20px;border-radius:16px;background:var(--a-surface-1);border:1px solid var(--a-border);display:flex;flex-direction:column;align-items:flex-start;transition:transform 160ms var(--a-ease)}
+.hb-card b{margin-top:14px;font:700 20px/26px var(--a-font-display)}
+.hb-card .tx{margin-top:4px;font:500 15px/21px var(--a-font-text);color:var(--a-text-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hb-card .st{margin-top:auto;display:flex;align-items:center;gap:6px;font:650 15px/20px var(--a-font-text);color:var(--a-text-1)}
+.hb-ic{width:44px;height:44px;border-radius:12px;background:var(--a-surface-2);display:grid;place-items:center;color:var(--a-text-1)}
+.hb-ic .ic{width:24px;height:24px}
+.hb-ic.ok{background:var(--a-grad);color:var(--a-ink)}.hb-ic.ok .ic{stroke-width:3}
+.hb-card.fx:focus{box-shadow:var(--a-focus-ring);transform:scale(1.03);z-index:3}
+.g-none{position:absolute;left:0;right:0;top:150px}

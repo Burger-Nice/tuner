@@ -2,7 +2,9 @@
 import { $, sleep, ic, remote } from './util.js';
 import { S, on, emit, settings, store } from './state.js';
 import { setBase, move, focus, entryOf, inLayer, topLayer } from './focus.js';
-import { closeTop, overlayKey, toast } from './ui.js';
+import { closeTop, confirmMenu, overlayKey, toast } from './ui.js';
+import { initial } from './username.js';
+import { WORDS } from './noprov.js';
 import { register, go, pop, nav, current, screenDef, screenEl, focusTab, setBar, barHidden, refresh } from './router.js';
 import { staleGuides } from './guide.js';
 import { native } from './native.js';
@@ -162,8 +164,7 @@ on('session', () => {
   S.offline = false; clearTimeout(offlineT);
   setBar({ offline: false });
   if (!S.acc) return;
-  const n = acct.displayName() || S.acc.name || '';   // (signed in to airglow: the account's initial)
-  setBar({ avatar: (n.match(/\p{L}/u)?.[0] || '').toUpperCase() });
+  setBar({ avatar: initial() });   // (your username's first letter, never the provider's: username.js)
   startNba();
 });
 on('signed-out', (msg) => go('first', { error: msg }));
@@ -173,7 +174,10 @@ on('acct-out', (r) => { if (!S.acc) go('first', { error: r?.line || '' }); else 
 on('acct-provider-gone', () => { store.del('active'); endSession(); go('first', { provider: true }); });
 // (account/flow.js: a provider added or changed on another device is open here now)
 on('provider-switched', (a) => { go('home'); toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
-on('acct', () => { if (S.acc) { const n = acct.displayName() || S.acc.name || ''; setBar({ avatar: (n.match(/\p{L}/u)?.[0] || '').toUpperCase() }); } });
+for (const e of ['acct', 'username', 'acct-data']) on(e, () => { if (S.acc) setBar({ avatar: initial() }); });
+// Play or Watch without a provider (player.js)
+on('need-provider', () => confirmMenu({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.add, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
+on('add-provider', () => go('first', { add: true }));
 setBusy(() => watching());
 // Offline: a slim bar that stays while the provider can't be reached (a toast went by unseen under the launch),
 // and a quiet retry every 30 s; when it answers again the bar goes and the guide is asked again.

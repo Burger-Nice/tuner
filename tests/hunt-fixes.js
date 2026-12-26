@@ -46,7 +46,7 @@ const TV_NATIVE = () => {
   }, H);
   await p.goto(URLS[MODE]);
   if (MODE === 'tv') { await require('./tv/signin.js')({ p, key: async (k, n = 1, w = 150) => { for (let i = 0; i < n; i++) await key(k, w); } }); await sleep(2500); } else {
-    await p.click('[data-act="noacct"]'); await p.waitForSelector('#siServer');
+    await p.click('[data-act="noacct"]'); await p.click('[data-act="hubtv"]'); await p.waitForSelector('#siServer');
     await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo'); await p.click('#siGo');
     await p.waitForSelector('[data-act="done"]', { timeout: 15000 }); await p.click('[data-act="done"]'); await sleep(1200);
   }

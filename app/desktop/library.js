@@ -39,7 +39,7 @@ const LISTS = 6;   // the lists shown as words; the rest under More
 function draw() {
   if (!el) return;
   const name = seg === 'movie' ? 'Movies' : 'Series';
-  if (!anyStreamAddon()) { el.innerHTML = `<div class="lb-top"><h1>${name}</h1></div><div class="state"><b>Add where your films and series come from</b><p>Rapt reads them from your Stremio add-ons. Add one and this page fills up.</p><button class="pill noicon" data-act="addons">Open Add-ons</button></div>`; return; }
+  if (!anyStreamAddon()) { el.innerHTML = `<div class="lb-top"><h1>${name}</h1></div><div class="state st-live"><span class="ico">${ic('film')}</span><b>Add where your films and series come from</b><p>Rapt reads them from your Stremio add-ons. Add one that plays films and this page fills up.</p><button class="pill noicon" data-act="addons">Open Add-ons</button></div>`; return; }
   const sh = shelfNow(), lists = shelfList(seg), n = B.count(view.f);
   const first = lists.slice(0, LISTS), rest = lists.slice(LISTS), out = rest.find((s) => s.key === sh.key);
   const tab = (s) => `<button class="lb-t${s.key === sh.key ? ' sel' : ''}" data-shelf="${esc(s.key)}"${s.key === sh.key ? ' aria-current="true"' : ''}>${esc(s.label)}</button>`;

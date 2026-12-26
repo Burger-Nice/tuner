@@ -24,7 +24,7 @@ window.TUNER_TEST = true;
       report('boot', { ua: navigator.userAgent, state: state() });
       // sign in to the fake provider, by clicks on the page itself (no remote: the emulator's home screen can swallow a key)
       const tap = async (sel, ms = 700) => { await until(() => $(sel), 15000); $(sel)?.click(); await wait(ms); };
-      await tap('[data-act="noacct"]');
+      await tap('[data-act="noacct"]'); await tap('[data-act="hubtv"]');
       await tap('[data-act="type"]');
       await until(() => $('#fServer'), 10000);
       $('#fServer').value = `${API}/get.php?username=demo&password=demo`;

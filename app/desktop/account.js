@@ -9,6 +9,10 @@ import { refreshNow, cacheAt } from '../tv/js/catalog.js';
 import { resetGuides } from '../tv/js/guide.js';
 import { shieldMode, favTeam } from '../tv/js/games.js';
 import * as AD from '../tv/js/addons.js';
+import * as G from '../tv/js/suggest.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
+import { emit } from '../tv/js/state.js';
+import { stremioSignIn } from './starter.js';
 import * as TM from '../tv/js/tmdb.js';
 import * as R from '../tv/js/rows.js';
 import { toast } from '../tv/js/ui.js';
@@ -34,6 +38,10 @@ const when = (t) => new Date(t).toLocaleString('en-GB', { weekday: 'short', hour
 
 function provider() {
   if (!S.acc) return box('', [row({ icon: 'key', t: 'Sign in', s: 'Xtream Codes or an M3U link', act: 'signin' })]);
+  if (noProvider()) return box('', [
+    row({ icon: 'server', t: WORDS.add, s: 'Live TV, its guide and the games you watch come from your TV provider', act: 'addprov' }),
+    S.accounts.length ? row({ icon: 'server', t: 'Use a saved one', s: esc(S.accounts.map((a) => a.name).join(' · ')), act: 'switchprov' }) : '',
+  ]);
   const f = accountFacts();
   const host = (() => { try { return new URL(S.acc?.server || S.acc?.url || '').host; } catch { return S.acc?.name || ''; } })();
   const exp = f?.exp ? `${f.ended ? 'Ended' : 'Expires'} ${f.exp.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${f.ended ? ' · Renew it with your provider' : ` · ${f.days} day${f.days === 1 ? '' : 's'} left`}` : S.acc?.type === 'm3u' ? 'M3U playlist' : '';
@@ -89,6 +97,7 @@ function films() {
   const sst = AD.stremioState();
   return box('Stremio account', [AD.stremioSignedIn() ? row({ icon: 'user', t: esc(sst?.email || 'Signed in'), s: 'Your add-ons come from your Stremio account', act: 'stremio-sync', v: 'Sync' }) : row({ icon: 'user', t: 'Sign in to Stremio', s: 'Your Stremio account\'s add-ons, kept in step', act: 'stremio' })])
     + box('Your add-ons', ads.length ? ads.map((a, i) => row({ icon: 'film', t: esc(AD.label(a)), s: esc(AD.givesLine(a)), v: a.on ? 'On' : 'Off', act: `ad:${i}` })) : [row({ icon: 'film', t: 'No add-ons yet', s: 'Sign in to Stremio, or add one by its link', chev: false })])
+    + (G.missing().length ? box('Rapt suggests', G.missing().map((x) => row({ icon: 'plus', t: esc(x.name), s: esc(x.why), v: 'Add', act: `sg:${x.id}`, chev: false }))) : '')
     + box('', [row({ icon: 'plus', t: 'Add an add-on by its link', s: 'Its manifest.json address', act: 'addlink' }), row({ icon: 'key', t: 'TMDB key', s: esc(tmdbLine), v: TM.hasKey() ? 'Set' : 'Not set', act: 'tmdb' })], 'This product uses the TMDB API but is not endorsed or certified by TMDB.');
 }
 function rowsGroup() {
@@ -160,24 +169,6 @@ export function input(title, { label, placeholder = '', type = 'text', hint = ''
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ov.el.querySelector('[data-act="ok"]').click(); });
   setTimeout(() => inp.focus(), 30);
 }
-function stremioSignIn() {
-  const ov = sheet(`<h3>Sign in to Stremio</h3><p class="tx">Your add-ons come from your Stremio account. Your password goes only to Stremio.</p><label class="fld"><span>Email</span><input id="se" type="email" spellcheck="false" autocomplete="username"></label><label class="fld"><span>Password</span><input id="sp" type="password" autocomplete="current-password"></label><div class="si-err" id="serr" hidden></div><div class="act2"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Sign in</button></div>`, {
-    center: true,
-    onClick: async (a, t, close) => {
-      if (a === 'no') return close();
-      if (a !== 'ok') return;
-      const err = ov.el.querySelector('#serr');
-      try {
-        t.textContent = 'Signing in…';
-        await AD.stremioLogin(ov.el.querySelector('#se').value.trim(), ov.el.querySelector('#sp').value);
-        const got = await AD.stremioCollection();
-        AD.importFromStremio(got.usable.filter((x) => x.start && !AD.addons().some((y) => y.url === x.url)), got.usable.filter((x) => !x.start));
-        close(); toast(`${got.usable.length} add-on${got.usable.length === 1 ? '' : 's'} from your Stremio account`); draw();
-      } catch (e) { err.hidden = false; err.textContent = e.wrongEmail ? 'Stremio doesn\'t know that email' : e.message || 'Stremio didn\'t sign you in'; t.textContent = 'Sign in'; }
-    },
-  });
-  setTimeout(() => ov.el.querySelector('#se')?.focus(), 30);
-}
 // Check the connection (the diagnosis' links, on a PC): the internet, the provider and the account, the last channel
 // through mpv (what it would play), each drawn as it answers
 async function connCheck() {
@@ -228,7 +219,9 @@ export default {
       if (a === 'sounds') { saveSettings({ sounds: settings().sounds === 'off' ? 'on' : 'off' }); draw(); return; }
       if (a === 'sublangs') { const cur = subSettings().langs || []; return radio('Subtitles first in', SUB_LANGS.map((l) => ({ v: l, l, sub: l === cur[0] && cur[1] ? `then ${cur.slice(1).join(', ')}` : '' })), cur[0], (v) => { saveSubSettings({ subLangs: [v, ...cur.filter((x) => x !== v)].slice(0, 3) }); draw(); }, { sub: 'The first one found shows. The others wait in the player' }); }
       if (a === 'tmdb') return input('TMDB key', { label: 'API key (v3) or read access token', hint: 'From themoviedb.org › Settings › API. Paste it; it stays on this PC.', pass: true, onOk: async (v) => { const k = TM.cleanKey(v); if (!k) { TM.clearKey(); return; } if (!TM.looksLikeKey(k)) throw new Error('That doesn\'t look like a TMDB key'); const r = await TM.checkKey(k).catch(() => ({ ok: false, why: 'TMDB didn\'t answer' })); if (!r.ok) throw new Error(r.why); TM.setKey(k); } });
-      if (a === 'stremio') return stremioSignIn();
+      if (a === 'addprov') return emit('add-provider');
+      if (a.startsWith('sg:')) { const x = G.missing().find((y) => y.id === a.slice(3)); if (x) G.add(x).then((r) => { toast(r.text); draw(); }); return; }
+      if (a === 'stremio') return stremioSignIn(draw);
       if (a === 'stremio-sync') { AD.stremioSync({ force: true, toast }).then(() => { toast('Add-ons are in step with Stremio'); draw(); }); return; }
       if (a === 'addlink') return input('Add an add-on', { label: 'Its link', placeholder: 'https://…/manifest.json', onOk: async (v) => { const r = await AD.readManifest(v); if (!r.ok) throw new Error(r.why === 'not a link Rapt can open' ? 'That isn\'t a link Rapt can open' : `That link gave ${r.why}`); AD.addAddon(r); } });
       if (a.startsWith('ad:')) {

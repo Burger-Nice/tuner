@@ -6,6 +6,7 @@
 import { chName } from './names.js';
 import { esc, ic, dot, hm, teamPalette, dateText } from './util.js';
 import { S, on, emit, settings, recordProgress, store, scoped } from './state.js';
+import { noProvider } from './noprov.js';
 import { catalog, ensure, prefLangs } from './catalog.js';
 import { native } from './native.js';
 import { pastFor, pastNow, guideNow, onNow } from './guide.js';
@@ -303,6 +304,7 @@ const gameItem = (g, prev) => ({ ...(prev || {}), kind: 'rp', id: g.id, game: { 
 // (the sources sheet); opts.ask: show the sheet whatever the setting. Ask each time (Account > NBA) opens the sheet.
 export async function watchFromTipoff(g, { source, ask = false, resume = false } = {}) {
   if (!g) return;
+  if (noProvider() && !source && !replayProgress(g.id)) return emit('need-provider');
   const list = await findReplays(g);
   if (!list.length && !source) { say(`No replay of ${gameName(g)} found yet. Rapt keeps looking.`); return; }
   if (!source && (ask || settings().replaysPlay === 'ask')) return sourcesSheet(g);

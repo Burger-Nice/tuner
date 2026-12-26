@@ -1,7 +1,8 @@
 // An NBA game: compact header (status, team plates, score, Watch live), tabs for each team's box score, the plays and
 // team stats. Tables are upright (only the plates slant). Under the shield the body is a Reveal card, never a score.
 import { esc, ic, dot, liveP, crest, teamVars, setHtml, hm, dateText } from '../util.js';
-import { on } from '../state.js';
+import { on, emit } from '../state.js';
+import { noProvider, WORDS } from '../noprov.js';
 import { catalog } from '../catalog.js';
 import { nba, gameById, show, clockText, ordinal, wantSummary, reveal, isMine, mySide, teamChannel, feedsNow, findFeeds, favTeam } from '../games.js';
 import { playGame, watching } from '../player.js';
@@ -87,8 +88,8 @@ function draw() {
     const lk = replaysLooked(g0), day = dateText(new Date(g0.date + 3 * 864e5 - 6 * 3600e3), { weekday: 'short' });
     const still = Date.now() < g0.date + 3 * 864e5;
     // nothing but its highlights: they lead here, Reveal beside them (it asks); the provider's side is a quiet row below
-    const lookB = `<span class="btn2 sm fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Checking…' : 'Check provider'}</span>`, [say, how] = highlightsWords(g0), main = highlightsMain(g0);
-    const maybe = lk ? `Not at your provider. Checked at ${hm(lk.at)}.` : still ? `Rapt looks for it at your provider until ${day}.` : 'Your provider may have added it since.';
+    const alone = noProvider(), lookB = alone ? `<span class="btn2 sm fx" tabindex="-1" data-act="addprov">${WORDS.add}</span>` : `<span class="btn2 sm fx" tabindex="-1" data-act="look">${ic('refresh')}${replaysBusy(g0) ? 'Checking…' : 'Check provider'}</span>`, [say, how] = highlightsWords(g0), main = highlightsMain(g0);
+    const maybe = alone ? WORDS.replay : lk ? `Not at your provider. Checked at ${hm(lk.at)}.` : still ? `Rapt looks for it at your provider until ${day}.` : 'Your provider may have added it since.';
     if (hidLead) body = `<div class="state big cu-state hl-lead"><b>${say}</b><p>${how}</p>
       <div class="row-flex" data-row><span class="btn fx hl-main" tabindex="-1" data-act="highlights">${ic(main.icon)}${main.label}</span>${revealB}${main.does === 'check' ? `<span class="btn2 fx" tabindex="-1" data-act="hlsearch">${ic('search')}Search YouTube</span>` : ''}</div>
       <div class="hl-more"><span class="t-cap${notYet === g0.id ? ' lit' : ''}"><b>Full game</b>${maybe}</span><div class="row-flex" data-row>${lookB}</div></div></div>`;
@@ -131,6 +132,7 @@ export default {
       if (b.dataset.act === 'hlsearch') return highlightsFrom(b, gg, 'search');
       if (b.dataset.act === 'resume') return resumeGame(gg);
       if (b.dataset.act === 'golive') return backToLive(gg);
+      if (b.dataset.act === 'addprov') return emit('add-provider');
       if (b.dataset.act === 'choose') return chooseVideo(gg);
       if (b.dataset.act === 'pickch') return pickChannel(gg);
       if (b.dataset.act === 'rewatch') return sourcesSheet(gg);   // (none found: Pick the channel, Choose a video)

@@ -7,7 +7,9 @@
 import { esc, ic, dot } from '../util.js';
 import { S, settings, on } from '../state.js';
 import * as A from '../addons.js';
-import { openOverlay, toast, contextMenu, scrollList, closeTop, SPIN, PUZZLE, fieldKeys } from '../ui.js';
+import * as G from '../suggest.js';
+import { current } from '../router.js';
+import { openOverlay, confirmMenu, toast, contextMenu, scrollList, closeTop, SPIN, PUZZLE, fieldKeys } from '../ui.js';
 import { focus } from '../focus.js';
 import { qrSvg } from '../qr.js';
 import { native } from '../native.js';
@@ -29,6 +31,7 @@ export function addonsPane() {
   if (st?.signedOut) html += `<div class="arow fx" tabindex="-1" data-act="ad:resign"><span class="grow" style="min-width:0">Stremio signed you out<div class="t-cap" style="margin-top:0">Your add-ons stay as they were</div></span><span class="av">Sign in again ${ic('chevR', 'sm')}</span></div>`;
   if (l.length) html += `<div class="ad-sec">Installed · ${l.length}<small>Order: whose details and catalogs come first${stLine}</small></div>`;
   html += l.map((a, i) => addonRow(a, i)).join('');
+  html += G.missing().map((s) => `<div class="arow fx" tabindex="-1" data-act="ad:suggest" data-sid="${esc(s.id)}"><span class="grow" style="min-width:0">Rapt suggests ${esc(s.name)}<div class="t-cap" style="margin-top:0">${esc(s.why)}</div></span><span class="av">${ic('plus', 'sm')}Add</span></div>`).join('');
   if (st && !st.signedOut) html += `<div class="arow fx" tabindex="-1" data-act="ad:stremio" style="margin-top:8px"><span class="grow" style="min-width:0">Stremio account<div class="t-cap" style="margin-top:0">${st.keep === false ? 'Signed in · not kept in step' : 'Signed in · add-ons you install in Stremio show up here'}</div></span><span class="av">Sign out ${ic('chevR', 'sm')}</span></div>`;
   return html;
 }
@@ -55,6 +58,7 @@ export function addonsAct(act, el, draw) {
   if (act === 'ad:add') return ways();
   if (act === 'ad:resign') return stremioCode();
   if (act === 'ad:stremio') return stremioOut();
+  if (act === 'ad:suggest') { const s = G.missing().find((x) => x.id === el.dataset.sid); if (s) G.add(s).then((r) => { toast(r.text, 4000); redraw(); }); return; }
   if (act === 'ad:open') { const a = A.byKey(el.dataset.ad); if (a) sheet(a); }
 }
 // Hold OK on an add-on row: Move (focused) · Turn off / on · Set up again on your phone · Remove (SPEC 3.1)
@@ -147,6 +151,7 @@ function sheet(a) {
 }
 
 // ---------- adding one: the four ways (SPEC 3.2) ----------
+export function addWays(draw) { redraw = draw; ways(); }   // (the setup page, first.js)
 function ways() {
   const phone = A.phonePageReady();
   const row = (act, icon, a, b, extra = '', dis = false) => `<div class="ad-lr fx${dis ? ' dis' : ''}" tabindex="-1" data-act="${act}"><span class="ico">${icon}</span><span class="grow"><span class="a">${a}</span><span class="b">${b}</span></span>${extra}</div>`;
@@ -281,7 +286,10 @@ async function found() {
       ov.close(false); closeTop();
       redraw();
       if (chosen.length) toast(`${chosen.length} add-on${chosen.length > 1 ? 's' : ''} added from your Stremio account`);
-      requestAnimationFrame(() => focus(document.querySelector('[data-screen="account"] .ad-row') || document.querySelector('[data-screen="account"] .arow')));
+      requestAnimationFrame(() => {
+        if (current() === 'account') focus(document.querySelector('[data-screen="account"] .ad-row') || document.querySelector('[data-screen="account"] .arow'));
+        G.offer(confirmMenu, (t) => toast(t, 4000), () => redraw());
+      });
       return;
     }
     draw(); scrollList(ov.el); focus(step.querySelector(at));

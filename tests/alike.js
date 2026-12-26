@@ -19,7 +19,7 @@ const APPS = {
 async function signIn(p, app, { ev, wait }) {
   if (app === 'tv') { await require('./tv/signin.js')({ p, key: async (k, n = 1, w = 120) => { for (let i = 0; i < n; i++) { await p.keyboard.press(k); await p.waitForTimeout(w); } } }); await p.waitForTimeout(1500); return; }
   await wait(() => document.querySelector('[data-act="noacct"]') || document.querySelector('#siServer'));
-  await ev(() => document.querySelector('[data-act="noacct"]')?.click());
+  await ev(() => ['noacct', 'hubtv'].forEach((a) => document.querySelector(`[data-act="${a}"]`)?.click()));
   await wait(() => document.querySelector('#siServer'));
   await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo');
   await ev(() => document.querySelector('#siGo').click());

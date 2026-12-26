@@ -115,7 +115,7 @@ export default function lib(kind) {
   const lastTag = () => B.tags(view.f, kind).pop();
   function drawGrid(focusIdx) {
     if (!anyStreamAddon()) {
-      setState(`<div class="state big" style="position:relative;margin:24px auto 0;left:0;width:620px"><div class="ico">${ic('film')}</div><b>Films and series come from your add-ons</b><p>Add a Stremio add-on for films and series. Your provider stays your live TV.</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="addons">Add an add-on</span></span></div>`);
+      setState(`<div class="state big" style="position:relative;margin:24px auto 0;left:0;width:620px"><div class="ico">${ic('film')}</div><b>Films and series come from your add-ons</b><p>Add a Stremio add-on that plays films. Rapt brings the posters, details, ratings and subtitles itself.</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="addons">Add an add-on</span></span></div>`);
       grid.style.transform = `translateY(${TOP0}px)`;
       return;
     }

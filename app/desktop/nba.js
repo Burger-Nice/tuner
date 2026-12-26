@@ -7,6 +7,7 @@
 // goes through games.js; the seen store is this phone's own (SPEC 0.9: it starts empty and over-hides).
 import { hm, teamPalette } from '../tv/js/util.js';
 import { on, settings, saveSettings } from '../tv/js/state.js';
+import { noProvider } from '../tv/js/noprov.js';
 import { ensure } from '../tv/js/catalog.js';
 import { nba, startNba, myGame, favTeam, isMine, clockVars, show, bestChannel, findFeeds, feedsNow, dayGames, dayLabel, recordFor, hidden, shielded, behindReplay, heldLive, retryScores, gameById, ordinal, liveByClock, setShield, shieldMode } from '../tv/js/games.js';
 import { peek, want, failed, fetchedAt } from '../tv/js/league.js';
@@ -74,7 +75,7 @@ function heroModel(g0) {
     m.acts = [['live', 'Watch live', true]];
     if (row?.kind === 'live-tipoff' || replaysOf(g0)?.length) m.acts.push(['tipoff', 'From tip-off', false]);
     m.acts.push(shield ? ['reveal', 'Reveal score', false] : ['game', 'Game page', false]);
-    m.cap = ch ? `On ${chanWord(g0, ch)}${feedsNow(g0).length > 1 ? ` · ${feedsNow(g0).length - 1} more channel${feedsNow(g0).length > 2 ? 's' : ''}` : ''}` : 'Looking for the channel…';
+    m.cap = ch ? `On ${chanWord(g0, ch)}${feedsNow(g0).length > 1 ? ` · ${feedsNow(g0).length - 1} more channel${feedsNow(g0).length > 2 ? 's' : ''}` : ''}` : noProvider() ? '' : 'Looking for the channel…';
     return m;
   }
   m.ey = ['Your team', `NBA · ${shield ? 'Ended' : 'Final'}`];
@@ -88,7 +89,7 @@ function heroModel(g0) {
 function deskActs(m, g0) {
   const acts = [...m.acts];
   if (g0.state === 'pre') acts.splice(acts[0]?.[0] === 'live' ? 1 : 0, 0, ['remind', rem.isSet(g0) ? 'Reminder set' : 'Remind me', false]);
-  if (g0.state !== 'post') acts.push(['mv', 'Multiview', false]);
+  if (g0.state !== 'post' && !noProvider()) acts.push(['mv', 'Multiview', false]);
   return acts;
 }
 function heroHtml(g0) {
@@ -246,7 +247,7 @@ function cardMenu(g) {
         g.state === 'in' ? { label: 'Watch live', icon: 'play', key: 'Shift Enter', run: () => playGame(g) } : null,
         hlRow(g),
         g.state === 'in' || (g.state === 'post' && canReplay(g)) ? { label: 'From tip-off', icon: 'tipoff', run: () => watchFromTipoff(g) } : null,
-        g.state !== 'post' ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null,
+        g.state !== 'post' && !noProvider() ? { label: 'Add to multiview', icon: 'grid', key: 'Ctrl M', run: () => import('./multiview.js').then((m) => m.addGame(g)) } : null,
         g.state === 'pre' ? { label: rem.isSet(g) ? 'No reminder' : 'Remind me', icon: 'bell', key: 'Ctrl R', run: () => rem.toggle(g).then(draw) } : null,
         { label: 'Game page', icon: 'chevR', run: () => push('game', { id: g.id }) },
         { label: `${g.away.name} page`, lead: crestImg(team(g.away), 28), run: () => push('team', { abbr: g.away.abbr }) },

@@ -7,6 +7,7 @@
 // goes through games.js; the seen store is this phone's own (SPEC 0.9: it starts empty and over-hides).
 import { hm, teamPalette } from '../tv/js/util.js';
 import { on, settings, saveSettings } from '../tv/js/state.js';
+import { noProvider } from '../tv/js/noprov.js';
 import { ensure } from '../tv/js/catalog.js';
 import { nba, startNba, myGame, favTeam, isMine, clockVars, show, bestChannel, findFeeds, feedsNow, dayGames, dayLabel, recordFor, hidden, shielded, behindReplay, heldLive, retryScores, gameById, ordinal, liveByClock, setShield, shieldMode } from '../tv/js/games.js';
 import { peek, want, failed, fetchedAt } from '../tv/js/league.js';
@@ -70,7 +71,7 @@ function heroModel(g0) {
     m.acts = [['live', 'Watch live', true]];
     if (row?.kind === 'live-tipoff' || replaysOf(g0)?.length) m.acts.push(['tipoff', 'From tip-off', false]);
     m.acts.push(shield ? ['reveal', 'Reveal score', false] : ['game', 'Box score', false]);
-    m.cap = ch ? `On ${cleanCh(ch.name).replace(/^([^:]{2,10}):\s.{12,}$/, '$1')}${feedsNow(g0).length > 1 ? ` · ${feedsNow(g0).length - 1} more channel${feedsNow(g0).length > 2 ? 's' : ''}` : ''}` : 'Looking for the channel…';
+    m.cap = ch ? `On ${cleanCh(ch.name).replace(/^([^:]{2,10}):\s.{12,}$/, '$1')}${feedsNow(g0).length > 1 ? ` · ${feedsNow(g0).length - 1} more channel${feedsNow(g0).length > 2 ? 's' : ''}` : ''}` : noProvider() ? '' : 'Looking for the channel…';
     return m;
   }
   m.ey = ['Your team', `NBA · ${shield ? 'Ended' : 'Final'}`];

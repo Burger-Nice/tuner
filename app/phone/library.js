@@ -23,7 +23,7 @@ function draw() {
   if (!el) return;
   const segs = [['movie', 'Movies'], ['series', 'Series'], ['saved', 'Saved']].map(([k, l]) => `<button class="${k === seg ? 'sel' : ''}" data-seg="${k}">${l}</button>`).join('');
   const top = `<div class="ph-top"><h1>Library</h1><span class="sp"></span><button class="ib" data-act="search" aria-label="Search">${ic('search')}</button>${avatar()}</div><div class="lb-seg">${segs}</div>`;
-  if (seg !== 'saved' && !anyStreamAddon()) { el.innerHTML = `${top}<div class="state"><b>No add-ons</b><p>Films and series come from your Stremio add-ons. Add one from Stremio.</p><button class="ghost" data-act="addons">Account › Add-ons</button></div>`; return; }
+  if (seg !== 'saved' && !anyStreamAddon()) { el.innerHTML = `${top}<div class="state st-live"><span class="ico">${ic('film')}</span><b>Add where your films and series come from</b><p>Rapt reads them from your Stremio add-ons. Add one that plays films and this page fills up.</p><button class="pill noicon" data-act="addons">Open Add-ons</button></div>`; return; }
   const sh = seg === 'saved' ? null : shelfNow(), n = sh ? B.count(view.f) : 0;
   const chips = sh ? `<div class="chips lb-lists" style="margin-top:14px">${shelfList(seg).map((s) => `<button class="chip${s.key === sh.key ? ' sel' : ''}" data-shelf="${esc(s.key)}">${esc(s.label)}</button>`).join('')}</div>
     ${strip(seg, view.f, `<button class="ghost sm" data-act="filters">${ic('sliders')}Filters${n ? `<span class="cnt">${n}</span>` : ''}</button><button class="ghost sm" data-act="surprise" aria-label="Surprise me">${B.DICE}${n ? '' : 'Surprise me'}</button>`)}` : '';

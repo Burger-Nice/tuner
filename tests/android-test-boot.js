@@ -32,9 +32,9 @@ window.TUNER_TEST = true;
       const t0 = performance.now();
       report('boot', { bridge: !!window.Capacitor?.isNativePlatform?.(), ua: navigator.userAgent, size: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, modules: typeof window.__tunerTest, state: state() });
       await shot('welcome');
-      // airglow accounts (design/ui-v1/accounts-v1): the first screen leads with the phone; the code screen against the
+      // airglow accounts (design/ui-v1/accounts-v1): the phone is the first screen's second button; the code screen against the
       // local Worker; the Keystore-wrapped store on a real Android
-      check('first screen leads with Sign in on your phone', document.activeElement?.dataset?.act === 'phone');
+      check('first screen leads with Get started', document.activeElement?.dataset?.act === 'noacct' && !!$('[data-act="phone"]'));
       try {
         const nat = (await import('./tv/js/native.js')).native;
         await nat.secret.set('ci-test', 'kept');
@@ -58,13 +58,15 @@ window.TUNER_TEST = true;
         const g = await lit('/_got'), c = g.got.filter((x) => x.path === 'ambilight/cached').map((x) => x.body);
         check('Ambilight: three pulses in Memphis blue and gold, then back to the picture', fl.state === 'ok' && c.length === 6 && c[0].b === 255 && c[2].r === 255 && g.mode === 'internal', { fl: JSON.stringify(fl), got: JSON.stringify(g) });
       } catch (e) { check('Ambilight: found on the TV itself', false, { error: String(e) }); }
-      await press(['DPAD_CENTER'], 'account-code', 2500);
+      await press(['DPAD_RIGHT', 'DPAD_CENTER'], 'account-code', 2500);
       await until(() => /^[A-Z]{6}$/.test([...document.querySelectorAll('#agCode span')].map((x) => x.textContent).join('')), 15000);
       check('the code screen shows six letters and the QR', /^[A-Z]{6}$/.test([...document.querySelectorAll('#agCode span')].map((x) => x.textContent).join('')) && !!$('.ag-qr svg'));
       await shot('account-code');
       await press(['BACK'], 'account-back', 600);
       check('Back returns to the choices', !!$('[data-act="phone"]'));
-      await press(['DPAD_RIGHT', 'DPAD_CENTER'], 'without-an-account', 600);
+      await press(['DPAD_CENTER'], 'setup-page', 600);
+      check('Get started: the setup page, on Live TV', document.activeElement?.dataset?.act === 'hubtv' && state()?.acc);
+      await press(['DPAD_CENTER'], 'without-an-account', 600);
 
       // Sign in: the keyboard comes up only on OK, Back puts it away again.
       await press(['DPAD_CENTER'], 'type-it-here');

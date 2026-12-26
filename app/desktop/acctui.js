@@ -8,6 +8,8 @@ import { restore as restoreSnap } from '../tv/js/account/merge.js';
 import { afterSignIn, accountProvider, localOnly } from '../tv/js/account/flow.js';
 import { switchTo } from '../tv/js/session.js';
 import { toast } from '../tv/js/ui.js';
+import { noProvider } from '../tv/js/noprov.js';
+import { username, setUsername, clean, MAX } from '../tv/js/username.js';
 import { ic, esc, go, sheet, confirm, radio, isShown } from './ui.js';
 
 const PC = !!window.tuner, ON = PC ? 'PC' : 'iPhone';
@@ -21,7 +23,7 @@ export const showToggle = (root, b) => { const i = root.querySelector(`#${b.data
 export function cardHtml(mode, st) {
   const err = st.err ? `<div class="si-err">${esc(st.err)}</div>` : '';
   if (mode === 'key') {
-    return `<div class="si-steps"><span>1 · Account</span><span class="cur">2 · Recovery</span><span>3 · Provider</span></div><div class="si-card"><h2><span class="ico">${ic('key')}</span>Your recovery key</h2>
+    return `<div class="si-steps"><span>1 · Account</span><span class="cur">2 · Recovery</span><span>3 · Set up</span></div><div class="si-card"><h2><span class="ico">${ic('key')}</span>Your recovery key</h2>
       <p>If you forget your password, this key is the only way back in. Rapt can't read what it keeps for you, so it can't reset it. Write it down or save it in Passwords.</p>
       <div class="ag-key">${st.key.split('-').map((g) => `<span>${esc(g)}</span>`).join('')}</div>
       <div class="ag-btns"><button class="ghost" data-act="rkcopy">Copy</button><button class="ghost" data-act="rksave">${PC ? 'Save as…' : 'Save to Files'}</button></div>
@@ -30,8 +32,8 @@ export function cardHtml(mode, st) {
       <div class="ag-cap" style="margin-top:10px">You can see it again later in Account › Rapt account › Recovery key; your password unlocks it. A new key can be made there too, which retires this one.</div></div>`;
   }
   if (mode === 'up') {
-    return `<div class="si-steps"><span class="cur">1 · Account</span><span>2 · Recovery</span><span>3 · Provider</span></div><div class="si-card"><h2><span class="ico">${ic('user')}</span>Create an account</h2>
-      <form onsubmit="return false" autocomplete="on">${field('agInv', 'Invite code', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"')}${field('agEmail', 'Email', EMAIL)}${field('agName', 'Name (optional)', 'type="text" autocomplete="nickname"')}${field('agPw', 'Password · 12 characters or more', 'type="password" autocomplete="new-password"')}
+    return `<div class="si-steps"><span class="cur">1 · Account</span><span>2 · Recovery</span><span>3 · Set up</span></div><div class="si-card"><h2><span class="ico">${ic('user')}</span>Create an account</h2>
+      <form onsubmit="return false" autocomplete="on">${field('agInv', 'Invite code', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"')}${field('agEmail', 'Email', EMAIL)}${field('agName', 'Username', `type="text" maxlength="${MAX}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="nickname" placeholder="What Rapt calls you" value="${esc(username())}"`)}${field('agPw', 'Password · 12 characters or more', 'type="password" autocomplete="new-password"')}
       ${err}<button class="pill noicon" data-act="agUp" style="width:100%;margin-top:14px">${st.busy ? 'Making your keys…' : 'Continue'}</button></form>
       <div class="ag-cap" style="margin-top:10px">Your password never leaves this ${ON}: it unlocks everything here. Rapt's server keeps only locked copies it can't open.</div>
       <button class="ag-link" data-act="agIn">I have an account · Sign in</button></div>`;
@@ -46,7 +48,7 @@ export function cardHtml(mode, st) {
     <form onsubmit="return false" autocomplete="on">${field('agEmail', 'Email', EMAIL)}${field('agPw', 'Password', 'type="password" autocomplete="current-password" enterkeyhint="go"')}
     ${err}<button class="pill noicon" data-act="agGo" style="width:100%;margin-top:14px">${st.busy ? 'Signing in…' : 'Sign in'}</button></form>
     <button class="ag-link" data-act="agForgot">Forgot it? Use your recovery key</button></div>
-    <div class="si-next" style="display:flex;flex-direction:column;gap:10px;align-items:stretch"><button class="ghost" data-act="agUpOpen">Create an account with an invite</button><button class="ghost" data-act="noacct">Use Rapt without an account</button></div>`;
+    <div class="si-next" style="display:flex;flex-direction:column;gap:10px;align-items:stretch"><button class="ghost" data-act="agUpOpen">Create an account with an invite</button><button class="ghost" data-act="noacct">${S.acc ? 'Not now' : 'Use Rapt without an account'}</button></div>`;
 }
 // The phone's merge question (02's words)
 export function askMergePhone(sum) {
@@ -66,8 +68,8 @@ export function askMergePhone(sum) {
 export async function finishSignIn(onNoProvider) {
   try { await afterSignIn(askMergePhone); } catch (e) { toast(e.code === 'offline' ? 'Signed in · it syncs when Rapt\'s server answers' : e.message); }
   const pending = takePending();
-  if (!S.acc) { const p = accountProvider(); if (p) { try { await switchTo(p); } catch (e) { toast(e.message); } } }
-  if (S.acc) go('home'); else onNoProvider?.();
+  if (!S.acc || noProvider()) { const p = accountProvider(); if (p) { try { await switchTo(p); } catch (e) { toast(e.message); } } }
+  if (S.acc && !noProvider()) go('home'); else onNoProvider?.();
   if (pending) setTimeout(() => approveSheet(pending.code, pending.k), 400);
 }
 
@@ -117,13 +119,30 @@ export async function approveSheet(code, k = '') {
 }
 
 // ---------- Account's group (SPEC 3.2) ----------
+const userRow = (row) => row({ icon: 'edit', t: 'Username', s: 'What Rapt calls you, and the letter in the corner', v: esc(username() || 'Not set'), act: 'agUser' });
+function usernameSheet(redraw) {
+  const s = sheet(`<h3>Your username</h3><p class="tx">What Rapt calls you, and the letter in the corner. ${acct.me() ? 'It follows your account to every device. You still sign in with your email.' : `It stays on this ${ON} until you have a Rapt account.`}</p><div style="padding:0 ${PC ? 24 : 16}px"><div class="si-in"><input id="agun" maxlength="${MAX}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="nickname" value="${esc(username())}"></div><div class="si-err" id="agune" hidden>Type a username first</div></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Save</button></div>`, {
+    center: PC,
+    onClick: (a, t, close) => {
+      if (a === 'no') return close();
+      if (a !== 'ok') return;
+      const n = clean(s.el.querySelector('#agun').value);
+      if (!n && acct.me()) { s.el.querySelector('#agune').hidden = false; return; }
+      setUsername(n); close(); redraw();
+    },
+  });
+  const i = s.el.querySelector('#agun');
+  i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); s.el.querySelector('[data-act="ok"]').click(); } });
+  setTimeout(() => i.focus(), PC ? 30 : 300);
+}
 export function groupRows(row) {
   const m = acct.me();
-  if (!m) return [row({ icon: 'user', g: true, t: 'Sign in to Rapt', s: 'Your provider, add-ons, Saved and history on every screen you own', act: 'agSignin' })];
+  if (!m) return [row({ icon: 'user', g: true, t: 'Sign in to Rapt', s: 'Your provider, add-ons, Saved and history on every screen you own', act: 'agSignin' }), userRow(row)];
   const y = Y.syncStatus();
   const line = y.state === 'syncing' ? 'Syncing…' : y.state === 'offline' ? `Last synced ${y.lastSync ? ago(y.lastSync) : 'never'} · offline` : y.state === 'error' ? Y.problemText(y) : y.lastSync ? `Synced ${ago(y.lastSync)}` : 'Not synced yet';
   return [
     row({ icon: 'user', g: true, t: esc(acct.displayName() || m.email), s: esc(m.email), v: 'Signed in', vcls: 'ok', chev: false }),
+    userRow(row),
     row({ icon: 'refresh', t: esc(line), s: 'Provider logins, Stremio add-ons, TMDB key, Saved, history, Home rows, your settings', v: 'Sync now', act: 'agSync' }),
     y.held ? row({ icon: 'info', t: 'Some changes weren\'t synced', s: `${y.held} deletions wait for a confirm`, act: 'agHeld' }) : '',
     row({ icon: 'phone', t: 'Devices', act: 'agDevices' }),
@@ -153,6 +172,7 @@ const showKey = (key, title) => sheet(`<h3>${esc(title)}</h3><div class="agp"><d
   onClick: (a) => { if (a === 'copy') { navigator.clipboard?.writeText(key); toast('Copied'); } },
 });
 export async function groupAct(a, redraw) {
+  if (a === 'agUser') return usernameSheet(redraw);
   if (a === 'agSignin') return go('signin', { acct: 'in' });
   if (a === 'agSync') { Y.syncNow().then(() => { const y = Y.syncStatus(); toast(y.error ? acct.WORDS[y.error] || 'Not synced' : 'Synced'); redraw(); }); return; }
   if (a === 'agHeld') return radio('Deletions waiting', [{ v: 'sync', l: 'Sync them', sub: 'Delete them everywhere' }, { v: 'undo', l: 'Undo them', sub: 'Bring them back here' }], null, (v) => (v === 'sync' ? Y.syncHeld() : Y.undoHeld()).then(redraw), { sub: 'One change would have removed most of a list on every device, so Rapt held it back.' });

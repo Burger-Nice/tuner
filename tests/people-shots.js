@@ -23,7 +23,7 @@ async function run(b, app) {
   const D = 'section[data-screen="detail"]:not([hidden])', N = 'section[data-screen="person"]:not([hidden])';
   await p.goto(A.url); await wait(A.ready);
   await wait(() => document.querySelector('[data-act="noacct"]') || document.querySelector('#siServer'));
-  await ev(() => document.querySelector('[data-act="noacct"]')?.click()); await wait(() => document.querySelector('#siServer'));
+  await ev(() => ['noacct', 'hubtv'].forEach((a) => document.querySelector(`[data-act="${a}"]`)?.click())); await wait(() => document.querySelector('#siServer'));
   await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo'); await ev(() => document.querySelector('#siGo').click());
   await wait(() => window.__tunerTest.state().acc, 0, 15000); await wait(() => document.querySelector('[data-act="done"]'), 0, 8000); await ev(() => document.querySelector('[data-act="done"]')?.click()); await p.waitForTimeout(1000);
   const open = (slug) => { const x = T.bySlug(slug); return ev(async ({ app, x }) => (await import(`/${app}/detail.js`)).openTitle({ kind: x.type, id: x.imdb, imdb: x.imdb, tmdb: x.tmdb, name: x.name, year: x.year, genres: x.genres, poster: '' }), { app, x }); };

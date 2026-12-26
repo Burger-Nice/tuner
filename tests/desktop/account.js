@@ -25,7 +25,7 @@ const check = (name, ok, d = '') => { results.push({ ok: !!ok }); console.log(`$
   await p.goto(APP);
   await wait(() => document.querySelector('[data-act="noacct"]'));
   // life without an account first: the provider
-  await p.click('[data-act="noacct"]'); await wait(() => document.querySelector('#siServer'));
+  await p.click('[data-act="noacct"]'); await p.click('[data-act="hubtv"]'); await wait(() => document.querySelector('#siServer'));
   await p.fill('#siServer', 'http://127.0.0.1:8899'); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo'); await p.click('#siGo');
   await wait(() => document.querySelector('[data-act="done"]')); await p.click('[data-act="done"]'); await p.waitForTimeout(1500);
   // then Account › airglow account › Sign in

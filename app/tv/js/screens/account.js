@@ -11,7 +11,9 @@ import { FLASH, canFlash, flashMode, flashMenu, tryFlash } from '../scoreflash.j
 import { accountFacts, switchTo, signOut, removeAccount } from '../session.js';
 import { go, current } from '../router.js';
 import { focus } from '../focus.js';
-import { radioMenu, confirmMenu, toast, openOverlay, scrollList } from '../ui.js';
+import { radioMenu, confirmMenu, toast, openOverlay, scrollList, fieldKeys } from '../ui.js';
+import { noProvider, WORDS } from '../noprov.js';
+import { username, setUsername, clean, MAX } from '../username.js';
 import { sfx } from '../sfx.js';
 import { connectionCheck, lastConnCheck } from '../conncheck.js';
 import { reportsAvailable, setReports, sendNow } from '../reports.js';
@@ -61,11 +63,13 @@ let devCount = null;
 function acctBody() {
   const m = acct.me();
   if (!m) return `<div class="t-title" style="margin-bottom:10px">Rapt account</div>
-    ${row('acctin', 'Sign in on your phone', more(''), 'Your provider, add-ons, Saved and history on every screen you own')}`;
+    ${row('acctin', 'Sign in on your phone', more(''), 'Your provider, add-ons, Saved and history on every screen you own')}
+    ${row('username', 'Username', more(username() || 'Not set'), 'What Rapt calls you, and the letter in the corner')}`;
   const y = Y.syncStatus();
   const syncT = y.state === 'syncing' ? 'Syncing…' : y.state === 'offline' ? `Last synced ${y.lastSync ? ago(y.lastSync) : 'never'} · offline` : y.state === 'error' ? Y.problemText(y) : y.lastSync ? `Synced ${ago(y.lastSync)}` : 'Not synced yet';
   return `<div class="t-title" style="margin-bottom:10px">Rapt account</div>
     ${row('acctdevices', esc(acct.displayName() || m.email), `<span class="pill-ok">${ic('check', 'sm')}Signed in</span>`, esc(m.email))}
+    ${row('username', 'Username', more(username()), 'What Rapt calls you, and the letter in the corner. You sign in with your email')}
     ${row('acctsync', esc(syncT), more(y.state === 'offline' ? '' : 'Sync now'), WHAT, y.state === 'offline')}
     ${y.held ? row('acctheld', 'Some changes weren\'t synced', more(`${y.held} deletions wait for a confirm`), 'Sync them, or Undo them') : ''}
     ${row('acctdevices', 'Devices', more(devCount == null ? '' : String(devCount)), esc(acct.deviceInfo().name + ' · this TV'))}
@@ -114,6 +118,11 @@ function body() {
   const s = settings();
   if (group === 'acct') return acctBody();
   if (group === 'provider') {
+    const tmdb = row('tmdb', 'TMDB key', more(TMDB.keyLabel()), TMDB.tmdbKey() && !TMDB.hasKey() ? 'TMDB refused this key · set it again' : TMDB.tmdbKey() ? tmdbLine() : 'Your own free key: better rows on Home and in Movies and Series');
+    if (noProvider()) return `<div class="t-title" style="margin-bottom:10px">Provider</div>
+      ${row('add', WORDS.add, ic('plus', 'sm'), 'Live TV, its guide and the games you watch come from your TV provider')}
+      ${S.accounts.length ? row('switch', 'Use a saved one', more(S.accounts.map((a) => a.name).join(' · ').slice(0, 30))) : ''}
+      ${tmdb}`;
     const f = accountFacts();
     const name = S.acc ? (S.acc.type === 'xtream' ? host(S.acc.server) : S.acc.name) : '';
     const exp = f.exp ? `${f.ended ? 'Ended' : 'Expires'} ${f.exp.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}${f.ended ? ' · Renew it with your provider' : ` · ${f.days} day${f.days === 1 ? '' : 's'} left`}` : '';
@@ -124,7 +133,7 @@ function body() {
       ${row('add', 'Add account', ic('plus', 'sm'))}
       ${row('guidecheck', 'Check the guide', more(short(lastCh()?.name || 'No channel yet', 28)), 'What your provider sends for the last channel you watched')}
       ${row('conncheck', 'Check the connection', more('Run'), 'Tests your Wi-Fi, internet and provider, and how fast a channel arrives')}
-      ${row('tmdb', 'TMDB key', more(TMDB.keyLabel()), TMDB.tmdbKey() && !TMDB.hasKey() ? 'TMDB refused this key · set it again' : TMDB.tmdbKey() ? tmdbLine() : 'Your own free key: better rows on Home and in Movies and Series')}
+      ${tmdb}
       ${row('refresh', 'Refresh channels and guide', esc(catalog.live?._at ? `Updated ${new Date(catalog.live._at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}` : ''))}
       ${S.acc?.pid && acct.me() ? row('signout', 'Remove provider', ic('chevR', 'sm'), 'From your Rapt account, on every device') : row('signout', 'Sign out', ic('chevR', 'sm'))}`;
   }
@@ -213,6 +222,18 @@ function draw() {
   setHtml(el, `<div class="abs" data-col data-mem="off" data-entry=".gl.sel" style="left:48px;top:90px;width:200px">${side}</div><div class="abs" style="left:260px;top:84px;width:658px;height:435px;padding:6px 12px;box-sizing:border-box;overflow:hidden"><div class="inner" data-col data-mem="off" data-entry="${group === 'addons' ? addonsEntry : '.arow:not(.dis)'}" style="transition:transform 200ms var(--a-ease);transform:translateY(${-scroll}px)">${body()}</div></div>`);
 }
 
+// The username (username.js): one field, the TV keyboard on OK
+function usernameScreen() {
+  const ov = openOverlay(`<div class="ad-full"><div class="abs t-head" style="left:48px;top:64px">Your username</div>
+    <div class="abs t-body" style="left:48px;top:104px;width:620px;color:var(--a-text-2)">What Rapt calls you, and the letter in the corner. ${acct.me() ? 'It follows your account to every device.' : 'It stays on this TV until you have a Rapt account.'}</div>
+    <div class="abs" data-col style="left:48px;top:160px;width:520px"><div class="fld" data-row><div class="fl">Username</div><input class="field fx" tabindex="-1" id="unField" type="text" maxlength="${MAX}" readonly spellcheck="false" autocomplete="off" style="width:100%"></div></div>
+    <div class="abs row-flex" data-row style="left:48px;top:262px;gap:14px"><span class="btn fx" tabindex="-1" data-act="go" style="transform-origin:0 50%">Save</span><span class="t-cap">OK on the field opens the keyboard. Back leaves it as it was</span></div></div>`, {
+    scrim: false, focusSel: '#unField',
+    onClick: (x) => { if (x !== 'go') return; const n = clean(f.value); if (!n && acct.me()) return toast('Type a username first'); setUsername(n); ov.close(); draw(); },
+  });
+  const f = ov.el.querySelector('#unField'); f.value = username();
+  fieldKeys(ov.el, ['unField'], () => ov.el.querySelector('[data-act="go"]'));
+}
 // A toggle row's sound: on is bright, off is dim (replaces the OK sound for that press).
 const flip = (on) => sfx.request(on ? 'toggle-on' : 'toggle-off');
 
@@ -256,6 +277,7 @@ function act(a) {
       try { await switchTo(x); go('home'); } catch (e) { toast(e.message, 5000); }
     } });
   } else if (a === 'add') go('first', { add: true });
+  else if (a === 'username') usernameScreen();
   else if (a === 'refresh') { toast('Refreshing channels, movies and series…'); refreshNow().then(() => { resetGuides(); draw(); toast('Channels are up to date'); }).catch((e) => toast(e.message, 5000)); }
   else if (a === 'signout') confirmMenu(S.acc?.pid && acct.me()
     ? { title: 'Remove this provider?', text: `Rapt forgets ${S.acc?.name || 'this provider'} on every device signed in to your account. Its saved channels and progress go with it.`, yes: 'Remove', onYes: () => { const x = S.acc; signOut(); if (x) removeAccount(x); go('first', { provider: true }); } }

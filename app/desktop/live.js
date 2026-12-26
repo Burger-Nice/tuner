@@ -6,7 +6,8 @@
 // channel). Mouse: hover answers, click tunes now (or shows later), double-click tunes, drag pans time, the wheel is
 // channels (Shift: time, Ctrl: the scale), right-click is the channel menu. Keyboard: the guide's keys (keys.js).
 import { hm, leftText, teamPalette, esc as esc0 } from '../tv/js/util.js';
-import { S, on, store, scoped, favList, toggleFav, isFav } from '../tv/js/state.js';
+import { S, on, emit, store, scoped, favList, toggleFav, isFav } from '../tv/js/state.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideFor, guideNow, guideFailed, onNow, pastFor, pastNow } from '../tv/js/guide.js';
 import { myGame, gameOn, feedsNow, findFeeds, liveGames, bestChannel, favTeam, show, recordFor } from '../tv/js/games.js';
@@ -94,7 +95,10 @@ function rowHtml(ch, i, d) {
 }
 function draw() {
   if (!el) return;
-  if (!S.acc) { el.innerHTML = '<div class="ph-top"><h1>Live</h1></div><div class="state"><b>Sign in to watch</b><p>Live TV comes from your provider.</p></div>'; return; }
+  if (!S.acc || noProvider()) {
+    el.innerHTML = `<div class="ph-top"><h1>Live</h1></div><div class="state st-live"><div class="ico">${ic('tv')}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><button class="pill noicon" data-act="addprov">${WORDS.add}</button></div>`;
+    return;
+  }
   if (!catalog.live) { el.innerHTML = '<div class="ph-top"><h1>Live</h1></div><div class="gd-loading"><span class="spin"></span>Loading channels…</div>'; ensure('live').then(() => { rebuild(); draw(); }).catch(() => {}); return; }
   if (!t0) t0 = nowAligned();
   const gs = groups();
@@ -190,6 +194,7 @@ function favWithUndo(ch) {
 let lastFav = null;
 document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.key.toLowerCase() === 'z' && lastFav && Date.now() - lastFav.at < 8000 && isShown('live')) { toggleFav(lastFav.ch); lastFav = null; rebuild(); drawGrid(); } });
 function click(e) {
+  if (e.target.closest('[data-act="addprov"]')) return emit('add-provider');
   const b = e.target.closest('[data-act]');
   if (b) return act(b.dataset.act, b);
   const gch = e.target.closest('[data-g]');

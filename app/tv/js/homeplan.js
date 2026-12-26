@@ -9,6 +9,7 @@ import { nba, myGame, heldLive } from './games.js';
 import { morningGame, WINDOW } from './catchup.js';
 import { anyStreamAddon } from './imdb.js';
 import * as R from './rows.js';
+import { noProvider, WORDS } from './noprov.js';
 import * as SH from './shelves.js';
 import * as TM from './tmdb.js';
 
@@ -118,10 +119,10 @@ export function liveReason(r, items) {
   if (r.live === 'saved') return `${items.length} title${items.length === 1 ? '' : 's'} you have not started`;
   if (r.live === 'library') return 'OK opens the shelf';
   if (r.live === 'channels') return 'Saved and recent';
-  if (r.live === 'noaddons') return 'Add a Stremio add-on for films and series';
+  if (r.live === 'noaddons') return noProvider() ? WORDS.home[1] : 'Add a Stremio add-on for films and series';
   return r.reason || '';
 }
-export const NAMES = { yourshows: 'Continue watching', nba: 'Tonight in the NBA', saved: 'Saved', library: 'Browse your library', channels: 'Channels', noaddons: 'Films and series' };
+export const NAMES = { yourshows: 'Continue watching', nba: 'Tonight in the NBA', saved: 'Saved', library: 'Browse your library', channels: 'Channels', get noaddons() { return noProvider() ? 'Get set up' : 'Films and series'; } };
 // The rows on the page now: the engine's, the live ones that have something; an empty row is absent
 export function shownRows(page) {
   const p = page?.rows || [];

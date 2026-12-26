@@ -48,7 +48,7 @@ const svg = (w) => ({ status: w === 120 ? 404 : 200, contentType: 'image/svg+xml
   if (which === 'tv') await require('./tv/signin.js')({ p, key });
   else {
     await until(() => ev(() => !!document.querySelector('[data-act="noacct"], #siServer')));
-    await ev(() => document.querySelector('[data-act="noacct"]')?.click());
+    await ev(() => ['noacct', 'hubtv'].forEach((a) => document.querySelector(`[data-act="${a}"]`)?.click()));
     await p.waitForSelector('#siServer');
     await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo');
     await ev(() => document.querySelector('#siGo').click());
