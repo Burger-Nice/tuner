@@ -6,6 +6,7 @@ import { match } from './match.js';
 
 const cache = window.Core.cache, DAY = 864e5, MOST = 45;   // MOST: how many of the cast are looked at
 const casts = new Map(), nums = new Map(), boxes = new Map(), making = new Map();
+export const titleOf = (q) => keyOf(q);
 const keyOf = (q) => `${q.imdb}${q.kind === 'series' ? `:${+q.season || 0}:${+q.episode || 0}` : ''}`;
 
 /** q: { kind: 'movie' | 'series', imdb, season, episode } -> { people, from } or null when nobody could be asked */

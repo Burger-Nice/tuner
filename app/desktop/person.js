@@ -94,13 +94,13 @@ function order(k, top) { sort = k; draw(); if (top) fromStart(); }
 async function load() {
   const mine = ++my;
   loadSeen().then(() => { if (mine === my && d && isShown('person')) draw(); });
-  fail = false; d = P.personNow(who);
+  fail = false; d = P.hush(P.personNow(who), who);
   draw();
   if (d) return;
   let out = null;
   try { out = await P.person(who); } catch { /* said on the page */ }
   if (mine !== my) return;
-  d = out; fail = !out;
+  d = P.hush(out, who); fail = !out;
   if (isShown('person')) draw();
 }
 export default {

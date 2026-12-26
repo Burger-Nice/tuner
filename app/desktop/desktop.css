@@ -1668,8 +1668,15 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .who-ln.side.over::after { left: auto; right: -3px; }
 .pv-layer:not(.up) > :is(.who-tag, .who-ln) { display: none; }
 .who-may { font-style: normal; font-weight: 500; color: var(--a-text-3); }
-.who-row { cursor: default; }
-button.who-row { cursor: pointer; }
+.who-row { position: relative; cursor: default; }
+.who-row:focus-within { background: var(--a-surface-2); }
+.who-cover { position: absolute; z-index: 1; inset: 0; border-radius: 10px; }
+.who-part { position: relative; z-index: 2; display: block; margin: 0 0 0 -8px; padding: 0 8px; border-radius: 6px; font: 500 14px/22px var(--a-font-text); color: var(--a-text-2); }
+.who-part:hover, .who-part:focus-visible { background: var(--a-surface-3, rgba(243,239,230,.14)); color: var(--a-text-1); }
+.who-rows .who-row:not(:hover, :focus-within) .who-part { opacity: 0; }   /* (thirty of them would be all one sees) */
+.who-tag.guess b { font-weight: 600; }
+.who-tag.guess b, .who-row.hid .col > span { color: var(--a-text-2); }
+.lr.who-all { margin-top: 10px; }
 .who-say { margin: 12px; color: var(--a-text-2); }
 .who-res { flex: none; margin: 0 12px; }
 .who-say.none { margin: 6px 12px 12px; font: 650 16px/22px var(--a-font-text); color: var(--a-text-1); }

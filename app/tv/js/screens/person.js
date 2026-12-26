@@ -122,13 +122,13 @@ function setOrder(k, key) {
 async function load() {
   const mine = ++my, p = who;
   loadSeen().then(() => { if (mine === my && d && !el.hidden) draw(); });
-  fail = false; d = P.personNow(p);
+  fail = false; d = P.hush(P.personNow(p), who);
   draw();
   if (d) return;
   let out = null;
   try { out = await P.person(p); } catch { /* said on the page */ }
   if (mine !== my) return;
-  d = out; fail = !out;
+  d = P.hush(out, who); fail = !out;
   if (el.hidden) return;
   draw();
   if (mayFocus() && !el.contains(document.activeElement)) focus(entry());

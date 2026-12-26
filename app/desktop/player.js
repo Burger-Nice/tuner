@@ -25,6 +25,7 @@ import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, fileSub, instea
 import { isPlaceholder } from '../tv/js/copies.js';
 import * as who from './who.js';
 import { openPerson } from './person.js';
+import { partOf } from '../tv/js/who/asked.js';
 
 const T = window.tuner || null;
 const MPV = T?.mpv || null;
@@ -472,7 +473,7 @@ function whoHtml() {
   const st = stageRect();
   return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, deep: st.h - 172, w: st.w }) : '';
 }
-const personPage = (p) => openPerson({ film: holdFilm(), role: p.role, tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
+const personPage = (p) => openPerson({ film: holdFilm(), role: partOf(p), tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
 function whoSheet() { if (film()) oneMenu('p-who', openWho); }
 function openWho() { if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide, seekBy); }
 // the picture beside the cast instead of under it, where the window has the room

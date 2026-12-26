@@ -92,6 +92,23 @@ anything was run). `SURE` 0.45, `MAYBE` 0.363, `GAP` 0.06:
 - The emulator: a photo with a face, a paused film copied and looked at, the names drawn and taken away.
 - `tests/who/measure.js` (workflow `who-measure`): real photos and film frames, section 5.
 
+## 6b. No spoilers (Biggi, 26 Dec 2026)
+
+A cast list can give a twist away: a character's name says who somebody really is. The app can't know when, so it is careful by
+itself, on all three apps:
+
+- **Who they play is not said.** The names are the actors'. "Show character" on somebody's row says it, for that one only
+  (TV: ▶ on the row; the iPhone: "Character" under the photo). It stays shown while the same title plays.
+- **Only who is in the picture is listed.** "Show full cast" brings the rest; an episode's guests are asked for once more after that.
+  The iPhone can't read its picture, so it shows no cast until "See the cast" is pressed.
+- **A face it isn't sure of has no name**, nor a photo: "Show a guess" says "Possibly …". Until then that person isn't missing from
+  the full cast, and their row there doesn't light the face either: by elimination it would say the same.
+- The search goes by name, the photo credits name only people on screen in the list, and a person's page opened from a paused film
+  doesn't say who they play in it, nor on that film's poster, unless it was asked for.
+
+Films' and series' own pages keep the characters: people open those to see who is in it. Rules: `app/tv/js/who/asked.js`
+(Windows, iPhone), `Who.java` (TV).
+
 ## 7. Design reviews
 
 Independent reviewer, out of 10, 25 Dec 2026:

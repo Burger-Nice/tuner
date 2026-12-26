@@ -32,6 +32,9 @@ class ListPanel extends Overlay {
         int indent;
         float progress = -1;
         String by;             // whose photo it is
+        boolean maybeHidden;   // somebody the app isn't sure of, not named yet
+        Runnable part;         // ▶ on a person: who they play
+        String subFocus;       // line 2 while it has the focus, where there is none to read at rest
         String[] pair;         // two buttons side by side in one row: ◀▶ goes between them, OK is pairOk with 0 or 1
         int at;                // the one of the two with the focus
         java.util.function.IntConsumer pairOk;
@@ -411,8 +414,9 @@ class ListPanel extends Overlay {
             else { a.setTypeface(it.radio || it.icon != null || it.quiet ? Ui.inter500 : Ui.inter650); a.setTextSize(it.quiet ? 14 : 16); }
             show(tickA, it.tickA);
             show(tickB, it.tickB);
-            show(rb, it.sub != null && !it.sub.isEmpty());
-            b.setText(it.sub);
+            String sub = focused && it.subFocus != null ? it.subFocus : it.sub;
+            show(rb, sub != null && !sub.isEmpty());
+            b.setText(sub);
             b.setTextColor(it.disabled && !it.info && !it.subLit ? Ui.T4 : Ui.T3);
             show(badge, it.badge != null);
             badge.setText(it.badge);

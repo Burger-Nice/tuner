@@ -2,7 +2,8 @@
 // Who is in the paused picture first (Windows), then the cast; an episode's guests only when asked for, because a name in
 // that list can give away who turns up.
 import { whoQuery } from '../player.js';
-import { castFor, photoCredits, photoPage, photoFace, photoFaces, smallPhoto } from './who.js';
+import { hasPart, hidden, partOf, playing, showGuess, showPart } from './asked.js';
+import { castFor, titleOf, photoCredits, photoPage, photoFace, photoFaces, smallPhoto } from './who.js';
 import { initials } from '../people.js';
 
 export const FROM = { tvmaze: 'Cast and photos from TVmaze (CC BY-SA)', wikidata: 'Cast from Wikidata, photos from Wikimedia Commons' };
@@ -24,14 +25,17 @@ export function crop(img) {
  * ui: the app's own { ic, esc, sheet }. picture(): what is known of the paused picture, { list: [{ person, sure }], say }
  * (say: why nobody is; more: faces nobody could name), or null. onPerson(person): a row was pressed; without it rows are plain. onPlay, onBack: Play and 10 s back stay on the picture (the iPhone's list covers the player's), title over them sideways. onTry(sec): nobody was found, so another moment is offered. names: the app names the faces in the picture (Windows); the iPhone can't.
  */
-export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture = () => null, onPerson = null, onClose = null, onLit = null, openUrl = null, full = false, find = null, onPlay = null, onBack = null, title = '', onTry = null }) {
+export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture = () => null, onPerson = null, onClose = null, onLit = null, openUrl = null, full = false, find = null, onPlay = null, onBack = null, title = '', onTry = null, onAsked = null }) {
   let cast, cr = null, guests = false, credits = false, want = '', shown = [];
-  const row = (p, note = '') => {
-    const u = smallPhoto(p), f = photoFace(p.photos?.[0]), i = shown.push(p) - 1, tag = onPerson ? 'button' : 'div';
-    return `<${tag} class="lr who-row"${onPerson ? ` data-act="p${i}"` : ''}><span class="who-ph"><i>${esc(initials(p.name))}</i>${u ? `<img src="${esc(u)}"${f ? ` data-face="${f.join()}"` : ''} alt="" loading="lazy">` : ''}</span><span class="col"><span>${note ? `<i class="who-may">${note}</i> ` : ''}${esc(p.name)}</span>${p.role ? `<small>${esc(p.role)}</small>` : ''}</span>${onPerson ? ic('chevR') : ''}</${tag}>`;
+  const ask = !names;   // (all of the cast at once is asked for: the iPhone's button says so)
+  let all = ask;
+  const row = (p, note = '', hid = false) => {
+    const u = hid ? '' : smallPhoto(p), f = photoFace(p.photos?.[0]), i = shown.push(hid ? { ...p, hid } : p) - 1, part = hid ? '' : partOf(p);
+    const words = hid ? '<span>Not sure who this is</span><small>Show a guess</small>' : `<span>${note ? `<i class="who-may">${note}</i> ` : ''}${esc(p.name)}</span>${part ? `<small>${esc(part)}</small>` : hasPart(p) ? `<button class="who-part" data-act="r${i}" aria-label="Show ${esc(p.name)}'s character">${names ? 'Show character' : 'Character'}</button>` : ''}`;
+    return `<div class="lr who-row${hid ? ' hid' : ''}" data-i="${i}">${hid || onPerson ? `<button class="who-cover" data-act="${hid ? 'g' : 'p'}${i}" aria-label="${hid ? 'Not sure who this is. Show a guess' : esc(p.name)}"></button>` : ''}<span class="who-ph"><i>${hid ? '?' : esc(initials(p.name))}</i>${u ? `<img src="${esc(u)}"${f ? ` data-face="${f.join()}"` : ''} alt="" loading="lazy">` : ''}</span><span class="col">${words}</span>${!hid && onPerson ? ic('chevR') : ''}</div>`;
   };
   // the photographers, whose licences ask to be named: one row at the end opens them
-  const by = () => (cr ? cast.people.filter((p) => cr.has(p.photos?.[0])) : []);
+  const by = () => (cr ? shown.filter((p) => !p.hid && cr.has(p.photos?.[0])) : []);
   // what became of a picture with nobody named: the answer to the question, so it stands first, over the search
   const res = () => { const pic = cast?.people.length ? picture() : null; return pic?.say && !pic.list?.length ? `<p class="who-say none">${esc(pic.say)}</p>${pic.tip && onTry ? '<div class="who-try"><span>Try a moment nearby</span><button class="chip" data-act="t-10">10 s earlier</button><button class="chip" data-act="t10">10 s later</button></div>' : ''}` : ''; };
   const body = () => {
@@ -39,22 +43,25 @@ export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture 
     if (!cast) return '<p class="who-say">The cast could not be reached. Check the internet and try again.</p>';
     if (!cast.people.length) return `<p class="who-say">There is no cast list for this title${!names ? '' : ', so nobody in it can be named'}.</p>`;
     shown = [];
-    const pic = picture(), on = pic?.list || [], keys = new Set(on.map((m) => m.person.key));
-    const rest = cast.people.filter((p) => !keys.has(p.key) && (!want || `${p.name} ${p.role || ''}`.toLowerCase().includes(want))), main = rest.filter((p) => !p.guest).slice(0, 40), g = rest.filter((p) => p.guest);
-    return `${on.length ? `<div class="who-h">In this picture</div><div class="who-on">${on.map((m) => row(m.person, m.sure ? '' : 'Possibly')).join('')}</div>${pic.more ? `<p class="who-say more">${pic.more} more face${pic.more > 1 ? 's' : ''}, not sure who</p>` : ''}` : ''}
-      ${main.length ? `${on.length ? '<div class="who-h">Rest of the cast</div>' : pic?.say ? '<div class="who-h">The cast</div>' : ''}<div class="who-rows">${(names ? main : [...main].sort((a, b) => !a.photos?.length - !b.photos?.length)).map((p) => row(p)).join('')}</div>` : ''}
-      ${g.length ? (guests ? `<div class="who-h">Guests in this episode</div>${g.map((p) => row(p)).join('')}` : `<button class="lr" data-act="guests">${ic('eye')}<span class="col">Show this episode's guests<small>It can give away who turns up</small></span></button>`) : ''}
-      ${want && !main.length && !g.length ? '<p class="who-say">Nobody in the cast by that name or part.</p>' : on.length && !main.length && !g.length ? '<p class="who-say">Nobody else is listed for this title.</p>' : ''}
+    const pic = picture(), on = pic?.list || [], keys = new Set(on.filter((m) => !hidden(m)).map((m) => m.person.key));   // (a face not named yet: its guess isn't missing from the list either)
+    const rest = cast.people.filter((p) => !keys.has(p.key) && (!want || `${p.name} ${partOf(p)}`.toLowerCase().includes(want))), main = rest.filter((p) => !p.guest).slice(0, 40), g = rest.filter((p) => p.guest);
+    return `${on.length ? `<div class="who-h">In this picture</div><div class="who-on">${on.map((m) => row(m.person, m.sure ? '' : 'Possibly', hidden(m))).join('')}</div>${pic.more ? `<p class="who-say more">${pic.more} more face${pic.more > 1 ? 's' : ''}, no match</p>` : ''}` : ''}
+      ${!all && rest.length ? `<button class="lr who-all" data-act="fullcast">${ic('user')}<span class="col">Show full cast<small>It can give away who else turns up</small></span></button>` : ''}
+      ${all && main.length ? `${on.length ? `<div class="who-h">Rest of the cast${want ? '' : ` · ${main.length}`}</div>` : pic?.say ? '<div class="who-h">The cast</div>' : ''}<div class="who-rows">${(names ? main : [...main].sort((a, b) => !a.photos?.length - !b.photos?.length)).map((p) => row(p)).join('')}</div>` : ''}
+      ${all && g.length ? (guests ? `<div class="who-h">Guests in this episode</div>${g.map((p) => row(p)).join('')}` : `<button class="lr" data-act="guests">${ic('eye')}<span class="col">Show this episode's guests<small>It can give away who turns up</small></span></button>`) : ''}
+      ${want && !main.length && !g.length ? '<p class="who-say">Nobody in the cast by that name.</p>' : on.length && !main.length && !g.length ? '<p class="who-say">Nobody else is listed for this title.</p>' : ''}
       <p class="who-from">${FROM[cast.from] || ''}${names ? '' : '.<br>On iPhone, names can\'t be shown on the picture itself.'}</p>
       ${by().length ? `${creditsRow(credits, ic)}${credits ? by().map((p, i) => creditRow(p, cr.get(p.photos[0]), `c${i}`, esc, openUrl ? ic('ext') : '')).join('') : ''}` : ''}`;
   };
-  const s = sheet(`${onPlay ? `<button class="who-play" data-act="play" aria-label="Play">${ic('play')}</button>` : ''}${onBack ? `<button class="who-back" data-act="back" aria-label="Back 10 seconds">${ic('rew')}<small>10</small></button><div class="who-now">${esc(title)}</div>` : ''}<button class="who-x" data-act="shut" aria-label="Close" data-tip="Close · Esc">${ic('close')}</button><h3>Cast <small></small></h3>${onPerson ? `<div class="sub">${names ? 'Pick a name for their page. The film waits.' : SPOT}</div>` : ''}<div class="who-res"></div>${`<label class="who-find" hidden>${ic('search')}<input type="search" placeholder="Find a name or a part" aria-label="Find a name or a part" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`}<div class="body">${body()}</div>`, {
+  const s = sheet(`${onPlay ? `<button class="who-play" data-act="play" aria-label="Play">${ic('play')}</button>` : ''}${onBack ? `<button class="who-back" data-act="back" aria-label="Back 10 seconds">${ic('rew')}<small>10</small></button><div class="who-now">${esc(title)}</div>` : ''}<button class="who-x" data-act="shut" aria-label="Close" data-tip="Close · Esc">${ic('close')}</button><h3>${names ? 'Who is that?' : 'Cast'} <small></small></h3>${onPerson ? `<div class="sub">${names ? 'Pick a name for their page. The film waits.' : SPOT}</div>` : ''}<div class="who-res"></div>${`<label class="who-find" hidden>${ic('search')}<input type="search" placeholder="Find a name" aria-label="Find a name" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`}<div class="body">${body()}</div>`, {
     full,
-    onClick: (a, el, close) => { if (a === 'shut') close(); else if (a === 'play') { close(); onPlay(); } else if (a === 'back') onBack(); else if (/^t-?10$/.test(a)) onTry(+a.slice(1)); else if (a === 'guests' || a === 'credits') { if (a === 'guests') guests = true; else credits = !credits; me.draw(); if (credits && a === 'credits') s.el.querySelector('.who-cr')?.scrollIntoView({ block: 'center' }); } else if (/^c\d+$/.test(a)) openUrl?.(photoPage(by()[+a.slice(1)]?.photos[0])); else if (/^p\d+$/.test(a) && onPerson) { const p = shown[+a.slice(1)]; if (p) { close(); onPerson(p); } } },
+    onClick: (a, el, close) => { if (a === 'shut') close(); else if (a === 'play') { close(); onPlay(); } else if (a === 'back') onBack(); else if (/^t-?10$/.test(a)) onTry(+a.slice(1)); else if (a === 'fullcast') { all = true; me.draw(); count(); find1(); s.el.querySelector('.who-rows .who-cover')?.focus({ preventScroll: true }); } else if (/^[rg]\d+$/.test(a)) { const p = shown[+a.slice(1)], i = a.slice(1); if (p) { (a[0] === 'r' ? showPart : showGuess)(p); me.draw(); onAsked?.(); s.el.querySelector(`.who-row[data-i="${i}"] .who-cover`)?.focus({ preventScroll: true }); } } else if (a === 'guests' || a === 'credits') { if (a === 'guests') guests = true; else credits = !credits; me.draw(); if (credits && a === 'credits') s.el.querySelector('.who-cr')?.scrollIntoView({ block: 'center' }); } else if (/^c\d+$/.test(a)) openUrl?.(photoPage(by()[+a.slice(1)]?.photos[0])); else if (/^p\d+$/.test(a) && onPerson) { const p = shown[+a.slice(1)]; if (p) { close(); onPerson(p); } } },
     onClose: () => { if (open === me) open = null; onClose?.(); },
   });
-  const count = () => { const n = cast?.people.filter((p) => !p.guest).length; s.el.querySelector('h3 small').textContent = n ? (want ? `${shown.length} of ${n}` : n) : ''; };
-  const lit = (e) => { const r = e.target.closest?.('.who-row'); onLit?.(r ? shown[+r.dataset.act.slice(1)] : null); };   // (whose row the pointer or the keys are on: the name in the picture lights up)
+  const find1 = () => { if (box && all && cast?.people.length > 12) box.parentElement.hidden = false; };   // (a long cast is a long look)
+  const count = () => { const n = all && cast?.people.filter((p) => !p.guest).length; s.el.querySelector('h3 small').textContent = n && (want || !names) ? (want ? `${shown.length} of ${n}` : n) : ''; };
+  const mark = (p) => (p && !p.hid && picture()?.list?.some((m) => m.person.key === p.key && hidden(m)) ? null : p);   // (which face somebody further down may be isn't given away)
+  const lit = (e) => { const r = e.target.closest?.('.who-row'); onLit?.(r ? mark(shown[+r.dataset.i]) : null); };   // (whose row the pointer or the keys are on: the name in the picture lights up)
   if (onLit) for (const t of ['mouseover', 'focusin']) s.el.addEventListener(t, lit);
   const pics = s.el.querySelector('.body'), box = s.el.querySelector('.who-find input');
   box?.addEventListener('input', () => { want = box.value.trim().toLowerCase(); me.draw(); count(); pics.scrollTop = 0; });
@@ -62,18 +69,20 @@ export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture 
   pics?.addEventListener('scroll', () => pics.classList.toggle('down', pics.scrollTop > 4), { passive: true });   // (the rows fade out under the heading)
   pics?.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') crop(e.target); }, true);
   pics?.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
-  const me = open = { draw() { const b = s.el.querySelector('.body'); if (b) { const y = b.scrollTop, r = s.el.querySelector('.who-res'), h = res(); if (r._h !== h) { r._h = h; r.innerHTML = h; } const w = body(); if (b._h !== w) { b._h = w; b.innerHTML = w; b.scrollTop = y; } if (onLit) for (const ms of [30, 300]) setTimeout(() => { const r = open === me && b.querySelector('.who-row:hover, .who-row:focus'); if (r) onLit(shown[+r.dataset.act.slice(1)]); }, ms); } } };   // (the row under the pointer is somebody else's now, maybe)
-  const q = await whoQuery(), c = q ? await castFor(q) : { people: [], from: '' };
+  const me = open = { draw() { const b = s.el.querySelector('.body'); if (b) { const y = b.scrollTop, r = s.el.querySelector('.who-res'), h = res(); if (r._h !== h) { r._h = h; r.innerHTML = h; } const w = body(); if (b._h !== w) { b._h = w; b.innerHTML = w; b.scrollTop = y; } if (onLit) for (const ms of [30, 300]) setTimeout(() => { const r = open === me && b.querySelector('.who-row:hover, .who-row:focus-within'); if (r) onLit(mark(shown[+r.dataset.i])); }, ms); } } };   // (the row under the pointer is somebody else's now, maybe)
+  const q = await whoQuery();
+  if (q) playing(titleOf(q));
+  const c = q ? await castFor(q) : { people: [], from: '' };
   if (open !== me) return;
   if (c) await photoFaces(c.people.slice(0, 60));
   if (open !== me) return;
   cast = c;
   if (!c?.people.length) s.el.querySelector('h3 + .sub')?.remove();   // (nobody to open)
   count();
-  if (box && c?.people.length > 12) box.parentElement.hidden = false;   // (a long cast is a long look)
+  find1();
   me.draw();
   // a photo at a time: only that one is set again
-  find?.(c?.people.slice(0, 40) || [], (u) => { if (open === me) for (const img of s.el.querySelectorAll('.who-ph img')) { const i = shown[+img.closest('.who-row').dataset.act?.slice(1)]; if (i?.photos?.[0] === u) { img.dataset.face = photoFace(u).join(); const v = smallPhoto(i); if (img.getAttribute('src') === v) { if (img.complete) crop(img); } else img.src = v; } } });
+  find?.(c?.people.slice(0, 40) || [], (u) => { if (open === me) for (const img of s.el.querySelectorAll('.who-ph img')) { const i = shown[+img.closest('.who-row').dataset.i]; if (i?.photos?.[0] === u) { img.dataset.face = photoFace(u).join(); const v = smallPhoto(i); if (img.getAttribute('src') === v) { if (img.complete) crop(img); } else img.src = v; } } });
   if (c?.from === 'wikidata') { const x = await photoCredits(c.people.slice(0, 40)); if (open === me) { cr = x; me.draw(); } }
 }
 /** The picture's names changed while the sheet is open. */

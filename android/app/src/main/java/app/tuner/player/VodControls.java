@@ -431,7 +431,8 @@ final class VodControls {
     String[][] hints() {
         String ok = paused() ? "Play" : "Pause";
         if (scrubbing) return new String[][] { { "◀ ▶", "10 s, hold for faster" }, { "OK", ok }, { "Back", "Hide" } };
-        if (row == 2) return a.whoNames() > 1 ? new String[][] { { "OK", "Open their page" }, { "◀ ▶", "Next name" }, { "▼", "Buttons" }, { "Back", "Hide controls" } } : new String[][] { { "OK", "Open their page" }, { "▼", "Buttons" }, { "Back", "Hide controls" } };
+        String on = row == 2 && a.whoPickedHidden() ? "Show a guess" : "Open their page";
+        if (row == 2) return a.whoNames() > 1 ? new String[][] { { "OK", on }, { "◀ ▶", "Next name" }, { "▼", "Buttons" }, { "Back", "Hide controls" } } : new String[][] { { "OK", on }, { "▼", "Buttons" }, { "Back", "Hide controls" } };
         if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", hintOf(btn) }, { "▲", "Pick a name" }, { "Back", "Hide controls" } };
         if (row == 1 && btn < btns.size()) return new String[][] { { "OK", hintOf(btn) }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
         return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? "See the cast" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };

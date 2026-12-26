@@ -568,7 +568,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (subs != null) subs.itemChanged(index);   // (the app sends the next episode's subtitles)
                 if (skips != null && reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) skips.itemStarted(cur, index, ended || (wd > 0 && wp >= wd * 0.8));
                 vod.setItem(cur, index < ring.size() - 1);
-                if (who != null) who.gone();
+                if (who != null) who.fresh();
                 view.setResizeMode(resizeMode(pictureFor(cur)));
                 vod.show();
                 TunerPlayerPlugin.emit(event("track"));
@@ -1358,6 +1358,7 @@ public class PlayerActivity extends AppCompatActivity {
     /** The names on the picture take the focus, from the buttons under them. */
     int whoNames() { return who == null ? 0 : who.names(); }
     void whoPick(int d) { who.pick(d); }
+    boolean whoPickedHidden() { return who != null && who.pickedHidden(); }
     void whoOpenPicked() { who.openPicked(); }
     void whoLost() { if (vod != null) vod.focusWho(); }
     boolean whoFocus() { return vod != null && vod.onNames(); }

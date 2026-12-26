@@ -335,10 +335,12 @@ window.TUNER_TEST = true;
         await press(['DPAD_DOWN'], 'who-real-pick-done', 300);
         await press(['DPAD_CENTER'], 'who-real-cast', 5000);
         await shot('who-real-cast-photos');
-        await press(['DPAD_RIGHT', 'DPAD_RIGHT'], 'who-real-cast-page', 2500);
-        await press(['DPAD_LEFT', 'DPAD_LEFT', 'DPAD_LEFT', 'DPAD_LEFT'], 'who-real-cast-page-back', 800);
-        await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN'], 'who-real-cast-down', 2500);
-        await press(['DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_CENTER'], 'who-real-person', 5000);
+        await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN'], 'who-real-cast-more', 600);   // (on Show full cast)
+        await press(['DPAD_CENTER'], 'who-real-cast-down', 2500);
+        await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN'], 'who-real-cast-page', 2500);
+        await press(['BACK'], 'who-real-cast-page-back', 800);
+        await press(['DPAD_CENTER'], 'who-real-cast-again-back', 1500);
+        await press(['DPAD_CENTER'], 'who-real-person', 5000);
         if (state()?.screen === 'person') {
           await press(['BACK'], 'who-real-back', 4000);
           check('who is that: Back from a person plays the film on', state()?.watching);
@@ -379,14 +381,19 @@ window.TUNER_TEST = true;
           await shot('who-names-seek');   // (the keys' line says how to reach them)
           await press(['DPAD_UP', 'DPAD_UP'], 'who-names');
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
-          check('who is that: the names are over the picture', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
+          check('who is that: the names are over the picture', find('who-state')?.shown === 'Ada Holm, ?', { shown: find('who-state')?.shown });
+          await press(['DPAD_RIGHT'], 'who-names-guess', 600);
           who({ do: 'open' });
           await wait(3000);   // (the app's own answer for a made-up film first: nobody is listed)
           await press(['DPAD_DOWN'], 'who-cast-none');
           const cast = { do: 'cast', credit: 'From Wikidata, Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250', face: ph?.faces?.[0]?.box }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] };
           who(cast);
           await wait(4000);
-          await press(['DPAD_DOWN'], 'who-cast');
+          await press(['DPAD_CENTER'], 'who-cast-guess', 800);   // (on the unsure one: the guess, once asked for)
+          got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
+          check('who is that: a guess is named only when asked for', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
+          await press(['DPAD_UP', 'DPAD_RIGHT'], 'who-cast-part', 800);
+          await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_CENTER'], 'who-cast', 800);
           // nobody found: another moment from the list, and it looks again
           who({ do: 'names', look: f?.look, list: [], faces: some.map((x) => x.box), done: true });
           await wait(300);

@@ -2,9 +2,10 @@
 // actors' names, and the cast sheet (W, or the button) lists who is in it, the ones on screen first. The player
 // (player.js) says when the picture stands still and where it is; the shared part is app/tv/js/who/who.js.
 import { whoQuery } from '../tv/js/player.js';
-import { castFor, gallery, named } from '../tv/js/who/who.js';
+import { castFor, gallery, named, titleOf } from '../tv/js/who/who.js';
 import { castSheet as openCast, redrawCast } from '../tv/js/who/castsheet.js';
 import { settings } from '../tv/js/state.js';
+import * as asked from '../tv/js/who/asked.js';
 import { ic, esc, sheet } from './ui.js';
 
 const F = window.tuner?.faces || null;
@@ -55,6 +56,7 @@ export function paused(mid, { now = false } = {}) {
     const [q, jpg] = await Promise.all([whoQuery(), F.frame(mid)]);
     if (at !== me) return;
     if (!q || !jpg) { me.state = q ? 'none' : 'nocast'; redraw(); redrawCast(); return; }
+    asked.playing(titleOf(q));
     me.q = q; me.state = 'look'; redraw();
     castFor(q).then((c) => { if (c && !c.people.length) { me.bare = true; if (at === me) redraw(); } });   // (the button doesn't offer a list that isn't there)
     const pic = await pixels(new Blob([jpg], { type: 'image/jpeg' }), 1920).catch(() => null);
@@ -101,10 +103,10 @@ function places(r, box, parts) {
   const hits = (x, y, W, o, g) => x < o.l + o.w + g && o.l < x + W + g && y < o.t + o.h + g && o.t < y + H + g;
   let clear = true, over = 0;
   const html = at.list.map((m, i) => {
-    const { name, role } = m.person, part = parts && role, me = faces.find((o) => o.f === m.face), cx = me.l + me.w / 2, y1 = me.t + me.h;
+    const hid = asked.hidden(m), name = hid ? 'Show a guess' : m.person.name, role = hid ? '' : asked.partOf(m.person), part = parts && role, me = faces.find((o) => o.f === m.face), cx = me.l + me.w / 2, y1 = me.t + me.h;
     if (cx > R) return '';
     H = part ? H2 : H1;
-    const words = `<span><b>${m.sure ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</span>${sheetUp ? '' : ic('chevR')}`, W = Math.min(280 * px / 15, wide(words, px));
+    const words = `<span><b>${m.sure || hid ? '' : '<i>Possibly</i> '}${esc(name)}</b>${part ? `<small>${esc(role)}</small>` : ''}</span>${sheetUp || hid ? '' : ic('chevR')}`, W = Math.min(280 * px / 15, wide(words, px));
     const mid = Math.max(L, Math.min(R - W, cx - W / 2)), side = Math.max(box.top, Math.min(box.bottom - H, me.t + me.h / 2 - H / 2));
     const low = [mid, box.bottom - H], big = me.h > r.h * 0.6, across = [mid, me.l, me.l + me.w - W];
     const slid = [0.35, 0.65, 0.2, 0.8].map((k) => Math.max(L, Math.min(R - W, cx - W * k)));   // (a little to the side before further down: every name on a short line)
@@ -124,7 +126,7 @@ function places(r, box, parts) {
     const under = top >= y1, from = under ? y1 : top + H, to = under ? top : me.t;
     const quiet = lit && m.person.key !== lit && at.list.some((x) => x.person.key === lit) ? ' off' : '';
     const next = left >= me.l + me.w || left + W <= me.l, sx = left >= me.l + me.w ? me.l + me.w : left + W, sw = left >= me.l + me.w ? left - sx : me.l - sx;
-    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}${quiet}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}${quiet}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${lit && m.person.key === lit ? ' lit' : quiet}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px;font-size:${px}px">${words}</button>`;
+    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}${quiet}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}${quiet}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${hid ? ' guess' : ''}${lit && m.person.key === lit ? ' lit' : quiet}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px;font-size:${px}px">${words}</button>`;
   }).join('');
   return { html, clear, over };
 }
@@ -133,7 +135,13 @@ export function button() {
   const s = at?.state, says = sheetUp ? 'Hide the cast' : at?.list.length ? 'See the cast' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `<i class="q">${at.faces.length ? 'Not sure who' : 'No clear face'}</i><i class="q">·</i>See the cast` : '';
   return `<button class="pv-act${sheetUp ? ' sel' : ''}" data-act="who" data-tip="Who is that? · W">${/^Finding/.test(says) ? '<i class="spin"></i>' : ic('user')}${says || 'Who is that?'}</button>`;
 }
-export const person = (i) => at?.list[i]?.person || null;
+/** A name was pressed: its person, or null when that only brought the guess up. */
+export function person(i) {
+  const m = at?.list[i];
+  if (!m) return null;
+  if (asked.hidden(m)) { asked.showGuess(m.person); redraw(); redrawCast(); return null; }
+  return m.person;
+}
 export const state = () => at && { state: at.state, faces: at.faces.length, names: at.list.map((m) => ({ name: m.person.name, sure: m.sure })), done: !!at.g?.done };
 
 // ---------- the cast sheet ----------
@@ -143,6 +151,6 @@ let lit = '', sheetUp = false, room = false;   // (the names stay by their faces
 export function castSheet(onPerson, beside, onTry) {
   sheetUp = true; room = beside(true); redraw();
   return openCast({ onClose: () => { sheetUp = room = false; lit = ''; beside(false); redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
-    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'try' : '', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
+    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, onAsked: () => redraw(), picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'try' : '', say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
 }
 const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'Couldn\'t make out a face here.', some: 'Nobody here could be named for sure.', none: 'The picture could not be read, so here is the cast.' };
