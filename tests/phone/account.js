@@ -28,7 +28,7 @@ const api = async (m, path, body, ip) => { const r = await fetch(W + path, { met
   const tap = async (sel) => { await (await p.waitForSelector(sel, { timeout: 8000 })).tap(); await p.waitForTimeout(350); };
   await p.goto(APP); await p.waitForTimeout(1500);
   await tap('[data-act="agIn"]');
-  check('the sign-in card says nothing else to sign in to', await ev(() => /No other sign-in/.test(document.body.textContent)));
+  check('the sign-in card says nothing else to sign in to', await ev(() => /won't need to sign in to anything else/.test(document.body.textContent)));
   await shot('signin');
   // the owner's account: sign up with the owner code when it is unclaimed, else sign in
   const pre = await api('POST', '/v1/prelogin', { email: 'owner@example.com' });

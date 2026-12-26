@@ -34,13 +34,13 @@ const lockup = (h) => `<img src="tv/brand/assets/lockup.svg" height="${h}" alt="
 // The first screen (SPEC 1): straight in, or the account first when it was just signed out of
 function door() {
   const line = acct.signedOutLine() || err;
-  const phone = (c) => `<span class="${c} fx" tabindex="-1" data-act="phone">${ic('phone')}Sign in on your phone</span>`, start = (c) => `<span class="${c} fx" tabindex="-1" data-act="noacct">${line ? 'Go on without an account' : 'Get started'}</span>`;
+  const phone = (c) => `<span class="${c} fx" tabindex="-1" data-act="phone">${ic('phone')}${line ? 'Sign in on your phone' : 'I have a Rapt account'}</span>`, start = (c) => `<span class="${c} fx" tabindex="-1" data-act="noacct">${line ? 'Go on without an account' : 'Get started'}</span>`;
   return `${wallHtml()}<div class="center-col" style="top:${line ? 104 : 118}px">${lockup(72)}
     <div class="t-head" style="margin-top:36px">${WORDS.hello[0]}</div>
     ${line ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(line)}</span></div>`
     : `<div class="t-body" style="margin-top:10px;width:640px;text-wrap:balance;color:var(--a-text-1)">${WORDS.hello[1]}</div>`}
     <div class="row-flex" data-row style="gap:20px;margin-top:34px">${line ? phone('btn') + start('btn2') : start('btn') + phone('btn2')}</div>
-    <div class="t-cap" style="margin-top:16px">Been here before? Your phone brings everything back.</div>
+    <div class="t-cap" style="margin-top:16px">With an account, you sign in on your phone and your things come back.</div>
   </div>`;
 }
 // The setup page (SPEC 2): three things, in any order, none of them needed
@@ -57,14 +57,14 @@ function hubPage() {
     <div class="abs" data-row style="right:48px;top:33px"><span class="hb-you fx" tabindex="-1" data-act="hubname"><span class="avatar${initial() ? '' : ' none'}">${initial() || ic('user', 'sm')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></span></div>
     <div class="abs t-body" style="left:48px;top:120px;width:864px">${hubWords(h.live, h.films, h.team)[1]}</div>
     <div class="abs hb-row" data-row>
+      ${card('hubteam', 'ball', 'Your team', h.team || WORDS.hubTeam, !!h.team, h.team ? 'Change' : 'Pick a team')}
       ${card('hubtv', 'tv', 'Live TV', h.live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, h.live, h.live ? 'Change' : WORDS.add)}
       ${card('hubfilms', 'film', 'Films and series', h.films ? `${h.ads} add-on${h.ads === 1 ? '' : 's'} on this TV` : h.ads ? WORDS.hubFilmsNone : WORDS.hubFilms, h.films, h.films ? 'Add more' : h.ads ? 'Add one that plays' : 'Set up')}
-      ${card('hubteam', 'ball', 'Your team', h.team || WORDS.hubTeam, !!h.team, h.team ? 'Change' : 'Pick a team')}
     </div>
     <div class="abs row-flex" data-row style="left:48px;top:444px;gap:16px"><span class="${h.live || h.films ? 'btn' : 'btn2'} fx" tabindex="-1" data-act="done" style="transform-origin:0 50%">${WORDS.toHome[any ? 1 : 0]}</span></div>`;
 }
 const drawHub = (keep) => { step = 'hub'; draw(); if (keep) focus(el.querySelector(`[data-act="${keep}"]`)); };
-const hubGo = () => { const h = hubState(); return h.live || h.films ? 'done' : 'hubtv'; };   // (something to watch is in: on to Home; else the first thing that brings it)
+const hubGo = () => { const h = hubState(); return h.live || h.films ? 'done' : h.team ? 'hubtv' : 'hubteam'; };   // (something to watch is in: on to Home; else the first thing not done)
 const LETTER = (c) => `<span>${esc(c)}</span>`;
 // 01: the code, the QR, the three steps, the waiting card (SPEC 3.1)
 function codeScreen() {
@@ -100,11 +100,11 @@ function acctVerify(st) {
 function welcome() {
   const saved = refused ? S.accounts.filter((a) => a.id !== refused.id) : S.accounts;
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
-    ${refused ? '' : `<div class="abs st-side-art">${cardArt.hubtv()}</div>`}
+    ${refused ? refused.server ? `<div class="abs card st-tried"><div class="t-label">Tried with</div><b class="ellipsis">${esc(host(refused.server))}</b><span class="ellipsis">${esc(refused.username || '')}</span></div>` : '' : `<div class="abs st-side-art">${cardArt.hubtv()}</div>`}
     <div class="abs" style="left:48px;top:84px;width:540px"><div class="t-head"${refused ? ' style="display:flex;align-items:center;gap:12px"' : ''}>${refused ? `${ic('info')}<span>${esc(refused.name || 'Your provider')} didn't take your login</span>` : add && S.accounts.length ? 'Add another provider' : 'Add your IPTV provider'}</div>
       <div class="t-body" style="margin-top:8px">${refused ? WORDS.refused : WORDS.prov}</div>
       ${err && !refused ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}</div>
-    <div class="abs" style="left:48px;top:252px;width:864px">
+    <div class="abs" style="left:48px;top:${err && !refused ? 252 : refused ? 204 : 222}px;width:864px">
       <div class="row-flex org-l" data-row style="gap:22px"><span class="btn fx" tabindex="-1" data-act="type">${ic('edit')}${refused ? 'Fix the login' : 'Type the login'}</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Use a playlist link (M3U)</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div>
       ${acct.me() || refused ? '' : `<div class="t-label" style="margin-top:36px">Already use Rapt on a phone or PC?</div><div class="row-flex org-l" data-row style="gap:14px;margin-top:12px"><span class="btn2 sm fx" tabindex="-1" data-act="phone">${ic('phone')}Sign in on your phone</span><span class="t-cap">Your account brings its provider here</span></div>`}
       ${saved.length ? `<div class="t-label" style="margin-top:28px">Saved accounts</div><div class="row-flex org-l" data-row style="gap:12px;margin-top:10px">${saved.slice(0, 3).map((a) => `<span class="btn2 fx" tabindex="-1" data-acc="${S.accounts.indexOf(a)}" style="max-width:260px"><span class="ellipsis">${esc(a.name)}</span></span>`).join('')}</div>` : ''}
@@ -117,7 +117,7 @@ function typeIt() {
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
     <div class="abs t-head" style="left:48px;top:96px">Your provider's login</div>
     <div class="abs" data-col style="left:48px;top:150px;width:520px">
-      ${fld('fServer', 'Provider link or server', 'http://line.provider.tv:8080')}${errLine('server') || '<div class="t-cap" style="margin:-2px 0 12px">Paste a full get.php link and the rest fills in. OK opens the keyboard.</div>'}
+      ${fld('fServer', 'Provider link or server', 'http://line.provider.tv:8080')}${errLine('server') || '<div class="t-cap" style="margin:-2px 0 12px">A full get.php link fills in the rest. Easier to type with the remote in the Google TV app on your phone.</div>'}
       ${fld('fUser', 'Username', 'Username')}${fld('fPass', 'Password', 'Password', 'password')}${errLine('pass')}
     </div>
     <div class="abs row-flex" data-row style="left:48px;top:${err && errAt === 'pass' ? 458 : 440}px;gap:14px"><span class="btn fx" tabindex="-1" data-act="signin" style="transform-origin:0 50%">Sign in</span><span class="t-cap">Back returns to the choices</span></div>`;
@@ -142,7 +142,7 @@ function teamPage() {
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
     <div class="abs t-head" style="left:48px;top:84px">Your NBA team</div><div class="abs t-body" style="left:48px;top:120px">Its games come first on Home. You can change it in Account.</div>
     <div class="abs tm-grid" data-grid data-cols="5">${teams.map((t) => `<span class="tm fx${t.abbr === me ? ' sel' : ''}" tabindex="-1" data-team="${t.abbr}" style="${teamVars(t)};--ts:${teamStrip(t)}">${tc(t.abbr, 's24')}<b>${esc(t.name)}</b>${t.abbr === me ? ic('check', 'sm') : ''}</span>`).join('')}</div>
-    <div class="abs row-flex org-l" data-row style="left:48px;top:463px;gap:22px">${me ? `<span class="btn fx" tabindex="-1" data-act="chosen">Done</span><span class="btn2 fx" tabindex="-1" data-act="hidescores">${ic(hid ? 'eyeOff' : 'eye')}Hide its scores until you watch<b class="onoff${hid ? ' on' : ''}">${hid ? 'On' : 'Off'}</b></span>` : '<span class="btn2 fx" tabindex="-1" data-act="chosen">No team for now</span>'}</div>`;
+    <div class="abs row-flex org-l" data-row style="left:48px;top:463px;gap:22px">${me ? `<span class="btn fx" tabindex="-1" data-act="chosen">Done</span><span class="btn2 fx" tabindex="-1" data-act="hidescores">${ic(hid ? 'eyeOff' : 'eye')}Hide its scores<b class="onoff${hid ? ' on' : ''}">${hid ? 'On' : 'Off'}</b></span><span class="t-cap">You reveal each one on its game page</span>` : '<span class="btn2 fx" tabindex="-1" data-act="chosen">No team for now</span>'}</div>`;
 }
 
 // (the setup page opens on the first thing not done yet, else on Go to Home)

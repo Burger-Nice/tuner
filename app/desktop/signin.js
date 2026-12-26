@@ -26,7 +26,7 @@ function draw() {
   const a = window.tuner && document.activeElement, was = a && el.contains(a) ? (a.id ? `#${a.id}` : a.dataset.act && a.dataset.act !== 'stback' ? `[data-act="${a.dataset.act}"]` : a.dataset.mode ? `[data-mode="${a.dataset.mode}"]` : '') : '';
   drawPage();
   if (!window.tuner) return;
-  const first = ['[data-act="noacct"].pill', '.st-go.pill', '.st-card', '.st-t.sel', '.st-t', 'input', '.st-back'].map((q) => el.querySelector(q)).find(Boolean);
+  const first = ['[data-act="noacct"].pill', '.st-go.pill', '.st-card:not(:has(.ok))', '.st-card', '.st-t.sel', '.st-t', 'input', '.st-back'].map((q) => el.querySelector(q)).find(Boolean);
   ((was && el.querySelector(was)) || first)?.focus({ preventScroll: true });
 }
 function drawPage() {
@@ -43,7 +43,7 @@ function drawPage() {
     card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>Your provider</h2>${refused || err ? '' : `<p>${WORDS.prov}</p>`}
       ${refused ? `<div class="si-err st-ref">${ic('bang')}<span><b>${esc(WORDS.refusedBy(refused.name))}</b> ${WORDS.refused}</span></div>` : err ? `<div class="si-err st-ref">${ic('bang')}<span>${esc(err)}</span></div>` : ''}
       <div class="chips"><button type="button" class="chip${x ? ' sel' : ''}" data-mode="xtream">Server and login</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">One link (M3U)</button></div>
-      <p class="st-small">${x ? 'Look in its welcome email. Some call it an Xtream Codes login.' : 'Look for it in its welcome email.'}</p>
+      ${x ? '<p class="st-small">Some call it an Xtream Codes login.</p>' : ''}
       <form id="siForm" autocomplete="on" onsubmit="return false">${x
         ? field('siServer', 'Server', 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="line.provider.tv:8080" enterkeyhint="next"')
           + field('siUser', 'Username', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="next"')
@@ -99,14 +99,15 @@ async function submit() {
       if (!url) throw new Error('Enter the playlist link.');
       if (/get\.php\?.*username=/.test(url)) { const p = window.Core.parseLogin(url); a = { type: 'xtream', ...p, name: host(p.server) }; } else a = { type: 'm3u', url, name: host(url) };
     }
-  } catch (e) { err = e.message; draw(); return; }
-  busy = true; err = ''; refused = null; const keep = { s: val('siServer'), u: val('siUser'), p: val('siPass'), l: val('siUrl') }; draw(); restore(keep);
+  } catch (e) { err = e.message; const was = typed(); draw(); restore(was); seat(['#siServer', '#siUser', '#siPass', '#siUrl'].find((q) => el.querySelector(q) && !el.querySelector(q).value) || '#siServer'); return; }
+  busy = true; err = ''; refused = null; const keep = typed(); draw(); restore(keep);
   try {
     await signIn(a);
     busy = false; ensure('live').catch(() => {});
     if (fromHub || !settings().setupDone) { fromHub = false; am = 'hub'; draw(); } else go('home');
   } catch (e) { busy = false; err = e.message || 'That didn\'t work'; draw(); restore(keep); seat(mode !== 'xtream' ? '#siUrl' : /password/i.test(err) ? '#siPass' : '#siServer'); }
 }
+const typed = () => ({ s: val('siServer'), u: val('siUser'), p: val('siPass'), l: val('siUrl') });
 function restore(k) { const set = (id, v) => { const i = el.querySelector(`#${id}`); if (i && v) i.value = v; }; set('siServer', k.s); set('siUser', k.u); set('siPass', k.p); set('siUrl', k.l); }
 export default {
   name: 'signin', tab: true, tabs: false,
@@ -149,6 +150,8 @@ export default {
     });
     root.addEventListener('change', (e) => { if (e.target.id === 'rkok') { ast.ticked = e.target.checked; el.querySelector('[data-act="rkdone"]').disabled = !e.target.checked; } });
     root.addEventListener('keydown', (e) => {
+      const next = { siServer: '#siUser', siUser: '#siPass' }[e.target.id];   // (Enter, or Next on the phone's keyboard: the field after it)
+      if (e.key === 'Enter' && next) { e.preventDefault(); el.querySelector(next).focus(); return; }
       if (e.key === 'Enter' && e.target.id === 'agPw') { e.preventDefault(); acctRun(am === 'up' ? 'up' : am === 'recover' ? 'recover' : 'in'); return; } if (e.key === 'Enter' && e.target.id === 'siPass') submit(); if (e.key === 'Enter' && e.target.id === 'siUrl') submit(); });
   },
   back: () => stepBack(),

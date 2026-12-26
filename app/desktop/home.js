@@ -171,7 +171,7 @@ function lineView(l) {
     return v;
   }
   if (l.kind === 'setup') {
-    v.name = WORDS.home[0]; v.facts = [WORDS.home[1]]; v.ey = 'New here'; v.big = WORDS.home[0];
+    v.setup = true; v.name = WORDS.home[0]; v.facts = [WORDS.home[1]]; v.ey = 'New here'; v.big = WORDS.home[0];
     v.meta = ['Live TV', 'Films and series', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
     v.verb = 'Set up'; v.noplay = true; v.right = null; v.pic = { kind: 'wall' };
     return v;
@@ -199,7 +199,7 @@ function cardHtml(v) {
 }
 function lineRow(v, i) {
   const fs = (v.facts || []).filter(Boolean).map((x) => (typeof x === 'string' ? esc(x) : x.html)).join(' · ');
-  return `<button class="e" data-line="${i}"><b>${esc(v.name)}</b><small>${fs}</small>${ic('chevR')}</button>`;
+  return `<button class="e${v.setup ? ' setup' : ''}" data-line="${i}"><b>${esc(v.name)}</b><small>${fs}</small>${ic('chevR')}</button>`;
 }
 function fieldHtml(g) {
   const sv = show(g), hid = sv.hidden || (shielded(g) && behindReplay(g));

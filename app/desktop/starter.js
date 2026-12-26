@@ -32,9 +32,9 @@ export function hubHtml() {
   return `${PC ? wallHtml() : ''}<div class="si st-hub"><div class="st-top">${acct.me() || settings().setupDone ? '' : `<button class="st-back" data-act="stback" aria-label="Back">${ic(PC ? 'back' : 'chevL')}</button>`}${lockup}<span class="sp"></span><button class="st-you" data-act="hubname"><span class="avatar${initial() ? '' : ' none'}">${initial() || ic('user')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></button></div>
     <h1>${hubWords(live, films, team)[0]}</h1><p>${hubWords(live, films, team)[1]}</p>
     <div class="st-cards">
+      ${card('hubteam', 'Your team', team ? `${team.city} ${team.name}` : WORDS.hubTeam, !!team, team ? 'Change' : 'Pick a team')}
       ${card('hubtv', 'Live TV', live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, live, live ? 'Change' : WORDS.add)}
       ${card('hubfilms', 'Films and series', films ? `${n} add-on${n === 1 ? '' : 's'}` : n ? WORDS.hubFilmsNone : WORDS.hubFilms, films, films ? 'Add more' : n ? 'Add one that plays' : 'Set up')}
-      ${card('hubteam', 'Your team', team ? `${team.city} ${team.name}` : WORDS.hubTeam, !!team, team ? 'Change' : 'Pick a team')}
     </div>
     <button class="${live || films ? 'pill noicon' : 'ghost'} st-go" data-act="done">${WORDS.toHome[live || films || team ? 1 : 0]}</button></div>`;
 }
@@ -47,7 +47,7 @@ export function teamHtml() {
   const teams = [...window.NBA.TEAMS].sort((a, b) => `${a.city} ${a.name}`.localeCompare(`${b.city} ${b.name}`));
   return `${PC ? wallHtml() : ''}<div class="si st-teams">${topHtml()}<h1>Your NBA team</h1><p>Its games come first on Home. You can change it in Account.</p>
     <div class="st-tgrid">${teams.map((t) => teamTile(t, t.abbr === me)).join('')}</div>
-    <div class="st-foot">${me ? `<button class="ac-row st-hide" data-act="hidescores" aria-pressed="${hid}"><span class="col"><span class="t">Hide its scores</span><span class="s">Until you have watched the game</span></span><span class="tog ${hid ? 'on' : 'off'}"></span></button>` : '<span class="sp"></span>'}
+    <div class="st-foot">${me ? `<button class="ac-row st-hide" data-act="hidescores" aria-pressed="${hid}"><span class="col"><span class="t">Hide its scores</span><span class="s">Until you've watched</span></span><span class="tog ${hid ? 'on' : 'off'}"></span></button>` : '<span class="sp"></span>'}
     <button class="${me ? 'pill noicon' : 'ghost'}" data-act="teamok">${me ? 'Done' : 'No team for now'}</button></div></div>`;
 }
 
@@ -59,10 +59,11 @@ export function filmsSheet(done) {
   const words = plays ? '<p class="tx">Your add-ons are in. Add another one, or see them all in Account.</p>'
     : again ? `<p class="tx"><b>${WORDS.filmsNone[0]}.</b> ${WORDS.filmsNone[1]}</p><p class="tx">${WORDS.films[2]}</p>`
       : `<p class="tx">${WORDS.films[1]}</p><p class="tx">${WORDS.films[2]}</p>`;
-  const main = plays ? ['all', 'See them in Account'] : again ? ['again', 'Check Stremio again'] : ['stremio', 'I use Stremio'];
+  const main = plays ? ['all', 'See them in Account'] : again ? ['again', 'Check Stremio again'] : ['stremio'];
+  const way = (act, icon, [t, x]) => `<button class="st-way" data-act="${act}">${ic(icon)}<span class="col"><b>${t}</b><small>${x}</small></span>${ic('chevR')}</button>`;
   return sheet(`<h3>${plays ? 'Films and series' : WORDS.setFilms}</h3>${words}
-    <div class="act2 st-two"><button class="pill noicon" data-act="${main[0]}">${main[1]}</button>${plays ? '' : `<button class="ghost" data-act="${again ? 'step1' : 'new'}">${again ? 'Open Stremio' : 'I\'m new to Stremio'}</button>`}</div>
-    <div class="st-more"><button class="ag-link" data-act="link">Add one by its link</button><button class="ag-link" data-act="no">Not now</button></div>`, {
+    ${main[1] ? `<div class="act2 st-two"><button class="pill noicon" data-act="${main[0]}">${main[1]}</button>${again ? '<button class="ghost" data-act="step1">Open Stremio</button>' : ''}</div>` : `<div class="st-ways">${way('stremio', 'user', WORDS.use)}${way('new', 'plus', WORDS.fresh)}</div>`}
+    <div class="st-more"><button class="ag-link" data-act="link">Add an add-on by its link</button><button class="ag-link" data-act="no">Not now</button></div>`, {
     center: true, cls: 'st-films', focusSel: `[data-act="${main[0]}"]`,
     onClick: async (a, t, close) => {
       if (a === 'no') close();
@@ -80,12 +81,18 @@ export function filmsSheet(done) {
     },
   });
 }
+let step = 1;   // (the step that leads: its button is the bright one)
 function newSheet(done) {
-  return sheet(`<h3>New to Stremio</h3>${stepsHtml(true)}<p class="tx">${WORDS.films[2]}</p>
-    <div class="act2"><button class="ghost" data-act="no">Back</button><button class="pill noicon" data-act="stremio">Sign in</button></div>`, {
-    center: true, cls: 'st-films', focusSel: '[data-act="step0"]',
+  const body = () => `<h3>New to Stremio</h3>${stepsHtml(step)}
+    <div class="act2"><button class="ghost" data-act="no">Back</button><button class="${step > 2 ? 'pill noicon' : 'ghost'}" data-act="stremio">Sign in to Stremio</button></div>`;
+  return sheet(body(), {
+    center: true, cls: 'st-films', focusSel: step > 2 ? '[data-act="stremio"]' : `[data-act="step${step - 1}"]`,
     onClick: (a, t, close) => {
-      if (a === 'no') { close(); filmsSheet(done); } else if (a === 'stremio') { close(); stremioSignIn(done, () => newSheet(done)); } else if (/^step\d$/.test(a)) openLink(WORDS.steps[+a[4]][2]);
+      if (a === 'no') { close(); filmsSheet(done); } else if (a === 'stremio') { close(); stremioSignIn(done, () => newSheet(done)); } else if (/^step\d$/.test(a)) {
+        openLink(WORDS.steps[+a[4]][2]); step = Math.max(step, +a[4] + 2);
+        const box = t.closest('.st-films') || document;
+        for (const [sel, n] of [['step0', 1], ['step1', 2], ['stremio', 3]]) { const b = box.querySelector(`[data-act="${sel}"]`); if (b) b.className = n === step ? 'pill noicon' : 'ghost'; }
+      }
     },
   });
 }
