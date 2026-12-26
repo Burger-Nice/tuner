@@ -36,6 +36,7 @@ const CAP = window.Capacitor;
 const plug = (n) => CAP?.Plugins?.[n] || null;
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const playerOpen = () => !!P;
+export const leavePlayer = () => { if (P) end({}); };   // (a page is opened from inside it: person.js)
 
 // ---------- the host (bridge.js) ----------
 host.impl = {
