@@ -140,6 +140,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Twenty-third | 8.3 | | |
 | Twenty-fourth (no spoilers) | 8.2 | 7.7 | |
 | Twenty-fifth | | 8.1 | |
+| Twenty-sixth | | 8.4 | |
 
 After the Windows release (0.4.301) the owner said the list took a while to close. W opened another list on top of the one
 that was up, and each needed its own Esc. Now the key that opens one of the player's menus closes it, another menu takes its
@@ -173,6 +174,10 @@ with the list's.
 The twenty-fifth led to a "?" by every face Windows doesn't know, before the list is open too; the row in focus plain to see and its name
 dark on chalk with the others left as they are; where nobody was recognised, said with the time; an eye for "Show character" in
 the full cast until its row is meant; and "Hide" for the full cast.
+
+The twenty-sixth led to one name for it on Windows (the button, the key and the list all say "Who is that?"; the cast is the full
+list), "Character" in words in the full cast, the search under the list so nothing moves, a line from a "?" to its face, and no
+"+10 s" over a paused picture, where a name may stand.
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.

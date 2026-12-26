@@ -732,8 +732,8 @@ function hintLine() {
   if (!hintDue(k)) return '';
   if (!P.hinted) { P.hinted = true; hintSeen(k); }
   const H = {
-    episode: `Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W ${document.body.classList.contains('who-side') ? 'Hide' : 'See'} the cast · ? All shortcuts`,
-    film: `Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W ${document.body.classList.contains('who-side') ? 'Hide' : 'See'} the cast · ? All shortcuts`,
+    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W Who is that? · ? All shortcuts',
+    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W Who is that? · ? All shortcuts',
     game: 'Space Pause · End Back to live · G Game panel · P Mini player · PgUp PgDn Feeds · ? All shortcuts',
     live: 'PgUp PgDn Zap · 0–9 Channel · L Channels · F Full screen · P Mini player · ? All shortcuts',
     replay: 'Space Pause · ← → 1 min · End Back to live · G Game panel · ? All shortcuts',
@@ -981,7 +981,12 @@ function seekTo(sec) {
   if (P.upnext?.endCard) { P.upnext = { cancelled: true }; P.ended = false; draw(); }   // (back into this one: the card at its end comes again there)
   drawTrack();
 }
-function seekBy(sec) { if (!P || P.mode !== 'vod') return; seekTo(posNow() + sec); say(`${sec < 0 ? '−' : '+'}${Math.abs(sec) >= 60 ? `${Math.abs(sec) / 60} min` : `${Math.abs(sec)} s`}`, 900); }
+function seekBy(sec) {
+  if (!P || P.mode !== 'vod') return;
+  seekTo(posNow() + sec);
+  if (film() && M?.pause && who.auto()) return;   // (the bar says where it is, and a name may stand where the words would)
+  say(`${sec < 0 ? '−' : '+'}${Math.abs(sec) >= 60 ? `${Math.abs(sec) / 60} min` : `${Math.abs(sec)} s`}`, 900);
+}
 function setVolume(v) { v = Math.max(0, Math.min(130, Math.round(v))); if (M) { M.volume = v; M.mute = false; } mset('volume', v); mset('mute', false); try { localStorage.setItem('tuner.dkVol', String(v)); } catch { /* none */ } draw(); }
 function volume(d) { setVolume((M?.volume ?? 100) + d); say(`Volume ${Math.round(M?.volume ?? 100)}`, 900); }
 function mute() { const to = !M?.mute; if (M) M.mute = to; mset('mute', to); draw(); }

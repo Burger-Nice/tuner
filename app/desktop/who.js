@@ -131,15 +131,15 @@ function places(r, box, parts) {
   let marks = '';
   const others = at.state === 'done' ? faces.filter((x) => !at.list.some((m) => m.face === x.f)) : [];
   if (sheetUp || others.length < 4) for (const o of others) {   // (not over a whole crowd)
-    const S = 26, x = o.l + o.w / 2 - S / 2, free = (y) => y >= 0 && x >= L && x + S <= R && !put.some((q) => x < q.l + q.w && q.l < x + S && y < q.t + q.h && q.t < y + S);
-    const y = [o.t + o.h + 6, o.t - S - 6].find(free);
-    if (y != null) marks += `<${sheetUp ? 'i' : 'button data-act="who" data-tip="Not recognised" aria-label="A face that was not recognised"'} class="who-q" style="left:${Math.round(x)}px;top:${Math.round(y)}px">?</${sheetUp ? 'i' : 'button'}>`;
+    const S = 26, x = o.l + o.w / 2 - S / 2, free = (y) => y >= 0 && x >= L && x + S <= R && y + S <= box.bottom && !put.some((q) => x < q.l + q.w && q.l < x + S && y < q.t + q.h && q.t < y + S);
+    const under = o.t + o.h, y = [under + GAP, o.t - S - GAP].find(free);
+    if (y != null) marks += `<i class="who-ln${y > under ? '' : ' over'}" style="left:${Math.round(x + S / 2) - 1}px;top:${Math.round(y > under ? under : y + S)}px;height:${GAP}px"></i><${sheetUp ? 'i' : 'button data-act="who" data-tip="Not recognised" aria-label="A face that was not recognised"'} class="who-q" style="left:${Math.round(x)}px;top:${Math.round(y)}px">?</${sheetUp ? 'i' : 'button'}>`;
   }
   return { html: html + marks, clear, over };
 }
 /** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
-  const s = at?.state, says = sheetUp ? 'Hide the cast' : at?.list.length ? 'See the cast' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `<i class="q">${at.faces.length ? 'Not sure who' : 'No clear face'}</i><i class="q">·</i>See the cast` : '';
+  const s = at?.state, says = sheetUp || at?.list.length ? 'Who is that?' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `<i class="q">${at.faces.length ? 'Nobody recognised' : 'No clear face'}</i><i class="q">·</i>Try nearby` : '';
   return `<button class="pv-act${sheetUp ? ' sel' : ''}" data-act="who" data-tip="Who is that? · W">${/^Finding/.test(says) ? '<i class="spin"></i>' : ic('user')}${says || 'Who is that?'}</button>`;
 }
 /** A name was pressed: its person, or null when that only brought the guess up. */
