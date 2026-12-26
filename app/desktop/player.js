@@ -792,6 +792,8 @@ function drawTrack() {
   if (P.upnext || P.say || P.mode === 'live' || P.R) { draw(); return; }
   const m = trackModel();
   const tr = l.querySelector('.pv-track');
+  // (the length came after the last redraw, as after a switch of episode: until it is drawn again the bar takes no clicks)
+  if (tr && tr.classList.contains('seek') !== !!m.seek) { draw(); return; }
   if (tr && !dragging) tr.style.setProperty('--p', pct(m.p));
   const a = l.querySelector('.pv-ends .l'); if (a && a.textContent !== m.left) a.textContent = m.left;
   const b = l.querySelector('.pv-ends .r'); if (b && !m.endHidden && b.textContent !== m.right) b.textContent = m.right;
@@ -837,7 +839,10 @@ floatRoot('main').addEventListener('mousedown', (e) => {
   window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
 });
 function scrub(x) {
-  const tr = dragging.tr, r = tr.getBoundingClientRect();
+  // (a redraw during the drag puts a new bar there; the old one has no width, and would read as the very end)
+  const tr = dragging.tr.isConnected ? dragging.tr : dragging.tr = floatRoot('main').querySelector('.pv-track.seek') || dragging.tr;
+  const r = tr.getBoundingClientRect();
+  if (!r.width) return;
   let f = Math.max(0, Math.min(1, (x - r.left) / r.width));
   let sec;
   if (P.R) { const v = replayView(); let ms = f * v.win; if (v.live) ms = Math.min(ms, v.livePt - 5000); f = ms / v.win; sec = ms / 1000; } else sec = (M?.d || 0) * f;

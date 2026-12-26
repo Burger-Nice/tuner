@@ -123,6 +123,41 @@ const which = process.argv[2] || 'desktop', H = 'http://127.0.0.1:8899';
       }
       await forget();
     },
+    // the length often comes after the player's last redraw; the pointer keeps moving, so nothing else redraws the bar
+    async 'the bar after a switch'() {
+      await addons([]);
+      const track = () => ev(() => { const r = [...document.querySelectorAll('.pv-track')].find((x) => x.offsetParent)?.getBoundingClientRect(); return r && { x: r.left, y: r.top + r.height / 2, w: r.width }; });
+      const at = () => ev(() => { const v = document.querySelector('#ph-player video'); if (v) return v.currentTime / v.duration; const s = [...window.__stub.inst.values()][0]; return s.t / s.d; });
+      const near = async (f) => { const x = await at(); return [Math.abs(x - f) < 0.03, x.toFixed(3)]; };
+      if (which === 'phone') {
+        await show(); await pick(1, 2); await until((x) => x.playing); await p.waitForTimeout(500);
+        await ev(() => { const v = document.querySelector('#ph-player video'); Object.defineProperty(v, 'duration', { value: NaN, configurable: true }); v.dispatchEvent(new Event('loadedmetadata')); delete v.duration; });
+        await p.waitForTimeout(700);
+        const r = await track(); await p.mouse.click(r.x + r.w * 0.5, r.y); await p.waitForTimeout(400);
+        ok('a length that comes late still gives a bar that seeks', ...await near(0.5));
+        await stop(); await forget(); return;
+      }
+      await ev(() => { window.__stubLate = 700; });
+      await show(); await pick(1, 2); await until((x) => x.playing && x.next); await p.waitForTimeout(1200);
+      await p.keyboard.press('f');
+      const settle = async () => { for (let i = 0; i < 18; i++) { await p.mouse.move(600 + (i % 5) * 6, 400); await p.waitForTimeout(100); } };
+      const press = async (sel) => { const r = await ev((s) => { const b = document.querySelector(s).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel); await p.mouse.click(r.x, r.y); };
+      for (const [name, go, ep] of [['next', () => press('[data-act="next"]'), 'S1E3'], ['previous', async () => { await press('[data-act="eps"]'); await p.waitForTimeout(400); await press('#floats .fl .lr[data-act="0"]'); }, 'S1E2']]) {
+        await p.mouse.move(620, 420); await p.waitForTimeout(150);
+        await go(); await until((x) => x.ep === ep && x.playing); await settle();
+        let r = await track(); await p.mouse.click(r.x + r.w * 0.5, r.y); await p.waitForTimeout(400);
+        ok(`${name}: a click on the bar seeks`, ...await near(0.5));
+        const t0 = await at(); await press('[data-act="fwd"]'); await p.waitForTimeout(300);
+        ok(`${name}: +10 goes on`, (await at() - t0) * 1321 > 9);
+        // the controls are drawn again in the middle of a drag
+        r = await track(); await p.mouse.move(r.x + r.w * 0.5, r.y); await p.mouse.down(); await p.mouse.move(r.x + r.w * 0.4, r.y);
+        await ev(() => { const id = [...window.__stub.inst.keys()][0]; window.__stub.event(id, { type: 'prop', name: 'paused-for-cache', value: true }); window.__stub.event(id, { type: 'prop', name: 'paused-for-cache', value: false }); window.__stub.event(id, { type: 'prop', name: 'volume', value: 70 + Math.round(Math.random() * 20) }); });
+        await p.mouse.move(r.x + r.w * 0.25, r.y); await p.mouse.up(); await p.waitForTimeout(400);
+        ok(`${name}: a drag lands where it is let go`, ...await near(0.25));
+      }
+      await ev(() => { window.__stubLate = 0; });
+      await stop(); await forget();
+    },
     async 'the list, slow or behind'() {
       await addons(['cinemeta', 'northlight']);
       // an episode the add-ons have nothing for yet: found once they do, without leaving the player
