@@ -26,6 +26,7 @@ let el, sub = null;   // sub: null | 'addons' | 'rows'
 const CHECK = 'tuner.phCheck';
 const lastCheck = () => { try { return JSON.parse(localStorage.getItem(CHECK) || 'null'); } catch { return null; } };
 let checking = null;
+let repSays = '';   // (what became of the last Send a report now, under its row)
 const row = ({ icon, g, t, s, v, vcls = '', act, chev = true, tog }) => `<button class="ac-row"${act ? ` data-act="${act}"` : ''}><span class="ico${g ? ' g' : ''}">${ic(icon)}</span><span class="col"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</span>${v != null ? `<span class="v ${vcls}">${v}</span>` : ''}${tog != null ? `<span class="tog${tog ? '' : ' off'}"></span>` : chev && act ? ic('chevR', 'chev') : ''}</button>`;
 const group = (h, rows, foot = '') => `<div class="ac-group"><div class="h">${esc(h)}</div><div class="box">${rows.join('')}</div>${foot ? `<div class="foot">${foot}</div>` : ''}</div>`;
 function checkHtml() {
@@ -80,7 +81,7 @@ function mainHtml() {
     ${group('App', [
       row({ icon: 'phone', t: 'Version', s: 'AltStore refreshes it', v: esc(info.version || 'dev'), chev: false }),
       ...(reportsAvailable() ? [row({ icon: 'shield', t: 'Send error reports', s: 'Errors only. Never your passwords, links or what you watch', tog: !settings().reportsOff, act: 'reports' }),
-        row({ icon: 'refresh', t: 'Send a report now', s: 'Something not right? Send it, then tell Claude', act: 'reportnow' })] : []),
+        row({ icon: 'refresh', t: 'Send a report now', s: repSays || 'Something not right? Send it, then tell Claude', act: 'reportnow' })] : []),
       row({ icon: 'out', t: 'Sign out', act: 'signout' }),
     ], 'Rapt · an ad-free player for your own provider.')}
   </div>`;
@@ -175,7 +176,7 @@ export default {
       if (a === 'addons') { sub = 'addons'; draw(); AD.stremioSync({ toast }).then((r) => { if (r) draw(); }).catch(() => {}); return; }
       if (a === 'tmdb') return input('TMDB key', { label: 'API key (v3) or read access token', hint: 'From themoviedb.org › Settings › API. It stays on this iPhone.', pass: true, mode: 'text', onOk: async (v) => { const k = TM.cleanKey(v); if (!k) { TM.clearKey(); return; } if (!TM.looksLikeKey(k)) throw new Error('That doesn\'t look like a TMDB key'); const r = await TM.checkKey(k).catch(() => ({ ok: false, why: 'TMDB didn\'t answer' })); if (!r.ok) throw new Error(r.why); TM.setKey(k); } });
       if (a === 'reports') { const on = !!settings().reportsOff; saveSettings({ reportsOff: !on }); setReports(on); draw(); return; }   // (the switch flips: on when it was off)
-      if (a === 'reportnow') { const s2 = settings(); toast(sendNow({ ...(lastConnCheck() || {}), liveFormat: s2.liveFormat, player: s2.player }) ? 'Sent. Tell Claude it’s in' : 'Reports are off here'); return; }
+      if (a === 'reportnow') { const s2 = settings(); sendNow({ ...(lastConnCheck() || {}), liveFormat: s2.liveFormat, player: s2.player }, (m, ms) => { repSays = m; toast(m, ms); draw(); }); return; }
       if (a === 'signout') return confirm({ title: 'Sign out?', text: 'Rapt forgets this provider on this iPhone. Your TV stays signed in.', yes: 'Sign out', onYes: () => { signOut(true); go('signin'); } });
       if (a === 'stremio') return stremioSignIn();
       if (a === 'stremio-sync') { AD.stremioSync({ force: true, toast }).then(() => { toast('Add-ons are in step with Stremio'); draw(); }); return; }
@@ -191,6 +192,6 @@ export default {
     on('acct-sync', () => { if (isShown('account')) draw(); });
     on('acct', () => { if (isShown('account')) draw(); });
   },
-  enter(root, params) { sub = params.open === 'addons' ? 'addons' : null; draw(); if (params.open === 'tmdb') root.querySelector('[data-act="tmdb"]')?.click(); },
+  enter(root, params) { repSays = ''; sub = params.open === 'addons' ? 'addons' : null; draw(); if (params.open === 'tmdb') root.querySelector('[data-act="tmdb"]')?.click(); },
 };
 void settings;

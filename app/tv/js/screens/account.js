@@ -284,7 +284,7 @@ function act(a) {
   else if (a === 'reportnow') {
     Promise.all([native?.lastCause ? native.lastCause() : null, native?.lastPlay ? native.lastPlay() : {}]).then(([cause, play]) => {
       const s2 = settings();
-      toast(sendNow({ ...(play || {}), ...(lastConnCheck() || {}), cause, liveFormat: s2.liveFormat, player: s2.player }) ? 'Sent. Tell Claude it’s in' : 'Reports are off on this TV', 5000);
+      sendNow({ ...(play || {}), ...(lastConnCheck() || {}), cause, liveFormat: s2.liveFormat, player: s2.player }, toast);
     });
   }
   else if (a === 'team') teamSheet(draw);

@@ -132,12 +132,13 @@ function about() {
     row({ icon: 'film', t: 'TMDB', s: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', chev: false }),
     row({ icon: 'tv', t: 'mpv', s: 'The open-source video player inside Rapt', chev: false }),
     ...(reportsAvailable() ? [row({ icon: 'bang', t: 'Send error reports', s: 'Errors only. Never your passwords, links or what you watch', tog: !settings().reportsOff, act: 'reports' }),
-      row({ icon: 'refresh', t: 'Send a report now', s: 'Something not right? Send it, then tell Claude', act: 'reportnow' })] : []),
+      row({ icon: 'refresh', t: 'Send a report now', s: repSays || 'Something not right? Send it, then tell Claude', act: 'reportnow' })] : []),
   ]);
 }
 // airglow account (design/ui-v1/accounts-v1 3.3, mock 08): devices, friends, security, sync and undo
 const acctGroup = () => box('', groupRows(row), acct.me() ? 'Signing a device out removes your account\'s things from it the next time it is online; the device keeps working without an account until then.' : '');
 const BODY = { acct: acctGroup, provider, playback, nba: nbaGroup, languages, films, rows: rowsGroup, windows: windowsGroup, updates: updatesGroup, about };
+let repSays = '';   // (what became of the last Send a report now, under its row)
 let reminders = [];
 function draw() {
   if (!el) return;
@@ -247,7 +248,7 @@ export default {
       if (a === 'keys') return import('./keys.js').then((k) => k.openSheet());
       if (a === 'resetwin') { T?.mini?.snap?.('home'); toast('The mini player is back in its corner'); return; }
       if (a === 'reports') { const on = !!settings().reportsOff; saveSettings({ reportsOff: !on }); setReports(on); draw(); return; }   // (the switch flips: on when it was off)
-      if (a === 'reportnow') { const s2 = settings(); toast(sendNow({ ...(lastConnCheck() || {}), liveFormat: s2.liveFormat, player: s2.player }) ? 'Sent. Tell Claude it’s in' : 'Reports are off here'); return; }
+      if (a === 'reportnow') { const s2 = settings(); sendNow({ ...(lastConnCheck() || {}), liveFormat: s2.liveFormat, player: s2.player }, (m, ms) => { repSays = m; toast(m, ms); draw(); }); return; }
       if (a === 'checkupd') return UPD.check();
       if (a === 'install') return UPD.install();
     });
@@ -257,6 +258,7 @@ export default {
     UPD.onStatus((s) => { upd = s; if (isShown('account')) draw(); });
   },
   async enter(root, params) {
+    repSays = '';
     if (params.open === 'addons' || params.open === 'tmdb') grp = 'films';
     if (params.open && GROUPS.some((g) => g[0] === params.open)) grp = params.open;
     draw();

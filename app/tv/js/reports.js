@@ -39,14 +39,30 @@ export function problem(kind, facts = {}, { key, err } = {}) {
 export function whyFacts(why) {
   const s = String(why || '');
   const http = /answered (\d{3})/.exec(s);
-  return { http: http ? +http[1] : undefined, error: http ? 'http' : s === 'mkv' ? 'mkv' : /format/i.test(s) ? 'format' : /limit|connections/i.test(s) ? 'limit' : /stopped|ended/i.test(s) ? 'stopped' : 'other' };
+  return { http: http ? +http[1] : undefined, error: http ? 'http' : s === 'mkv' ? 'mkv' : /in \d+ seconds|didn't answer/i.test(s) ? 'timeout' : /no link/i.test(s) ? 'no-link' : /could not open/i.test(s) ? 'open' : /format/i.test(s) ? 'format' : /limit|connections/i.test(s) ? 'limit' : /stopped|ended/i.test(s) ? 'stopped' : 'other' };
 }
 
-// Account › App: "Send a report now". The notes go with it; the facts are what Account can see now.
-export function sendNow(facts) {
-  const s = S(); if (!s) return false;
-  s.captureMessage('manual', { level: 'info', tags: { kind: 'manual' }, extra: { facts: X.facts('manual', facts) }, fingerprint: ['problem', 'manual', String(Date.now())] });
-  return true;
+// Account › App: "Send a report now". The notes go with it; the facts are what Account can see now. It says so once
+// Sentry has it ('sent'), and one report a minute is enough (more presses only repeat the answer). `say` is the app's toast.
+let sentAt = 0, sending = false;
+const DONE = 'Your report is in. Tell Claude you sent one';
+export async function sendNow(facts, say) {
+  const s = S(); if (!s) { say('Error reports are off here', 5000); return 'off'; }
+  if (sending) return 'sending';
+  if (Date.now() - sentAt < 60e3) { say(DONE, 5000); return 'sent'; }
+  sending = true;
+  say('Sending your report…', 12000);
+  const got = await new Promise((res) => {
+    let id = null;
+    const stop = s.getClient().on('afterSendEvent', (e, r) => { if (e.event_id === id) done(r?.statusCode >= 200 && r.statusCode < 300); });
+    const t = setTimeout(() => done(false), 10000);
+    const done = (ok) => { clearTimeout(t); stop(); res(ok); };
+    id = s.captureMessage('manual', { level: 'info', tags: { kind: 'manual' }, extra: { facts: X.facts('manual', facts) }, fingerprint: ['problem', 'manual', String(Date.now())] });
+  });
+  sending = false;
+  if (got) sentAt = Date.now();
+  say(got ? DONE : 'Your report didn\'t get through. Check the internet and try again', 6000);
+  return got ? 'sent' : 'failed';
 }
 
 // The switch (Account › App), per device; the native side follows at once when turned off, at the next start when on.

@@ -87,6 +87,10 @@
     if (err.name === 'TypeError' && NETWORK.test(msg)) return 'network';
     if ((err.name === 'TypeError' || err.name === 'SyntaxError') && URI.test(msg)) return 'uri';
     if (ENGINE.some((r) => r.test(msg))) return msg;
+    // Windows: a call to the app's main process that failed. It arrives without a stack, so which call it was (a name
+    // from preload.js) is the only clue; what went wrong is a few known words, never the message.
+    const ipc = /^Error invoking remote method '([a-z]{2,16}(?:[:-][A-Za-z-]{2,20})?)': ?(.*)/.exec(msg);
+    if (ipc) return `main ${ipc[1]} ${/could not be cloned/.test(ipc[2]) ? 'not-cloneable' : /No handler registered/.test(ipc[2]) ? 'no-handler' : 'failed'}`;
     return safeType(type || err.name);
   }
   const safeType = (t) => (typeof t === 'string' && /^[\w$.]{1,64}$/.test(t) ? t : 'Error');
@@ -186,7 +190,7 @@
               return fr;
             });
             const ex = { type: matches && obj.ours ? safeType(obj.name) : safeType(v.type), value: net(value) };
-            if (v.mechanism) ex.mechanism = { type: safeCode(v.mechanism.type), handled: !!v.mechanism.handled };
+            if (v.mechanism) ex.mechanism = { type: safeCode(String(v.mechanism.type).replace(/^auto\.browser\./, '')), handled: !!v.mechanism.handled };
             if (frames.length) ex.stacktrace = { frames };
             return ex;
           }),
