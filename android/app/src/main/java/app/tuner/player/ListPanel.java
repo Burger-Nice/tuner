@@ -164,7 +164,7 @@ class ListPanel extends Overlay {
     private int room() {
         int h = Ui.dp(cap()) - Ui.dp(countMore ? 20 : 24) - Ui.dp(36) - (countMore ? Ui.dp(24) : 0);
         if (caption.getVisibility() == View.VISIBLE) h -= Ui.dp(44);
-        if (foot.getVisibility() == View.VISIBLE) h -= Ui.dp(countMore ? 25 : 30);
+        if (foot.getVisibility() == View.VISIBLE) h -= Ui.dp(countMore ? 25 : 30) + foot.getPaddingBottom();
         h -= Ui.dp(extraDp);
         for (Item it : fixed) h -= Ui.dp(it.height + 10);
         if (foot.getVisibility() == View.VISIBLE && foot.getLineCount() > 1) h -= Ui.dp(20 * (foot.getLineCount() - 1));

@@ -14,10 +14,10 @@ import { poster } from '../cards.js';
 import * as P from '../people.js';
 import * as SH from '../shelves.js';
 
-const bornOn = (s) => { const t = /^\d{4}-\d\d-\d\d$/.test(s || '') && !/-01-01$/.test(s) ? new Date(`${s}T12:00:00Z`) : null; return t ? `Born ${t.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''; };   // (Wikidata writes 1 January for a year alone)
+const dayOf = (s, w) => { const t = /^\d{4}-\d\d-\d\d$/.test(s || '') && !/-01-01$/.test(s) ? new Date(`${s}T12:00:00Z`) : null; return t ? `${w} ${t.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''; };   // (Wikidata writes 1 January for a year alone)
 let el, who = null, d = null, fail = false, my = 0, film = '', by = '', order = 'new';   // film: the title he came from, in the player; Back plays on. order: a long row, the newest first or the top rated
 export const personCard = (p, i) => P.cardHtml(p, i, true);
-export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '', ...(p.face ? { face: p.face } : {}), ...(p.film ? { film: p.film, role: p.role || '', about: p.about || '', born: p.born || '' } : {}) } }); };
+export const openPerson = (p) => { if (p && (p.tmdb || p.imdb || p.name)) push('person', { p: { tmdb: +p.tmdb || 0, imdb: p.imdb || '', name: p.name || '', photo: p.photo || '', ...(p.face ? { face: p.face } : {}), ...(p.film ? { film: p.film, role: p.role || '', about: p.about || '', born: p.born || '', died: p.died || '' } : {}) } }); };
 
 const TOP = 212, STEP = 330, NEXT = 308, UP = 71;   // the first row, the second under it (off the screen: the first's heading says what is there), the others under that (a line more), and where a lower row stands when he is on it
 const topOf = (i) => TOP + (i ? STEP + (i - 1) * NEXT : 0);
@@ -30,7 +30,7 @@ function draw() {
   const same = el._who === who, old = (k) => (same ? el.querySelector(`.track[data-r="${k}"]`)?.style.transform || '' : '');
   const y = same ? el.querySelector('.d-page')?.style.transform || '' : '';
   el._who = who;
-  const name = d?.name || who.name, photo = d?.photo || who.photo, facts = d || fail ? [film ? `${who.role || 'In'} ${who.role ? 'in ' : ''}${film}` : d?.job, ...(d?.facts?.length ? d.facts : film ? [bornOn(who.born)] : [])].filter(Boolean).map(esc).join(dot) : '';
+  const name = d?.name || who.name, photo = d?.photo || who.photo, facts = d || fail ? [film ? `${who.role || 'In'} ${who.role ? 'in ' : ''}${film}` : d?.job, ...(d?.facts?.length ? d.facts : film ? [dayOf(who.born, 'Born'), dayOf(who.died, 'Died')] : [])].filter(Boolean).map(esc).join(dot) : '';
   const rows = rowsOf().map((r, i) => {
     const x = old(r.key);
     return `<div class="abs rowtitle" data-n="${i}" style="left:48px;right:48px;top:${topOf(i)}px;font-size:20px">${esc(r.title)}${r.key === 'known' ? '' : `<small data-of="${r.items.length}">${r.items.length}</small>`}<span class="pn-now ellipsis"></span>${r.items.length > 12 && r.key !== 'soon' ? `<span class="pn-keys"><i>P+</i><b></b><i>P−</i><b></b></span>` : ''}${long(r) ? `<span class="pn-srt" data-row><span class="pillbtn fx" tabindex="-1" data-act="sort" data-r="${r.key}">${ic('sort')}Sort<b>${r.top ? 'Top rated' : 'Newest'}</b></span></span>` : ''}${i === 0 && rowsOf().length > 1 ? `<span class="pn-ix">${ic('chevD')}${rowsOf().slice(1).map((x) => `${esc(x.title)} ${x.items.length}`).join(dot)}</span>` : ''}</div>

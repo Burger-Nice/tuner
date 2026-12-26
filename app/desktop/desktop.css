@@ -1642,7 +1642,6 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .who-tag:is(:hover, .lit) svg { color: var(--a-text-1); }
 .pv-act[data-act="who"] { background: rgba(30,27,40,.78); } .pv-act[data-act="who"]:is(:hover, .sel) { background: rgba(61,59,69,.95); }
 .pv-act .q { font-style: normal; font-weight: 500; color: var(--a-text-2); margin-right: 0; }
-.who-tag.off :is(b, small, svg) { opacity: .8; }
 .who-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 12px 16px; }
 .who-find { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; margin: 4px 24px 10px; padding: 0 12px; border-radius: 10px; background: var(--a-surface-1); color: var(--a-text-3); }
 .who-find[hidden] { display: none; }
@@ -1651,13 +1650,12 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .who-find input { flex: 1; min-width: 0; height: 40px; background: none; border: 0; outline: 0; color: var(--a-text-1); font: 500 14px/20px var(--a-font-text); }
 .who-find input::-webkit-search-cancel-button { display: none; }
 .who-try .chip:hover { background: var(--a-surface-2); color: var(--a-text-1); }
-.who-tag.off { border-color: rgba(243,239,230,.14); }
-.who-ln.off { opacity: .5; }
 :is(.who-tag, .who-ruler) b { font: 650 1em/1.267 var(--a-font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.who-tag, .who-ruler) b i { font-style: normal; font-weight: 500; color: var(--a-text-3); }
 :is(.who-tag, .who-ruler) small { font: 500 .867em/1.36 var(--a-font-text); color: var(--a-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (the size is the picture's: who.js) */
 .who-tag.maybe { border: 1.5px dashed rgba(243,239,230,.6); }
-.who-tag.lit { border: 2px solid var(--a-text-1); }
+.who-tag.lit { background: var(--a-text-1); border-color: var(--a-text-1); }   /* (its row is the one meant: dark on chalk, as on the TV) */
+.who-tag.lit :is(b, b i, small) { color: var(--a-bg-0); }
 .fl.clear .sheet { background: var(--a-bg-1); }
 .who-ln { position: absolute; width: 2px; background: var(--a-text-1); box-shadow: 0 0 0 1px rgba(10,9,14,.55); }
 .who-ln::after { content: ''; position: absolute; left: -2px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--a-text-1); box-shadow: 0 0 0 1px rgba(10,9,14,.55); }
@@ -1665,18 +1663,24 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .who-ln.side { height: 2px; }
 .who-ln.side::after { left: -3px; top: -2px; bottom: auto; }
 .who-ln.side.over::after { left: auto; right: -3px; }
-.pv-layer:not(.up) > :is(.who-tag, .who-ln) { display: none; }
+.pv-layer:not(.up) > :is(.who-tag, .who-ln, .who-q) { display: none; }
 .who-may { font-style: normal; font-weight: 500; color: var(--a-text-3); }
 .who-row { position: relative; cursor: default; }
-.who-row:focus-within { background: var(--a-surface-2); }
+.who-row:focus-within, .who-row:has(.is-focus) { background: var(--a-surface-2); }
 .who-cover { position: absolute; z-index: 1; inset: 0; border-radius: 10px; }
 .who-part { position: relative; z-index: 2; display: block; width: max-content; margin: 4px 0 0; padding: 0 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(243,239,230,.3); font: 500 14px/24px var(--a-font-text); color: var(--a-text-1); }
 .who-row.hid .col > .who-part { z-index: auto; font-size: 14px; line-height: 24px; color: var(--a-text-1); }   /* (the whole row asks) */
 .who-row.hid:hover .who-part { background: var(--a-surface-3); }
-.who-ph:has(img) i { visibility: hidden; }   /* (initials are for who has no photo, not for one on its way) */
-.who-q { position: absolute; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(21,19,29,.86); border: 1px solid rgba(243,239,230,.4); font: 650 15px/1 var(--a-font-text); font-style: normal; color: var(--a-text-1); }
+.who-q { padding: 0; position: absolute; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(21,19,29,.86); border: 1px solid rgba(243,239,230,.4); font: 650 15px/1 var(--a-font-text); font-style: normal; color: var(--a-text-1); }
+button.who-q { cursor: pointer; }
+button.who-q:hover { background: rgba(61,59,69,.95); border-color: var(--a-text-1); }
 .who-part:hover, .who-part:focus-visible { background: var(--a-surface-3, rgba(243,239,230,.14)); color: var(--a-text-1); }
-.who-rows .who-row:not(:hover, :focus-within) .who-part { opacity: 0; }   /* (thirty of them would be all one sees) */
+.who-rows .who-row:not(:hover, :focus-within, :has(.is-focus)) .who-part { box-shadow: none; color: var(--a-text-3); }   /* (an eye until the row is meant: thirty of them would be all one sees) */
+.who-rows .who-row:not(:hover, :focus-within, :has(.is-focus)) .who-part span { display: none; }
+.who-part svg { display: none; width: 16px; height: 16px; }
+.who-rows .who-row:not(:hover, :focus-within, :has(.is-focus)) .who-part svg { display: block; margin: 4px 0; }
+.who-few { margin-left: 10px; padding: 0 10px; border-radius: 999px; font: 600 13px/22px var(--a-font-text); color: var(--a-text-2); box-shadow: inset 0 0 0 1px rgba(243,239,230,.3); }
+.who-few:hover { background: var(--a-surface-2); color: var(--a-text-1); }
 .who-rows .who-row .col:has(.who-part) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }   /* (beside the name, which stays in the middle of its row) */
 .who-rows .who-part { flex: none; margin: 0; }
 .who-tag.guess b { font-weight: 600; }

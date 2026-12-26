@@ -392,6 +392,7 @@ final class VodControls {
             case KeyEvent.KEYCODE_MEDIA_PAUSE: p.pause(); show(); return true;
             case KeyEvent.KEYCODE_DPAD_UP:
                 if (shown && row == 1 && !repeat && a.whoNames() > 0) { row = 2; a.whoPick(0); show(); return true; }
+                if (shown && row == 2 && !repeat && a.whoPickedPart()) { a.whoShowPart(); show(); return true; }   // (who they play, once asked for)
                 if (shown && row >= 1) return true;
                 row = 1; btn = upTo(); show(); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
@@ -432,9 +433,17 @@ final class VodControls {
         String ok = paused() ? "Play" : "Pause";
         if (scrubbing) return new String[][] { { "◀ ▶", "10 s, hold for faster" }, { "OK", ok }, { "Back", "Hide" } };
         String on = row == 2 && a.whoPickedHidden() ? "Show a guess" : "Open their page";
-        if (row == 2) return a.whoNames() > 1 ? new String[][] { { "OK", on }, { "◀ ▶", "Next name" }, { "▼", "Buttons" }, { "Back", "Hide controls" } } : new String[][] { { "OK", on }, { "▼", "Buttons" }, { "Back", "Hide controls" } };
+        if (row == 2) {
+            java.util.List<String[]> l = new java.util.ArrayList<>();
+            l.add(new String[] { "OK", on });
+            if (a.whoPickedPart()) l.add(new String[] { "▲", "Show character" });
+            if (a.whoNames() > 1) l.add(new String[] { "◀ ▶", "Next name" });
+            l.add(new String[] { "▼", "Buttons" });
+            l.add(new String[] { "Back", "Hide controls" });
+            return l.toArray(new String[0][]);
+        }
         if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", hintOf(btn) }, { "▲", "Pick a name" }, { "Back", "Hide controls" } };
         if (row == 1 && btn < btns.size()) return new String[][] { { "OK", hintOf(btn) }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
-        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? "See the cast" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
+        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? whoLabel.contains("See the cast") ? "See the cast" : "Who is that?" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
     }
 }

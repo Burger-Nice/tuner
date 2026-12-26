@@ -88,7 +88,7 @@ function wide(html, px) {
   return Math.ceil(ruler.getBoundingClientRect().width) + 3;
 }
 export function tags(r, box) {
-  const more = sheetUp && at?.state === 'done' && at.faces.length > at.list.length;   // (beside the list, a face without a name is marked too)
+  const more = at?.state === 'done' && at.faces.length > at.list.length;   // (a face without a name is marked too)
   if (!at || !r || (!at.list.length && !more)) return '';
   const b = sheetUp && !room ? { ...box, w: box.w - sheetWide() } : box;
   const a = places(r, b, true);
@@ -129,10 +129,11 @@ function places(r, box, parts) {
     return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}${quiet}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}${quiet}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${hid ? ' guess' : ''}${lit && m.person.key === lit ? ' lit' : quiet}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px;font-size:${px}px">${words}</button>`;
   }).join('');
   let marks = '';
-  if (sheetUp && at.state === 'done') for (const o of faces.filter((x) => !at.list.some((m) => m.face === x.f))) {
+  const others = at.state === 'done' ? faces.filter((x) => !at.list.some((m) => m.face === x.f)) : [];
+  if (sheetUp || others.length < 4) for (const o of others) {   // (not over a whole crowd)
     const S = 26, x = o.l + o.w / 2 - S / 2, free = (y) => y >= 0 && x >= L && x + S <= R && !put.some((q) => x < q.l + q.w && q.l < x + S && y < q.t + q.h && q.t < y + S);
     const y = [o.t + o.h + 6, o.t - S - 6].find(free);
-    if (y != null) marks += `<i class="who-q" style="left:${Math.round(x)}px;top:${Math.round(y)}px">?</i>`;
+    if (y != null) marks += `<${sheetUp ? 'i' : 'button data-act="who" data-tip="Not recognised" aria-label="A face that was not recognised"'} class="who-q" style="left:${Math.round(x)}px;top:${Math.round(y)}px">?</${sheetUp ? 'i' : 'button'}>`;
   }
   return { html: html + marks, clear, over };
 }
@@ -154,10 +155,11 @@ export const state = () => at && { state: at.state, faces: at.faces.length, name
 /** onPerson(person): he picked someone */
 let lit = '', sheetUp = false, room = false;   // (the names stay by their faces beside the list)
 /** beside(on): the player makes the picture narrower while the list is up, so nobody is behind it; false: there is no room. */
-/** back(): the time he paused at, once the picture is somewhere else. */
-export function castSheet(onPerson, beside, onTry, back = () => '') {
+/** back(): the time he paused at, once the picture is somewhere else; now(): the time in it. */
+export function castSheet(onPerson, beside, onTry, back = () => '', now = () => '') {
   sheetUp = true; room = beside(true); redraw();
   return openCast({ onClose: () => { sheetUp = room = false; lit = ''; beside(false); redraw(); }, openUrl: (u) => window.tuner?.openExternal?.(u),
-    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, onAsked: () => redraw(), picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'try' : '', back: back(), say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state] } });
+    onLit: (p) => { const k = p?.key || ''; if (k !== lit) { lit = k; redraw(); } }, ui: { ic, esc, sheet: (h, o) => sheet(h, { ...o, clear: true }) }, onPerson, onTry, onAsked: () => redraw(), picture: () => at && { list: at.list, more: at.state === 'done' ? at.faces.length - at.list.length : 0, tip: at.state === 'done' ? 'try' : '', back: back(), say: SAY[at.state === 'done' ? (at.faces.length ? 'some' : 'nofaces') : at.state](now(), back()) } });
 }
-const SAY = { wait: 'Looking at the picture…', look: 'Looking at the picture…', nofaces: 'Couldn\'t make out a face here.', some: 'Nobody here could be named for sure.', none: 'The picture could not be read, so here is the cast.' };
+const look = (t, moved) => (moved ? `Looking at ${t}…` : 'Looking at the picture…');
+const SAY = { wait: look, look, nofaces: (t, moved) => `No clear face at ${t}${moved ? ' either' : ''}. Try another moment:`, some: (t, moved) => `Nobody recognised at ${t}${moved ? ' either' : ''}. Try another moment:`, none: () => 'The picture could not be read.' };

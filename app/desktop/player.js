@@ -475,7 +475,7 @@ function whoHtml() {
 }
 const personPage = (p) => openPerson({ film: holdFilm(), role: partOf(p), tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
 function whoSheet() { if (film()) oneMenu('p-who', openWho); }
-function openWho() { if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); const from = posNow(); who.castSheet(personPage, whoSide, (s) => (s === 'back' ? seekTo(from) : seekBy(s)), () => (Math.abs(posNow() - from) > 1 ? fmtTime(from) : '')); }
+function openWho() { if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); const from = posNow(); who.castSheet(personPage, whoSide, (s) => (s === 'back' ? seekTo(from) : seekBy(s)), () => (Math.abs(posNow() - from) > 1 ? fmtTime(from) : ''), () => fmtTime(posNow())); }
 // the picture beside the cast instead of under it, where the window has the room
 function whoSide(on) {
   const side = on && innerWidth >= 1020;
@@ -732,8 +732,8 @@ function hintLine() {
   if (!hintDue(k)) return '';
   if (!P.hinted) { P.hinted = true; hintSeen(k); }
   const H = {
-    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W See the cast · ? All shortcuts',
-    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W See the cast · ? All shortcuts',
+    episode: `Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W ${document.body.classList.contains('who-side') ? 'Hide' : 'See'} the cast · ? All shortcuts`,
+    film: `Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W ${document.body.classList.contains('who-side') ? 'Hide' : 'See'} the cast · ? All shortcuts`,
     game: 'Space Pause · End Back to live · G Game panel · P Mini player · PgUp PgDn Feeds · ? All shortcuts',
     live: 'PgUp PgDn Zap · 0–9 Channel · L Channels · F Full screen · P Mini player · ? All shortcuts',
     replay: 'Space Pause · ← → 1 min · End Back to live · G Game panel · ? All shortcuts',

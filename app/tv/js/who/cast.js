@@ -23,11 +23,11 @@ async function json(url, o = {}, tries = 2) {
   return null;
 }
 
-const QUERY = (tt) => `SELECT ?p ?name ?about ?img ?nm ?tmdb ?born ?role ?part ?ord ?known WHERE {
+const QUERY = (tt) => `SELECT ?p ?name ?about ?img ?nm ?tmdb ?born ?died ?role ?part ?ord ?known WHERE {
   ?f wdt:P345 "${tt}" . ?f p:P161 ?s . ?s ps:P161 ?p .
   ?p rdfs:label ?name . FILTER(LANG(?name) IN ("en", "mul"))
   OPTIONAL { ?p schema:description ?about . FILTER(LANG(?about) = "en") }
-  OPTIONAL { ?p wdt:P18 ?img } OPTIONAL { ?p wdt:P345 ?nm } OPTIONAL { ?p wdt:P4985 ?tmdb } OPTIONAL { ?p wdt:P569 ?born }
+  OPTIONAL { ?p wdt:P18 ?img } OPTIONAL { ?p wdt:P345 ?nm } OPTIONAL { ?p wdt:P4985 ?tmdb } OPTIONAL { ?p wdt:P569 ?born } OPTIONAL { ?p wdt:P570 ?died }
   OPTIONAL { ?s pq:P4633 ?role } OPTIONAL { ?s pq:P453 ?c . ?c rdfs:label ?part . FILTER(LANG(?part) = "en") } OPTIONAL { ?s pq:P1545 ?ord } OPTIONAL { ?p wikibase:sitelinks ?known }
 } LIMIT 2000`;
 // a Commons file at a width Commons keeps ready (other widths are refused or slow)
@@ -55,6 +55,7 @@ export function wikidataPeople(j) {
     if (/^nm\d+$/.test(v('nm'))) p.imdb ||= v('nm');
     p.tmdb ||= +v('tmdb') || 0;
     p.born ||= v('born').slice(0, 10);
+    p.died ||= v('died').slice(0, 10);
     p.known = Math.max(p.known, +v('known') || 0);
     if (+v('ord')) p.ord = Math.min(p.ord, +v('ord'));
     if (v('img') && /\.(jpe?g|png|webp)$/i.test(v('img')) && !p.photos.includes(commons(v('img')))) p.photos.push(commons(v('img')));
@@ -68,7 +69,7 @@ export function mazePeople(main, guests) {
   for (const [l, guest] of [[guests, true], [main, false]]) for (const c of Array.isArray(l) ? l : []) {
     if (!c?.person?.name || c.voice) continue;
     const key = `m${c.person.id}`;
-    if (!by.has(key)) by.set(key, { key, name: c.person.name, role: '', imdb: '', tmdb: 0, born: c.person.birthday || '', photos: [], guest });
+    if (!by.has(key)) by.set(key, { key, name: c.person.name, role: '', imdb: '', tmdb: 0, born: c.person.birthday || '', died: c.person.deathday || '', photos: [], guest });
     const p = by.get(key);
     if (!guest) p.guest = false;
     if (!c.self) p.role ||= c.character?.name || '';

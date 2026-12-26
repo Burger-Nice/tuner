@@ -1327,9 +1327,15 @@ public class PlayerActivity extends AppCompatActivity {
      *  list; 0: the picture fills the screen again. */
     void whoSide(int left) {
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
-        int end = left > 0 ? Ui.dp(48) : 0, low = left > 0 ? Ui.dp(44) : 0;   // (its middle is the list's)
+        int end = left > 0 ? Ui.dp(48) : 0, top = 0, low = left > 0 ? Ui.dp(44) : 0;
         if (lp.leftMargin == left && lp.rightMargin == end) return;
-        lp.setMargins(left, 0, end, low);
+        androidx.media3.common.VideoSize s = player == null ? null : player.getVideoSize();
+        View all = (View) view.getParent();
+        if (left > 0 && s != null && s.width > 0 && s.height > 0 && all != null && all.getHeight() > 0) {   // (its top is the list's)
+            top = Ui.dp(27);
+            low = Math.max(low, all.getHeight() - top - Math.round((all.getWidth() - left - end) / (s.width * s.pixelWidthHeightRatio / s.height)));
+        }
+        lp.setMargins(left, top, end, low);
         view.setLayoutParams(lp);
     }
     /** The names are up: the picture is what he looks at now, so it isn't dimmed. */
@@ -1358,6 +1364,8 @@ public class PlayerActivity extends AppCompatActivity {
     /** The names on the picture take the focus, from the buttons under them. */
     int whoNames() { return who == null ? 0 : who.names(); }
     void whoPick(int d) { who.pick(d); }
+    boolean whoPickedPart() { return who != null && who.pickedPart(); }
+    void whoShowPart() { if (who != null) who.showPart(); }
     boolean whoPickedHidden() { return who != null && who.pickedHidden(); }
     void whoOpenPicked() { who.openPicked(); }
     void whoLost() { if (vod != null) vod.focusWho(); }

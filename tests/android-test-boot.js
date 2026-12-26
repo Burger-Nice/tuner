@@ -335,7 +335,7 @@ window.TUNER_TEST = true;
         await press(['DPAD_DOWN'], 'who-real-pick-done', 300);
         await press(['DPAD_CENTER'], 'who-real-cast', 5000);
         await shot('who-real-cast-photos');
-        await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN'], 'who-real-cast-more', 600);   // (on Show full cast)
+        await press(['DPAD_DOWN', 'DPAD_DOWN'], 'who-real-cast-more', 600);   // (on Show full cast)
         await press(['DPAD_CENTER'], 'who-real-cast-down', 2500);
         await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN'], 'who-real-cast-page', 2500);
         await press(['BACK'], 'who-real-cast-page-back', 800);
@@ -385,7 +385,7 @@ window.TUNER_TEST = true;
           await press(['DPAD_RIGHT'], 'who-names-guess', 600);
           who({ do: 'open' });
           await wait(3000);   // (the app's own answer for a made-up film first: nobody is listed)
-          await press(['DPAD_DOWN'], 'who-cast-none');
+          await shot('who-cast-none');   // (on the name he was on)
           const cast = { do: 'cast', credit: 'From Wikidata, Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250', face: ph?.faces?.[0]?.box }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] };
           who(cast);
           await wait(4000);
@@ -439,6 +439,7 @@ window.TUNER_TEST = true;
           await press(['DPAD_UP'], 'who-closeup');
           who({ do: 'names', look: f?.look, done: true, list: [some[0], some[1], { ...some[0], key: 'c', name: 'Cleo Marsh', role: 'Ines' }, { ...some[0], key: 'd', name: 'Greta Solberg-Hansen', role: 'The woman in the lighthouse' }].map((x, i) => ({ ...x, box: [0.26 + i * 0.12, 0.36 + (i % 2) * 0.03, 0.08, 0.19] })) });
           await press(['DPAD_RIGHT'], 'who-group');
+          await press(['DPAD_UP'], 'who-group-part', 600);   // (who they play, by the name itself)
           await press(['DPAD_DOWN'], 'who-group-seek', 500);
           await press(['MEDIA_PLAY'], 'who-playing');
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
