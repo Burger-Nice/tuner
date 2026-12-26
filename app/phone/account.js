@@ -10,7 +10,7 @@ import * as AD from '../tv/js/addons.js';
 import * as TM from '../tv/js/tmdb.js';
 import * as R from '../tv/js/rows.js';
 import { toast } from '../tv/js/ui.js';
-import { reportsAvailable, setReports, sendNow } from '../tv/js/reports.js';
+import { reportsAvailable, setReports, sendNow, reportRow, freshReport } from '../tv/js/reports.js';
 import { lastConnCheck } from '../tv/js/conncheck.js';
 import { phoneInfo } from './bridge.js';
 import { ic, esc, back, go, isShown, sheet, confirm, menu, radio } from './ui.js';
@@ -26,7 +26,7 @@ let el, sub = null;   // sub: null | 'addons' | 'rows'
 const CHECK = 'tuner.phCheck';
 const lastCheck = () => { try { return JSON.parse(localStorage.getItem(CHECK) || 'null'); } catch { return null; } };
 let checking = null;
-const row = ({ icon, g, t, s, v, vcls = '', act, chev = true, tog }) => `<button class="ac-row"${act ? ` data-act="${act}"` : ''}><span class="ico${g ? ' g' : ''}">${ic(icon)}</span><span class="col"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</span>${v != null ? `<span class="v ${vcls}">${v}</span>` : ''}${tog != null ? `<span class="tog${tog ? '' : ' off'}"></span>` : chev && act ? ic('chevR', 'chev') : ''}</button>`;
+const row = ({ icon, g, t, s, v, vcls = '', act, chev = true, tog, off }) => `<button class="ac-row${off ? ' off' : ''}"${off ? ' aria-disabled="true"' : ''}${act ? ` data-act="${act}"` : ''}><span class="ico${g ? ' g' : ''}">${ic(icon)}</span><span class="col"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</span>${v != null ? `<span class="v ${vcls}">${v}</span>` : ''}${tog != null ? `<span class="tog${tog ? '' : ' off'}"></span>` : chev && act ? ic('chevR', 'chev') : ''}</button>`;
 const group = (h, rows, foot = '') => `<div class="ac-group"><div class="h">${esc(h)}</div><div class="box">${rows.join('')}</div>${foot ? `<div class="foot">${foot}</div>` : ''}</div>`;
 function checkHtml() {
   const c = checking || lastCheck();
@@ -35,6 +35,7 @@ function checkHtml() {
   return `<div class="chk">${line('live', 'Live')}${line('catchup', 'Replays (from tip-off)')}${c.at ? `<div class="r" style="color:var(--a-text-3)">Checked ${new Date(c.at).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div>` : ''}</div>`;
 }
 function mainHtml() {
+  const rr = reportRow();
   const f = S.acc ? accountFacts() : null;
   const host = (() => { try { return new URL(S.acc?.server || S.acc?.url || '').host; } catch { return S.acc?.name || ''; } })();
   const exp = f?.exp ? `${f.ended ? 'Ended' : 'Expires'} ${f.exp.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${f.ended ? ' · Renew it with your provider' : ` · ${f.days} day${f.days === 1 ? '' : 's'} left`}` : S.acc?.type === 'm3u' ? 'M3U playlist' : '';
@@ -80,7 +81,7 @@ function mainHtml() {
     ${group('App', [
       row({ icon: 'phone', t: 'Version', s: 'AltStore refreshes it', v: esc(info.version || 'dev'), chev: false }),
       ...(reportsAvailable() ? [row({ icon: 'shield', t: 'Send error reports', s: 'Errors only. Never your passwords, links or what you watch', tog: !settings().reportsOff, act: 'reports' }),
-        row({ icon: 'refresh', t: 'Send a report now', s: 'Something not right? Send it, then tell Claude', act: 'reportnow' })] : []),
+        row({ icon: 'send', t: 'Send a report now', s: rr.s, v: rr.v || null, vcls: rr.ok ? 'ok' : '', chev: false, act: 'reportnow', off: rr.off })] : []),
       row({ icon: 'out', t: 'Sign out', act: 'signout' }),
     ], 'Rapt · an ad-free player for your own provider.')}
   </div>`;
@@ -105,6 +106,8 @@ function rowsHtml() {
     ])}
   </div>`;
 }
+// (Send a report now changes its row: the focus, and VoiceOver's place, go back to it)
+function redraw() { const at = document.activeElement?.dataset?.act === 'reportnow'; draw(); if (at) el.querySelector('[data-act="reportnow"]')?.focus({ preventScroll: true }); }
 function draw() {
   if (!el) return;
   el.innerHTML = sub === 'addons' ? addonsHtml() : sub === 'rows' ? rowsHtml() : mainHtml();
@@ -175,7 +178,7 @@ export default {
       if (a === 'addons') { sub = 'addons'; draw(); AD.stremioSync({ toast }).then((r) => { if (r) draw(); }).catch(() => {}); return; }
       if (a === 'tmdb') return input('TMDB key', { label: 'API key (v3) or read access token', hint: 'From themoviedb.org › Settings › API. It stays on this iPhone.', pass: true, mode: 'text', onOk: async (v) => { const k = TM.cleanKey(v); if (!k) { TM.clearKey(); return; } if (!TM.looksLikeKey(k)) throw new Error('That doesn\'t look like a TMDB key'); const r = await TM.checkKey(k).catch(() => ({ ok: false, why: 'TMDB didn\'t answer' })); if (!r.ok) throw new Error(r.why); TM.setKey(k); } });
       if (a === 'reports') { const on = !!settings().reportsOff; saveSettings({ reportsOff: !on }); setReports(on); draw(); return; }   // (the switch flips: on when it was off)
-      if (a === 'reportnow') { const s2 = settings(); toast(sendNow({ ...(lastConnCheck() || {}), liveFormat: s2.liveFormat, player: s2.player }) ? 'Sent. Tell Claude it’s in' : 'Reports are off here'); return; }
+      if (a === 'reportnow') { const s2 = settings(); sendNow({ ...(lastConnCheck() || {}), liveFormat: s2.liveFormat, player: s2.player }, redraw); return; }
       if (a === 'signout') return confirm({ title: 'Sign out?', text: 'Rapt forgets this provider on this iPhone. Your TV stays signed in.', yes: 'Sign out', onYes: () => { signOut(true); go('signin'); } });
       if (a === 'stremio') return stremioSignIn();
       if (a === 'stremio-sync') { AD.stremioSync({ force: true, toast }).then(() => { toast('Add-ons are in step with Stremio'); draw(); }); return; }
@@ -191,6 +194,6 @@ export default {
     on('acct-sync', () => { if (isShown('account')) draw(); });
     on('acct', () => { if (isShown('account')) draw(); });
   },
-  enter(root, params) { sub = params.open === 'addons' ? 'addons' : null; draw(); if (params.open === 'tmdb') root.querySelector('[data-act="tmdb"]')?.click(); },
+  enter(root, params) { freshReport(); sub = params.open === 'addons' ? 'addons' : null; draw(); if (params.open === 'tmdb') root.querySelector('[data-act="tmdb"]')?.click(); },
 };
 void settings;

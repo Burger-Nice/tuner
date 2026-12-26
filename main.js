@@ -537,8 +537,10 @@ function setupUpdates() {
 let updates = null;
 ipcMain.handle('app-version', () => app.getVersion());
 ipcMain.handle('update-status', () => updateStatus);
-ipcMain.handle('update-check', () => updates?.check());
-ipcMain.handle('update-install', () => updates?.install());
+// (nothing comes back: with an update found, electron-updater's result holds a promise, which can't cross to the page,
+// and every Check then ended in "An object could not be cloned"; the state comes by 'update-status')
+ipcMain.handle('update-check', async () => { await updates?.check(); });
+ipcMain.handle('update-install', () => { updates?.install(); });
 ipcMain.on('set-ua', (_, ua) => { userAgent = String(ua || '').trim(); });
 ipcMain.on('app:quit', () => { quitting = true; app.quit(); });
 app.on('before-quit', () => { quitting = true; for (const h of [...hosts.values()]) dropHost(h.id); });

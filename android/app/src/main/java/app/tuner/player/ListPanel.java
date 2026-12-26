@@ -152,7 +152,7 @@ class ListPanel extends Overlay {
     /** The focused row of the list (not counting the fixed rows), or -1 on a fixed row. */
     int listIndex() { return sel - fixed.size(); }
 
-    private int cap() { return countMore ? MAX_H - 14 : MAX_H; }   // (air over the keys under it)
+    private int cap() { return countMore ? MAX_H - 11 : MAX_H; }   // (air over the keys under it)
     /** Space for the scrolling rows: the panel's cap less its header, caption, fixed rows and footer. */
     private int room() {
         int h = Ui.dp(cap()) - Ui.dp(24) - Ui.dp(36) - (countMore ? Ui.dp(20) : 0);
