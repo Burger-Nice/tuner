@@ -252,4 +252,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
 - Progress after the page dies behind the player (AIRGLOW-3): `player.js` keeps the play in `playingNow` and the page that
   comes back takes it over (`info().playing`), or saves the retained `exit` event's position.
 - Accounts sync (`account/sync.js`): a record the server refuses waits on the device (`waiting`), the rest syncs; the
-  first sign-in's merge retries (`flow.js` `mergeLater`); Account's sync line names the reason (`problemText`).
+  first sign-in's merge retries (`flow.js` `mergeLater`); Account's sync line names the reason (`problemText`). While a film plays its place is sent
+  every 5 minutes, and at once on pause or close (each 5 s save used to be sent, and the server's 2,000 a day ran out: AIRGLOW-V);
+  refused, it waits 2, 5, 15, then 30 minutes. Test: `tests/desktop/sync-rate.js`.
+- "Send a report now" answers in its own row (`reports.js` `reportRow`), Sent only once Sentry has it. Test: `tests/desktop/report-now.js`.

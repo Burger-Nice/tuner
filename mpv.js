@@ -163,7 +163,7 @@ class MpvInstance extends EventEmitter {
       }
       this.emit('event', { type: 'prop', name: m.name, value: m.data });
     } else if (m.event === 'file-loaded') {
-      st.loaded = true; st.error = ''; st.eof = false;
+      st.loaded = true; st.error = ''; this.http = ''; st.eof = false;
       if (this.resetStart) { this.resetStart = false; this.set('start', 'none'); }
       this.emit('event', { type: 'file-loaded' });
     } else if (m.event === 'log-message') {

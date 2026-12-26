@@ -315,3 +315,18 @@ input.field[readonly]{caret-color:transparent}
 .hl-more [data-act=look]{min-width:172px;justify-content:center;box-sizing:border-box}
 .cu-state .hl-more .t-cap b{display:block;margin:0;font:650 16px/20px var(--a-font-text);color:var(--a-text-1)}
 .hl-more .t-cap.lit{color:var(--a-text-1)}
+
+/* ---------- Send a report now: its row says what became of it (reports.js reportRow) ---------- */
+.rp-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 999px; background: var(--a-surface-3); border: 1px solid var(--a-border-strong); color: var(--a-text-1); font: 650 16px/1 var(--a-font-text); }
+.rp-spin { display: inline-block; flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid rgba(243,239,230,.2); border-top-color: var(--a-text-1); animation: rp-spin .9s linear infinite; }
+@keyframes rp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rp-spin { animation-duration: 3s; } }
+.arow[data-act="reportnow"]:focus .rp-btn { background: var(--a-text-1); border-color: transparent; color: var(--a-ink); }
+.arow[data-act="reportnow"] .t-cap { display: flex; align-items: center; gap: 7px; color: var(--a-text-2); font-size: 16px; line-height: 20px; }
+.arow[data-act="reportnow"] .t-cap b { color: var(--a-text-1); font-weight: 650; }
+.arow[data-act="reportnow"] .rp-bad { flex: none; width: 19px; height: 19px; color: var(--a-text-1); stroke-width: 2.4; }
+.arow[data-act="reportnow"] .av { color: var(--a-text-1); font-weight: 650; }
+.arow .rp-ok .ic { width: 23px; height: 23px; stroke-width: 3.2; }
+.rp-nb { white-space: nowrap; }
+.arow .rp-ok { font-size: 18px; }
+.arow.dis .rt { opacity: .5; }
