@@ -371,11 +371,15 @@ window.TUNER_TEST = true;
           const ph = got.find((e) => e.type === 'who-photo' && e.id === 9001);
           check('who is that: the engine finds the face in a photo', ph?.faces?.length === 1 && atob(ph.faces[0].vec).length === 512, { ms: Date.now() - t0, answer: String(JSON.stringify(ph)).slice(0, 160) });
           const some = [{ key: 'a', name: 'Ada Holm', role: 'Captain Reyes', photo: '', sure: true, box: [0.2, 0.3, 0.1, 0.2] }, { key: 'b', name: 'Bo Lind', role: 'The Doctor', photo: '', sure: false, box: [0.6, 0.35, 0.1, 0.2] }];
-          await press(['DPAD_UP', 'DPAD_CENTER'], 'who-none', 1500);   // (the button is where ▲ goes: nobody found yet)
+          await shot('who-none-button');
+          who({ do: 'open' });   // (the button only tells there is no cast: from Options)
+          await wait(1500);
+          await shot('who-none');
           await press(['BACK'], 'who-none-back');
           who({ do: 'names', look: f?.look, list: some, done: true });
           await wait(300);
-          await press(['DPAD_UP'], 'who-names');
+          await shot('who-names-seek');   // (the keys' line says how to reach them)
+          await press(['DPAD_UP', 'DPAD_UP'], 'who-names');
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
           check('who is that: the names are over the picture', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
           who({ do: 'open' });

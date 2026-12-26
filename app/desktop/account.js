@@ -16,7 +16,7 @@ import { stremioSignIn } from './starter.js';
 import * as TM from '../tv/js/tmdb.js';
 import * as R from '../tv/js/rows.js';
 import { toast } from '../tv/js/ui.js';
-import { reportsAvailable, setReports, sendNow } from '../tv/js/reports.js';
+import { reportsAvailable, setReports, sendNow, reportRow, freshReport } from '../tv/js/reports.js';
 import { lastConnCheck } from '../tv/js/conncheck.js';
 import { desktopInfo, updates as UPD } from './bridge.js';
 import { ic, esc, isShown, sheet, confirm, menu, radio } from './ui.js';
@@ -32,7 +32,7 @@ const GROUPS = [['acct', 'Rapt account', 'user'], ['provider', 'Provider', 'serv
 let el, grp = acct.me() ? 'acct' : 'provider', prefs = null, strm = null, upd = { state: 'idle' }, devices = null;
 const T = window.tuner;
 
-const row = ({ icon, t, s, v, vcls = '', act, chev = true, tog }) => `<button class="ac-row"${act ? ` data-act="${act}"` : ''}><span class="ico">${ic(icon)}</span><span class="col"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</span>${v != null && v !== '' ? `<span class="v ${vcls}">${v}</span>` : ''}${tog != null ? `<span class="tog${tog ? ' on' : ''}" role="switch" aria-checked="${tog ? 'true' : 'false'}"></span>` : chev && act ? ic('chevR', 'chev') : ''}</button>`;
+const row = ({ icon, t, s, v, vcls = '', act, chev = true, tog, off }) => `<button class="ac-row${off ? ' off' : ''}"${off ? ' aria-disabled="true"' : ''}${act ? ` data-act="${act}"` : ''}><span class="ico">${ic(icon)}</span><span class="col"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</span>${v != null && v !== '' ? `<span class="v ${vcls}">${v}</span>` : ''}${tog != null ? `<span class="tog${tog ? ' on' : ''}" role="switch" aria-checked="${tog ? 'true' : 'false'}"></span>` : chev && act ? ic('chevR', 'chev') : ''}</button>`;
 const box = (h, rows, foot = '') => `<div class="ac-group">${h ? `<div class="h">${esc(h)}</div>` : ''}<div class="box">${rows.filter(Boolean).join('')}</div>${foot ? `<div class="foot">${foot}</div>` : ''}</div>`;
 const when = (t) => new Date(t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -136,12 +136,13 @@ function updatesGroup() {
   ], 'Updates download quietly and install when you quit, or now with Restart. Never over the player.');
 }
 function about() {
+  const rr = reportRow();
   return box('', [
     row({ icon: 'bang', t: 'Rapt', s: 'An ad-free player for your own provider', v: esc(desktopInfo().version || 'dev'), chev: false }),
+    ...(reportsAvailable() ? [row({ icon: 'bang', t: 'Send error reports', s: 'Errors only. Never your passwords, links or what you watch', tog: !settings().reportsOff, act: 'reports' }),
+      row({ icon: 'send', t: 'Send a report now', s: rr.s, v: rr.v || null, vcls: rr.ok ? 'ok' : '', chev: false, act: 'reportnow', off: rr.off })] : []),
     row({ icon: 'film', t: 'TMDB', s: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', chev: false }),
     row({ icon: 'tv', t: 'mpv', s: 'The open-source video player inside Rapt', chev: false }),
-    ...(reportsAvailable() ? [row({ icon: 'bang', t: 'Send error reports', s: 'Errors only. Never your passwords, links or what you watch', tog: !settings().reportsOff, act: 'reports' }),
-      row({ icon: 'refresh', t: 'Send a report now', s: 'Something not right? Send it, then tell Claude', act: 'reportnow' })] : []),
   ]);
 }
 // airglow account (design/ui-v1/accounts-v1 3.3, mock 08): devices, friends, security, sync and undo
@@ -240,7 +241,7 @@ export default {
       if (a === 'keys') return import('./keys.js').then((k) => k.openSheet());
       if (a === 'resetwin') { T?.mini?.snap?.('home'); toast('The mini player is back in its corner'); return; }
       if (a === 'reports') { const on = !!settings().reportsOff; saveSettings({ reportsOff: !on }); setReports(on); draw(); return; }   // (the switch flips: on when it was off)
-      if (a === 'reportnow') { const s2 = settings(); toast(sendNow({ ...(lastConnCheck() || {}), liveFormat: s2.liveFormat, player: s2.player }) ? 'Sent. Tell Claude it’s in' : 'Reports are off here'); return; }
+      if (a === 'reportnow') { const s2 = settings(); sendNow({ ...(lastConnCheck() || {}), liveFormat: s2.liveFormat, player: s2.player }, () => { if (!isShown('account')) return; const at = document.activeElement?.dataset?.act === 'reportnow'; draw(); if (at) el.querySelector('[data-act="reportnow"]')?.focus(); }); return; }
       if (a === 'checkupd') return UPD.check();
       if (a === 'install') return UPD.install();
     });
@@ -250,6 +251,7 @@ export default {
     UPD.onStatus((s) => { upd = s; if (isShown('account')) draw(); });
   },
   async enter(root, params) {
+    freshReport();
     if (params.open === 'addons' || params.open === 'tmdb') grp = 'films';
     if (params.open && GROUPS.some((g) => g[0] === params.open)) grp = params.open;
     draw();

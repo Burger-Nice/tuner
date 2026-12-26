@@ -219,6 +219,11 @@ async function spike(plan) {
     const hi = await app.evaluate(() => [global.__airglow.info('p1'), global.__airglow.overlays.main?.getBounds(), global.__airglow.wins.main.getContentBounds()]);
     check(`${plan}: after a resize the overlay covers the content area again`, hi[1] && hi[2] && hi[1].x === hi[2].x && hi[1].width === hi[2].width, JSON.stringify(hi.slice(1)));
     await grab(app, `${plan}-04-after-resize`, {});
+    // a channel the provider refuses: the player says what the provider answered (AIRGLOW-C said only "other")
+    await page.evaluate((u) => window.tuner.mpv.load('p1', { url: u }), `${H}/live/demo/demo/1003.ts`);
+    let said = '';
+    for (let i = 0; i < 40 && !said; i++) { await sleep(250); said = await page.evaluate(() => window.tuner.mpv.state('p1').then((s) => s?.error || '')); }
+    check(`${plan}: a refused stream says the provider's answer`, /answered 404/.test(said), said);
     await page.evaluate(() => Promise.all([window.spike.quit('p1'), window.spike.quit('p2')]));
     await sleep(800);
     const ovGone = await app.evaluate(() => !global.__airglow.overlays.main?.isVisible());

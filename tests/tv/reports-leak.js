@@ -47,7 +47,7 @@ const forms = (s) => [s, encodeURIComponent(s), JSON.stringify(s).slice(1, -1).r
     const R = await import('/tv/js/reports.js');
     R.note('play-failed', { http: 403, engine: 'exo', url: LINK });
     n++; R.problem('play-failed', { stage: 'start', what: 'live', source: 'm3u', channel: 'Sky Sports', url: LINK, http: 403 }, { key: 'start' });
-    n++; R.sendNow({ cause: 'provider-down', liveFormat: 'ts', player: 'exo', extra: LINK });
+    n++; R.sendNow({ cause: 'provider-down', liveFormat: 'ts', player: 'exo', extra: LINK }, () => {});
     // 7. an AcctError-like error of ours whose message holds the email
     n++; window.Sentry.captureException(Object.assign(new window.AppError('slow_down', `too fast for ${EMAIL}`), { name: 'AcctError' }));
     return n;

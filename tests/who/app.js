@@ -114,6 +114,15 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await shot('sheet');
     await p.keyboard.press('Escape');
     ok('and are all there without it', await wait(() => document.querySelectorAll('.who-tag').length === 2));
+    // the key that opens a menu closes it, whatever opened it, and two are never on top of each other
+    const sheets = () => ev(() => document.querySelectorAll('#floats .fl').length), W = async (k) => { await p.keyboard.press(k); await p.waitForTimeout(150); return sheets(); };
+    ok('W opens the cast, W again closes it', (await W('w')) === 1 && (await W('w')) === 0 && !(await ev(() => document.body.classList.contains('who-side'))));
+    await p.click('[data-act="who"]'); await p.waitForTimeout(150);
+    ok('W closes it after a click opened it', (await sheets()) === 1 && (await W('w')) === 0);
+    ok('another menu takes its place', (await W('w')) === 1 && (await W('a')) === 1 && !(await ev(() => document.querySelector('.who-x'))) && (await W('o')) === 1 && (await W('o')) === 0);
+    await W('w'); await p.keyboard.press('Space');
+    ok('playing on closes it', await wait(() => !document.querySelector('#floats .fl') && !document.body.classList.contains('who-side')));
+    await p.keyboard.press('Space'); await wait(() => document.querySelectorAll('.who-tag').length === 2);
     await ev(() => { window.__scene = [[2, 900, 300, 200, 0.7]]; });
     await p.keyboard.press('ArrowRight');
     ok('a seek while paused looks again', await wait(() => /Cleo Marsh/.test(document.querySelector('.who-tag')?.innerText || '') && document.querySelectorAll('.who-tag').length === 1));

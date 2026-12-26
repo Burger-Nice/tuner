@@ -16,7 +16,7 @@ import { noProvider, WORDS } from '../noprov.js';
 import { username, setUsername, clean, MAX } from '../username.js';
 import { sfx } from '../sfx.js';
 import { connectionCheck, lastConnCheck } from '../conncheck.js';
-import { reportsAvailable, setReports, sendNow } from '../reports.js';
+import { reportsAvailable, setReports, sendNow, reportRow, freshReport } from '../reports.js';
 import { forgetReplays, keptWords } from '../catchup.js';
 import { guideLines } from '../guidecheck.js';
 import { addonsPane, addonsAct, addonsHold, addonsEnter, addonsEntry, tmdbKeyScreen, tmdbTypeKey, phoneKeyReady } from './addons.js';
@@ -43,7 +43,7 @@ function tmdbLine() {
   return st.ok ? 'TMDB: working · Home rows not worked out yet' : 'TMDB: set · Home asks it on its next visit';
 }
 
-const GROUPS = [['acct', 'Rapt account'], ['provider', 'Provider'], ['addons', 'Add-ons'], ['playback', 'Playback'], ['sound', 'Sound'], ['nba', 'NBA'], ['languages', 'Languages'], ['home', 'Home rows'], ['updates', 'Updates'], ['about', 'About']];
+const GROUPS = [['acct', 'Rapt account'], ['provider', 'Provider'], ['addons', 'Add-ons'], ['playback', 'Playback'], ['sound', 'Sound'], ['nba', 'NBA'], ['languages', 'Languages'], ['home', 'Home rows'], ['updates', 'Updates'], ['about', 'About and reports']];
 const TEAMS = window.NBA.TEAMS;
 // Owner decision 13.1 (catch-up): which source Watch from tip-off plays
 const REPLAYS = { channel: ['Channel replay first', 'Quarter skips and the as-aired score'], video: ['Full-game video first', 'From Movies, when there is one'], ask: ['Ask each time', 'Lists the sources'] };
@@ -51,7 +51,7 @@ const LANGS = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese'
 let el, group = acct.me() ? 'acct' : 'provider', scroll = 0;
 
 const toggle = (on) => `<span class="onoff">${on ? 'On' : 'Off'}</span><span class="tg${on ? ' on' : ''}"><i></i></span>`;
-const row = (act, t, v, sub = '', dis = false) => `<div class="arow fx${dis ? ' dis' : ''}" tabindex="-1" data-act="${act}"><span class="grow" style="min-width:0">${t}${sub ? `<div class="t-cap" style="margin-top:0">${sub}</div>` : ''}</span><span class="av">${v}</span></div>`;
+const row = (act, t, v, sub = '', dis = false) => `<div class="arow fx${dis ? ' dis' : ''}" tabindex="-1"${dis ? ' aria-disabled="true"' : ''} data-act="${act}"><span class="grow" style="min-width:0"><span class="rt">${t}</span>${sub ? `<div class="t-cap" style="margin-top:0">${sub}</div>` : ''}</span><span class="av">${v}</span></div>`;
 const more = (v) => `${esc(v)} ${ic('chevR', 'sm')}`;
 const short = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
 const upd = () => native?.updates.status() || { state: 'idle' };
@@ -205,14 +205,15 @@ function body() {
       : row('check', 'Check for updates', u.state === 'checking' ? 'Checking…' : u.state === 'current' ? 'Up to date' : u.state === 'error' ? 'Could not reach GitHub' : '');
     return `<div class="t-title" style="margin-bottom:10px">Updates</div>${row('info', 'Version', esc(v || 'This build'))}${st}`;
   }
-  return `<div class="t-title" style="margin-bottom:10px">About</div>
+  const rr = reportRow();
+  return `<div class="t-title" style="margin-bottom:10px">About and reports</div>
     ${row('info', 'Rapt', esc(native?.info().version || ''), 'An ad-free player for your own TV provider')}
+    ${reportsAvailable() ? `${row('reports', 'Send error reports', settings().reportsOff ? 'Off' : 'On', 'Errors only. Never your passwords, links or what you watch. Turning it on works from the next start')}${row('reportnow', 'Send a report now', rr.ok ? `<span class="pill-ok rp-ok">${rr.v}</span>` : rr.v, rr.s, rr.off)}` : ''}
     ${row('info', 'Scores', 'ESPN', 'Live scores, box scores and plays')}
     ${row('info', 'Ratings', 'IMDb', 'From IMDb\'s free datasets, updated weekly')}
     ${row('info', 'Catalogs and details', 'Cinemeta', 'Stremio\'s catalog of films and series, and your add-ons')}
     <div class="arow fx tmdb-credit" tabindex="-1" data-act="info"><span class="tmdb-mark" aria-label="TMDB"></span><span class="grow" style="min-width:0">Lists of films and series<div class="t-cap" style="margin-top:0">This product uses the TMDB API but is not endorsed or certified by TMDB.</div></span></div>
-    ${row('info', 'Channels from your provider', esc(catalog.live ? catalog.live.items.length.toLocaleString() : '…'), 'Live TV and replays. Movies and Series come from your add-ons')}
-    ${reportsAvailable() ? `${row('reports', 'Send error reports', settings().reportsOff ? 'Off' : 'On', 'Errors only. Never your passwords, links or what you watch. Turning it on works from the next start')}${row('reportnow', 'Send a report now', more('Send'), 'Something not right? Send a report, then tell Claude it’s in')}` : ''}`;
+    ${row('info', 'Channels from your provider', esc(catalog.live ? catalog.live.items.length.toLocaleString() : '…'), 'Live TV and replays. Movies and Series come from your add-ons')}`;
 }
 function draw() {
   if (!el || el.hidden) return;
@@ -300,13 +301,13 @@ function act(a) {
     saveSettings({ sounds: v }); sfx.mode(v); if (v !== 'off') setTimeout(() => sfx.play('select', { cd: 0 }), 60); draw();
   } });
   else if (a === 'ua') radioMenu({ title: 'User agent', value: s.ua || '', rows: [{ v: '', l: 'Default' }, { v: 'VLC/3.0.20 LibVLC/3.0.20', l: 'VLC' }, { v: 'IPTVSmartersPlayer', l: 'IPTV Smarters' }, { v: 'TiviMate/4.7.0', l: 'TiviMate' }], onPick: (v) => { saveSettings({ ua: v }); draw(); } });
-  else if (a === 'reports') radioMenu({ title: 'Send error reports', value: settings().reportsOff ? 'off' : 'on', rows: [{ v: 'on', l: 'On', sub: 'Errors only. Never your passwords, links or what you watch' }, { v: 'off', l: 'Off' }], onPick: (v) => {
+  else if (a === 'reports') radioMenu({ title: 'Send error reports', value: settings().reportsOff ? 'off' : 'on', rows: [{ v: 'on', l: 'On' }, { v: 'off', l: 'Off' }], onPick: (v) => {
     saveSettings({ reportsOff: v === 'off' }); setReports(v === 'on'); draw();
   } });
   else if (a === 'reportnow') {
     Promise.all([native?.lastCause ? native.lastCause() : null, native?.lastPlay ? native.lastPlay() : {}]).then(([cause, play]) => {
       const s2 = settings();
-      toast(sendNow({ ...(play || {}), ...(lastConnCheck() || {}), cause, liveFormat: s2.liveFormat, player: s2.player }) ? 'Sent. Tell Claude it’s in' : 'Reports are off on this TV', 5000);
+      sendNow({ ...(play || {}), ...(lastConnCheck() || {}), cause, liveFormat: s2.liveFormat, player: s2.player }, draw);
     });
   }
   else if (a === 'team') teamSheet(draw);
@@ -384,7 +385,7 @@ export default {
     on('acct', () => { if (current() === 'account') draw(); });
     on('rows', () => { if (current() === 'account' && (group === 'home' || group === 'provider')) draw(); });
   },
-  enter(root, params) { if (params?.group && GROUPS.some(([k]) => k === params.group)) { group = params.group; scroll = 0; } draw(); if (group === 'addons') addonsEnter(draw); },
+  enter(root, params) { freshReport(); if (params?.group && GROUPS.some(([k]) => k === params.group)) { group = params.group; scroll = 0; } draw(); if (group === 'addons') addonsEnter(draw); },
   entry: (root) => (group === 'addons' && root.querySelector('.ad-row')) || root.querySelector('.arow') || root.querySelector('.gl.sel'),
   // Back in a group's rows (the Add-ons list too) returns to that group on the left; from there, to the top bar
   back(root) {
