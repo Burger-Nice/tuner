@@ -41,7 +41,7 @@ function door() {
     ${line ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(line)}</span></div>`
     : `<div class="t-body" style="margin-top:10px;width:520px;color:var(--a-text-1)">${WORDS.hello[1]}</div>`}
     <div class="row-flex" data-row style="gap:14px;margin-top:34px">${line ? phone('btn') + start('btn2') : start('btn') + phone('btn2')}</div>
-    <div class="t-cap" style="margin-top:16px">Been here before? Your phone brings your Rapt account and everything in it to this TV</div>
+    <div class="t-cap" style="margin-top:16px">Been here before? Your phone brings everything back.</div>
   </div>`;
 }
 // The setup page (SPEC 2): three things, in any order, none of them needed
@@ -51,7 +51,7 @@ export function hubState() {
   return { live, films, ads: ads.length, team: team ? `${team.city} ${team.name}` : '' };
 }
 function hubPage() {
-  const h = hubState();
+  const h = hubState(), any = h.live || h.films || h.team;
   const card = (act, icon, t, text, done, line) => `<div class="hb-card fx" tabindex="-1" data-act="${act}">${cardArt[act](favTeam())}<span class="hb-ic${done ? ' ok' : ''}">${ic(done ? 'check' : icon)}</span><b>${t}</b><span class="tx">${esc(text)}</span><span class="st">${esc(line)}${ic('chevR', 'sm')}</span></div>`;
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
     <div class="abs t-head" style="left:48px;top:84px">${WORDS.hub[0]}</div>
@@ -62,7 +62,7 @@ function hubPage() {
       ${card('hubfilms', 'film', 'Films and series', h.films ? `${h.ads} add-on${h.ads === 1 ? '' : 's'} on this TV` : h.ads ? WORDS.hubFilmsNone : WORDS.hubFilms, h.films, h.films ? 'Add more' : h.ads ? 'Add one that plays' : 'Bring your add-ons')}
       ${card('hubteam', 'ball', 'Your team', h.team || WORDS.hubTeam, !!h.team, h.team ? 'Change' : 'Pick a team')}
     </div>
-    <div class="abs row-flex" data-row style="left:48px;top:454px;gap:16px"><span class="btn fx" tabindex="-1" data-act="done" style="transform-origin:0 50%">Go to Home</span></div>`;
+    <div class="abs row-flex" data-row style="left:48px;top:454px;gap:16px"><span class="${any ? 'btn' : 'btn2'} fx" tabindex="-1" data-act="done" style="transform-origin:0 50%">${WORDS.toHome[any ? 1 : 0]}</span></div>`;
 }
 const drawHub = (keep) => { step = 'hub'; draw(); if (keep) focus(el.querySelector(`[data-act="${keep}"]`)); };
 const hubGo = () => { const h = hubState(); return h.live || h.films || h.team ? 'done' : ''; };   // (something is in: on to Home)
@@ -102,9 +102,9 @@ function welcome() {
   const saved = refused ? S.accounts.filter((a) => a.id !== refused.id) : S.accounts;
   return `<div class="center-col" style="top:${saved.length ? 70 : 100}px">${lockup(64)}
     <div class="t-head" style="margin-top:34px">${refused ? `${esc(refused.name || 'Your provider')} didn't take your login` : add && S.accounts.length ? 'Add another provider' : 'Add your TV provider'}</div>
-    <div class="t-body" style="margin-top:8px;width:560px;text-align:center">${refused ? 'The username or password has changed. Type the new one, or go on without a provider for now.' : 'Its channels and guide show up in Rapt. Type the login it gave you, or load its playlist link.'}</div>
+    <div class="t-body" style="margin-top:8px;width:560px;text-align:center">${refused ? WORDS.refused : 'Its channels and guide show up in Rapt. Type the login it gave you, or load its playlist link.'}</div>
     ${err && !refused ? `<div class="t-body" style="margin-top:10px;color:var(--a-text-1);display:flex;align-items:center;gap:6px">${ic('info', 'sm')}<span>${esc(err)}</span></div>` : ''}
-    <div class="row-flex" data-row style="gap:14px;margin-top:30px"><span class="btn fx" tabindex="-1" data-act="type">${ic(refused ? 'edit' : 'tv')}${refused ? 'Fix the login' : 'Type it here'}</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Load an M3U link</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div>
+    <div class="row-flex" data-row style="gap:14px;margin-top:30px"><span class="btn fx" tabindex="-1" data-act="type">${ic('edit')}${refused ? 'Fix the login' : 'Type the login'}</span><span class="btn2 fx" tabindex="-1" data-act="m3u">Load an M3U link</span><span class="btn2 fx" tabindex="-1" data-act="later">Not now</span></div>
     ${saved.length ? `<div class="t-label" style="margin-top:28px">Saved accounts</div><div class="row-flex" data-row style="gap:12px;margin-top:10px;max-width:864px">${saved.slice(0, 3).map((a) => `<span class="btn2 fx" tabindex="-1" data-acc="${S.accounts.indexOf(a)}" style="max-width:260px"><span class="ellipsis">${esc(a.name)}</span></span>`).join('')}</div>` : ''}
   </div>`;
 }
@@ -113,7 +113,7 @@ const errLine = (at) => (err && errAt === at ? `<div class="t-cap" style="margin
 const fld = (id, label, ph, type = 'text', val = '') => `<div class="fld" data-row><div class="fl">${label}</div><input class="field fx" tabindex="-1" id="${id}" type="${type}" placeholder="${esc(ph)}" value="${esc(val)}" readonly spellcheck="false" autocomplete="off" style="width:100%"></div>`;
 function typeIt() {
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
-    <div class="abs t-head" style="left:48px;top:96px">Type it here</div>
+    <div class="abs t-head" style="left:48px;top:96px">Your provider's login</div>
     <div class="abs" data-col style="left:48px;top:150px;width:520px">
       ${fld('fServer', 'Provider link or server', 'http://line.provider.tv:8080')}${errLine('server') || '<div class="t-cap" style="margin:-2px 0 12px">Paste a full get.php link and the rest fills in. OK opens the keyboard.</div>'}
       ${fld('fUser', 'Username', 'Username')}${fld('fPass', 'Password', 'Password', 'password')}${errLine('pass')}
@@ -141,7 +141,7 @@ function choices() {
   const teams = [...new Set([team, ...popular])].map((a) => TEAMS.find((x) => x.abbr === a)).filter(Boolean);
   const langs = s.langs || ['English'];
   return `<div class="abs" style="left:48px;top:27px">${lockup(40)}</div>
-    <div class="abs t-head" style="left:48px;top:82px">Your team</div><div class="abs t-body" style="left:48px;top:120px">Pick one and its NBA games come first on Home. You can change all of this in Account.</div>
+    <div class="abs t-head" style="left:48px;top:82px">Your team and tastes</div><div class="abs t-body" style="left:48px;top:120px">Your team's NBA games come first on Home. You can change all of this in Account.</div>
     <div class="abs" style="left:48px;top:160px;width:864px"><div class="t-label" style="margin-bottom:8px">NBA team</div>
       <div class="chips" data-row>${teams.map((x) => t('team', x.abbr, `${x.city} ${x.name}`, x.abbr === team)).join('')}${t('team', 'none', 'No team', !team)}${t('more', '', 'More teams…', false)}</div>
       <div class="t-label" style="margin:16px 0 8px">Spoilers</div>
@@ -159,7 +159,7 @@ function draw(state) {
     : step === 'hub' ? hubPage() : step === 'door' ? door() : step === 'code' ? codeScreen() : step === 'acctType' ? acctTypeScreen() : step === 'acctVerify' ? acctVerify(state || {}) : welcome();
   el.innerHTML = html;
   el._html = html;
-  const entry = step === 'type' ? '#fServer' : step === 'm3u' ? '#fUrl' : step === 'choices' ? '[data-act="chosen"]' : step === 'hub' ? hubEntry() : step === 'verify' || step === 'acctVerify' ? null
+  const entry = step === 'type' ? '#fServer' : step === 'm3u' ? '#fUrl' : step === 'choices' ? (el.querySelector('[data-c="team"].sel:not([data-v="none"])') ? '[data-c="team"].sel' : '[data-c="team"]') : step === 'hub' ? hubEntry() : step === 'verify' || step === 'acctVerify' ? null
     : step === 'code' ? '[data-act="acctType"]' : step === 'acctType' ? (err ? '#fAPass' : '#fEmail') : '.btn';
   if (entry) focus(el.querySelector(entry));
   else document.activeElement?.blur();   // the progress screen takes no focus, so a stray OK can't cancel it

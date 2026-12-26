@@ -1170,11 +1170,12 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .st-card .tx { display: block; margin-top: 2px; font: var(--ph-sub); color: var(--a-text-2); }
 .st-card .go { grid-column: 2; margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; font: 650 15px/20px var(--a-font-text); color: var(--a-text-1); }
 .st-card .go svg { width: 16px; height: 16px; }
-.st-hub > .pill { position: sticky; bottom: 0; margin-top: auto; width: 100%; height: 52px; font-size: 17px; flex: none; }
+.st-hub > .st-go { position: sticky; bottom: 0; margin-top: auto; width: 100%; height: 52px; font-size: 17px; flex: none; }
 .st-teams { padding-bottom: 0; }
 .st-tgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 18px; }
 .st-t { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; height: 60px; padding: 0 10px 0 14px; border: 0; border-radius: 12px; overflow: hidden; text-align: left; background: var(--a-surface-1); color: var(--a-text-1); }
-.st-t::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--tp); }
+.st-t::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--tp); box-shadow: 1px 0 0 rgba(243,239,230,.32); }
+.st-t.sel::before { display: none; }
 .st-t.sel { background: var(--tp); color: var(--tc); }
 .st-t .col { flex: 1; min-width: 0; }
 .st-t small, .st-t b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1184,17 +1185,24 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .st-t > svg { width: 18px; height: 18px; flex: none; }
 .st-foot { position: sticky; bottom: calc(-24px - var(--sb)); margin: 14px -16px 0; padding: 18px 16px calc(var(--sb) + 12px); background: linear-gradient(transparent, var(--a-bg-0) 18%); }
 .st-foot .st-hide { margin: 0 0 10px; width: 100%; text-align: left; }
-.st-foot .pill { width: 100%; height: 52px; font-size: 17px; }
+.st-foot .pill, .st-foot .ghost { width: 100%; height: 52px; font-size: 17px; }
 .si-card .st-btns { display: flex; gap: 10px; margin-top: 16px; }
 .si-card .st-btns > * { flex: 1; width: auto; height: 50px; margin: 0; }
 .state .st-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.state .st-btns .ghost { margin: 0; }
+.si-in input::placeholder { color: var(--a-text-3); opacity: 1; }
+.si-card .ag-link { min-height: 44px; margin-top: 6px; }
+.si .si-steps { margin-top: 12px; }
+.si .si-steps span { min-height: 0; padding: 0 0 8px; border-radius: 0; background: none; box-shadow: inset 0 -3px 0 var(--a-surface-3); color: var(--a-text-3); }
+.si .si-steps span.cur { box-shadow: inset 0 -3px 0 var(--a-pink); color: var(--a-text-1); }
 .state .st-btns .ghost { min-height: 44px; }
-.st-f { padding: 0 16px; }
+.st-f { padding: 0 20px; }
 .st-lb { display: block; margin-top: 12px; font: var(--ph-label); color: var(--a-text-2); }
 .st-small { color: var(--a-text-3) !important; }
 @media (max-height: 700px) { .st-hello .si-lockup img { height: 50px; } .st-hello h1 { font-size: 26px; line-height: 32px; margin-top: 18px; } .st-acts { margin-top: 22px; } .st-card { min-height: 96px; padding-top: 10px; padding-bottom: 10px; } .st-card .go { margin-top: 5px; } .st-cards { gap: 8px; margin: 12px 0 14px; } .st-hub h1 { margin-top: 8px; font-size: 25px; line-height: 30px; } }
 .sheet .act2.st-two { flex-direction: column-reverse; }
 .sheet .act2.st-two > * { flex: none; width: 100%; }
+.sheet .act2.st-two .st-no { order: -1; }
 
 /* ---------- Send a report now: its row says what became of it (reports.js reportRow) ---------- */
 .rp-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--a-surface-3); border: 1px solid var(--a-border-strong); color: var(--a-text-1); font: 650 15px/1 var(--a-font-text); }

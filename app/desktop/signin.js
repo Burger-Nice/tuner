@@ -3,7 +3,7 @@
 // Passwords can fill them). Then the team and the shield, as on the TV; films come from Account › Add-ons.
 import { S, settings, saveSettings, emit } from '../tv/js/state.js';
 import { signIn, useWithoutProvider } from '../tv/js/session.js';
-import { noProvider } from '../tv/js/noprov.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { toast } from '../tv/js/ui.js';
 import { helloHtml, hubHtml, teamHtml, topHtml, filmsSheet } from './starter.js';
 import { ensure } from '../tv/js/catalog.js';
@@ -20,7 +20,13 @@ let am = 'hello', ast = {};
 const host = (u) => { try { return new URL(/^https?:/i.test(u) ? u : `http://${u}`).host; } catch { return u; } };
 const val = (id) => el.querySelector(`#${id}`)?.value.trim() || '';
 const field = (id, label, attrs) => `<label for="${id}">${label}</label><div class="si-in"><input id="${id}" ${attrs}></div>`;
+// On a PC the keys keep their place: the same button or field after a redraw, else the page's first card or button
 function draw() {
+  const a = window.tuner && document.activeElement, was = a && el.contains(a) ? (a.id ? `#${a.id}` : a.dataset.act ? `[data-act="${a.dataset.act}"]` : a.dataset.mode ? `[data-mode="${a.dataset.mode}"]` : '') : '';
+  drawPage();
+  if (window.tuner && (was || am !== 'hello')) ((was && el.querySelector(was)) || el.querySelector('.st-card, .st-t.sel, .st-t, .st-hello .pill, input, .st-back'))?.focus({ preventScroll: true });
+}
+function drawPage() {
   if (am === 'hello') { el.innerHTML = helloHtml(); return; }
   if (am === 'hub') { el.innerHTML = hubHtml(); return; }
   if (am === 'team') { el.innerHTML = teamHtml(); return; }
@@ -31,8 +37,9 @@ function draw() {
   let card;
   {
     const x = mode === 'xtream';
-    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>${refused ? `${esc(refused.name || 'Your provider')} didn't take your login` : 'Your provider'}</h2><p>${refused ? 'The username or password has changed. Type the new one.' : 'Type or paste the login your TV provider gave you. It goes only to them.'}</p>
-      <div class="chips"><button class="chip${x ? ' sel' : ''}" data-mode="xtream">Xtream Codes</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">M3U link</button></div>
+    card = `<div class="si-card"><h2><span class="ico">${ic('key')}</span>${refused ? `${esc(refused.name || 'Your provider')} didn't take your login` : 'Your provider'}</h2><p>${refused ? WORDS.refused : `Type or paste the login your TV provider gave you. ${acct.me() ? 'It is kept in your Rapt account too, locked.' : 'It goes only to them.'}`}</p>
+      <div class="chips"><button type="button" class="chip${x ? ' sel' : ''}" data-mode="xtream">Xtream Codes</button><button class="chip${x ? '' : ' sel'}" data-mode="m3u">M3U link</button></div>
+      ${x ? '' : '<p class="st-small">One long link from your provider. With a username and password, use Xtream Codes.</p>'}
       <form id="siForm" autocomplete="on" onsubmit="return false">${x
         ? field('siServer', 'Server', 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="line.provider.tv:8080" enterkeyhint="next"')
           + field('siUser', 'Username', 'type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="next"')

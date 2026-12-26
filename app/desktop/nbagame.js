@@ -123,8 +123,8 @@ function gameHtml() {
   const acts = [];
   if (behind && g.state !== 'pre') { acts.push(['resume', `${ic('play')}Resume`, 1]); acts.push(liveByClock(g0) ? ['golive', 'Back to live'] : ['tipoff', 'From tip-off']); }
   else {
-    if (g.state === 'in' || (g.state === 'pre' && g.date - Date.now() < 3 * 3600e3)) acts.push(['live', `${ic('play')}${g.state === 'pre' ? 'Watch pre-game' : 'Watch live'}`, 1]);
-    if (g.state === 'in') acts.push(['tipoff', 'From tip-off']);
+    if (g.state === 'in' || (g.state === 'pre' && g.date - Date.now() < 3 * 3600e3)) acts.push(noProvider() ? ['addprov', WORDS.addWatch, 0] : ['live', `${ic('play')}${g.state === 'pre' ? 'Watch pre-game' : 'Watch live'}`, 1]);
+    if (g.state === 'in' && !noProvider()) acts.push(['tipoff', 'From tip-off']);
     if (g.state === 'post' && !hid && best) acts.push(['again', `${ic('play')}Watch again`, 1]);
     else if (g.state === 'post' && !hid && canReplay(g0)) acts.push(['tipoff', `${ic('play')}From tip-off`, 1]);
   }

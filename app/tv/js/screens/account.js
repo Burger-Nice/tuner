@@ -225,10 +225,10 @@ function draw() {
 
 // The username (username.js): one field, the TV keyboard on OK
 export function usernameScreen(done = draw) {   // (done: what opened it draws itself again; the setup page as well, first.js)
-  const ov = openOverlay(`<div class="ad-full"><div class="abs t-head" style="left:48px;top:64px">Your username</div>
-    <div class="abs t-body" style="left:48px;top:104px;width:620px;color:var(--a-text-2)">What Rapt calls you, and the letter in the corner. ${acct.me() ? 'It follows your account to every device.' : 'It stays on this TV until you have a Rapt account.'}</div>
-    <div class="abs" data-col style="left:48px;top:176px;width:520px"><div class="fld" data-row><input class="field fx" tabindex="-1" id="unField" type="text" maxlength="${MAX}" readonly spellcheck="false" autocomplete="off" style="width:100%"></div></div>
-    <div class="abs row-flex" data-row style="left:48px;top:256px;gap:14px"><span class="btn fx" tabindex="-1" data-act="go" style="transform-origin:0 50%">Save</span><span class="t-cap">OK on the field opens the keyboard. Back leaves it as it was</span></div>
+  const ov = openOverlay(`<div class="ad-full"><div class="abs" style="left:48px;top:27px"><img src="tv/brand/assets/lockup.svg" height="40" alt="Rapt"></div><div class="abs t-head" style="left:48px;top:96px">Your username</div>
+    <div class="abs t-body" style="left:48px;top:136px;width:620px;color:var(--a-text-2)">What Rapt calls you, and the letter in the corner. ${acct.me() ? 'It follows your account to every device.' : 'It stays on this TV until you have a Rapt account.'}</div>
+    <div class="abs" data-col style="left:48px;top:208px;width:520px"><div class="fld" data-row><input class="field fx" tabindex="-1" id="unField" type="text" maxlength="${MAX}" readonly spellcheck="false" autocomplete="off" style="width:100%"></div></div>
+    <div class="abs row-flex" data-row style="left:48px;top:288px;gap:14px"><span class="btn fx" tabindex="-1" data-act="go" style="transform-origin:0 50%">Save</span><span class="t-cap">OK on the field opens the keyboard. Back leaves it as it was</span></div>
     <div class="abs un-you"><span class="avatar" data-you></span><span class="t-cap">In the corner of every screen</span></div></div>`, {
     scrim: false, focusSel: '#unField',
     onClick: (x) => { if (x !== 'go') return; const n = clean(f.value); if (!n && acct.me()) return toast('Type a username first'); setUsername(n); ov.close(); done(); },

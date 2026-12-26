@@ -4,6 +4,7 @@
 // section's title sits at y 52 (the bar and the row above step away). Under the shield nothing here tells the result of
 // a game you haven't seen: the record counts seen finals, the tile says `Result hidden`, Season ranks are the copy from
 // before tip-off, the roster hides points and shooting, and so does the player sheet.
+import { noProvider, WORDS } from '../noprov.js';
 import { esc, ic, dot, liveP, hm, teamVars, setHtml, dateText } from '../util.js';
 import { on, emit, saveSettings } from '../state.js';
 import { nba, favTeam, bestChannel, findFeeds, unseenFor, recordFor, show, clockText, storyCover, shielded, behindReplay, liveByClock, replayProgress } from '../games.js';
@@ -147,7 +148,7 @@ export function teamPage({ pushed = false } = {}) {
     }
     if (g.state === 'in') {
       return {
-        btns: [['watch', `${ic('play')}Watch live`], v.hidden ? ['reveal', `Reveal ${esc(gameName(g))}`] : ['game', 'Box score']],
+        btns: noProvider() ? [['game', 'Game page'], ['watch', WORDS.addWatch]] : [['watch', `${ic('play')}Watch live`], v.hidden ? ['reveal', `Reveal ${esc(gameName(g))}`] : ['game', 'Box score']],
         cap: v.hidden ? 'Score hidden' : `${esc(clockText(v.g))}${dot}${esc(s.me.score)}–${esc(s.op.score)}`,
       };
     }
@@ -447,6 +448,7 @@ export function teamPage({ pushed = false } = {}) {
     if (act === 'rp:golive') return backToLive(g);
     if (act === 'rp:pickch') return pickChannel(g);
     if (act === 'watch') {
+      if (noProvider()) return emit('add-provider');
       return playGame(g);
     }
   }

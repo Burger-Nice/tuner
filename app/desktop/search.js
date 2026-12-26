@@ -59,7 +59,7 @@ export default {
   name: 'search', tab: true,
   mount(root) {
     el = root;
-    root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="${noProvider() ? 'Teams, films, series' : 'Channels, games, films, series'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"></div><div class="sr-res"></div>`;
+    root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="${noProvider() ? (anyStreamAddon() ? 'Teams, films, series' : 'NBA teams') : 'Channels, games, films, series'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"></div><div class="sr-res"></div>`;
     root.querySelector('#sr-q').addEventListener('input', (e) => { q = e.target.value; askAddons(); drawRes(); });
     root.addEventListener('click', (e) => {
       const ms = e.target.closest('[data-act]')?.dataset.act;

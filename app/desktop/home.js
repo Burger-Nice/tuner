@@ -6,7 +6,7 @@
 // drawn from what the app has.
 import { hm, leftText, sized, teamPalette } from '../tv/js/util.js';
 import { noProvider, WORDS } from '../tv/js/noprov.js';
-import { S, on, store, scoped, settings, markWatched, favList, isFav, toggleFav } from '../tv/js/state.js';
+import { S, on, emit, store, scoped, settings, markWatched, favList, isFav, toggleFav } from '../tv/js/state.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { guideNow, guideFor, onNow } from '../tv/js/guide.js';
 import { nba, myGame, clockVars, clockText, show, heldLive, bestChannel, findFeeds, recordFor, behindReplay, shielded, gameById } from '../tv/js/games.js';
@@ -145,6 +145,7 @@ function lineView(l) {
       v.facts = ['On now', chName, hid ? 'Score hidden' : `${g.away.score}–${g.home.score}`];
       v.meta = [chName ? `On ${chName}` : 'On now', hid ? hidHtml() : ''];
       v.verb = 'Watch live'; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? ['tipoff', 'From tip-off'] : ['game', 'Game page'];
+      if (noProvider()) { v.facts = ['On now', hid ? 'Score hidden' : `${g.away.score}–${g.home.score}`]; v.meta = ['On now', hid ? hidHtml() : '']; v.verb = 'Game page'; v.noplay = true; v.right = ['addprov', WORDS.addWatch]; }
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden']; v.meta = ['Replay', row.kind === 'looking' ? 'Looking for a replay' : 'From tip-off, no spoilers', hidHtml()];
       v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.noplay = row.kind !== 'morning'; v.right = row.kind === 'looking' && hasHighlights(g) ? ['highlights', 'Highlights'] : ['game', 'Game page'];
@@ -414,6 +415,7 @@ function lineAct(act) {
       if (v.noplay) return push('game', { id: g.id });
       return playGame(g, { none: () => { toastNoChannel(); push('game', { id: g.id }); } });
     }
+    if (act === 'addprov') return emit('add-provider');
     if (act === 'tipoff') return watchFromTipoff(g);
     if (act === 'highlights') return highlights(g);
     if (act === 'reveal') return revealIds([g.id], draw);

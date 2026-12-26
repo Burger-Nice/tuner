@@ -26,7 +26,7 @@ let el, q = '', keptAt = 0, res = null;
 // tab that opened it scoped (Back from the keyboard returns there)
 let scope = 'all', from = null;
 const SCOPES = [['all', 'All'], ['movie', 'Movies'], ['series', 'Series'], ['live', 'Channels']];
-const PH = { all: 'Search everything', movie: 'Search movies', series: 'Search series', live: 'Search channels' };
+const PH = { get all() { return !noProvider() ? 'Search everything' : anyStreamAddon() ? 'Search teams, films, series' : 'Search NBA teams'; }, movie: 'Search movies', series: 'Search series', live: 'Search channels' };
 // From add-ons (design/ui-v1/addons/SPEC.md 6): every enabled catalog with a search extra, after 3 letters and a 600 ms
 // pause, one request each. { q, asks: [{ a, c, state: 'asking' | 'done' | 'failed', metas }], items }
 let ads = null, adT = 0;

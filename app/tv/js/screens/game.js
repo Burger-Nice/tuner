@@ -63,7 +63,7 @@ function draw() {
   // catch-up (5.5): the tab row's watch buttons, and the shield cards
   const reps = replaysOf(g0), best = reps?.[0] || null, inReplay = behindReplay(g0);
   const until = best?.kind === 'channel' ? keptUntil(best.windowStart, best.days) : '';
-  let watch = g.state !== 'post' ? `<span class="btn fx" tabindex="-1" data-act="watch">${ic('play')}Watch live</span>` : '';
+  let watch = g.state !== 'post' ? noProvider() ? `<span class="btn2 fx" tabindex="-1" data-act="addprov">${WORDS.addWatch}</span>` : `<span class="btn fx" tabindex="-1" data-act="watch">${ic('play')}Watch live</span>` : '';
   // (Back to live while the game could still be on, by the clock; after tip-off + 3 h 30: From tip-off, N5)
   if (inReplay && g.state !== 'pre') watch = `<span class="btn fx" tabindex="-1" data-act="resume" data-hold>${ic('play')}Resume</span>${liveByClock(g0) ? '<span class="btn2 fx" tabindex="-1" data-act="golive">Back to live</span>' : `<span class="btn2 fx" tabindex="-1" data-act="tipoff">${ic('tipoff')}From tip-off</span>`}`;
   else if (g.state === 'in' && best) watch += `<span class="btn2 fx" tabindex="-1" data-act="tipoff" data-hold>${ic('tipoff')}From tip-off</span>`;

@@ -266,10 +266,10 @@ async function found() {
     const n = picks.filter((p) => p.on && !p.have).length;
     const fake = { manifest: null };
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:48px">Your Stremio add-ons</div>
-      <div class="abs t-body" style="left:48px;top:88px;color:var(--a-text-2)">${got.total} in your account. Rapt can use ${got.usable.length} of them.</div>
+      <div class="abs t-body" style="left:48px;top:88px;color:var(--a-text-2)">${got.total} in your account. Rapt can use ${got.usable.length} of them, and ${picks.filter((p) => p.on || p.have).length} ${picks.filter((p) => p.on || p.have).length === 1 ? 'is' : 'are'} picked.</div>
       <div class="abs ad-imp" style="left:48px;top:128px;width:520px;bottom:27px"><div class="sheet-body" style="max-height:${left ? 276 : 370}px;padding:0"><div class="inner" data-col style="display:flex;flex-direction:column;gap:4px">
         ${picks.map((p, i) => { fake.manifest = p.manifest; return `<div class="ad-lr fx${p.have ? ' dis' : ''}" tabindex="-1" data-act="tick" data-i="${i}"><span class="ck${p.on || p.have ? ' on' : ''}">${p.on || p.have ? ic('check') : ''}</span><span class="ad-lg">${esc(A.initialsOf(fake))}</span><span class="grow"><span class="a">${esc(A.decode(p.manifest.name))}</span><span class="b">${esc(p.have ? 'Already added' : A.givesLine({ manifest: p.manifest, kind: {} }))}</span></span></div>`; }).join('')}
-      </div></div>${left ? `<div class="ad-why" style="padding:8px 12px 0;line-height:20px">${left}</div>` : ''}</div>
+      </div></div>${left ? `<div class="ad-why" style="padding:16px 12px 0;line-height:20px">${left}</div>` : ''}</div>
       <div class="abs card" data-col style="left:600px;top:128px;width:312px;padding:18px;box-sizing:border-box">
         <div class="ad-lr fx" tabindex="-1" data-act="keep" style="padding:0 6px"><span class="grow"><span class="a">Keep in step</span><span class="b">with Stremio</span></span>${toggle(keep)}</div>
         <div class="ad-note" style="margin:8px 0 18px">Add or remove one in Stremio later, on any device, and it changes here too, when Rapt starts or you open Add-ons.</div>
@@ -285,10 +285,10 @@ async function found() {
       A.importFromStremio(chosen, picks.filter((p) => !p.on && !p.have));
       ov.close(false); closeTop();
       redraw();
-      if (chosen.length) toast(`${chosen.length} add-on${chosen.length > 1 ? 's' : ''} added from your Stremio account`);
+      const said = () => chosen.length && toast(`${chosen.length} add-on${chosen.length > 1 ? 's' : ''} added from your Stremio account`);
       requestAnimationFrame(() => {
         if (current() === 'account') focus(document.querySelector('[data-screen="account"] .ad-row') || document.querySelector('[data-screen="account"] .arow'));
-        G.offer(confirmMenu, (t) => toast(t, 4000), () => redraw());
+        if (!G.offer(confirmMenu, (t) => toast(t, 4000), () => redraw())) said();   // (one thing at a time: the question, else the note)
       });
       return;
     }

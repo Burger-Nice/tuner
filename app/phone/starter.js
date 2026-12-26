@@ -3,6 +3,7 @@
 // suggests after it. The TV's are in screens/first.js and screens/addons.js; the words and rules are shared (noprov.js,
 // suggest.js).
 import { S, settings } from '../tv/js/state.js';
+import * as acct from '../tv/js/account/acct.js';
 import * as AD from '../tv/js/addons.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
 import { noProvider, WORDS } from '../tv/js/noprov.js';
@@ -27,15 +28,15 @@ export const helloHtml = () => `${wallHtml()}<div class="si st-hello"><div class
 
 export function hubHtml() {
   const live = !!S.acc && !noProvider(), films = anyStreamAddon(), n = AD.enabled().length, team = window.NBA.team(favTeam());
-  const card = (act, t, text, done, line) => `<button class="st-card" data-act="${act}">${cardArt[act](favTeam())}${done ? `<span class="ok">${ic('tick')}</span>` : ''}<span class="col"><b>${t}</b><span class="tx">${esc(text)}</span></span><span class="go">${esc(line)}${ic('chevR')}</span></button>`;
-  return `<div class="si st-hub"><div class="st-top">${lockup}<span class="sp"></span><button class="st-you" data-act="hubname"><span class="avatar">${initial() || ic('user')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></button></div>
+  const card = (act, t, text, done, line) => `<button class="st-card" data-act="${act}">${cardArt[act](favTeam())}${done ? `<span class="ok">${ic('tick')}</span>` : ''}<span class="col"><b>${t}</b><span class="tx">${esc(text)}</span></span><span class="go">${esc(line)}${line === 'Added' ? '' : ic('chevR')}</span></button>`;
+  return `<div class="si st-hub"><div class="st-top">${acct.me() || settings().setupDone ? '' : `<button class="st-back" data-act="stback" aria-label="Back">${ic(PC ? 'back' : 'chevL')}</button>`}${lockup}<span class="sp"></span><button class="st-you" data-act="hubname"><span class="avatar">${initial() || ic('user')}</span><span class="ellipsis">${esc(username() || 'Pick a username')}</span></button></div>
     <h1>${WORDS.hub[0]}</h1><p>${WORDS.hub[1]}</p>
     <div class="st-cards">
       ${card('hubtv', 'Live TV', live ? S.acc.name || 'Your provider is in' : WORDS.hubTv, live, live ? 'Added' : WORDS.add)}
       ${card('hubfilms', 'Films and series', films ? `${n} add-on${n === 1 ? '' : 's'}` : n ? WORDS.hubFilmsNone : WORDS.hubFilms, films, films ? 'Add more' : n ? 'Add one that plays' : 'Bring your add-ons')}
       ${card('hubteam', 'Your team', team ? `${team.city} ${team.name}` : WORDS.hubTeam, !!team, team ? 'Change' : 'Pick a team')}
     </div>
-    <button class="pill noicon" data-act="done">Go to Home</button></div>`;
+    <button class="${live || films || team ? 'pill noicon' : 'ghost'} st-go" data-act="done">${WORDS.toHome[live || films || team ? 1 : 0]}</button></div>`;
 }
 // Your team: every team in its colours, and whether its scores wait
 export function teamHtml() {
@@ -44,17 +45,17 @@ export function teamHtml() {
   return `<div class="si st-teams">${topHtml()}<h1>Your team</h1><p>Its NBA games come first on Home. You can change it in Account.</p>
     <div class="st-tgrid">${teams.map((t) => `<button class="st-t${t.abbr === me ? ' sel' : ''}" data-team="${t.abbr}" style="${teamVars(t)}">${crestImg({ abbr: t.abbr }, 30)}<span class="col"><small>${esc(t.city)}</small><b>${esc(t.name)}</b></span>${t.abbr === me ? ic('tick') : ''}</button>`).join('')}</div>
     <div class="st-foot">${me ? `<button class="ac-row st-hide" data-act="hidescores" aria-pressed="${hid}"><span class="col"><span class="t">Hide its scores</span><span class="s">Until you have watched the game</span></span><span class="tog ${hid ? 'on' : 'off'}"></span></button>` : '<span class="sp"></span>'}
-    <button class="pill noicon" data-act="teamok">${me ? 'Done' : 'No team for now'}</button></div></div>`;
+    <button class="${me ? 'pill noicon' : 'ghost'}" data-act="teamok">${me ? 'Done' : 'No team for now'}</button></div></div>`;
 }
 
 // Films and series: the Stremio account, or one add-on by its link; both stay on this page
 export function filmsSheet(done) {
   const inn = AD.stremioSignedIn();
   return sheet(`<h3>Films and series</h3><p class="tx">${inn ? 'Your Stremio add-ons are in. Add another one, or see them all in Account.' : WORDS.films[1]}</p>
-    ${inn || anyStreamAddon() ? '' : '<p class="tx st-small">No Stremio yet? Add-ons that play films are usually ones you set up yourself, with a service like Real-Debrid.</p>'}
-    <div class="act2 st-two"><button class="ghost" data-act="link">Add one by its link</button>${inn ? '<button class="pill noicon" data-act="all">See them in Account</button>' : '<button class="pill noicon" data-act="stremio">Sign in to Stremio</button>'}</div>`, {
+    ${inn || anyStreamAddon() ? '' : '<p class="tx st-small">New to it? A Stremio account is free at stremio.com. You pick your add⁠-⁠ons there; the ones that play films often need a paid service like Real-Debrid.</p>'}
+    <div class="act2 st-two"><button class="ghost" data-act="link">Add one by its link</button>${inn ? '<button class="pill noicon" data-act="all">See them in Account</button>' : '<button class="pill noicon" data-act="stremio">Sign in to Stremio</button>'}<button class="ghost st-no" data-act="no">Not now</button></div>`, {
     center: true, focusSel: inn ? '[data-act="link"]' : '[data-act="stremio"]',
-    onClick: (a, t, close) => { if (a === 'all') { close(); go('account', { open: 'addons' }); } else if (a === 'link') { close(); linkSheet(done); } else if (a === 'stremio') { close(); stremioSignIn(done); } },
+    onClick: (a, t, close) => { if (a === 'no') close(); else if (a === 'all') { close(); go('account', { open: 'addons' }); } else if (a === 'link') { close(); linkSheet(done); } else if (a === 'stremio') { close(); stremioSignIn(done); } },
   });
 }
 const urlIn = 'type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go" placeholder="https://…/manifest.json"';
