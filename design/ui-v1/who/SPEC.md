@@ -112,6 +112,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Twelfth | | 8.6 | 8.1 |
 | Thirteenth | | 8.6 | 8.2 |
 | Fourteenth | | 8.6 | 8.0 |
+| Fifteenth | | 8.6 | 8.2 |
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
@@ -143,6 +144,9 @@ scene, a darker button sideways and a third row that peeks in; on Windows the bu
 The fourteenth led to 10 seconds back on the iPhone's pinned picture, one cast list instead of two for a short cast, a search in a long one,
 and the word that the iPhone can't name the faces under the heading; on Windows a picture that always ends above the buttons beside
 the list, and two buttons for another moment when no face was found.
+The fifteenth led to people with photos first among the iPhone's eight too, "See all" at the end, a count and a clear button in the
+search; on Windows the search as well, and the picture beside the list in line with the bar. (People without a photo go last on the
+iPhone on purpose: there the faces are matched by eye.)
 
 ## 8. Not known yet
 

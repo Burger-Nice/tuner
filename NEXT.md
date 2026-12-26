@@ -4,6 +4,12 @@
 screen. Names on the picture on Windows and the TV, the cast list on all three (`design/ui-v1/who/SPEC.md`, how often it is right in
 section 5). Not tried on the real TV (it may refuse to share an HDR picture; then only the cast shows) or on a real PC.
 
+**26 Dec 2026: the bar dead after Next episode or an earlier one, built, not released.** The owner, on Windows in full screen. mpv tells
+the episode's length a moment after the file opens; the bar was drawn before that and not again while the pointer kept moving, so it
+took no clicks (`desktop/player.js` `drawTrack`; the iPhone had the same hole). Also: controls redrawn in the middle of a drag sent
+the drag to the very end (`scrub`). Test: `tests/next-episode.js` "the bar after a switch" (`__stubLate` in the stub). Seen with real
+mpv in the real app on Linux, with a slow provider; not on the owner's PC. The TV reads the length live and isn't affected.
+
 **25 Dec 2026: actors and directors, released 25 Dec.** The owner: "when I press on a movie I can see the actors and director and then
 press them for a short description maybe and then like be able to see movies they starr in". On all three apps, films and series
 (`design/ui-v1/people/SPEC.md`). Tried only with made-up people on the test servers: not on the real TMDB, a TV, a PC or an iPhone.

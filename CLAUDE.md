@@ -34,6 +34,8 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     YouTube; the `acct` Worker finds which one (`worker/src/highlights.js`, the `YT_KEY` secret), else a search. Never show a
     video's title, nor its length while the game is hidden; a hidden game asks before a search. With no replay and a provider that keeps
     no recordings (`highlightsLead`) it is the main button everywhere and the replay controls go. Test: `tests/highlights.js tv|desktop|phone <outdir>`.
+  - Trailers of films and series (`design/ui-v1/trailers/SPEC.md`): `js/trailers.js`, all three apps: which video (TMDB, then Cinemeta, then the
+    provider), opened by `js/youtube.js` (the highlights use it too). No trailer known, no button. Test: `tests/trailers.js tv|desktop|phone <outdir>`.
   - `js/league.js` the Team/League pages' ESPN data (peek/want, kept in IndexedDB, 'league' events).
   - `js/screens/nba.js` the NBA tab host: section row `Games · [crest] team · Standings · Leaders · Team stats · News`,
     each section a module in `js/nba/` (hub, standings, leaders, teamstats, news, team, player sheet, picker, common).

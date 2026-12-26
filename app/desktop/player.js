@@ -13,6 +13,7 @@ import { S, on, emit, settings } from '../tv/js/state.js';
 import { catalog } from '../tv/js/catalog.js';
 import { gameById, shielded, isSeen } from '../tv/js/games.js';
 import { playLive, holdFilm } from '../tv/js/player.js';
+import { revealText } from '../tv/js/highlights.js';
 import { hm, leftText, fmtTime, teamPalette } from '../tv/js/util.js';
 import { ic, esc, menu, radio, confirm, sheet, tileOf, cleanCh, crestImg } from './ui.js';
 import { floatRoot, setMirror, setPictures, setCursor, onPointerMove, sizeRoot } from './float.js';
@@ -455,15 +456,15 @@ function pictureRect() {
   const st = stageRect(), vw = M?.w, vh = M?.h;
   if (!st || !vw || !vh) return null;
   const r = besideRect(st), k = (P.fill ? Math.max : Math.min)(r.w / vw, r.h / vh), w = vw * k, h = vh * k;
-  return { x: (r.w - w) / 2, y: r.y - st.y + (r.h - h) / 2, w, h };
+  return { x: r.x - st.x + (r.w - w) / 2, y: r.y - st.y + (r.h - h) / 2, w, h };
 }
 // beside the cast the picture stands between the title and the buttons, a little smaller where it has to be, so that its edge
 // doesn't cut through them; not where that would cost it a fifth of its size
-const ABOVE = 92, BELOW = 178;
+const ABOVE = 80, BELOW = 178, SIDE = 48;   // (its sides are the bar's)
 function besideRect(st) {
   if (!document.body.classList.contains('who-side') || P.fill || !M?.w || !M?.h) return st;
-  const free = st.h - ABOVE - BELOW, h = Math.min(st.h, (st.w * M.h) / M.w);
-  return free < h * 0.8 ? st : { x: st.x, y: st.y + ABOVE, w: st.w, h: free };
+  const free = st.h - ABOVE - BELOW, w = st.w - 2 * SIDE, h = Math.min(st.h, (w * M.h) / M.w);
+  return free < h * 0.8 ? st : { x: st.x + SIDE, y: st.y + ABOVE, w, h: free };
 }
 function whoHtml() {
   if (!film() || !M?.pause || P.upnext || P.dim) return '';
@@ -834,6 +835,8 @@ function drawTrack() {
   if (P.upnext || P.say || P.mode === 'live' || P.R) { draw(); return; }
   const m = trackModel();
   const tr = l.querySelector('.pv-track');
+  // (the length came after the last redraw, as after a switch of episode: until it is drawn again the bar takes no clicks)
+  if (tr && tr.classList.contains('seek') !== !!m.seek) { draw(); return; }
   if (tr && !dragging) tr.style.setProperty('--p', pct(m.p));
   const a = l.querySelector('.pv-ends .l'); if (a && a.textContent !== m.left) a.textContent = m.left;
   const b = l.querySelector('.pv-ends .r'); if (b && !m.endHidden && b.textContent !== m.right) b.textContent = m.right;
@@ -879,7 +882,10 @@ floatRoot('main').addEventListener('mousedown', (e) => {
   window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
 });
 function scrub(x) {
-  const tr = dragging.tr, r = tr.getBoundingClientRect();
+  // (a redraw during the drag puts a new bar there; the old one has no width, and would read as the very end)
+  const tr = dragging.tr.isConnected ? dragging.tr : dragging.tr = floatRoot('main').querySelector('.pv-track.seek') || dragging.tr;
+  const r = tr.getBoundingClientRect();
+  if (!r.width) return;
   let f = Math.max(0, Math.min(1, (x - r.left) / r.width));
   let sec;
   if (P.R) { const v = replayView(); let ms = f * v.win; if (v.live) ms = Math.min(ms, v.livePt - 5000); f = ms / v.win; sec = ms / 1000; } else sec = (M?.d || 0) * f;
@@ -1040,7 +1046,7 @@ export async function leave() {
 function reveal() {
   const g = P.game?.id ? gameById(P.game.id) : P.R?.gameId ? gameById(P.R.gameId) : null;
   if (!g) return;
-  confirm({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'Its score shows everywhere on this PC from now on.', no: 'Keep it hidden', yes: 'Reveal', onYes: () => emitEvent({ type: 'reveal', session: P.s, id: g.id }) });
+  confirm({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: revealText(), no: 'Keep hidden', yes: 'Reveal', risky: true, onYes: () => emitEvent({ type: 'reveal', session: P.s, id: g.id }) });
 }
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 function setSpeed(d) { const cur = M?.speed || 1; const i = Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(SPEEDS.reduce((a, b) => (Math.abs(b - cur) < Math.abs(a - cur) ? b : a))) + d)); mset('speed', SPEEDS[i]); if (M) M.speed = SPEEDS[i]; say(`Speed ${SPEEDS[i]}×`, 1200); }

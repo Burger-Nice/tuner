@@ -19,7 +19,7 @@ test('titles: a game, its longer cut, and everything that is neither', () => {
 test('no key: nothing is asked, the apps get an empty list', async () => {
   const { env, call } = setup({ YT_FETCH: () => { throw new Error('asked'); } });
   assert.equal(await refreshHighlights(env), 0);
-  assert.deepEqual((await call('GET', `/v1/highlights?from=${now - H}&to=${now}`)).body, { list: [] });
+  assert.deepEqual((await call('GET', `/v1/highlights?from=${now - H}&to=${now}`)).body, { read: 0, list: [] });
 });
 
 test('the uploads: pages back to what is known, shorts left out, no key in an address, old rows dropped', async (t) => {
@@ -35,6 +35,7 @@ test('the uploads: pages back to what is known, shorts left out, no key in an ad
   } });
   await env.DB.prepare('INSERT INTO highlights (id, away, home, at, seconds, longer) VALUES (?, ?, ?, ?, ?, ?)').bind('ancient____', 'MIA', 'CHI', now - 31 * 24 * H, 900, 0).run();
   assert.equal(await refreshHighlights(env), 2);
+  assert.equal((await call('GET', `/v1/highlights?from=${now - H}&to=${now}`)).body.read, now, 'when the channel was read');
   assert.equal(asked.length, 4, 'three pages (the third is older than 3 days), one look at the lengths');
   assert.ok(!asked.some((u) => u.includes('k-secret')));
   const all = (await call('GET', `/v1/highlights?from=${now - 48 * H}&to=${now}`)).body.list;

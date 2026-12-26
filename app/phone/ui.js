@@ -42,7 +42,7 @@ const IC = {
   out: '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/>',
   tv: '<rect x="2.5" y="4.5" width="19" height="13" rx="2"/><path d="M8 21h8"/>',
 };
-export const ic = (n, cls = '') => (IC[n] ? `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>` : tvIc(n, cls));
+export const ic = (n, cls = '') => (IC[n] ? `<svg class="ic i-${n} ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>` : tvIc(n, cls));
 export { esc };
 
 // ---------- screens and pages ----------
@@ -111,6 +111,7 @@ document.addEventListener('touchend', (e) => { if (!edge) return; const t = e.ch
 // ---------- sheets (ui.js openOverlay, drawn as bottom sheets: medium and full) ----------
 const sheets = [];
 export function sheet(html, { full = false, onClick, onClose, cls = '' } = {}) {
+  const say = document.getElementById('toast'); if (say) say.hidden = true;   // (a message never lies over a question)
   const ov = document.createElement('div');
   ov.className = 'sh-ov';
   ov.innerHTML = `<div class="scrim"></div><div class="sheet${full ? ' full' : ''} ${cls}"><div class="grab"></div>${html}</div>`;
@@ -119,7 +120,8 @@ export function sheet(html, { full = false, onClick, onClose, cls = '' } = {}) {
   sheets.push(entry);
   requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('in')));
   const close = () => closeSheet(entry);
-  ov.querySelector('.scrim').addEventListener('click', close);
+  const born = Date.now();
+  ov.querySelector('.scrim').addEventListener('click', () => { if (Date.now() - born > 400) close(); });   // (a double tap's second one lands here)
   ov.addEventListener('click', (e) => { const t = e.target.closest('[data-act]'); if (t && onClick) onClick(t.dataset.act, t, close, e); });
   // a drag down on the grab or the title closes it
   const sh = ov.querySelector('.sheet');
@@ -152,9 +154,10 @@ export function radio(title, rows, value, onPick, { full = rows.length > 8, sub 
     full, onClick: (act, t, close) => { if (act === 'pick') { close(); onPick(t.dataset.v); } },
   });
 }
-export function confirm({ title, text, yes, no = 'Cancel', onYes }) {
-  return sheet(`<h3>${esc(title)}</h3>${text ? `<p class="tx">${esc(text)}</p>` : ''}<div class="act2"><button class="ghost" data-act="no">${esc(no)}</button><button class="pill noicon" data-act="yes">${esc(yes)}</button></div>`, {
-    onClick: (act, t, close) => { close(); if (act === 'yes') onYes(); },
+export function confirm({ title, text, yes, no = 'Cancel', onYes, alt = '', onAlt, yesFirst = false, risky = false }) {   // (risky: the yes can show a score, so it isn't the bright one)
+  const born = Date.now();   // (a double press: its second half isn't an answer)
+  return sheet(`<h3>${esc(title)}</h3>${text ? `<p class="tx">${esc(text)}</p>` : ''}<div class="act2${alt ? ' three' : ''}"><button class="ghost" data-act="no">${esc(no)}</button>${alt ? `<button class="ghost" data-act="alt">${esc(alt)}</button>` : ''}<button class="${risky ? 'ghost' : 'pill noicon'}" data-act="yes">${esc(yes)}</button></div>`, {
+    onClick: (act, t, close) => { if (Date.now() - born < 400) return; close(); if (act === 'yes') onYes(); else if (act === 'alt') onAlt(); },
   });
 }
 // long-press (500 ms with a light haptic) on anything matching sel inside root: fn(el); a tap still clicks

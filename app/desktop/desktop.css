@@ -1121,6 +1121,7 @@ body.playing #dk-tbar { background: #0b0a10; }
 .pv-layer.beside .pv-scrim-t { display: none; }   /* (the title stands on the black above the picture) */
 .pv-scrim-b { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: linear-gradient(180deg, rgba(10,9,14,0), rgba(10,9,14,.86)); }
 .pv-layer.beside .pv-scrim-b { height: 200px; }
+.pv-layer.beside :is(.pv-top :is(.sub, .what), .pv-corner span) { display: none; }   /* (one line each: the picture has the room) */
 .pv-top { position: absolute; left: 48px; top: 24px; max-width: 60%; }
 .pv-top h1 { margin: 0; font: 700 34px/40px var(--a-font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 8px rgba(0,0,0,.4); }
 .pv-top .sub { display: flex; align-items: center; gap: 10px; margin-top: 4px; font: 600 15px/20px var(--a-font-text); color: var(--a-text-2); }
@@ -1614,7 +1615,14 @@ html.narrow .pg-home .gn-score:not(:has(.plate)) .clock { height: 36px; padding:
 .who-tag:is(:hover, .lit) svg { color: var(--a-text-1); }
 .pv-act .q { font-style: normal; font-weight: 500; color: var(--a-text-2); margin-right: 0; }
 .who-tag.off :is(b, small, svg) { opacity: .65; }
-.who-try { display: flex; gap: 8px; margin: -8px 12px 22px; }
+.who-try { display: flex; align-items: center; gap: 8px; margin: -12px 12px 22px; }
+.who-try span { margin-right: 4px; color: var(--a-text-2); font: 500 14px/20px var(--a-font-text); }
+.who-find { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; margin: 4px 24px 10px; padding: 0 12px; border-radius: 10px; background: var(--a-surface-1); color: var(--a-text-3); }
+.who-find[hidden] { display: none; }
+.who-find:focus-within, .who-find:has(.is-caret) { box-shadow: 0 0 0 2px var(--a-text-1); }
+.who-find svg { width: 16px; height: 16px; flex: none; }
+.who-find input { flex: 1; min-width: 0; height: 40px; background: none; border: 0; outline: 0; color: var(--a-text-1); font: 500 14px/20px var(--a-font-text); }
+.who-find input::-webkit-search-cancel-button { display: none; }
 .who-try .chip:hover { background: var(--a-surface-2); color: var(--a-text-1); }
 .who-tag.off { border-color: rgba(243,239,230,.14); }
 .who-ln.off { opacity: .5; }
@@ -1750,3 +1758,40 @@ html.kb .pp:focus-visible .ph { box-shadow: 0 0 0 1px var(--a-bg-0), 0 0 0 4px v
 .pg-person .state { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 18px; justify-items: start; text-align: left; }
 .pg-person .state .ico { grid-row: 1 / span 3; margin: 0; }
 .pg-person .state p { margin: 4px 0 0; }
+.pg-nba .nb-hero { min-height: 0; padding-bottom: 26px; }
+/* Highlights: the hidden eye sits on its words' line; a third way in a question */
+.nb-meta, .gcard .tr .rc, .nb-hero .tr .rc { display: inline-flex; align-items: center; gap: 4px; }
+.nb-meta svg, .gcard .tr .rc svg, .nb-hero .tr .rc svg { width: 14px; height: 14px; flex: none; }
+.nb-hero .slab span { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.nb-hero .slab span svg { width: 14px; height: 14px; margin: 0; flex: none; }
+.gm-head + .nb-act + .gm-body, .gm-hero + .gm-body { margin-top: 18px; }
+.tp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--a-border); }
+.tp-two .tp-nx { margin: 0; padding: 0; border: 0; }
+.tp-two .nb-act { margin-top: 12px; }
+.tp-head { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }   /* the record beside the name: a wide window has the room */
+.tp-head > * { grid-column: 1 / -1; }
+.tp-head > .tp-plate { grid-column: 1; }
+.tp-head > .tp-rec { grid-column: 2; margin-top: 12px; }
+html.pv-up #toast { bottom: 150px; }   /* (over the player's bar; on the root element, so the overlay window has it too) */
+button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16px; height: 16px; flex: none; color: var(--a-text-3); }
+.menu .lr > .crest { margin: 0 -5px; }   /* (as wide as the icons: the labels line up) */
+.gm-hero + .gm-body > .gm-cov { max-width: 720px; margin-left: auto; margin-right: auto; text-align: center; }
+.gm-hero + .gm-body > .gm-cov .h, .gm-hero + .gm-body > .gm-cov .act { justify-content: center; }
+.gm-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 720px; margin: 12px auto 0; }
+.gm-teams .ghost.sm { height: 56px; border-radius: 14px; padding: 0 16px; justify-content: flex-start; }
+.gm-teams .ghost svg { width: 16px; height: 16px; margin-left: auto; flex: none; }
+.gm-teams .ellipsis, .gm-body .ghost .ellipsis { line-height: 20px; }
+.gm-full p { margin: 4px 0 0; }
+.gm-full b { font: 650 15px/20px var(--a-font-text); }
+.gm-hero .gm-say { text-wrap: balance; position: relative; margin: 22px 0 0; text-align: center; font: 500 14px/20px var(--a-font-text); color: var(--a-text-2); }
+.gm-hero .gm-say b { display: block; font: 650 17px/24px var(--a-font-text); color: var(--a-text-1); }
+.gm-hero + .gm-body > .gm-full { display: flex; align-items: center; gap: 20px; text-align: left; }
+.gm-full .tx { flex: 1; min-width: 0; }
+.gm-cov.gm-full .act { flex: none; flex-wrap: nowrap; margin: 0; }
+.gm-say button { padding: 12px 4px; margin: -12px -4px; border: 0; background: none; font: inherit; color: var(--a-text-1); text-decoration: underline; text-underline-offset: 3px; }
+.nb-hero .act .say, .nb-act .say { margin-left: 8px; font: 500 14px/20px var(--a-font-text); color: var(--a-text-2); }
+.gm-hero .gm-say + .gm-act { margin-top: 14px; }
+.gm-say button { cursor: pointer; }
+.gm-full p { transition: color .2s; }
+.gm-full.lit p { color: var(--a-text-1); }
+.pill svg.i-refresh, .pill svg.i-search { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; }   /* (drawn with lines: filled, they are a blot) */

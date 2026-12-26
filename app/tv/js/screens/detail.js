@@ -18,6 +18,7 @@ import { SPIN } from '../ui.js';
 import { savedMatch } from '../imdb.js';
 import * as SH from '../shelves.js';
 import { moreLike } from '../morelike.js';
+import { titleTrailers, trailerLabel, openTrailer, cancelTrailer } from '../trailers.js';
 import { castOf, castTitle, castLine, fitLine, facesHtml } from '../people.js';
 import { openPerson, personCard, tooLong } from './person.js';
 
@@ -147,6 +148,9 @@ function moreLikeThis() {
   return el._moreList;
 }
 
+// This title's trailers, the best first (trailers.js); drawn again when more is known
+const trailers = () => { const mine = t; return titleTrailers(t, { tc, info, imdb: savedMatch(t)?.id || '' }, () => { if (t === mine && !el.hidden) draw(); }); };
+let trailerAt = 0, trailerOf = null, hadTrailer = false;
 // The people of this title (people.js): who directed it and who is in it, a row under a film's facts and under a series'
 // episodes. Rows lower than the screen slide the page up while the remote is on them (placeTracks).
 const WHO_Y = 312;   // a film's row of people: its heading
@@ -182,8 +186,10 @@ function draw() {
   else if (movie && on && !best) play = `<span class="btn fx" tabindex="-1" data-act="wait">${SPIN}${tc.asking().length || !tc.match ? 'Looking for copies…' : 'No copy yet'}</span>`;
   else if (movie && best?.notReady && tc.onlyDownload()) play = `<span class="btn fx" tabindex="-1" data-act="play">${ic('download')}${tc.downloading() ? 'Check the download' : 'Download'}</span>`;
   else if (movie) play = resume ? `<span class="btn fx" tabindex="-1" data-act="play">${ic('play')}Resume ${fmtTime(p.t)}</span><span class="btn2 fx" tabindex="-1" data-act="restart">${ic('restart')}Start over</span>` : `<span class="btn fx" tabindex="-1" data-act="play">${ic('play')}Play</span>`;
-  else { const r = info && episodes().length && seriesResume(); const dl = r && on && tc.onlyDownload(rowOf.get(r.ep)); play = r ? `<span class="btn fx" tabindex="-1" data-act="play">${ic(dl ? 'download' : 'play')}${esc(dl ? `${tc.downloading(rowOf.get(r.ep)) ? 'Check' : 'Download'} S${r.ep.season} · E${r.ep.ep}` : r.label)}</span>` : `<span class="btn fx" tabindex="-1" data-act="wait">${ic('play')}${info ? 'No episodes' : 'Loading…'}</span>`; }
-  const saved = isFav(t);
+  else { const r = info && episodes().length && seriesResume(); const dl = r && on && tc.onlyDownload(rowOf.get(r.ep)); play = r ? `<span class="btn fx" tabindex="-1" data-act="play">${ic(dl ? 'download' : 'play')}${esc(dl ? `${tc.downloading(rowOf.get(r.ep)) ? 'Check' : 'Download'} S${r.ep.season} · E${r.ep.ep}` : r.label).replace(/^Watch again( from .*)/, '<span>Watch again<i class="d-from">$1</i></span>')}</span>` : `<span class="btn fx" tabindex="-1" data-act="wait">${ic('play')}${info ? 'No episodes' : 'Loading…'}</span>`; }
+  const saved = isFav(t), tr = trailers();
+  if (trailerOf !== t) { trailerAt = 0; trailerOf = t; } else if (tr.length && !hadTrailer) trailerAt = Date.now();   // (it joins a page he was already on: an OK on its way to the pill that stood there isn't for it)
+  hadTrailer = !!tr.length;
   who = peopleNow();
   const same = drawnFor === `${t.kind}:${t.id}:${season}`;
   if (drawnTitle !== t) { drawnTitle = t; low = 0; whoAt = ''; } else whoShift = el.querySelector('.track[data-who]')?.style.transform || '';
@@ -198,7 +204,7 @@ function draw() {
   const vpill = on ? (tc.pillShows() ? (vtext ? `<span class="pillbtn fx st-wait" tabindex="-1" data-act="version">${vtext}</span>` : `<span class="pillbtn fx" tabindex="-1" data-act="version">${tc.pillHtml()}</span>`) : '') : t.versions.length > 1 ? `<span class="pillbtn fx" tabindex="-1" data-act="version">${ic('film')}${esc(versionLabel(ver))} ${ic('chevD')}</span>` : '';
   const subsPill = ts ? ts.pillHtml({ slotTaken: !!taken }) : `<span class="pillbtn fx st-wait" tabindex="-1" data-act="subs">${ic('cc')}Subtitles: looking…</span>`;
   const pills = `${vpill}${subsPill}${slot ? `<span class="st-side">${slot}</span>` : ''}`;
-  const wcap = wait ? '<span class="ad-wcap">Looking for a better copy · <b>OK</b> plays this one now · <b>Back</b> stops</span>' : movie && on && best?.notReady && tc.onlyDownload() ? `<span class="ad-wcap">${tc.downloading() ? 'Your debrid service is fetching it · it plays when it\'s there' : 'It goes to your debrid service first, then plays from here'}</span>` : '';
+  const wcap = wait ? '<span class="ad-wcap"><span class="ad-wlead">Looking for a better copy · </span><b>OK</b> plays this one now · <b>Back</b> stops</span>' : movie && on && best?.notReady && tc.onlyDownload() ? `<span class="ad-wcap">${tc.downloading() ? 'Your debrid service is fetching it<span class="ad-wlead"> · it plays when it\'s there</span>' : 'It goes to your debrid service first<span class="ad-wlead">, then plays from here</span>'}</span>` : '';
   const backdrop = d.backdrop || t.poster;
   let below = '';
   if (movie) {
@@ -235,7 +241,7 @@ function draw() {
   ${d.plot ? `<div data-row style="margin-top:12px"><div class="t-body clamp2 plotfx" data-plot data-act="about" style="width:460px">${esc(d.plot)}</div></div>` : `<div class="t-body" style="margin-top:12px;color:var(--a-text-3)">${info ? (movie && info.error ? esc(info.error) : '') : 'Loading details…'}</div>`}
   ${movie && credits ? `<div class="t-cap ellipsis" style="margin-top:8px;width:500px">${credits}</div>` : ''}
   ${nothing ? `<div class="t-body" style="margin-top:8px;width:640px;color:var(--a-text-2)">${esc(nothing)}</div>` : ''}
-  <div class="row-flex" data-row style="gap:20px;margin-top:${movie ? 20 : 16}px;height:44px;padding-left:2px">${play}<span class="btn2 fx" tabindex="-1" data-act="save">${ic(saved ? 'check' : 'saved')}${saved ? 'Saved' : 'Save'}</span>${wcap}${movie ? '' : `${seriesPill()}${subsPill}`}</div>
+  <div class="row-flex" data-row style="gap:20px;margin-top:${movie ? 20 : 16}px;height:44px;padding-left:2px">${play}<span class="btn2 fx" tabindex="-1" data-act="save">${ic(saved ? 'check' : 'saved')}${saved ? 'Saved' : 'Save'}</span>${tr.length ? `<span class="btn2 fx" tabindex="-1" data-act="trailer">${ic('trailer')}<span>${trailerLabel(tr).replace(/^(Final s|S)eason /, (m, f) => `<i class="d-sn">${m}</i><i class="d-s">${f === 'S' ? 'S' : 'Final '}</i>`)}</span></span>` : ''}${wcap}${movie ? '' : `${seriesPill()}${subsPill}`}</div>
   ${movie ? `<div class="row-flex" data-row style="gap:10px;margin-top:12px;height:36px;width:864px">${pills}</div>` : ''}
 </div>${below}</div>`);
   fitCol(movie);
@@ -314,17 +320,18 @@ function aboutSheet() {
   readSheet(esc(t.name), facts, `<div class="t-body" style="white-space:pre-line">${esc(d.plot || 'No description from your provider.')}</div>
       ${part('Genres', genres.join(' · '))}${part('Directed by', d.director)}${part('Cast', d.cast)}${tc?.infoLines().length ? part('From add-ons', tc.infoLines().join(' · ')) : ''}`);
 }
+// The button row, when it would pass the safe edge, gives up words one step at a time: the Version pill's tail ("best of 2",
+// still in its Copies menu); the episode, which Play names, and the copy's source, which the line under the episodes names;
+// "web" or "Blu-ray"; some room between the buttons; "Dolby Vision" and "Season 5" become DV and S5; what's after 4K; the word
+// Subtitles; last where Watch again starts. (907: the focus ring needs the rest)
+export function fitRow(row) {
+  const steps = ['tight', 'short', 'kind', 'close', 'abbr', 'bare', 'tighter', 'least'];
+  row.classList.remove(...steps);
+  for (const s of steps) if (row.lastElementChild?.getBoundingClientRect().right > 907) row.classList.add(s);
+}
 function fitCol(movie) {
   const col = el.querySelector('.d-col');
-  // a series' button row with both pills (add-on copies): past the safe edge, the Version pill drops its tail
-  // ("best of 2 · S1 · E1", still in its Copies menu), then the Subtitles pill is cut with an ellipsis
-  const brow = col?.querySelector('.row-flex');
-  if (brow && !movie) {
-    brow.classList.remove('tight', 'tighter');
-    const over = () => brow.lastElementChild && brow.lastElementChild.getBoundingClientRect().right > 912;
-    if (over()) brow.classList.add('tight');
-    if (over()) brow.classList.add('tighter');
-  }
+  if (col?.querySelector('.row-flex')) fitRow(col.querySelector('.row-flex'));
   const below = movie && who.length ? [] : movie ? [...el.querySelectorAll('.rowtitle, .rail')] : [...el.querySelectorAll('.seas, .rail, .epsyn')];
   if (!col || (!below.length && !(movie && who.length))) return;
   const limit = (movie ? 366 : 264) - (movie ? 14 : 12), room = movie ? 16 : 44;
@@ -382,6 +389,7 @@ function placeTracks() {
 }
 
 function play(restart) {
+  cancelTrailer();
   ts?.beforePlay();
   if (t.kind === 'movie') {
     const rv = !restart && resumeVer();
@@ -395,6 +403,7 @@ function play(restart) {
 }
 // An episode: the provider's, or the best copy of it from every source (SPEC 5.8). Not out yet: its date.
 function playEpisode(e) {
+  cancelTrailer();
   if (notOut(e)) return toast(`${epName(e) || `Episode ${e.ep}`} isn't out yet`);
   ts?.beforePlay(e);
   const row = rowOf.get(e);
@@ -438,6 +447,7 @@ export default {
       else if (act === 'again') { tc?.lookAgain(); draw(); focus(el.querySelector('[data-act="wait"]') || el.querySelector('.btn')); }
       else if (act === 'restart') play(true);
       else if (act === 'save') { const on = toggleFav(t); toast(on ? `Saved ${t.name}` : `Removed ${t.name} from Saved`); draw(); focus(el.querySelector('[data-act="save"]')); }
+      else if (act === 'trailer') { if (Date.now() - trailerAt < 600) return; const mine = t; if (tc?.stopWait()) { draw(); focus(el.querySelector('[data-act="trailer"]')); } openTrailer({ name: t.name, year: t.year || info?.year, kind: t.kind, get: trailers, here: () => t === mine && !el.hidden }); }
       else if (act === 'version') versionSheet();
       else if (act === 'subs') subsMenu();
       else if (act === 'about') aboutSheet();

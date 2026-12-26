@@ -668,6 +668,7 @@ function drawTrack() {
   const tr = root.querySelector('.pv-track');
   if (!tr) return;
   const m = trackModel();
+  if (tr.dataset.seek !== (m.seek ? '1' : '0')) { draw(); return; }   // (the length came after the last redraw)
   tr.style.setProperty('--p', pct(m.p));
   const en = root.querySelector('.pv-ends .l');
   if (en) en.textContent = m.left;
@@ -715,10 +716,10 @@ function castStrip() {
   const me = P, id = P.entries[P.index]?.id;
   if (P.cast?.id !== id) {
     const c = P.cast = { id, list: [] };
-    whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.from = r?.from; c.few = c.n <= 12 && all.length === r.people.length; c.list = all.slice(0, c.few ? 12 : 8); c.list.sort((a, b) => !a.photos?.length - !b.photos?.length); if (P !== me || P.cast !== c || !c.list.length) return; draw(); if (c.few && c.from === 'wikidata') photoCredits(c.list).then((x) => { if (P === me && P.cast === c && [...x.values()].length) { c.by = x; draw(); } }); findFaces(c.list, (u) => { if (P === me && P.cast === c) stripFace(c.list, u); }); }).catch(() => {});
+    whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.from = r?.from; c.few = c.n <= 12 && all.length === r.people.length; all.sort((a, b) => !a.photos?.length - !b.photos?.length); c.list = all.slice(0, c.few ? 12 : 8); if (P !== me || P.cast !== c || !c.list.length) return; draw(); if (c.few && c.from === 'wikidata') photoCredits(c.list).then((x) => { if (P === me && P.cast === c && [...x.values()].length) { c.by = x; draw(); } }); findFaces(c.list, (u) => { if (P === me && P.cast === c) stripFace(c.list, u); }); }).catch(() => {});
   }
   if (!P.cast.list.length) return '';
-  return `<div class="pv-cast${P.cast.few ? ' few' : ''}"><div class="h"><span>Cast${P.cast.few ? ` <i>${P.cast.n}</i>` : ''}<small>${SPOT}</small></span>${P.cast.few ? '' : `<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button>`}</div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div>${P.cast.few ? `<div class="cr">${FROM[P.cast.from] || ''}</div>${P.cast.by ? `${creditsRow(!!P.cast.open, ic)}${P.cast.open ? credited().map((p, i) => creditRow(p, P.cast.by.get(p.photos[0]), `by-${i}`, esc, ic('ext'))).join('') : ''}` : ''}` : ''}</div>`;
+  return `<div class="pv-cast${P.cast.few ? ' few' : ''}"><div class="h"><span>Cast${P.cast.few ? ` <i>${P.cast.n}</i>` : ''}<small>${SPOT}</small></span>${P.cast.few ? '' : `<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button>`}</div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div>${P.cast.few ? `<div class="cr">${FROM[P.cast.from] || ''}</div>${P.cast.by ? `${creditsRow(!!P.cast.open, ic)}${P.cast.open ? credited().map((p, i) => creditRow(p, P.cast.by.get(p.photos[0]), `by-${i}`, esc, ic('ext'))).join('') : ''}` : ''}` : `<button class="ghost all" data-act="cast">See all ${P.cast.n}</button><div class="cr">${FROM[P.cast.from] || ''}</div>`}</div>`;
 }
 const credited = () => P.cast.list.filter((p) => P.cast.by?.has(p.photos?.[0]));
 // a photo's face is known now: the round one is cropped to it where it stands
