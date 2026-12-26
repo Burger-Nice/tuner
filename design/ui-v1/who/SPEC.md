@@ -109,6 +109,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Ninth | 8.5 | 8.6 | 8.2 |
 | Tenth | | 8.4 | 7.8 |
 | Eleventh | | 8.7 | 8.0 |
+| Twelfth | | 8.6 | 8.1 |
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
@@ -133,6 +134,8 @@ The tenth led to the iPhone's picture staying in view while the faces are scroll
 and on Windows a name lower on the chest before it goes over the head, a turning ring while it looks, and the count.
 The eleventh led to the iPhone's picture without its shade while the cast is under it and the same large faces in its list, larger photos of
 the people in the picture and the count of faces nobody could name on Windows, and the part in the film on every person's page.
+The twelfth led to Play on the iPhone's picture once its buttons are scrolled away, words there that say what a tap does, a bright picture
+sideways too, and on Windows an arrow on every name again and quiet names that can still be read.
 
 ## 8. Not known yet
 

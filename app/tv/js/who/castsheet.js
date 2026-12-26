@@ -6,7 +6,7 @@ import { castFor, photoCredits, photoPage, photoFace, photoFaces, smallPhoto } f
 import { initials } from '../people.js';
 
 export const FROM = { tvmaze: 'Cast and photos from TVmaze (CC BY-SA)', wikidata: 'Cast from Wikidata, photos from Wikimedia Commons' };
-export const SPOT = 'Find the face: iPhone can\'t name it.';   // (the iPhone: no names on its picture)
+export const SPOT = 'Tap a face for their page.<span> The film keeps your place.</span>';   // (the iPhone)
 let open = null;
 // a photo in its circle: the face when it's known where it is, about 70 % of the height; else the upper part (the CSS)
 export function crop(img) {
@@ -40,7 +40,7 @@ export async function castSheet({ ui: { ic, esc, sheet }, names = true, picture 
       ${main.length ? `${on.length ? '<div class="who-h">Rest of the cast</div>' : pic?.say ? '<div class="who-h">The cast</div>' : ''}<div class="who-rows">${(names ? main : [...main].sort((a, b) => !a.photos?.length - !b.photos?.length)).map((p) => row(p)).join('')}</div>` : ''}
       ${g.length ? (guests ? `<div class="who-h">Guests in this episode</div>${g.map((p) => row(p)).join('')}` : `<button class="lr" data-act="guests">${ic('eye')}<span class="col">Show this episode's guests<small>It can give away who turns up</small></span></button>`) : ''}
       ${on.length && !main.length && !g.length ? '<p class="who-say">Nobody else is listed for this title.</p>' : ''}
-      <p class="who-from">${FROM[cast.from] || ''}</p>
+      <p class="who-from">${FROM[cast.from] || ''}${names ? '' : '.<br>On iPhone, names can\'t be shown on the picture itself.'}</p>
       ${by().length ? (`<button class="lr who-more" data-act="credits" aria-expanded="${credits}">${ic('info')}<span class="col">Photo credits</span>${ic(credits ? 'chevU' : 'chevD')}</button>${credits ? by().map((p, i) => `<button class="lr who-cr" data-act="c${i}"><span class="col">${esc(p.name)}<small>${esc(cr.get(p.photos[0]))}</small></span>${openUrl ? ic('ext') : ''}</button>`).join('') : ''}`) : ''}`;
   };
   const s = sheet(`${onPlay ? `<button class="who-play" data-act="play" aria-label="Play">${ic('play')}</button>` : ''}<button class="who-x" data-act="shut" aria-label="Close" data-tip="Close · Esc">${ic('close')}</button><h3>Cast <small></small></h3>${onPerson ? `<div class="sub">${names ? 'Pick a name to see their page. The film keeps your place.' : SPOT}</div>` : ''}<div class="body">${body()}</div>`, {

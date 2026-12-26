@@ -136,6 +136,7 @@ function open() {
   video.textTracks?.addEventListener?.('change', () => syncSubs());
   if (!document.getElementById('ph-safe')) document.body.insertAdjacentHTML('beforeend', '<div id="ph-safe" aria-hidden="true"></div>');
   gestures(el.querySelector('.pv-video'));
+  el.onscroll = passed;
   orient(true);
   clearInterval(progT);
   progT = setInterval(tick, 1000);
@@ -568,7 +569,7 @@ function draw() {
   root.querySelector('.pv-video').classList.toggle('fill', fill);
   root.querySelector('.pv-paused').hidden = !video.paused || !P.playing;
   const tb = titleBlock(), strip = land ? '' : castStrip(), d = video.duration;
-  root.classList.toggle('faces', !!strip);   // (upright with the cast under it: the picture bright and bare, to compare)
+  root.classList.toggle('faces', !!strip || (land && P.mode === 'vod' && !P.R && !!P.cast?.list.length));   // (a film standing still, its cast at hand: the picture bright, to compare)
   if (strip && isFinite(d) && d) tb.sub = [...tb.sub, `Ends ${hm(Date.now() + (d - video.currentTime) * 1000)}`];
   const pip = '<button class="pv-ovb" data-act="pip" aria-label="Picture in picture">' + ic('pip') + '</button>';
   const air = '<button class="pv-ovb" data-act="airplay" aria-label="AirPlay">' + ic('airplay') + '</button>';
@@ -582,7 +583,7 @@ function draw() {
   } else {
     ov.innerHTML = `<div class="tsc"></div><div class="bsc"></div><button class="pv-ovb" data-act="close" style="left:8px" aria-label="Close">${ic('close')}</button>
       <div style="position:absolute;right:8px;top:6px;display:flex;gap:4px">${air.replace('pv-ovb', 'pv-ovb" style="position:static')}${pip.replace('pv-ovb', 'pv-ovb" style="position:static')}</div>
-      <div class="pv-corner">${cornerHtml()}</div>${netChip()}`;
+      <div class="pv-corner">${cornerHtml()}</div>${netChip()}${strip ? `<button class="who-play" data-act="pause" aria-label="Play">${ic('play')}</button>` : ''}`;
     const x = root.querySelector('.pv-cast .rail')?.scrollLeft || 0;
     root.querySelector('.pv-under').innerHTML = `${titleHtml}${trackHtml()}${endsHtml(false)}${btnsHtml(false)}${actsHtml()}${zapHtml()}${strip}`;
     if (x) root.querySelector('.pv-cast .rail')?.scrollTo({ left: x, behavior: 'instant' });
@@ -591,10 +592,16 @@ function draw() {
   root.style.setProperty('--vh', `${root.querySelector('.pv-video').offsetHeight}px`);
   drawMsg();
   placeSubs();
+  passed();
 }
 function netChip() {
   const t = navigator.connection?.type;
   return t === 'cellular' ? `<span class="pv-chip">${ic('data')}Mobile data${resTag() ? ` · ${resTag()}` : ''}</span>` : '';
+}
+// scrolled down the cast: the buttons go before the pinned picture cuts them, and Play stands on it instead
+function passed() {
+  const root = $p()?.querySelector('.pv'), b = root?.querySelector('.pv-under .pv-btns');
+  root?.classList.toggle('past', !!b && root.classList.contains('faces') && b.getBoundingClientRect().top < root.querySelector('.pv-video').getBoundingClientRect().bottom + 4);
 }
 function drawCorner() { const c = $p()?.querySelector('.pv-corner, .pv-corner2'); if (c && P) { c.innerHTML = cornerHtml(); placeSubs(); } }
 function drawMsg() {
@@ -711,7 +718,7 @@ function castStrip() {
     whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.from = r?.from; c.few = c.n <= 12 && all.length === r.people.length; c.list = all.slice(0, c.few ? 12 : 8); c.list.sort((a, b) => !a.photos?.length - !b.photos?.length); if (P !== me || P.cast !== c || !c.list.length) return; draw(); findFaces(c.list, (u) => { if (P === me && P.cast === c) stripFace(c.list, u); }); }).catch(() => {});
   }
   if (!P.cast.list.length) return '';
-  return `<div class="pv-cast${P.cast.few ? ' few' : ''}"><div class="h"><span>Cast<small>${esc(SPOT)}</small></span>${P.cast.few ? '' : `<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button>`}</div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div>${P.cast.few ? `<div class="cr">${FROM[P.cast.from] || ''}<button data-act="credits">Photo credits${ic('chevR')}</button></div>` : ''}</div>`;
+  return `<div class="pv-cast${P.cast.few ? ' few' : ''}"><div class="h"><span>Cast${P.cast.few ? ` <i>${P.cast.n}</i>` : ''}<small>${SPOT}</small></span>${P.cast.few ? '' : `<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button>`}</div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div>${P.cast.few ? `<div class="cr">${FROM[P.cast.from] || ''}<button data-act="credits">Photo credits${ic('chevR')}</button></div>` : ''}</div>`;
 }
 // a photo's face is known now: the round one is cropped to it where it stands
 function stripFace(list, u) {

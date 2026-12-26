@@ -117,15 +117,16 @@ function places(r, box, parts) {
     put.push({ l: left, t: top, w: W, h: H });
     if (top + H <= me.t) over++;
     const under = top >= y1, from = under ? y1 : top + H, to = under ? top : me.t;
+    const quiet = lit && m.person.key !== lit && at.list.some((x) => x.person.key === lit) ? ' off' : '';
     const next = left >= me.l + me.w || left + W <= me.l, sx = left >= me.l + me.w ? me.l + me.w : left + W, sw = left >= me.l + me.w ? left - sx : me.l - sx;
-    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${lit && m.person.key === lit ? ' lit' : lit && at.list.some((x) => x.person.key === lit) ? ' off' : ''}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px;font-size:${px}px">${words}</button>`;
+    return `${next && !under && top + H > me.t && sw > 0 ? `<i class="who-ln side${left < me.l ? ' over' : ''}${quiet}" style="left:${Math.round(sx)}px;top:${Math.round(top + H / 2) - 1}px;width:${Math.round(sw)}px"></i>` : ''}${to > from && cx > left && cx < left + W ? `<i class="who-ln${under ? '' : ' over'}${quiet}" style="left:${Math.round(cx) - 1}px;top:${Math.round(from)}px;height:${Math.round(to - from)}px"></i>` : ''}<button class="who-tag${m.sure ? '' : ' maybe'}${lit && m.person.key === lit ? ' lit' : quiet}" data-act="who-${i}" style="left:${Math.round(left)}px;top:${Math.round(top)}px;width:${W}px;height:${H}px;font-size:${px}px">${words}</button>`;
   }).join('');
   return { html, clear, over };
 }
 /** The button while paused: what became of the picture. It opens the cast whatever it says. */
 export function button() {
   const s = at?.state, says = sheetUp ? 'Hide the cast' : at?.list.length ? 'See the cast' : at?.bare ? 'No cast list' : s === 'wait' || s === 'look' ? 'Finding names…' : s === 'done' ? `${at.faces.length ? 'Not sure who' : 'No clear face'} · See the cast` : '';
-  return `<button class="pv-act${sheetUp ? ' sel' : ''}" data-act="who" data-tip="See the cast · W">${/^Finding/.test(says) ? '<i class="spin"></i>' : ic('user')}${says || 'Who is that?'}</button>`;
+  return `<button class="pv-act${sheetUp ? ' sel' : ''}" data-act="who" data-tip="Who is that? · W">${/^Finding/.test(says) ? '<i class="spin"></i>' : ic('user')}${says || 'Who is that?'}</button>`;
 }
 export const person = (i) => at?.list[i]?.person || null;
 export const state = () => at && { state: at.state, faces: at.faces.length, names: at.list.map((m) => ({ name: m.person.name, sure: m.sure })), done: !!at.g?.done };
