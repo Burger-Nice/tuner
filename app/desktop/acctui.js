@@ -45,7 +45,7 @@ export function cardHtml(mode, st) {
       ${err}<button class="pill noicon" data-act="agRec" style="width:100%;margin-top:14px">${st.busy ? 'Working…' : 'Set the new password'}</button></form>
       <button class="ag-link" data-act="agIn">Back to Sign in</button></div>`;
   }
-  return `<div class="si-card"><h2><span class="ico">${ic('user')}</span>Sign in to Rapt</h2><p>Your provider login, Stremio add-ons, Saved and history come to this ${ON} by themselves. You won't need to sign in to anything else.</p>
+  return `<div class="si-card"><h2><span class="ico">${ic('user')}</span>Sign in to Rapt</h2><p>Your provider login, Stremio add-ons, Saved and history appear on this ${ON}. You won't need to sign in to anything else.</p>
     <form onsubmit="return false" autocomplete="on">${field('agEmail', 'Email', EMAIL)}${field('agPw', 'Password', 'type="password" autocomplete="current-password" enterkeyhint="go"')}
     ${err}<button class="pill noicon" data-act="agGo" style="width:100%;margin-top:14px">${st.busy ? 'Signing in…' : 'Sign in'}</button></form>
     <button class="ag-link" data-act="agForgot">Forgot it? Use your recovery key</button></div>

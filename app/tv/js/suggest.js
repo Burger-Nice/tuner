@@ -12,7 +12,7 @@ export const SUGGESTED = [{
   id: 'pw.ers.netflix-catalog',
   url: 'https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json',
   name: 'Streaming Catalogs',
-  why: 'It lists what\'s on Netflix, Disney+, HBO Max, Prime Video and Apple TV+ in Movies and Series. Your other add\u2060-\u2060ons do the playing.',
+  why: 'It only lists what\'s on Netflix, Disney+, HBO Max, Prime Video and Apple TV+ in Movies and Series. Your other add\u2060-\u2060ons do the playing.',
   useful: () => anyPlayingAddon() && !hasKey(),
 }];
 const list = () => store.get('suggestList', null) || SUGGESTED;   // (the tests' own add-on)

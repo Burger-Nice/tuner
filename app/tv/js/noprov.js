@@ -18,36 +18,38 @@ export const source = () => ({
 export const watchWord = () => (noProvider() ? WORDS.addWatch : 'Watch live');
 // ---------- the words, one place for the three apps ----------
 export const WORDS = {
-  live: ['Live TV needs a provider', 'An IPTV service you pay for gives you a login. Add it, and its channels and guide show up here.', 'NBA scores, news and films through Stremio work without it.'],
+  live: ['Live TV needs a provider', 'IPTV is TV over the internet, from a service you pay for. Add its login, and the channels and guide show up here.', 'NBA scores and news work without it. So do films, through Stremio.'],
   watch: 'Games play from an IPTV provider',
-  watchText: 'Add the login it gave you, and Rapt finds the channel with the game. Scores, stats and news work without one.',
+  watchText: 'If you pay for an IPTV service, add its login and Rapt finds the channel with the game. Scores, stats and news work without one.',
   replay: 'The full game would come from a TV provider that keeps replays.',
   add: 'Add a provider',
   addTv: 'Add TV provider',   // (where the button is narrow)
   addWatch: 'Add a provider to watch',   // (on a game, in place of Watch live)
-  refusedBy: (name) => `${name || 'Your provider'} didn't take this login.`,
+  refusedBy: (name) => `${name || 'Your provider'} didn't accept this login.`,
   refused: 'Check the username and password. If they are right, ask your provider whether the login has ended.',
   toHome: ['Skip for now', 'Go to Home'],   // (nothing brought yet, something brought)
   hello: ['Good to have you here', 'Films, series, live TV and your NBA team in one place, from the services you connect. No ads from Rapt, ever.'],
   // (which kind of provider: a cable company's login is the first thing people try)
-  prov: 'An IPTV service you pay for gives you a server, a username and a password, or one long link. Look in its welcome email. A cable or satellite login won\'t work.',
-  // (the setup page: nothing in yet, something in, all of it)
-  hub: [['Bring what you have', 'Rapt has no channels or films of its own: it plays what you add. With nothing yet, NBA scores still work.'], ['Good start', 'Add the rest now, or later in Account.', 'Scores are ready. To watch something, add live TV or films.'], ['You\'re all set', 'You can change any of it in Account.']],
+  prov: 'IPTV is TV over the internet, from a service you pay for. Its welcome email has a server, a username and a password, or one long link. A cable or satellite login won\'t work.',
+  // (the setup page: nothing in yet, only a team, something to watch, all of it)
+  hub: [['Bring what you have', 'Rapt has no channels or films of its own: it plays what you add. Start with any of these.'], ['Good start', 'Add the rest now, or later in Account.', 'Scores are ready. To watch something, add live TV or films.'], ['Ready to watch', 'The rest can wait. Add it now, or later in Account.'], ['You\'re all set', 'You can change any of it in Account.']],
   hubTv: 'Channels and their guide, with the login from your IPTV provider.',
-  hubFilms: 'Through Stremio, a free app, and its add\u2060-\u2060ons. Playing often needs a paid service.',
+  hubFilms: 'Through Stremio, a free app. Playing them often needs a paid service.',
   setFilms: 'Set up films and series', setShort: 'Set up films',   // (short: where the button is narrow)
   hubFilmsNone: 'You have add-ons, but none that plays films yet.',
-  hubTeam: 'If you follow the NBA, your team\'s games come first on Home.',
-  films: ['Films and series come from Stremio', 'Stremio is a free app. The add\u2060-\u2060ons you choose in it find films and series, and play them here in Rapt.', 'Many add\u2060-\u2060ons play films through a paid account, such as Real\u2060-\u2060Debrid.'],
+  hubTeam: 'Optional. Your team\'s NBA games come first on Home.',
+  films: ['Films and series come from Stremio', 'Stremio is a free app. The add\u2060-\u2060ons you choose in it find films and series, and play them here in Rapt.', 'Many add\u2060-\u2060ons play films through a paid service, such as Real\u2060-\u2060Debrid.', 'Films play through the add\u2060-\u2060ons in your Stremio account.'],
+  // (above the steps for someone new to Stremio: what it takes, before they start)
+  need: 'It takes a free Stremio account, and usually a paid service that the films stream from, such as Real\u2060-\u2060Debrid.',
   // someone new to Stremio: what to do there, step by step (where: its page for the step, opened in the browser)
-  steps: [['Make a free account', 'On stremio.com', 'https://www.stremio.com/register'], ['Choose your add\u2060-\u2060ons', 'Look for one whose description says it streams films. Many only list them.', 'https://web.stremio.com/#/addons', 'Most that stream need a paid account, such as Real\u2060-\u2060Debrid.'], ['Come back and sign in', 'Rapt checks them, and tells you if none plays films.', '']],
+  steps: [['Make a free Stremio account', 'You don\'t need to install its app.', 'https://www.stremio.com/register'], ['Install your add\u2060-\u2060ons', 'Sign in there and press Install. Pick one whose description says it streams films.', 'https://web.stremio.com/#/addons', 'Ones for catalogs or metadata only list them.'], ['Come back and sign in', 'Rapt checks them, and says if none plays films.', '']],
   openStep: ['Open Stremio\'s sign-up page', 'Open Stremio\'s add-ons page'],
   // (the two answers: used by the PC's and the phone's question)
   use: ['I use Stremio', 'Sign in and bring your add\u2060-\u2060ons'],
-  fresh: ['I\'m new to Stremio', 'Three short steps on its site'],
+  fresh: ['I\'m new to Stremio', 'Three steps, checked by Rapt'],
   filmsNone: ['None of your add\u2060-\u2060ons plays films yet', 'Choose one that does in Stremio, then check again.'],
   search: 'Channels need an IPTV provider.',
-  searchText: `Films and series come from add\u2060-\u2060ons, channels from an IPTV provider.`,
+  searchText: 'Films and series come through Stremio, channels from an IPTV provider.',
   searchNone: ['Only NBA teams so far', 'Search NBA teams'],
   saved: ['Nothing saved yet', 'Films and series you save wait here for you.'],
   home: ['Finish setting up', 'Add live TV or films', 'Add films and series'],   // (Home's card with neither a provider nor an add-on that plays)
@@ -56,7 +58,7 @@ export const WORDS = {
 // (open: which step's Open leads, 1 or 2; 3 when both have been opened; 0 for no buttons, on the TV)
 export const stepsHtml = (open = 0) => `<ol class="st-steps">${WORDS.steps.map(([t, x, url, y], i) => `<li><i>${i + 1}</i><span class="col"><b>${t}</b><small>${x}</small>${y ? `<small class="st-cost">${y}</small>` : ''}</span>${open && url ? `<button class="${open === i + 1 ? 'pill noicon' : 'ghost'}" data-act="step${i}" aria-label="${WORDS.openStep[i]}">${i ? 'Browse' : 'Sign up'}</button>` : ''}</li>`).join('')}</ol>`;
 // (which of the three are in; with only a team there is nothing to watch yet, and the page says so)
-export const hubWords = (live, films, team) => { const [h, p, some] = WORDS.hub[live && films && team ? 2 : live || films || team ? 1 : 0]; return [h, team && !live && !films ? some : p]; };
+export const hubWords = (live, films, team) => { const [h, p, some] = WORDS.hub[live && films && team ? 3 : live || films ? 2 : team ? 1 : 0]; return [h, team && !live && !films ? some : p]; };
 
 // ---------- a provider takes over what was kept without one ----------
 const NEWEST = new Set(['progress']), PER_KEY = new Set(['imdb', 'skipShows']), OWN = new Set(['stremio', 'playsFrom', 'finishes', 'homePage', 'hfLine']);

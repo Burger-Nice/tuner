@@ -58,7 +58,7 @@ export function filmsSheet(done) {
   const inn = AD.stremioSignedIn(), plays = anyPlayingAddon(), again = inn && !plays;
   const words = plays ? '<p class="tx">Your add-ons are in. Add another one, or see them all in Account.</p>'
     : again ? `<p class="tx"><b>${WORDS.filmsNone[0]}.</b> ${WORDS.filmsNone[1]}</p><p class="tx">${WORDS.films[2]}</p>`
-      : `<p class="tx">${WORDS.films[1]}</p><p class="tx">${WORDS.films[2]}</p>`;
+      : `<p class="tx">${WORDS.films[3]}</p>`;
   const main = plays ? ['all', 'See them in Account'] : again ? ['again', 'Check Stremio again'] : ['stremio'];
   const way = (act, icon, [t, x]) => `<button class="st-way" data-act="${act}">${ic(icon)}<span class="col"><b>${t}</b><small>${x}</small></span>${ic('chevR')}</button>`;
   return sheet(`<h3>${plays ? 'Films and series' : WORDS.setFilms}</h3>${words}
@@ -83,7 +83,7 @@ export function filmsSheet(done) {
 }
 let step = 1;   // (the step that leads: its button is the bright one)
 function newSheet(done) {
-  const body = () => `<h3>New to Stremio</h3>${stepsHtml(step)}
+  const body = () => `<h3>New to Stremio</h3><p class="tx">${WORDS.need}</p>${stepsHtml(step)}
     <div class="act2"><button class="ghost" data-act="no">Back</button><button class="${step > 2 ? 'pill noicon' : 'ghost'}" data-act="stremio">Sign in to Stremio</button></div>`;
   return sheet(body(), {
     center: true, cls: 'st-films', focusSel: step > 2 ? '[data-act="stremio"]' : `[data-act="step${step - 1}"]`,

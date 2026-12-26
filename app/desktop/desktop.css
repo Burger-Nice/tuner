@@ -603,7 +603,8 @@ svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-wid
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 /* focus: the 3 px white ring only after a key moved the focus (main.js sets html.kb), never on a click */
 :focus { outline: none; }
-html.kb :focus-visible, html.kb .is-focus { box-shadow: 0 0 0 1px var(--a-bg-0), 0 0 0 3px var(--a-focus) !important; border-radius: 10px; }
+html.kb :focus-visible, html.kb .is-focus { box-shadow: 0 0 0 1px var(--a-bg-0), 0 0 0 3px var(--a-focus) !important; }
+html.kb .ag-link:focus-visible { border-radius: 10px; }
 html.kb .gd-c:focus-visible { box-shadow: var(--a-focus-ring-inset) !important; }
 
 /* ---- the top bar (56 px; Windows draws its caption buttons over its right end: 138 px wide). Everything lines up with
@@ -1990,3 +1991,7 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .st-films .tx + .tx { margin-top: -6px; } .st-more [data-act="no"] { color: var(--a-text-2); }
 .st-top { min-height: 44px; }
 .pg-home .hm-pic .st-wall::after { background: linear-gradient(90deg, var(--a-bg-0) 30%, rgba(21,19,29,.45) 70%); }
+.st-more .ag-link { color: var(--a-text-2); }
+.hm-lineup .e.setup small { flex: none; padding: 4px 14px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--a-pink-text); } .hm-lineup .e.setup svg { display: none; }
+@media (max-height: 880px) { .st-teams h1 { margin-top: -8px; } }
+@media (max-height: 760px) { .si-card label { margin-top: 8px; } .si-next { margin-top: 6px; } .si-card .ag-cap { margin-top: 8px !important; } }

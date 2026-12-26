@@ -39,11 +39,11 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await p.goto(URL_); await up(); await p.waitForTimeout(500);
   check('it opens on the welcome', /Good to have you here/.test(await text())); await shot('welcome');
   await act('[data-act="noacct"]');
-  check('Get started: the setup page', /(Bring what you have|Good start)/.test(await text())); await shot('setup');
+  check('Get started: the setup page', /(Bring what you have|Good start|Ready to watch)/.test(await text())); await shot('setup');
   await act('[data-act="hubtv"]');
   check('Live TV: the provider\'s login, with a Not now', await vis('[data-act="later"], [data-act="skipprov"]')); await shot('provider');
   await act('[data-act="later"], [data-act="skipprov"]');
-  check('Not now: back on the setup page', /(Bring what you have|Good start)/.test(await text()));
+  check('Not now: back on the setup page', /(Bring what you have|Good start|Ready to watch)/.test(await text()));
   check('no team is picked for them', !await vis('[data-act="hubteam"] .ok'));
   await act('[data-act="hubteam"]'); await act('[data-team="MEM"]'); await shot('team'); await act('[data-act="chosen"], [data-act="teamok"]');
   check('Your team is ticked', await vis('[data-act="hubteam"] .ok')); await shot('setup-team');
@@ -89,7 +89,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
     await go('first', { hub: true }); await act('[data-act="hubfilms"]'); await act('#overlays [data-act="stremio"]', 1500); await shot('stremio');
     await act('#overlays [data-act="add"]', 700);
   } else {
-    await ev(async () => { const A = await import(new URL('tv/js/addons.js', location.href)); const g = await A.stremioCollection(); A.importFromStremio(g.usable.filter((x) => x.start), g.usable.filter((x) => !x.start)); const G = await import(new URL('tv/js/suggest.js', location.href)), U = await import(new URL(`${window.tuner ? 'desktop' : 'phone'}/ui.js`, location.href)), T = await import(new URL('tv/js/ui.js', location.href)); G.offer(U.confirm, T.toast); });
+    await ev(async () => { const A = await import(new URL('tv/js/addons.js', location.href)); const g = await A.stremioCollection(); A.importFromStremio(g.usable.filter((x) => x.start), g.usable.filter((x) => !x.start)); window.__tunerTest.go('signin', { hub: true }); const G = await import(new URL('tv/js/suggest.js', location.href)), U = await import(new URL(`${window.tuner ? 'desktop' : 'phone'}/ui.js`, location.href)), T = await import(new URL('tv/js/ui.js', location.href)); G.offer(U.confirm, T.toast); });
   }
   check('Rapt suggests the add-on that is missing', await wait(() => /Rapt suggests Streaming Catalogs/.test(document.body.innerText))); await shot('suggest');
   await act('[data-act="yes"]', 1200);
@@ -121,12 +121,12 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await go('live'); await ev(async () => { (await import(new URL('tv/js/state.js', location.href))).emit('add-provider'); }); await p.waitForTimeout(500);
   check('a second one says so', !TV || /Add another provider/.test(await text())); await act('[data-act="later"], [data-act="skipprov"]');
   check('Not now goes back to where it was asked for', await screen() === 'live', await screen());
-  if (PC) { await go('home'); await ev(() => history.length); await p.keyboard.press('Escape'); await p.waitForTimeout(400); check('Back never opens the welcome again', !/Good to have you here|(Bring what you have|Good start)/.test(await text())); }
+  if (PC) { await go('home'); await ev(() => history.length); await p.keyboard.press('Escape'); await p.waitForTimeout(400); check('Back never opens the welcome again', !/Good to have you here|(Bring what you have|Good start|Ready to watch)/.test(await text())); }
 
   // the provider refuses its login: that login again, with why; and Rapt works on without it
   await ev(() => { const a = JSON.parse(localStorage.getItem('tuner.accounts')); a[0].password = 'changed'; localStorage.setItem('tuner.accounts', JSON.stringify(a)); });
   await p.reload();
-  check('a refused login: the provider\'s page says why', await wait(() => /password/i.test([...document.querySelectorAll('[data-act="later"], [data-act="skipprov"]')].filter((x) => x.getClientRects().length).length ? document.body.innerText : '') && /didn't take (your|this) login/i.test(document.body.innerText), 0, 15000), (await text()).slice(0, 200)); if (TV) await wait(() => !document.getElementById('app').classList.contains('l-on')); await shot('refused');
+  check('a refused login: the provider\'s page says why', await wait(() => /password/i.test([...document.querySelectorAll('[data-act="later"], [data-act="skipprov"]')].filter((x) => x.getClientRects().length).length ? document.body.innerText : '') && /didn't accept (your|this) login/i.test(document.body.innerText), 0, 15000), (await text()).slice(0, 200)); if (TV) await wait(() => !document.getElementById('app').classList.contains('l-on')); await shot('refused');
   await act('[data-act="later"], [data-act="skipprov"]', 1200);
   check('Not now: Home, without a provider', await screen() === 'home' && await ev(() => window.__tunerTest.state().acc === false), await screen());
   check('no errors on the page', !errs.length, errs.slice(0, 4).join(' | '));
