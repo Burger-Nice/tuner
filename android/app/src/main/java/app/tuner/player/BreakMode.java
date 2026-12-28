@@ -223,7 +223,7 @@ final class BreakMode {
         picture.setLayoutParams(lp);
         if (at > 0 && root instanceof FrameLayout) light((FrameLayout) root);
         if (room != null) { room.setVisibility(at <= 0 ? View.GONE : View.VISIBLE); room.setAlpha(at); }
-        picture.setForeground(at <= 0 ? null : new android.graphics.drawable.ColorDrawable(Math.round(0x8C * at) << 24));   // (the ads a little darker than the stats; the looks are taken under it)
+        picture.setForeground(at <= 0 ? null : new Over(at));   // (the looks are taken under it)
         if (x < 1) picture.postOnAnimation(moving);
     }
 
@@ -236,22 +236,49 @@ final class BreakMode {
         String of = aw == null || hm == null ? "none" : aw.optString("abbr") + hm.optString("abbr");
         if (of.equals(roomOf)) return;
         roomOf = of;
-        int[] c = "none".equals(of) ? new int[] { 0, 0 } : new int[] { glow(Ui.parse(aw.optString("p"), 0)), glow(Ui.parse(hm.optString("p"), 0)) };
+        int[] c = "none".equals(of) ? new int[] { 0, 0 } : new int[] { glow(tellApart(aw, hm)[0]), glow(tellApart(aw, hm)[1]) };
+        lights = c;
         room.setBackground(new android.graphics.drawable.ShapeDrawable(new android.graphics.drawable.shapes.RectShape()) {
-            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.DITHER_FLAG);
             @Override public void draw(android.graphics.Canvas cv) {
-                cv.drawColor(0xFF0C0A12);
-                for (int i = 0; i < 2; i++) {
-                    if (c[i] == 0) continue;
-                    p.setShader(new android.graphics.RadialGradient(0, 0, Ui.dp(270), new int[] { c[i], c[i] & 0xFFFFFF }, new float[] { 0, .8f }, android.graphics.Shader.TileMode.CLAMP));
-                    cv.save();
-                    cv.translate(Ui.dp(i == 0 ? 487 : 874), Ui.dp(66));
-                    cv.scale(1, .85f);
-                    cv.drawCircle(0, 0, Ui.dp(270), p);
-                    cv.restore();
-                }
+                android.graphics.Path all = new android.graphics.Path();
+                all.addRect(0, 0, cv.getWidth(), cv.getHeight(), android.graphics.Path.Direction.CW);
+                wall(cv, all);
             }
         });
+    }
+    private int[] lights = { 0, 0 };
+    private final android.graphics.Paint wallPaint = new android.graphics.Paint(android.graphics.Paint.DITHER_FLAG | android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private void wall(android.graphics.Canvas cv, android.graphics.Path where) {
+        wallPaint.setShader(null);
+        wallPaint.setColor(0xFF0C0A12);
+        cv.drawPath(where, wallPaint);
+        for (int i = 0; i < 2; i++) {
+            if (lights[i] == 0) continue;
+            android.graphics.RadialGradient g = new android.graphics.RadialGradient(0, 0, Ui.dp(270), new int[] { lights[i], lights[i] & 0xFFFFFF }, new float[] { 0, .8f }, android.graphics.Shader.TileMode.CLAMP);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(1, .85f);
+            m.postTranslate(Ui.dp(i == 0 ? 520 : 874), Ui.dp(66));
+            g.setLocalMatrix(m);
+            wallPaint.setShader(g);
+            cv.drawPath(where, wallPaint);
+        }
+    }
+    /** Over the small picture: the ads a little darker than the stats, and its corners round (the wall drawn over them: a video's own can't be cut). */
+    private final class Over extends android.graphics.drawable.ShapeDrawable {
+        private final float at;
+        Over(float at) { super(new android.graphics.drawable.shapes.RectShape()); this.at = at; }
+        @Override public void draw(android.graphics.Canvas cv) {
+            float w = getBounds().width(), h = getBounds().height(), x = Ui.dp(X) * at, y = Ui.dp(Y) * at, r = Ui.dp(12) * at;
+            cv.drawColor(Math.round(0x8C * at) << 24);
+            android.graphics.Path p = new android.graphics.Path();
+            p.setFillType(android.graphics.Path.FillType.EVEN_ODD);
+            p.addRect(x, y, x + w, y + h, android.graphics.Path.Direction.CW);
+            p.addRoundRect(x, y, x + w, y + h, r, r, android.graphics.Path.Direction.CW);
+            cv.save();
+            cv.translate(-x, -y);
+            wall(cv, p);
+            cv.restore();
+        }
     }
     /** A team's colour as light on the wall: a bright one much fainter than a dark one. */
     private static int glow(int c) { double l = BreakView.light(c); return (int) (255 * (l > .3 ? .17 : l > .12 ? .4 : .55)) << 24 | c & 0xFFFFFF; }
@@ -309,9 +336,16 @@ final class BreakMode {
         back.addView(whole);
         note.addView(back, under(24, 7));
         if (lead != null) {
-            note.addView(high(Ui.line(a, "Lead through the game", 16, Ui.T2, Ui.inter600)), under(22, 18));
+            note.addView(high(Ui.line(a, lately(plays, stop, aw, hm), 16, Ui.T1, Ui.inter650)), under(22, 18));
             note.addView(new Graph(a, lead, c, new String[] { aw.optString("name", aw.optString("abbr")), hm.optString("name", hm.optString("abbr")), aw.optString("abbr"), hm.optString("abbr") }), under(134, 7));
         }
+    }
+    /** What the last minutes brought, the one ahead in them first: "Last 3 minutes: Grizzlies 9, Warriors 2". */
+    private static String lately(List<Espn.Play> plays, Espn.Play stop, JSONObject aw, JSONObject hm) {
+        int[] n = BreakWatch.lately(plays, stop, 180);
+        if (n == null) return "Lead through the game";
+        String x = aw.optString("name", aw.optString("abbr")) + " " + n[0], y = hm.optString("name", hm.optString("abbr")) + " " + n[1];
+        return (x.length() + y.length() > 28 ? "Last 3 min: " : "Last 3 minutes: ") + (n[1] > n[0] ? y + ", " + x : x + ", " + y);
     }
     private static LinearLayout.LayoutParams under(int tall, int gap) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(tall)); lp.topMargin = Ui.dp(gap); return lp; }
     private static TextView high(TextView t) { t.setGravity(Gravity.CENTER_VERTICAL); return t; }
@@ -323,11 +357,10 @@ final class BreakMode {
         private float x(float t, float w) { return t / Math.max(1, l.end) * w; }
         @Override protected void onDraw(android.graphics.Canvas cv) {
             int lead = l.now(), side = lead < 0 ? 1 : 0;
-            boolean most = lead != 0 && Math.abs(lead) == (side == 0 ? l.away : l.home);   // (now is that team's biggest lead: said once, by its name)
             float full = getWidth(), whole = Math.max(BreakWatch.endOf(4), l.end), left = full - full * l.end / whole;
             p.setTextSize(Ui.dp(15)); p.setTypeface(Ui.inter700);
-            String now = lead == 0 ? "Tied" : most ? who[side] + " +" + Math.abs(lead) : "Now +" + Math.abs(lead);
-            if (most && p.measureText(now) + Ui.dp(12) > left) now = who[side + 2] + " +" + Math.abs(lead);
+            String now = lead == 0 ? "Tied now" : who[side] + " by " + Math.abs(lead) + " now";
+            if (lead != 0 && p.measureText(now) + Ui.dp(12) > left) now = who[side + 2] + " by " + Math.abs(lead);
             float w = Math.min(full - left, full - p.measureText(now) - Ui.dp(12)), foot = getHeight() - Ui.dp(24), top = Ui.dp(18), thin = Math.max(1, Ui.dp(1));
             float below = l.home > 0 ? Ui.dp(19) : 0, one = (foot - below - top) / (Math.max(l.away, 3) + Math.max(l.home, 3)), zero = top + one * Math.max(l.away, 3);
             p.setColor(0x0CFFFFFF);   // (still to play)
@@ -348,13 +381,13 @@ final class BreakMode {
             float at = zero - lead * one, by = Math.max(Ui.dp(14), Math.min(foot - Ui.dp(3), at + Ui.dp(5.5f)));
             p.setColor(Ui.T1);
             cv.drawCircle(w, at, Ui.dp(5), p);
-            say(cv, now, w + Ui.dp(10), by, most ? own[side] : Ui.T1);
+            say(cv, now, w + Ui.dp(10), by, Ui.T1);
             for (int s = 0; s < 2; s++) {   // (each one's biggest lead, by its peak)
                 int peak = s == 0 ? l.away : -l.home;
                 if (peak == 0 || peak == lead) continue;
                 float from = 0, to = w;
                 for (int i = 0; i < l.pts.size(); i++) if (l.pts.get(i)[1] == peak) { from = x(l.pts.get(i)[0], w); to = i + 1 < l.pts.size() ? x(l.pts.get(i + 1)[0], w) : w; break; }
-                String says = who[s] + " +" + Math.abs(peak);
+                String says = who[s] + " by " + Math.abs(peak);
                 float wide = p.measureText(says), x = Math.max(Ui.dp(1), Math.min(full - wide - Ui.dp(1), (from + to - wide) / 2)), y = s == 0 ? zero - peak * one - Ui.dp(5) : zero - peak * one + Ui.dp(16);
                 if (x + wide > w && Math.abs(y - by) < Ui.dp(17)) x = Math.max(Ui.dp(1), w - Ui.dp(8) - wide);   // (beside now's words, not on them)
                 say(cv, says, x, y, own[s]);

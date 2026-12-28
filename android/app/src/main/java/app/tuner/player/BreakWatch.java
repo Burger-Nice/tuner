@@ -133,6 +133,19 @@ final class BreakWatch {
         int end, away, home;
         int now() { return pts.get(pts.size() - 1)[1]; }
     }
+    /** What each side scored in the last game seconds before the stop, or null where the game is younger than that. */
+    static int[] lately(List<Espn.Play> plays, Espn.Play stop, int seconds) {
+        int end = -1, a = 0, h = 0, a0 = 0, h0 = 0;
+        for (Espn.Play p : plays) { int t = second(p); if (t >= 0) end = Math.max(end, t); if (p == stop) break; }
+        if (end < seconds) return null;
+        for (Espn.Play p : plays) {
+            if (p == stop) break;
+            int t = second(p);
+            if (t < 0 || p.away.isEmpty() || p.home.isEmpty()) continue;
+            try { int x = Integer.parseInt(p.away), y = Integer.parseInt(p.home); if (t <= end - seconds) { a0 = Math.max(a0, x); h0 = Math.max(h0, y); } a = Math.max(a, x); h = Math.max(h, y); } catch (NumberFormatException e) { }
+        }
+        return new int[] { Math.max(0, a - a0), Math.max(0, h - h0) };
+    }
     static Lead leadBefore(List<Espn.Play> plays, Espn.Play stop) {
         Lead l = new Lead();
         l.pts.add(new int[] { 0, 0 });

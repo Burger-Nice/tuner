@@ -82,4 +82,13 @@ public class BreakWatchTest {
         assertNull(BreakWatch.stopAt(Arrays.asList(play("End of the 4th Quarter", 4, T, 101, 99)), T + 5000, s).stop);
         assertEquals("End of Q4", BreakWatch.name(BreakWatch.stopAt(Arrays.asList(play("End of the 4th Quarter", 4, T, 101, 101)), T + 5000, s).stop));
     }
+
+    /** What each side scored in the last three minutes of the game, from the score at each play. */
+    @Test public void latelyCountsTheLastMinutes() {
+        java.util.List<Espn.Play> l = new java.util.ArrayList<>();
+        String[][] all = { { "12:00", "0", "0" }, { "9:00", "6", "4" }, { "6:10", "10", "9" }, { "6:00", "12", "9" }, { "5:00", "12", "12" }, { "3:30", "15", "12" }, { "3:00", "", "" }, { "2:00", "20", "20" } };
+        for (String[] x : all) { Espn.Play p = new Espn.Play(); p.period = 1; p.clock = x[0]; p.away = x[1]; p.home = x[2]; l.add(p); }
+        org.junit.Assert.assertArrayEquals(new int[] { 3, 3 }, BreakWatch.lately(l, l.get(6), 180));   // (the stop at 3:00: from 6:00 on, that play before it)
+        org.junit.Assert.assertNull(BreakWatch.lately(l, l.get(1), 200));
+    }
 }
