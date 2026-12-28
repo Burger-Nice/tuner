@@ -179,6 +179,12 @@ on('tmdb', () => { casts.clear(); people.clear(); });
 const when = (it, row) => (row !== 'soon' ? it.year || '' : /^\d{4}-\d\d-\d\d$/.test(it.date || '') ? new Date(`${it.date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : it.year || 'No date yet');
 // Under a poster on a person's page: who they played, and on a line of its own the year, which are series (outside Movies
 // and Series, where both stand together; the TV's narrow cards say "TV") and the rating
+/** Opened from the player without having asked who they play: this page doesn't say it either. */
+export function hush(d, { film = '', role = '' }) {
+  const n = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  if (!d?.rows || !film || role) return d;
+  return { ...d, rows: d.rows.map((r) => ({ ...r, items: r.items.map((it) => (it.as && n(it.name) === n(film) ? { ...it, as: '' } : it)) })) };
+}
 export const under = (it, row, series = 'Series') => [it.as, [when(it, row), !['movies', 'series'].includes(row) && it.kind === 'series' ? series : '', +it.rating && row !== 'soon' ? `★ ${(+it.rating).toFixed(1)}` : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
 // A title's people in one line, for a page where their row is far down: "Creator Ava Lind · Ida Holt, Theo Vance +11" (n: how many of the cast by name)
 export function castLine(list, n = 3) {
@@ -196,6 +202,7 @@ export const noAnswer = () => (TM.hasKey() ? 'TMDB didn\'t answer.' : 'The film 
 export const notFound = () => (TM.hasKey() ? 'TMDB may not know them, or spells the name another way.' : 'Nothing was found under this name.');
 /** Nothing to show of what they were in: without a key that is why. */
 export const nothing = (name) => { const n = name.replace(/ /g, '\u00a0'); return (TM.hasKey() ? [`No movies or series found for ${n}`, notFound()] : [`${n}\'s other films need a TMDB key`, 'It is free. Add it in Account > Provider.']); };
+export const whyFilms = () => (TM.hasKey() ? '' : 'Their other films show here with a free TMDB key (Account > Provider).');
 export const whyPlain = () => (TM.hasKey() ? '' : 'Add your free TMDB key in Account > Provider to see photos and a biography here.');
 // The row's heading says who is in it: "Director and cast", "Creators and cast", "Cast"
 export function castTitle(list) {

@@ -17,9 +17,10 @@ import { gameById, shielded, isSeen, hidden as gameHidden, chaptersOf } from '..
 import { replay as replayState } from '../tv/js/games.js';
 import { playLive, whoQuery, holdFilm } from '../tv/js/player.js';
 import { findFaces } from './facefind.js';
-import { castFor, photoCredits, photoFace, photoPage, smallPhoto } from '../tv/js/who/who.js';
+import { castFor, titleOf, photoCredits, photoFace, photoPage, smallPhoto } from '../tv/js/who/who.js';
 import { initials } from '../tv/js/people.js';
 import { openPerson } from './person.js';
+import { hasPart, partOf, playing as titlePlaying, showPart } from '../tv/js/who/asked.js';
 import { castSheet, SPOT, FROM, crop, creditRow, creditsRow } from '../tv/js/who/castsheet.js';
 import { hm, leftText, fmtTime, keyOf } from '../tv/js/util.js';
 import { ic, esc, sheet, radio, menu, confirm, tileOf, facts, haptic, cleanCh } from './ui.js';
@@ -717,25 +718,26 @@ function actList() {
   if (CAST_HERE && P.mode === 'vod' && !P.R && video?.paused && (isLand() || !P.cast?.list.length)) out.push(`<button class="pv-act" data-act="cast">${ic('user')}See the cast</button>`);   // (standing still is when one asks)
   return out;
 }
-const personPage = (p) => openPerson({ film: holdFilm(), role: p.role, tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
+const personPage = (p) => openPerson({ film: holdFilm(), role: partOf(p), tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
 // upright and standing still, the cast is there under the buttons, without a press (an episode's guests only in the list, when asked for)
 // (built, but the owner wants it out only once it's as good as on the TV and Windows: design/ui-v1/who/SPEC.md 7. The tests turn it on.)
 const CAST_HERE = globalThis.__castHere === true;
 function castStrip() {
   if (!CAST_HERE || P.mode !== 'vod' || P.R || !video?.paused || !P.playing) return '';
   const me = P, id = P.entries[P.index]?.id;
+  if (P.castAsked !== id) return '';   // (who is in it can give something away: only once asked for)
   if (P.cast?.id !== id) {
     const c = P.cast = { id, list: [] };
-    whoQuery().then((q) => q && castFor(q)).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.from = r?.from; c.few = c.n <= 12 && all.length === r.people.length; all.sort((a, b) => !a.photos?.length - !b.photos?.length); c.list = all.slice(0, c.few ? 12 : 8); if (P !== me || P.cast !== c || !c.list.length) return; draw(); if (c.few && c.from === 'wikidata') photoCredits(c.list).then((x) => { if (P === me && P.cast === c && [...x.values()].length) { c.by = x; draw(); } }); findFaces(c.list, (u) => { if (P === me && P.cast === c) stripFace(c.list, u); }); }).catch(() => {});
+    whoQuery().then((q) => { if (q) titlePlaying(titleOf(q)); return q && castFor(q); }).then((r) => { const all = (r?.people || []).filter((p) => !p.guest); c.n = all.length; c.from = r?.from; c.few = c.n <= 12 && all.length === r.people.length; all.sort((a, b) => !a.photos?.length - !b.photos?.length); c.list = all.slice(0, c.few ? 12 : 8); if (P !== me || P.cast !== c || !c.list.length) return; draw(); if (c.few && c.from === 'wikidata') photoCredits(c.list).then((x) => { if (P === me && P.cast === c && [...x.values()].length) { c.by = x; draw(); } }); findFaces(c.list, (u) => { if (P === me && P.cast === c) stripFace(c.list, u); }); }).catch(() => {});
   }
   if (!P.cast.list.length) return '';
-  return `<div class="pv-cast${P.cast.few ? ' few' : ''}"><div class="h"><span>Cast${P.cast.few ? ` <i>${P.cast.n}</i>` : ''}<small>${SPOT}</small></span>${P.cast.few ? '' : `<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button>`}</div><div class="rail">${P.cast.list.map((p, i) => `<button class="pp" data-act="cast-${i}"><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</button>`).join('')}</div>${P.cast.few ? `<div class="cr">${FROM[P.cast.from] || ''}</div>${P.cast.by ? `${creditsRow(!!P.cast.open, ic)}${P.cast.open ? credited().map((p, i) => creditRow(p, P.cast.by.get(p.photos[0]), `by-${i}`, esc, ic('ext'))).join('') : ''}` : ''}` : `<button class="ghost all" data-act="cast">See all ${P.cast.n}</button><div class="cr">${FROM[P.cast.from] || ''}</div>`}</div>`;
+  return `<div class="pv-cast${P.cast.few ? ' few' : ''}"><div class="h"><span>Cast${P.cast.few ? ` <i>${P.cast.n}</i>` : ''}<small>${SPOT}</small></span>${P.cast.few ? '' : `<button data-act="cast">All ${P.cast.n}${ic('chevR')}</button>`}</div><div class="rail">${P.cast.list.map((p, i) => `<div class="pp"><button class="who-cover" data-act="cast-${i}" aria-label="${esc(p.name)}"></button><span class="ph"><i>${esc(initials(p.name))}</i>${p.photos?.[0] ? `<img src="${esc(smallPhoto(p))}"${photoFace(p.photos[0]) ? ` data-face="${photoFace(p.photos[0]).join()}"` : ''} alt="" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b>${partOf(p) ? `<small>${esc(partOf(p))}</small>` : hasPart(p) ? `<button class="who-part" data-act="part-${i}" aria-label="Show ${esc(p.name)}'s character">Character</button>` : ''}</div>`).join('')}</div>${P.cast.few ? `<div class="cr">${FROM[P.cast.from] || ''}</div>${P.cast.by ? `${creditsRow(!!P.cast.open, ic)}${P.cast.open ? credited().map((p, i) => creditRow(p, P.cast.by.get(p.photos[0]), `by-${i}`, esc, ic('ext'))).join('') : ''}` : ''}` : `<button class="ghost all" data-act="cast">See all ${P.cast.n}</button><div class="cr">${FROM[P.cast.from] || ''}</div>`}</div>`;
 }
 const credited = () => P.cast.list.filter((p) => P.cast.by?.has(p.photos?.[0]));
 // a photo's face is known now: the round one is cropped to it where it stands
 function stripFace(list, u) {
   for (const b of $p()?.querySelectorAll('.pv-cast .pp') || []) {
-    const p = list[+b.dataset.act.slice(5)], img = b.querySelector('img');
+    const p = list[+b.querySelector('.who-cover').dataset.act.slice(5)], img = b.querySelector('img');
     if (!img || p?.photos?.[0] !== u) continue;
     img.dataset.face = photoFace(u).join();
     if (img.getAttribute('src') !== smallPhoto(p)) img.src = smallPhoto(p); else if (img.complete) crop(img);
@@ -746,7 +748,7 @@ document.addEventListener('load', (e) => { if (e.target.closest?.('.pv-cast')) c
 async function cast() {
   // upright, a short cast is all there under the player already: the page goes to it
   if (!isLand() && video) {
-    video.pause(); draw();
+    video.pause(); P.castAsked = P.entries[P.index]?.id; draw();
     const me = P, id = P.entries[P.index]?.id;
     for (let i = 0; i < 20 && P === me && !P.cast?.n; i++) await new Promise((r) => setTimeout(r, 100));
     if (P !== me || P.entries[P.index]?.id !== id) return;
@@ -811,6 +813,7 @@ function act(a) {
   if (a === 'cast') return cast();
   if (a === 'credits') { P.cast.open = !P.cast.open; draw(); return; }
   if (/^by-\d+$/.test(a)) { window.location.href = photoPage(credited()[+a.slice(3)]?.photos[0]); return; }
+  if (/^part-\d+$/.test(a)) { const p = P.cast?.list[+a.slice(5)]; if (p) { showPart(p); draw(); } return; }
   if (/^cast-\d+$/.test(a)) { const p = P.cast?.list[+a.slice(5)]; if (p) personPage(p); return; }
   if (a === 'nextcopy') { const nx = nextCopy(); if (nx) nx.go(); return; }
   if (a === 'subs') return subsSheet();

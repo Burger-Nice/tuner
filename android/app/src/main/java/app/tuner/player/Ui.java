@@ -327,7 +327,7 @@ final class Ui {
         }
     }
     static void bindLogo(FrameLayout tile, String name, String url) {
-        ((TextView) tile.getChildAt(0)).setText(initials(name));
+        ((TextView) tile.getChildAt(0)).setText("?".equals(name) ? name : initials(name));   // (?: a face without a name)
         Images.load(url, (ImageView) tile.getChildAt(1), tile.getLayoutParams() != null ? Math.max(tile.getLayoutParams().width, dp(32)) * (((Photo) tile.getChildAt(1)).fill ? 4 : 1) : dp(56));   // (a face is a part of its photo)
     }
 

@@ -57,5 +57,32 @@ const some = (a) => { const l = []; for (let i = 0; i < 60; i++) l.push(a[(i * 7
   assert.notEqual(said([face(dir(0.6, 0.6 - M.GAP / 2))]), 'a', 'two people as close as each other: never said plainly');
   assert.equal(said([face(dir(0.8)), face(dir(0.7))]).split(' ').filter((x) => x.startsWith('a')).length, 1, 'one person is in a picture once');
   assert.equal(said([]), '');
-  console.log('engine and match: ok');
+
+  // who is in it: a film's article fills in who Wikidata leaves out, in billing order
+  const C = await mod('cast.js');
+  const wiki = `==Plot==\n* [[Not Cast]] as nobody\n== Cast ==\n{{Cast listing|\n* [[Ada Holm]] as [[Reyes (captain)|Captain Reyes]], the leader<ref>x</ref>\n* [[Bo Lind (actor)|Bo Lind]] as The Doctor\n* Eli de la Cruz as Marcus "Red" Hale: a guard\n* '''Additional'''\n* The director appears as a waiter\n* [[Some Film]] as Himself\n}}\n===Notes===\n* [[Fay Moss]] as Ines\n==Production==\n* [[Gil North]] as producer`;
+  assert.deepEqual(C.castSection(wiki).map((x) => `${x.name}|${x.page}|${x.role}`), ['Ada Holm|Ada Holm|Captain Reyes', 'Bo Lind|Bo Lind (actor)|The Doctor', 'Eli de la Cruz||Marcus "Red" Hale', 'Some Film|Some Film|Himself', 'Fay Moss|Fay Moss|Ines']);
+  assert.deepEqual(C.castSection('no such section'), []);
+  const row = (q, name, x = {}) => Object.fromEntries(Object.entries({ p: `http://www.wikidata.org/entity/${q}`, name, ...x }).map(([k, value]) => [k, { value }]));
+  const asked = [];
+  C.useFetch(async (u) => {
+    const q = decodeURIComponent(u); asked.push(q);
+    const R = (o, status = 200) => ({ ok: status === 200, status, json: async () => o }), rows = (l) => R({ results: { bindings: l } });
+    if (/isPartOf/.test(q)) return rows([{ a: { value: 'https://en.wikipedia.org/wiki/The_Long_Night' } }]);
+    if (/VALUES/.test(q)) return rows([row('Q1', 'Ada Holm'), row('Q2', 'Bo Lind', { img: 'http://commons.wikimedia.org/wiki/Special:FilePath/B.jpg' }), row('Q5', 'Fay Moss')]);
+    if (/sparql/.test(q)) return rows([row('Q9', 'Zed Only', { known: '3' }), row('Q1', 'Ada Holm', { known: '1' })]);
+    if (/prop=wikitext/.test(q)) return R({ parse: { wikitext: wiki } });
+    if (/pageprops/.test(q)) return R({ query: { redirects: [{ from: 'Fay Moss', to: 'Fay Moss Smith' }], pages: [['Ada Holm', 'Q1'], ['Bo Lind (actor)', 'Q2'], ['Some Film', 'Q7'], ['Fay Moss Smith', 'Q5']].map(([title, wikibase_item]) => ({ title, pageprops: { wikibase_item } })) } });
+    if (/search\/people/.test(q)) return R([{ person: { name: 'Eli De La Cruz', birthday: null, image: { original: 'https://static.tvmaze.com/e.jpg' } } }]);
+    return R({}, 404);
+  });
+  const film = await C.castOf({ kind: 'movie', imdb: 'tt9' });
+  assert.deepEqual(film.people.map((p) => `${p.key} ${p.role}`), ['Q1 Captain Reyes', 'Q2 The Doctor', 'nelidelacruz Marcus "Red" Hale', 'Q5 Ines', 'Q9 ']);
+  assert.equal(film.part, false);
+  assert.deepEqual(await C.morePhotos(film.people[2]), ['https://static.tvmaze.com/e.jpg'], 'the only one of that name');
+  assert.deepEqual(await C.morePhotos({ name: 'Eli de la Cruz', born: '1970-01-01' }), ['https://static.tvmaze.com/e.jpg']);
+  C.useFetch(async (u) => (/wikipedia/.test(u) && !/sparql/.test(u) ? { ok: false, status: 403 } : /isPartOf/.test(decodeURIComponent(u)) ? { ok: true, json: async () => ({ results: { bindings: [{ a: { value: 'https://en.wikipedia.org/wiki/X' } }] } }) } : { ok: true, json: async () => ({ results: { bindings: [row('Q9', 'Zed Only')] } }) }));
+  const less = await C.castOf({ kind: 'movie', imdb: 'tt9' });
+  assert.equal(less.people.length === 1 && less.part, true, 'without the article: Wikidata alone, and asked again next time');
+  console.log('engine, match and cast: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

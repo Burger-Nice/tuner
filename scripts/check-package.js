@@ -28,6 +28,7 @@ if (kind === 'windows') {
   files = execFileSync('unzip', ['-v', at], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').map((l) => /^\s*\d+\s+\S+\s+(\d+)\s.*\s(\S+)$/.exec(l)).filter(Boolean).map((m) => [m[2], +m[1]]);
   wrong = files.map(([f]) => f).filter((f) => /^lib\/x86/.test(f));
   for (const abi of ['arm64-v8a', 'armeabi-v7a']) if (!files.some(([f]) => f.startsWith(`lib/${abi}/`))) wrong.push(`missing: lib/${abi}`);
+  for (const must of ['assets/faces/yunet.onnx', 'assets/faces/sface.onnx']) if (!files.some(([f]) => f === must)) wrong.push(`missing: ${must}`);   // (Who is that?)
 } else throw new Error('Say which build: node scripts/check-package.js windows|tv <path>');
 
 console.log(`${kind}: ${MB(files.reduce((n, [, s]) => n + s, 0))}`);

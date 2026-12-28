@@ -28,6 +28,7 @@ import * as breaks from './breaks.js';
 import { runText } from '../tv/js/breakwatch.js';
 import { BREAKS, breakMode, breakName } from '../tv/js/breakmode.js';
 import { openPerson } from './person.js';
+import { partOf } from '../tv/js/who/asked.js';
 
 const T = window.tuner || null;
 const MPV = T?.mpv || null;
@@ -157,6 +158,8 @@ MPV?.onEvent((e) => {
     if (P) { if (P.recon) clearTimeout(P.recon.t); P.playing = true; P.err = null; P.waiting = false; P.loadedAt = Date.now(); P.played = true; P.recon = null; P.stuckAt = 0; failedOnce = false; clearTimeout(P.startT); askNext(); ownSubs(); applySubPick(); draw(); }
     // (the next file's list can be the same as the last one's: no change to hear of, so it is asked for)
     const at = P?.loadedAt; MPV.get?.(mid, 'track-list')?.then((l) => { if (P?.loadedAt === at && P && M && Array.isArray(l)) { M.tracks = trackRows(l); ownSubs(); applySubPick(); draw(); } }).catch(() => {});
+  } else if (e.type === 'restart') {
+    if (P?.held) { P.held = false; stands(); }   // (its picture is there now: the names)
   } else if (e.type === 'end-file') {
     if (!P) return;
     if (e.reason === 'error') fail(e.error || 'The stream stopped.');
@@ -194,7 +197,7 @@ function load() {
   const me = P;
   P.startT = setTimeout(() => { if (P === me && !P.playing && !P.err) fail('The stream didn\'t start in 20 seconds.'); }, 20000);
   if (MPV && mid && adoptedUrl && adoptedUrl === src.url) { adoptedUrl = ''; P.playing = true; P.waiting = false; clearTimeout(P.startT); requestAnimationFrame(place); draw(); }   // (multiview's audio tile: it plays already)
-  else if (MPV && mid) { adoptedUrl = ''; MPV.load(mid, { url: src.url, start: src.startAt || 0, title: titleBlock().name }); }
+  else if (MPV && mid) { adoptedUrl = ''; const held = !!src.entry?.held; if (held) { src.entry.held = false; P.held = true; M.pause = true; } MPV.load(mid, { url: src.url, start: src.startAt || 0, title: titleBlock().name, paused: held }); }   // (held: paused where he left it, back from somebody's page)
   else setTimeout(() => { if (P === me) { P.playing = true; P.waiting = false; draw(); } }, 300);   // (a browser: no picture)
   if (P.mode === 'live') showBanner();
   mediaKeys();
@@ -464,20 +467,20 @@ function pictureRect() {
 }
 // beside the cast the picture stands between the title and the buttons, a little smaller where it has to be, so that its edge
 // doesn't cut through them; not where that would cost it a fifth of its size
-const ABOVE = 80, BELOW = 178, SIDE = 48;   // (its sides are the bar's)
+const ABOVE = 80, BELOW = 178, side = () => (innerWidth < 1200 ? 0 : 48);   // (its sides are the bar's, or the window's where that is small)
 function besideRect(st) {
   if (!document.body.classList.contains('who-side') || P.fill || !M?.w || !M?.h) return st;
-  const free = st.h - ABOVE - BELOW, w = st.w - 2 * SIDE, h = Math.min(st.h, (w * M.h) / M.w);
-  return free < h * 0.8 ? st : { x: st.x + SIDE, y: st.y + ABOVE, w, h: free };
+  const free = st.h - ABOVE - BELOW, w = st.w - 2 * side(), h = Math.min(st.h, (w * M.h) / M.w);
+  return free < h * 0.8 ? st : { x: st.x + side(), y: st.y + ABOVE, w, h: free };
 }
 function whoHtml() {
   if (!film() || !M?.pause || upnextHtml() || P.dim) return '';
   const st = stageRect();
   return st ? who.tags(pictureRect(), { top: 120, bottom: st.h - 190, deep: st.h - 172, w: st.w }) : '';
 }
-const personPage = (p) => openPerson({ film: holdFilm(), role: p.role, tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
+const personPage = (p) => openPerson({ film: holdFilm(), role: partOf(p), tmdb: p.tmdb, imdb: p.imdb, name: p.name, photo: p.photos?.[0] });
 function whoSheet() { if (film()) oneMenu('p-who', openWho); }
-function openWho() { if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); who.castSheet(personPage, whoSide, seekBy); }
+function openWho() { if (!M?.pause) { togglePause(); stands(true); } else if (!who.state()) stands(true); const from = posNow(); who.castSheet(personPage, whoSide, (s) => (s === 'back' ? seekTo(from) : seekBy(s)), () => (Math.abs(posNow() - from) > 1 ? fmtTime(from) : ''), () => fmtTime(posNow())); }
 // the picture beside the cast instead of under it, where the window has the room
 function whoSide(on) {
   const side = on && innerWidth >= 1020;
@@ -750,8 +753,8 @@ function hintLine() {
   if (!hintDue(k)) return '';
   if (!P.hinted) { P.hinted = true; hintSeen(k); }
   const H = {
-    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W Cast · ? All shortcuts',
-    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W Cast · ? All shortcuts',
+    episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W Who is that? · ? All shortcuts',
+    film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W Who is that? · ? All shortcuts',
     game: `Space Pause · End Back to live · ${breaks.active() ? '' : breaks.canQuiet() ? 'G Quiet the ads · ' : 'G Game panel · '}P Mini player · PgUp PgDn Feeds · ? All shortcuts`,
     live: 'PgUp PgDn Zap · 0–9 Channel · L Channels · F Full screen · P Mini player · ? All shortcuts',
     replay: 'Space Pause · ← → 1 min · End Back to live · G Game panel · ? All shortcuts',
@@ -1033,7 +1036,12 @@ function seekTo(sec) {
   if (P.upnext?.endCard) { P.upnext = { cancelled: true }; P.ended = false; draw(); }   // (back into this one: the card at its end comes again there)
   drawTrack();
 }
-function seekBy(sec) { if (!P || P.mode !== 'vod') return; seekTo(posNow() + sec); say(`${sec < 0 ? '−' : '+'}${Math.abs(sec) >= 60 ? `${Math.abs(sec) / 60} min` : `${Math.abs(sec)} s`}`, 900); }
+function seekBy(sec) {
+  if (!P || P.mode !== 'vod') return;
+  seekTo(posNow() + sec);
+  if (film() && M?.pause && who.auto()) return;   // (the bar says where it is, and a name may stand where the words would)
+  say(`${sec < 0 ? '−' : '+'}${Math.abs(sec) >= 60 ? `${Math.abs(sec) / 60} min` : `${Math.abs(sec)} s`}`, 900);
+}
 function setVolume(v) { v = Math.max(0, Math.min(130, Math.round(v))); if (M) { M.volume = v; M.mute = false; } mset('volume', v); mset('mute', false); try { localStorage.setItem('tuner.dkVol', String(v)); } catch { /* none */ } draw(); }
 function volume(d) { setVolume((M?.volume ?? 100) + d); say(`Volume ${Math.round(M?.volume ?? 100)}`, 900); }
 function mute() { const to = !M?.mute; if (M) M.mute = to; mset('mute', to); draw(); }

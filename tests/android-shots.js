@@ -36,13 +36,15 @@ process.on('uncaughtException', (e) => console.log(`error: ${e && e.stack}`));
   const seen = new Set();
   const start = Date.now();
   let lastFront = 0;
-  let lastAlive = 0, lost = 0;
+  // The emulator itself can die (nothing answers adb any more): the test stops then, instead of waiting out its 40 minutes.
+  let lastAlive = Date.now(), nextLook = 0;
+  const gone = () => {
+    if (Date.now() < nextLook) return false;
+    nextLook = Date.now() + 15000;
+    try { if (adb('get-state').toString().trim() === 'device') lastAlive = Date.now(); } catch {}
+    return Date.now() - lastAlive > 120000;
+  };
   while (Date.now() - start < 2400000) {   // (40 min: the emulator step has 45; the skip checks play real minutes)
-    // the emulator itself can crash: then nothing more will come, and waiting out the 40 minutes says nothing either
-    if (Date.now() - lastAlive > 15000) {
-      lastAlive = Date.now();
-      try { adb('shell', 'true'); lost = 0; } catch { if (++lost >= 4) { console.log('FAIL the emulator is gone (it crashed): run it again'); process.exit(1); } }
-    }
     let reports = [];
     try { reports = await (await fetch('http://127.0.0.1:8899/_reports')).json(); } catch {}
     // Until the app's first report: the emulator's home screen can come up over the app at start, and a WebView in the
@@ -73,6 +75,7 @@ process.on('uncaughtException', (e) => console.log(`error: ${e && e.stack}`));
     }
     fs.writeFileSync('android-shots/reports.json', JSON.stringify(reports, null, 1));
     if (reports.some((r) => r.step === 'done')) { shot('final'); return; }
+    if (gone()) { console.log('The emulator is gone: no device for 2 minutes'); process.exitCode = 1; return; }
     await sleep(500);
   }
   shot('timeout');

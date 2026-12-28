@@ -31,7 +31,7 @@ const count = {};
 const tally = (k) => { count[k] = (count[k] || 0) + 1; };
 
 (async () => {
-  const { engine } = await mod('engine.js'), { castOf, morePhotos, useFetch } = await mod('cast.js'), { near } = await mod('match.js');
+  const { engine } = await mod('engine.js'), { castOf, morePhotos, regulars, useFetch } = await mod('cast.js'), { near } = await mod('match.js');
   useFetch((u, o) => polite(u, { headers: o?.headers }));
   const O = await import(pathToFileURL(path.join(root, 'node_modules/onnxruntime-web/dist/ort.node.min.mjs')));
   const ort = O.default ?? O;
@@ -81,9 +81,9 @@ const tally = (k) => { count[k] = (count[k] || 0) + 1; };
     if (late()) break;
     const c = await castOf({ kind, imdb: id, season: 1, episode: 1 });
     if (!c) { tally(`no cast ${id}`); continue; }
-    const people = c.people.slice(0, 40);
+    const people = [...c.people, ...(kind === 'series' ? (await regulars({ imdb: id, season: 1, episode: 1 })).filter((p) => !c.people.some((x) => x.key === p.key)) : [])].slice(0, 110);
     let filled = 0;
-    if (kind === 'movie') for (const p of people.slice(0, 20)) if (!p.photos.length) { p.photos = await morePhotos(p); if (p.photos.length) filled++; }
+    if (kind === 'movie') for (const p of people.slice(0, 20)) if (!p.photos.length) { p.photos = (await morePhotos(p)) || []; if (p.photos.length) filled++; }
     casts[id] = { kind, people, from: c.from };
     cover.push({ id, kind, from: c.from, cast: c.people.length, first10: people.slice(0, 10).filter((p) => p.photos.length).length, first20: people.slice(0, 20).filter((p) => p.photos.length).length, filled, names: people.slice(0, 8).map((p) => p.name) });
     console.log(JSON.stringify(cover[cover.length - 1]));
