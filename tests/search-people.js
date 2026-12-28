@@ -88,6 +88,9 @@ async function run(b, app) {
   const at = await ev(() => window.__at); check('with slow answers the row, once there, stays in its place', at.length > 0 && new Set(at.filter((x) => /Films/.test(x)).map((x) => x.indexOf('Actors') < x.indexOf('Films'))).size === 1, at.join(' >> '));
   await type('heat'); await shot('last'); check('a film by that very name: the film first', /Films and series \| Actors/.test(await heads()), await heads());
   await type('zzzz'); await shot('nobody'); check('nobody and nothing: said', /Nothing found/.test(await heads()));
+  await p.route('**/search/person**', (r) => r.fulfill({ status: 500, body: '' })); await type('line'); await shot('failed-films'); await p.unroute('**/search/person**');
+  check('films found and TMDB fails: a line, with Try again', await ev((s) => !!document.querySelector(`${s} .sr-note [data-act="askppl"]`) && document.querySelectorAll(`${s} .sr-row`).length > 2, S));
+  await press(`${S} .sr-note [data-act="askppl"]`); await p.waitForTimeout(1800); check('Try again finds nobody or somebody, and the line goes', await ev((s) => !document.querySelector(`${s} .sr-note`), S));
   await type('broken'); await shot('failed'); check('TMDB fails: said', await ev((s) => /TMDB didn’t answer/.test(document.querySelector(`${s} .sr-res`).innerText) && !!document.querySelector('[data-act="askppl"]'), S));
   if (app === 'desktop') {
     const rows = () => ev(() => [...document.querySelectorAll('.pal-res > *')].map((x) => [...(x.querySelector('.col') || x).childNodes].map((y) => y.textContent).join(' ')));
@@ -97,12 +100,15 @@ async function run(b, app) {
     await p.keyboard.press('Control+k'); await p.waitForTimeout(200); await p.keyboard.type('the', { delay: 40 }); await p.keyboard.press('ArrowUp'); const was = await ev(() => document.querySelector('.pal-r.sel b').textContent); await p.waitForTimeout(1500);
     check('answers that come later leave his choice on its row', await ev(() => document.querySelector('.pal-r.sel b').textContent) === was, was);
     await p.fill('#pal-q', 'lin'); await p.waitForTimeout(1500); await shot('box-many'); r = await rows(); check('films first, then three people', r.filter((x) => /Actor|Director/.test(x) && !/^actors/i.test(x)).length === 3, r.join(' / '));
-    await p.fill('#pal-q', 'broken'); await p.waitForTimeout(1200); await shot('box-failed'); r = await rows(); check('TMDB fails: said, with Try again', /TMDB didn’t answer/.test(r.join())); await p.click('.pal-r:has-text("TMDB didn’t")'); await p.waitForTimeout(100); check('Try again keeps the box open', await ev(() => !!document.querySelector('.pal')));
+    await p.fill('#pal-q', 'broken'); await p.waitForTimeout(1200); await shot('box-failed'); r = await rows(); check('TMDB fails: said, with Try again', /TMDB didn’t answer/.test(r.join())); await p.click('.pal-r:has-text("TMDB didn’t")'); await p.waitForTimeout(100); check('Try again keeps the box open and the typing in it', await ev(() => document.activeElement.id === 'pal-q'));
+    await p.route('**/addon/cinemeta/catalog/**', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue().catch(() => {}); }); await p.fill('#pal-q', 'lin'); await p.waitForTimeout(1100); const top = await ev(() => document.querySelector('.pal-r.sel b').textContent); await p.waitForTimeout(1800);
+    check('films that come after the people: still on the same row', (await rows()).length > 6 && await ev(() => document.querySelector('.pal-r.sel b').textContent) === top, top); await p.unroute('**/addon/cinemeta/catalog/**');
+    await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.keyboard.press('Control+k'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(300); check('Enter on a recent search searches it', await ev(() => document.querySelector('#pal-q')?.value) === 'lin');
     await fetch(`${H}/_tmdb/slow?ms=1500`); await p.fill('#pal-q', 'ida'); await p.waitForTimeout(3500); await fetch(`${H}/_tmdb/reset`);
     await p.keyboard.press('Escape');
   }
   await ev(async () => (await import('/tv/js/tmdb.js')).clearKey()); await ui('go', 'search'); await type('ida holt'); await shot('nokey');
-  check('no TMDB key: what it takes', await ev((s) => /needs a key/.test(document.querySelector(`${s} .sr-res`).innerText), S), await heads());
+  check('no TMDB key: what it takes', await ev((s) => /needs a (free )?key/.test(document.querySelector(`${s} .sr-res`).innerText), S), await heads());
   await ev(async () => (await import('/tv/js/tmdb.js')).setKey('test-tmdb-token')); await p.waitForTimeout(1500); check('a key added: they are looked up by themselves', /^Ida Holt/.test((await faces())[0]), (await faces()).join());
   check('no errors on the page', !errs.length, errs.join(' | '));
 }

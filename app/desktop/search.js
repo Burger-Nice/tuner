@@ -47,21 +47,21 @@ function missing() {
 // more as a row of faces. Where they stand is settled once for each search, when the films have answered too (or haven't for a
 // second), so they never move under his finger; while he types on they stay put.
 const faceOf = (p) => `<span class="sr-ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ''}</span>`;
-const rowOf = (p, i, top) => `<button class="sr-row${top ? ' sr-top' : ''}" data-pi="${i}">${faceOf(p)}<span class="col"><b>${esc(p.name)}</b><small>${esc(F.line(p, 3))}</small></span>${top ? ic('chevR') : ''}</button>`;
+const rowOf = (p, i, top) => `<button class="sr-row${top ? ' sr-top' : ''}" data-pi="${i}">${faceOf(p)}<span class="col"><b>${esc(p.name)}</b><small>${esc(F.line(p, !top && innerWidth < 600 ? 2 : 3))}</small></span>${top ? ic('chevR') : ''}</button>`;
 function whoRow(ppl, names) {
   const s = q.trim(), on = stand.q && (s.startsWith(stand.q) || stand.q.startsWith(s));
   if (stand.q !== s) stand = { q: s, at: on ? stand.at : '', done: false };
-  faces = ppl.list.slice(0, 20);
+  faces = ppl.list;
   if (!faces.length) return '';
   if (!stand.done && !ppl.asking && ((ads?.q === s && !ads.asking) || Date.now() > late)) { stand.at = F.place(q, faces, names); stand.done = true; }
   const top = stand.at === 'first', from = top ? 1 : 0, rest = faces.slice(from), role = (p) => [p.job, p.known[0]].filter(Boolean).join('\n');
   const more = rest.length > 3 ? `<div class="cards pp-row">${rest.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i + from)).join('')}</div>` : rest.map((p, i) => rowOf(p, i + from)).join('');
-  return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${more ? `<div class="sec-h">${top ? 'More people' : 'Actors and directors'}</div>${more}` : ''}</div>`;
+  return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${more ? `<div class="sec-h">${top ? 'More people' : 'Actors and directors'}${rest.length > 3 ? `<small>${rest.length}</small>` : ''}</div>${more}` : ''}</div>`;
 }
 // Nothing at all: what kept people from being looked up when that may be why, else the spelling
 function nothing(ppl) {
   const why = F.trouble(ppl), bare = noProvider() && !anyStreamAddon();
-  if (F.fold(q).length >= F.MIN && (why === 'failed' || (why === 'key' && !bare))) { const [b, t, btn] = F.why(q, ppl); return `<div class="state"><b>${esc(b)}</b><p>${esc(t)}</p><div class="st-btns"><button class="ghost" data-act="${why === 'failed' ? 'askppl' : 'addkey'}">${btn}</button></div></div>${missing()}`; }
+  if (F.fold(q).length >= F.MIN && (why === 'failed' || (why === 'key' && !bare))) { const [b, t, btn] = F.why(q.trim(), ppl, true); return `<div class="state"><b>${esc(b)}</b><p>${esc(t)}</p><div class="st-btns"><button class="ghost" data-act="${why === 'failed' ? 'askppl' : 'addkey'}">${btn}</button></div></div>${missing()}`; }
   return `<div class="state"><b>Nothing found</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}`;
 }
 function drawRes() {
@@ -80,11 +80,11 @@ function drawRes() {
   box.innerHTML = `${at === 'first' ? who : ''}${gs.length ? `<div class="sr-sec"><div class="sec-h">Games</div><div class="nb-grid">${gs.map((g) => gameCard(g)).join('')}</div></div>` : ''}
     ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div>${ch}</div>` : ''}
     ${at === 'mid' ? who : ''}
+    ${ppl.failed && (gs.length || ch || ti) ? `<div class="note sr-note">${F.note(ppl)}${ppl.asking ? '' : '<button class="ghost sm" data-act="askppl">Try again</button>'}</div>` : ''}
     ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Films and series</div>${ti}${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
     ${at === 'last' ? who : ''}
-    ${!gs.length && !ch && !ti && !at && !ads?.asking && ppl.asking ? '<div class="note">Looking…</div>' : ''}
-    ${ppl.failed && (gs.length || ch || ti) ? `<div class="note sr-note">${F.NOTE}</div>` : ''}
-    ${!gs.length && !ch && !ti && !at && !ads?.asking && !ppl.asking ? nothing(ppl) : ''}`;
+    ${!gs.length && !ch && !ti && !at && !ads?.asking && ppl.asking && !ppl.failed ? '<div class="note">Looking…</div>' : ''}
+    ${!gs.length && !ch && !ti && !faces.length && !ads?.asking && (!ppl.asking || ppl.failed) ? nothing(ppl) : ''}`;
   if (x) box.querySelector('.sr-who .cards')?.scrollTo({ left: x, behavior: 'instant' });
 }
 export default {
@@ -93,6 +93,7 @@ export default {
     el = root;
     root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="${noProvider() ? (anyStreamAddon() ? 'Teams, films, actors' : WORDS.searchNone[1]) : 'Films, series, actors, channels'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"></div><div class="sr-res"></div>`;
     root.querySelector('#sr-q').addEventListener('input', (e) => { q = e.target.value; askAddons(); people.ask(q); drawRes(); });
+    root.addEventListener('mouseover', (e) => { const x = e.target.closest?.('.sr-who .pp b'); if (x && !x.title && x.scrollWidth > x.clientWidth) x.title = x.textContent; });
     root.addEventListener('click', (e) => {
       const ms = e.target.closest('[data-act]')?.dataset.act;
       if (ms === 'films') return filmsSheet(drawRes);

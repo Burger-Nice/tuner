@@ -67,10 +67,10 @@ async function ask(q) {
 export function finder(changed, rest = 450) {
   let st = { q: '', list: [], asking: false, failed: false }, t = 0;
   const same = (q) => st.q === q.trim();
-  const look = (q) => {
-    const mine = st = { q, list: st.list.filter((p) => matches(q, p.name)), asking: true, failed: false };   // (while the next answer comes, those of the last one that still fit)
+  const look = (q, again) => {
+    const mine = st = { q, list: st.list.filter((p) => matches(q, p.name)), asking: true, failed: again && st.failed, again };   // (while the next answer comes, those of the last one that still fit)
     const go = async () => {
-      try { mine.list = await ask(q); } catch { mine.failed = true; }
+      try { mine.list = await ask(q); mine.failed = false; } catch { mine.failed = true; }
       mine.asking = false;
       if (st === mine) changed();
     };
@@ -82,7 +82,7 @@ export function finder(changed, rest = 450) {
       const q = text.trim();
       if (same(q) && !again) return;
       if (fold(q).length < MIN || /^\d+$/.test(q) || !TM.hasKey()) { clearTimeout(t); st = { q, list: [], asking: false, failed: false }; return; }
-      look(q);
+      look(q, again);
     },
     /** What is known for this text. titles: the film search's answers, for when there is no key. */
     now: (text, titles) => (!same(text) ? { q: text, list: [], asking: false, failed: false } : !TM.hasKey() && fold(text).length >= MIN ? { ...st, list: fromTitles(text, titles) } : st),
@@ -92,9 +92,14 @@ export function finder(changed, rest = 450) {
 /** What kept people from being looked up: 'failed' (TMDB didn't answer), 'key' (none, or a refused one), or '' */
 export const trouble = (st) => (st.failed ? 'failed' : !TM.hasKey() ? 'key' : '');
 const refused = () => !!TM.tmdbKey() && !TM.hasKey();
-/** Why nobody is there, in words: [heading, text, the button] */
-export const why = (q, st) => ({ failed: ['Couldn’t look up people', 'TMDB didn’t answer, so actors and directors are missing.', 'Try again'],
-  key: refused() ? ['TMDB refused the key', 'Actors and directors are looked up there. Set the key again.', 'Set the key'] : ['Finding people needs a key', 'TMDB’s key is free. With it, Search finds actors and directors too.', 'Add the key'] }[trouble(st)]
-  || (fold(q).length < MIN ? ['Type a few more letters', `People are looked up from ${MIN} letters.`, ''] : [`Nobody called “${q}”`, 'Check the spelling, or try fewer letters.', '']));
+/** Why nobody is there, in words: [heading, text, the button]. all: nothing else was found either. */
+export function why(q, st, all = false) {
+  const none = `Nothing found for “${q.length > 24 ? `${q.slice(0, 23)}…` : q}”`, tr = trouble(st);
+  if (tr === 'failed' && st.again) return st.asking ? ['Looking again…', 'Asking TMDB for actors and directors.', 'Try again'] : ['Still no answer from TMDB', 'Actors and directors are looked up there. Give it a minute.', 'Try again'];
+  if (tr === 'failed') return [all ? none : 'Couldn’t look up people', 'TMDB didn’t answer, so actors and directors weren’t searched.', 'Try again'];
+  if (tr === 'key' && refused()) return ['TMDB refused the key', 'Actors and directors are looked up there. Set the key again.', 'Set the key'];
+  if (tr === 'key') return [all ? none : 'Finding people needs a key', all ? 'Finding actors and directors needs a free key from TMDB, the film database.' : 'TMDB, the film database, gives you one for free.', 'Add the key'];
+  return fold(q).length < MIN ? ['Type a few more letters', `People are looked up from ${MIN} letters.`, ''] : [`Nobody called “${q}”`, 'Check the spelling, or try fewer letters.', ''];
+}
 /** One quiet line where they would stand, when something else was found. */
-export const NOTE = 'TMDB didn’t answer, so actors and directors are missing.';
+export const note = (st) => (st.asking ? 'Looking again…' : st.again ? 'Still no answer from TMDB.' : 'Couldn’t look up actors and directors.');

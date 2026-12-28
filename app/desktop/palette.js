@@ -42,7 +42,7 @@ function build() {
   const s = q.trim(), n = s.toLowerCase(), out = [];
   const add = (group, r) => { if (out.filter((x) => x.group === group).length < 3) out.push({ group, ...r }); };
   if (!s) {
-    for (const x of recents()) add('Recent', { icon: ic('search'), title: x, sub: '', verb: 'Search', run: () => { q = x; draw(); } });
+    for (const x of recents()) add('Recent', { icon: ic('search'), title: x, sub: '', verb: 'Search', stay: true, run: () => type(x) });
     const mine = nba.today.find(isMine);
     if (mine) gameRows(mine, add);
     for (const [t, k, key] of PAGES.slice(0, 6)) add('Pages', { icon: ic('chevR'), title: t, sub: '', verb: 'Open', key, run: () => goPage(k) });
@@ -73,11 +73,11 @@ function build() {
   if ((ads?.q === s && ads.asking) || hold) add('Films and series', { icon: '<span class="spin"></span>', title: 'Asking your add-ons…', sub: '', verb: '', info: true });
   if (at !== 'first') addPeople();
   const why = F.trouble(who), other = out.some((x) => x.group !== 'Pages' && !x.info);
-  if (F.fold(s).length >= F.MIN && !/^\d+$/.test(s) && (why === 'failed' || (why === 'key' && !other && !noProvider() && !ads?.asking))) add('Actors and directors', { icon: ic('user'), title: why === 'failed' ? 'TMDB didn’t answer' : F.why(s, who)[0], sub: why === 'failed' ? 'Actors and directors are missing' : F.why(s, who)[1], verb: F.why(s, who)[2], stay: why === 'failed', run: () => (why === 'failed' ? (people.ask(q, true), draw()) : go('account', { open: 'tmdb' })) });
+  if (F.fold(s).length >= F.MIN && !/^\d+$/.test(s) && (why === 'failed' || (why === 'key' && !other && !noProvider() && !ads?.asking))) add('Actors and directors', { icon: ic('user'), id: 'why', title: why === 'failed' ? (who.asking ? 'Looking again…' : who.again ? 'Still no answer from TMDB' : 'TMDB didn’t answer') : F.why(s, who)[0], sub: why === 'failed' ? 'Actors and directors weren’t searched' : F.why(s, who)[1], verb: F.why(s, who)[2], stay: why === 'failed', run: () => (why === 'failed' ? (people.ask(q, true), draw()) : go('account', { open: 'tmdb' })) });
   for (const g of games.slice(1, 4)) add('Games', gameRow(g));
   for (const [t, grp, v] of SETTINGS.filter(([t]) => t.toLowerCase().includes(n))) add('Settings', { icon: ic('gear'), title: t, sub: v(), verb: 'Set', run: () => go('account', { open: grp }) });
   for (const [t, k, key] of PAGES.filter(([t]) => t.toLowerCase().includes(n))) add('Pages', { icon: ic('chevR'), title: t, sub: '', verb: 'Open', key, run: () => goPage(k) });
-  if (s.length >= 2) add('Pages', { icon: ic('search'), title: `See all results for “${s}”`, sub: '', verb: 'Open', key: '/', run: () => { go('search'); setTimeout(() => { const i = document.getElementById('sr-q'); if (i) { i.value = s; i.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); } });
+  if (s.length >= 2) add('Pages', { icon: ic('search'), title: `${out.some((x) => !x.info && !x.stay) ? 'See all results' : 'Search'} for “${s}”`, sub: '', verb: 'Open', key: '/', run: () => { go('search'); setTimeout(() => { const i = document.getElementById('sr-q'); if (i) { i.value = s; i.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); } });
   return out;
 }
 const nowLine = (ch) => { const p = onNow(guideNow(ch)); return p ? `${programmeView(ch, p).title} · until ${hm(p.end)}` : 'Channel'; };
@@ -98,6 +98,7 @@ function gameRow(g) {
   const st = g.state === 'pre' ? `Tonight ${hm(g.date)}` : g.state === 'in' ? (v.hidden ? 'Live · Score hidden' : `Live · ${v.g.away.score}–${v.g.home.score}`) : v.hidden ? 'Ended · Score hidden' : `Final · ${v.g.away.score}–${v.g.home.score}`;
   return { icon: `${crestImg(g.away, 22)}`, title: gname(g), sub: st, verb: 'Open', run: () => push('game', { id: g.id }) };
 }
+function type(x) { q = x; sel = 0; rows = []; const i = el?.querySelector('input'); if (i && i.value !== x) i.value = x; askAddons(); people.ask(q); draw(); }
 function askAddons() {
   clearTimeout(adT);
   const s = q.trim();
@@ -126,7 +127,7 @@ export function open(text = '') {
   el.innerHTML = `<div class="scrim"></div><div class="pal"><div class="pal-f">${ic('search')}<input id="pal-q" type="text" placeholder="Type a title, an actor, a channel number, a team, a setting" spellcheck="false" autocomplete="off" value="${esc(q)}"><span class="k">Esc</span></div><div class="pal-res"></div><div class="pal-foot"><span><span class="k">↑</span><span class="k">↓</span> Move</span><span><span class="k">Enter</span> Open</span><span><span class="k">Shift</span><span class="k">Enter</span> Play now</span><span><span class="k">Esc</span> Close</span><span class="sp"></span><span>Type a channel number to tune</span></div></div>`;
   floatRoot('main').appendChild(el);
   const inp = el.querySelector('input');
-  inp.addEventListener('input', () => { q = inp.value; sel = 0; askAddons(); people.ask(q); draw(); });
+  inp.addEventListener('input', () => type(inp.value));
   el.querySelector('.scrim').addEventListener('mousedown', close);
   el.addEventListener('click', (e) => { const r = e.target.closest('[data-row]'); if (r) { sel = +r.dataset.row; go1(e.shiftKey ? 'play' : e.target.closest('[data-alt]') ? 'alt' : 'run'); } });
   el.addEventListener('mousemove', (e) => { const r = e.target.closest('[data-row]'); if (r && +r.dataset.row !== sel) { sel = +r.dataset.row; mark(); } });
@@ -136,7 +137,7 @@ export function open(text = '') {
 export function close() { if (!el) return; el.remove(); el = null; }
 function draw() {
   if (!el) return;
-  const was = sel > 0 && rows[sel], same = (r) => r.group === was.group && r.title === was.title && r.id === was.id;   // (answers that come later never move his choice to another row)
+  const now = rows[sel], was = now && !now.info && (sel > 0 || !['Pages', 'Recent'].includes(now.group)) && now, same = (r) => r.group === was.group && (r.id ? r.id === was.id : r.title === was.title);   // (answers that come later never move his choice to another row)
   rows = build();
   if (was && rows.some(same)) sel = rows.findIndex(same);
   if (sel >= rows.length) sel = 0;
@@ -151,7 +152,7 @@ function mark() { el?.querySelectorAll('.pal-r').forEach((b) => b.classList.togg
 function go1(how) {
   const r = rows[sel];
   if (!r || r.info) return;
-  if (r.stay) return r.run();
+  if (r.stay) { r.run(); el?.querySelector('input')?.focus(); return; }
   remember(q);
   close();
   if (how === 'play' && r.play) return r.play();
