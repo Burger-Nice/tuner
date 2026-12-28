@@ -69,15 +69,16 @@ function build() {
   const addPeople = () => { for (const x of ppl.slice(0, 3)) add('Actors and directors', { icon: `<span class="who"><i>${esc(initials(x.name))}</i>${x.photo ? `<img src="${esc(x.photo)}" alt="" onerror="this.remove()">` : ''}</span>`, id: x.tmdb, title: x.name, sub: F.line(x), verb: 'Open', run: () => openPerson(F.toPerson(x)) }); };
   if (at === 'first') addPeople();
   for (const ch of r.live.slice(0, 3)) add('Channels', { icon: tileOf(ch), title: `${ch.num ? `${ch.num} · ` : ''}${cleanCh(ch.name)}`, sub: nowLine(ch), verb: 'Watch', run: () => tune(ch), play: () => tune(ch), alt: { verb: 'Guide', run: () => go('live', { ch: ch.id }) } });
+  if (at === 'mid') addPeople();
   for (const m of hold ? [] : found.slice(0, 3)) add('Films and series', { id: m.id, icon: m.poster ? `<img class="pp" src="${esc(m.poster)}" alt="">` : ic('film'), title: m.name, sub: [m.type === 'series' ? 'Series' : 'Film', m.releaseInfo || m.year || '', m.genres?.slice?.(0, 2).join(' · ') || '', m.imdbRating ? `IMDb ${m.imdbRating}` : ''].filter(Boolean).join(' · '), verb: 'Details', run: () => openTitle({ kind: m.type === 'series' ? 'series' : 'movie', id: m.id, imdb: /^tt/.test(m.id) ? m.id : '', name: m.name, poster: m.poster, year: +m.year || 0 }) });
   if ((ads?.q === s && ads.asking) || hold) add('Films and series', { icon: '<span class="spin"></span>', title: 'Asking your add-ons…', sub: '', verb: '', info: true });
-  if (at !== 'first') addPeople();
-  const why = F.trouble(who), other = out.some((x) => x.group !== 'Pages' && !x.info);
+  if (at === 'last') addPeople();
+  const why = F.trouble(who), other = out.some((x) => x.group && x.group !== 'Pages' && !x.info);
   if (F.fold(s).length >= F.MIN && !/^\d+$/.test(s) && (why === 'failed' || (why === 'key' && !other && !noProvider() && !ads?.asking))) add('Actors and directors', { icon: ic('user'), id: 'why', title: why === 'failed' ? (who.asking ? 'Looking again…' : 'Couldn’t look up actors and directors') : F.why(s, who)[0], sub: why === 'failed' ? (who.asking ? 'Asking TMDB' : who.again ? 'Still no answer from TMDB' : 'TMDB didn’t answer') : F.why(s, who)[1], verb: F.why(s, who)[2], stay: why === 'failed', run: () => (why === 'failed' ? (people.ask(q, true), draw()) : go('account', { open: 'tmdb' })) });
   for (const g of games.slice(1, 4)) add('Games', gameRow(g));
   for (const [t, grp, v] of SETTINGS.filter(([t]) => t.toLowerCase().includes(n))) add('Settings', { icon: ic('gear'), title: t, sub: v(), verb: 'Set', run: () => go('account', { open: grp }) });
   for (const [t, k, key] of PAGES.filter(([t]) => t.toLowerCase().includes(n))) add('Pages', { icon: ic('chevR'), title: t, sub: '', verb: 'Open', key, run: () => goPage(k) });
-  if (s.length >= 2) add('Pages', { icon: ic('search'), title: `${out.some((x) => !x.info && !x.stay) ? 'See all results' : 'Search'} for “${s}”`, sub: '', verb: 'Open', key: '/', run: () => { go('search'); setTimeout(() => { const i = document.getElementById('sr-q'); if (i) { i.value = s; i.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); } });
+  if (s.length >= 2) add('', { icon: ic('search'), title: `${out.some((x) => !x.info && !x.stay) ? 'See all results' : 'Search'} for “${s}”`, sub: ppl.length > 3 ? `${ppl.length} actors and directors` : '', verb: 'Open', key: '/', run: () => { go('search'); setTimeout(() => { const i = document.getElementById('sr-q'); if (i) { i.value = s; i.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); } });
   return out;
 }
 const nowLine = (ch) => { const p = onNow(guideNow(ch)); return p ? `${programmeView(ch, p).title} · until ${hm(p.end)}` : 'Channel'; };
@@ -130,20 +131,22 @@ export function open(text = '') {
   inp.addEventListener('input', () => type(inp.value));
   el.querySelector('.scrim').addEventListener('mousedown', close);
   el.addEventListener('click', (e) => { const r = e.target.closest('[data-row]'); if (r) { sel = +r.dataset.row; go1(e.shiftKey ? 'play' : e.target.closest('[data-alt]') ? 'alt' : 'run'); } });
-  el.addEventListener('mousemove', (e) => { const r = e.target.closest('[data-row]'); if (r && +r.dataset.row !== sel) { sel = +r.dataset.row; mark(); } });
+  let mx = -1, my = -1;
+  el.addEventListener('mousemove', (e) => { const first = mx < 0, still = e.screenX === mx && e.screenY === my; mx = e.screenX; my = e.screenY; if (first || still) return;   // (rows that change under a resting mouse aren't his choice)
+    const r = e.target.closest('[data-row]'); if (r && +r.dataset.row !== sel) { sel = +r.dataset.row; mark(); } });
   draw();
   setTimeout(() => inp.focus(), 0);
 }
 export function close() { if (!el) return; el.remove(); el = null; }
 function draw() {
   if (!el) return;
-  const now = rows[sel], was = now && !now.info && (sel > 0 || !['Pages', 'Recent'].includes(now.group)) && now, same = (r) => r.group === was.group && (r.id ? r.id === was.id : r.title === was.title);   // (answers that come later never move his choice to another row)
+  const now = rows[sel], was = now && !now.info && (sel > 0 || !['', 'Pages', 'Recent'].includes(now.group)) && now, same = (r) => r.group === was.group && (r.id ? r.id === was.id : r.title === was.title);   // (answers that come later never move his choice to another row)
   rows = build();
   if (was && rows.some(same)) sel = rows.findIndex(same);
   if (sel >= rows.length) sel = 0;
   let html = '', last = '';
   rows.forEach((r, i) => {
-    if (r.group !== last) { html += `<div class="pal-g">${esc(r.group)}</div>`; last = r.group; }
+    if (r.group !== last) { html += r.group ? `<div class="pal-g">${esc(r.group)}</div>` : '<div class="pal-sep"></div>'; last = r.group; }
     html += `<button class="pal-r${i === sel ? ' sel' : ''}${r.info ? ' info' : ''}" data-row="${i}" tabindex="-1"><span class="ico">${r.icon || ''}</span><span class="col"><b>${esc(r.title)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>${r.alt ? `<span class="alt" data-alt="1">${esc(r.alt.verb)}</span>` : ''}${r.key ? `<span class="k">${esc(r.key)}</span>` : ''}${r.verb ? `<span class="verb">${esc(r.verb)}</span>` : ''}</button>`;
   });
   el.querySelector('.pal-res').innerHTML = html || `<div class="pal-none">${q.trim() ? 'Nothing matches. Try part of a name, or a channel number.' : ''}</div>`;

@@ -92,7 +92,7 @@ function results() {
   if (!q.trim()) {
     const recent = store.get(recentKey, []);
     const trend = trending();
-    return `${recent.length ? `<div class="t-label" style="margin-bottom:10px">Recent</div><div class="chips" data-row>${recent.map((r) => (r.name ? `<span class="chip lg fx" tabindex="-1" data-rwho="${esc(r.tmdb || r.name)}">${ic('user')}${esc(r.name)}</span>` : `<span class="chip lg fx" tabindex="-1" data-recent="${esc(r)}">${ic('clock')}${esc(r)}</span>`)).join('')}</div>` : ''}
+    return `${recent.length ? `<div class="t-label" style="margin-bottom:10px">Recent</div><div class="chips" data-row>${recent.map((r) => (r.name ? `<span class="chip lg fx" tabindex="-1" data-rwho="${esc(r.tmdb || r.name)}">${faceOf(r)}${esc(r.name)}</span>` : `<span class="chip lg fx" tabindex="-1" data-recent="${esc(r)}">${ic('clock')}${esc(r)}</span>`)).join('')}</div>` : ''}
       ${trend.length ? `<div class="t-label" style="margin:24px 0 10px">Trending</div><div class="rail" style="padding:0;gap:16px;margin:0"><div class="track" data-row style="gap:16px">${trend.map((t, i) => poster(t, 'tr' + i, { sm: true })).join('')}</div></div>` : missing() || '<div class="t-body">Type a movie, series, actor, director, team, channel or programme.</div>'}`;
   }
   res = searchAll(q, 100);
@@ -179,20 +179,22 @@ function results() {
     html += chans.filter((c) => !onTv.some((o) => o.ch === c)).slice(0, 2).map(chRow).join('');
   }
   if (!top && !onTv.length && !chans.length && !adb && ppl.list.length && !at) return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${SPIN}</div><b>Looking…</b></div>`;
-  if (at !== 'last' || note) html += who();
+  const low = note && (top || adTop);   // (what he typed was found: the line doesn't stand in the way)
+  if ((at !== 'last' || note) && !low) html += who();
   const mv = res.movie.filter((t) => t !== top), sr = res.series.filter((t) => t !== top);
   if (mv.length) html += head('Movies') + mv.slice(0, 5).map(titleRow).join('') + (res.movie.length > 6 ? moreRow('movie', `All ${many('movie')} movies`) : '');
   if (sr.length) html += head('Series') + sr.slice(0, 3).map(titleRow).join('') + (res.series.length > 4 ? moreRow('series', `All ${many('series')} series`) : '');
+  if (low) html += who();
   return html + adb + (at === 'last' && !note ? who() : '') + '</div>';
 }
 function suggestions() {
   if (q.length < 2 || !res) return '<div style="height:48px"></div>';   // (the chip row's own height: the keyboard never jumps)
   // (someone's name when that is who he means, or when no title fits)
-  const ppl = people.now(q, ads?.items).list, titles = [...res.movie, ...res.series].slice(0, 6).map((t) => t.name), star = stand.at === 'first' && ppl[0] ? ppl[0].name : '';
+  const ppl = people.now(q, ads?.items).list, titles = [...res.movie, ...res.series].slice(0, 6).map((t) => t.name), star = ['first', 'mid'].includes(stand.at) && ppl[0] ? ppl[0].name : '';
   const names = [...new Set([star, ...titles, ...(ads?.q === q.trim() ? ads.items : []).slice(0, 2).map((m) => m.name).filter((n) => F.matches(q, n)), ...ppl.filter((p) => !p.alias && p.known.length).slice(0, 2).map((p) => p.name)].filter(Boolean))].slice(0, 2);   // (two fit the row whole)
   const them = (n) => (titles.includes(n) || ads?.items.some((m) => m.name === n) ? null : ppl.find((p) => p.name === n));   // (a person's opens their page: there is nothing more to search)
   if (!names.length) return '<div style="height:48px"></div>';
-  return `<div class="sugg" data-row data-exit>${names.map((n) => `<span class="chip fx" tabindex="-1" ${them(n) ? `data-res="${esc(pid(them(n)))}">${ic('user')}` : `data-sugg="${esc(n)}">${ic('search')}`}<span class="ellipsis" style="max-width:116px">${esc(n)}</span></span>`).join('')}</div>`;
+  return `<div class="sugg" data-row data-exit>${names.map((n) => `<span class="chip fx" tabindex="-1" ${them(n) ? `data-res="${esc(pid(them(n)))}">${faceOf(them(n))}` : `data-sugg="${esc(n)}">${ic('search')}`}<span class="ellipsis" style="max-width:116px">${esc(n)}</span></span>`).join('')}</div>`;
 }
 let behind = false, fromNote = false;   // (fromNote: he went to add a key from the line in the results)
 on('player-closed', () => { if (behind) { behind = false; draw(); } });
@@ -213,7 +215,7 @@ function drawTyped() {
 function draw() {
   if (watching()) { behind = true; return; }   // nothing to see under the TV player; drawn once it closes
   if (!el || el.hidden) return;
-  const right = results(), noted = document.activeElement?.matches?.('.s-note') || fromNote;
+  const right = results(), noted = document.activeElement?.matches?.('.s-note, .s-why [data-act="askppl"], .s-why [data-act="addkey"]') || fromNote;
   drawField();
   setHtml(el.querySelector('[data-sg]'), suggestions());
   setHtml(el.querySelector('[data-right] .s-in'), right);
@@ -228,7 +230,9 @@ function draw() {
       return leaving ? false : undefined;   // (moving inside it is the engine's)
     };
   }
-  if (noted && !el.querySelector('.s-note')) { fromNote = false; const x = el.querySelector('.s-list .fx'); if (x && current() === 'search') focus(x); }   // (Try again worked: on to what it found)
+  // (Try again or the key worked: on to what it found; not under a screen that is still open)
+  const on1 = document.activeElement;
+  if (noted && current() === 'search' && !el.querySelector('.s-note, .s-why [data-act="askppl"], .s-why [data-act="addkey"]') && (!on1 || on1 === document.body || el.contains(on1))) { const x = el.querySelector('.s-list .fx, .s-none .fx'); fromNote = false; if (x) focus(x); }
   const nr = el.querySelector('[data-right] .s-none');   // (nor from the No results card's buttons)
   if (nr) nr.navHook = (dir) => (dir === 'down' ? false : undefined);
 }
@@ -301,7 +305,7 @@ export default {
       if (e.target.closest('[data-act="addons"]')) return addWays(() => { if (current() === 'search') draw(); });
       if (e.target.closest('[data-act="addprov"]')) return emit('add-provider');
       if (e.target.closest('[data-act="askppl"]')) { people.ask(q, true); return draw(); }   // (the button stays under the remote and says what happens)
-      if (e.target.closest('[data-act="addkey"]')) return fromNote = !!e.target.closest('.s-note'), tmdbKeyScreen(() => { if (current() === 'search') draw(); });
+      if (e.target.closest('[data-act="addkey"]')) return fromNote = true, tmdbKeyScreen(() => { if (current() === 'search') draw(); });
       if (e.target.closest('[data-act="clear"]')) { q = ''; if (!from) scope = 'all'; draw(); focus(el.querySelector('[data-key="A"]')); }
     });
     on('catalog', () => { if (current() === 'search') draw(); });

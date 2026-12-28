@@ -2027,13 +2027,16 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 /* Results side by side where the window has room, as tall as one list needs otherwise; the top result stays one wide card */
 .sr-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 2px 24px; } .sr-g .sr-row { max-width: none; width: calc(100% + 10px); }
 .sr-res .sec-h { display: flex; align-items: center; gap: 12px; } .sr-res .sec-h .sp { flex: 1; } .sr-rec .sec-h { max-width: none; }
-.sr-res .sec-h .more { font: 600 14px/1 var(--a-font-text); color: var(--a-text-2); padding: 8px 12px; margin: -4px -12px -4px 0; border-radius: 999px; } .sr-res .sec-h .more:hover { background: var(--a-surface-2); color: var(--a-text-1); }
+.sr-res .sec-h .more { font: 600 14px/1 var(--a-font-text); color: var(--a-text-2); padding: 8px 12px; margin: -4px -12px -4px 0; border-radius: 999px; } .sr-sec .sec-h small { font: 500 14px/20px var(--a-font-text); color: var(--a-text-3); } .sr-less { margin-top: 10px; } .sr-res .state > p:last-child { margin-bottom: 0; }
+.sr-res .sec-h .more:hover { background: var(--a-surface-2); color: var(--a-text-1); }
 html.kb .sr-field input:focus-visible { box-shadow: none !important; }   /* (the field itself is lit) */
 .sr-row.sr-top.sr-film .tile { width: 70px !important; height: 104px !important; } .sr-row.sr-top.sr-film { padding: 14px 20px 14px 16px; }
 .sr-field input::-webkit-search-cancel-button { display: none; }
 .sr-x { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: -4px; border-radius: 50%; color: var(--a-text-2); cursor: pointer; } .sr-x svg { width: 18px; height: 18px; color: inherit; } .sr-x::after { content: ""; position: absolute; inset: -8px; } #sr-q:placeholder-shown ~ .sr-x { display: none; }
 .sr-note { color: var(--a-text-2); text-wrap: balance; }
 .sr-x:hover { background: var(--a-surface-3); color: var(--a-text-1); }
+.sr-res .sec-h .more.sr-late { margin: -4px 0; background: var(--a-surface-2); color: var(--a-text-1); }
+.pal-sep { height: 1px; margin: 8px 14px; background: var(--a-border); }
 .pal-foot .off { opacity: .35; }
 .pal-r .who { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--a-surface-3); }
 .pal-r .who i { font: 700 12px/1 var(--a-font-display); font-style: normal; color: var(--a-text-2); }

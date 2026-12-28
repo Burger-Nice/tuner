@@ -42,9 +42,10 @@ channels, on the three apps and in Windows' Ctrl K; picking one opens their page
   called exactly that ("heat"), or nobody known has the name.
 - When it is them he means, the best known is the top result (TV, Windows, iPhone), the others under it. Else a few stand as rows and more as
   a title page's row of faces (Windows, iPhone) or behind a People chip that has them all (TV, where the name is also offered over the keyboard).
-- On Windows and iPhone the place is settled once per search, when the films have answered or after a second, so it never moves under the finger.
-- Ctrl K has three rows a group, so there the films go before the people unless it is them he means: nothing is pushed out of sight. Titles with the typed words in their name go before those an add-on found some other way. The
-  films wait up to 0.9 s for the people; people who come later go under them, so Enter never opens another row than the one he saw.
+- On Windows and iPhone the place is settled once per search, when the films have answered or after a second. People who come when the films
+  have stood there for a second push nothing down: until then the films' heading says "Looking for actors…", then a button there shows them.
+- Ctrl K has the same order, three rows a group. The films wait up to 0.9 s for the people; people who come later go under them, so Enter
+  never opens another row than the one he saw. Titles with the typed words in their name go before those an add-on found some other way.
 - More than three beside others: faces in a row, with See all for the whole list as rows (Windows, iPhone; All N people on the TV).
 - Windows' Search from the keyboard: Down goes into the results, Up from the first comes back to the field, Enter opens the first result
   (once the answers are in, 2.5 s at most). The iPhone's Search key only puts the keyboard away.
