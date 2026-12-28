@@ -218,15 +218,13 @@ public class TunerPlayerPlugin extends Plugin {
     public void secretClear(PluginCall call) { Secret.clear(getContext(), call.getString("key", "acct")); call.resolve(); }
 
     // ---------- the lights behind a Philips TV (Ambilight.java; Account > NBA > When your team scores) ----------
-    /** what: find, pair, code (with pin), flash (with points and the colours one, two). Answers { state, text }. */
+    /** what: find, flash (with points and the colours one, two). Answers { state, text }. The TV's code goes through the phone page (kind "lights"). */
     @PluginMethod
     public void lights(PluginCall call) {
         Context c = getContext();
         Lights.Told told = (state, text) -> { JSObject r = new JSObject(); r.put("state", state); r.put("text", text); call.resolve(r); };
         switch (call.getString("what", "")) {
             case "find": Lights.find(c, told); break;
-            case "pair": Lights.pair(told); break;
-            case "code": Lights.code(c, call.getString("pin", ""), told); break;
             case "flash": Lights.flash(c, Math.max(1, Math.min(3, call.getInt("points", 3))), Cheer.lamp(Cheer.parse(call.getString("one"), 0x5D76A9)), Cheer.lamp(Cheer.parse(call.getString("two"), 0xF5B112)), told); break;
             default: call.reject("what?");
         }
@@ -532,8 +530,18 @@ public class TunerPlayerPlugin extends Plugin {
                 JSObject r = new JSObject();
                 r.put("address", address);
                 call.resolve(r);
-            } catch (Exception e) { call.reject("The TV couldn't open its page."); }
+            } catch (Exception e) { call.reject("The TV couldn't open its page.", "Not on a home network".equals(e.getMessage()) ? "network" : "page"); }
         }).start();
+    }
+    /** The TV's own network settings, or the nearest page it has. { ok } */
+    @PluginMethod
+    public void networkSettings(PluginCall call) {
+        boolean ok = false;
+        for (String a : new String[] { android.provider.Settings.ACTION_WIFI_SETTINGS, android.provider.Settings.ACTION_WIRELESS_SETTINGS, android.provider.Settings.ACTION_SETTINGS })
+            try { getActivity().startActivity(new Intent(a)); ok = true; break; } catch (Exception ignored) {}
+        JSObject r = new JSObject();
+        r.put("ok", ok);
+        call.resolve(r);
     }
     @PluginMethod
     public void stopPhonePage(PluginCall call) { PhonePage.stop(); call.resolve(); }
