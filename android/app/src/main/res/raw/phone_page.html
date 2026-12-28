@@ -48,7 +48,7 @@ input::placeholder{color:var(--line);opacity:1}
   <input id="c" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="––– –––" aria-label="The code on your TV" aria-describedby="ce">
   <div class="err" id="ce" role="alert"></div>
   <button id="cb">Next</button>
-  <p class="pn">Works only on your home network.</p>
+  <p class="pn">Keep your phone on your home Wi-Fi.</p>
 </section>
 
 <section id="send" hidden>
@@ -57,7 +57,7 @@ input::placeholder{color:var(--line);opacity:1}
   <input id="u" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…/manifest.json" aria-label="The add-on's link">
   <div class="err" id="ue"></div>
   <button id="ub">Send to the TV</button>
-  <p class="pn" id="sendnote">Works only on your home network. The TV asks before it adds anything.</p>
+  <p class="pn" id="sendnote">Keep your phone on your home Wi-Fi. The TV asks before it adds anything.</p>
 </section>
 
 <section id="sent" hidden>
@@ -72,15 +72,15 @@ input::placeholder{color:var(--line);opacity:1}
   <p>Your TV will show four numbers to type here.<br><b>Pressing Back on the remote cancels them.</b></p>
   <div class="err" id="le" role="alert"></div>
   <button id="lb">Show the numbers on the TV</button>
-  <p class="pn" id="lh">Works only on your home network.</p>
+  <p class="pn" id="lh">Keep your phone on your home Wi-Fi.</p>
 </section>
 
 <section id="pin" hidden>
   <h1 id="ph">Type the four numbers here</h1>
-  <p id="pw"><span id="pt"></span><br><b>Pressing Back on the remote cancels them.</b></p>
+  <p id="pw"><span id="pt"></span><br><b id="pb">Pressing Back on the remote cancels them.</b></p>
   <input id="p" class="pin" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="The four numbers on your TV" aria-describedby="pw pe">
   <div class="err" id="pe" role="alert"></div>
-  <div id="pm"><p class="pn">Sends by itself after the fourth number.</p>
+  <div id="pm"><p class="pn" id="ps">Sends by itself after the fourth number.</p>
   <p class="pn gone">Numbers gone from the TV?</p>
   <button class="two" id="pn">Get new numbers</button></div>
 </section>
@@ -88,8 +88,8 @@ input::placeholder{color:var(--line);opacity:1}
 <section id="lit" hidden>
   <div class="tick" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14101F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <h1 tabindex="-1">Connected</h1>
-  <p>You can close this page. You normally do this only once.</p>
-  <p class="pn">The lights behind your TV should flash three times. If they don’t, choose Flash again on the TV.</p>
+  <p>The lights behind your TV should flash three times. If they don’t, choose <b>No flash</b> on the TV.</p>
+  <p class="pn">You can close this page. You normally do this only once.</p>
 </section>
 </main>
 <script>
@@ -103,7 +103,7 @@ input::placeholder{color:var(--line);opacity:1}
     $('u').type = 'text'; $('u').placeholder = 'eyJhbGciOiJIUzI1NiJ9…'; $('u').setAttribute('aria-label', 'Your TMDB key'); $('u').setAttribute('inputmode', 'text');
     $('ub').textContent = 'Send to the TV';
     $('tp').textContent = 'Look at your TV. It checks the key with TMDB.';
-    $('sendnote').textContent = 'Works only on your home network. The key goes only to your TV.';
+    $('sendnote').textContent = 'Keep your phone on your home Wi-Fi. The key goes only to your TV.';
   }
   var first = kind === 'lights' ? 'lights' : 'send';
   function show(id) { ['code', 'send', 'sent', 'lights', 'pin', 'lit'].forEach(function (x) { $(x).hidden = x !== id; }); var f = $(id).querySelector('input, h1[tabindex]'); if (f) f.focus(); }
@@ -149,7 +149,7 @@ input::placeholder{color:var(--line);opacity:1}
   var slow = 0;
   function busy(text) { clearTimeout(slow); waiting = !!text; $('p').className = text === 'Connecting…' ? 'pin wait' : 'pin'; $('pe').setAttribute('role', waiting ? 'status' : 'alert');
     if (waiting) slow = setTimeout(function () { $('pe').textContent = 'Still trying. Leave the TV as it is.'; }, 5000);
-    $('pm').hidden = waiting; $('ph').textContent = text === 'Connecting…' ? 'Checking the numbers' : 'Type the four numbers here'; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text; $('pt').textContent = text === 'Asking the TV…' ? 'Your TV is getting them ready.' : text === 'Connecting…' ? 'This takes a few seconds.' : 'They’re on your TV now.'; $('pn').className = 'two'; }
+    $('pm').hidden = waiting; $('ps').hidden = !!text; $('pb').textContent = text === 'Connecting…' ? 'Leave the TV as it is.' : 'Pressing Back on the remote cancels them.'; $('ph').textContent = text === 'Connecting…' ? 'Checking the numbers' : 'Type the four numbers here'; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text; $('pt').textContent = text === 'Asking the TV…' ? 'Your TV is getting them ready.' : text === 'Connecting…' ? 'This takes a few seconds.' : 'They’re on your TV now.'; $('pn').className = 'two'; }
   // (the number field is up and focused within the tap itself: an iPhone opens its keyboard only then)
   function ask() {
     if (waiting) return;
@@ -170,7 +170,7 @@ input::placeholder{color:var(--line);opacity:1}
     post('/' + token + '/pin', { pin: v }).then(function (j) {
       busy('');
       if (j.ok) { show('lit'); return; }
-      $('p').value = ''; place(); bad('p', j.state === 'pin'); $('p').focus();
+      $('p').value = ''; place(); bad('p', j.state === 'pin'); $('p').focus(); $('ps').hidden = true;
       $('pe').textContent = j.state === 'pin' ? 'Those didn’t match. Check the TV and type them again.' : j.state ? 'Those numbers have ended. Get new ones.' : why(j);
       $('pn').className = j.state && j.state !== 'pin' ? '' : 'two'; $('pt').textContent = 'They’re on your TV.';
     });

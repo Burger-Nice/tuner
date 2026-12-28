@@ -43,10 +43,12 @@ module.exports = async ({ p, shot, key, log }) => {
   await shot('phone-connected');
   ok('says the lights flashed once they have', (await ev(() => document.querySelector('.ad-full').textContent)).includes('flash three times?'));
   ok('connected: says so, and flashed', (await line()) === 'Score flashes are on' && await ev(() => window.__asked.at(-1).what === 'flash'));
-  await ev(() => { window.__dark = 1; }); await key('ArrowLeft'); await key('Enter'); await p.waitForTimeout(400);
+  await key('ArrowLeft'); await key('Enter'); await p.waitForTimeout(300); await shot('phone-still-dark');
+  ok('No flash: what to do, the edge glow offered, Flash again in focus', await ev(() => document.querySelector('.ad-full').textContent.includes('No flash behind the TV?') && !!document.querySelector('.ad-full [data-act="glow"]') && document.activeElement.dataset.act === 'again'));
+  await ev(() => { window.__dark = 1; }); await key('Enter'); await p.waitForTimeout(400);
   ok('Flash again that fails says so, and stays on the button', await ev(() => document.querySelector('.ad-full').textContent.includes('didn’t flash') && document.activeElement.dataset.act === 'again'));
-  await ev(() => { window.__dark = 0; }); await key('Enter'); await p.waitForTimeout(400); await shot('phone-still-dark');
-  ok('still dark: the edge glow is offered', await ev(() => document.querySelector('.ad-full').textContent.includes('no flash') && !!document.querySelector('.ad-full [data-act="glow"]')));
+  await ev(() => { window.__dark = 0; }); await key('Enter'); await p.waitForTimeout(400);
+  ok('flashed again: still offers the edge glow', await ev(() => document.querySelector('.ad-full').textContent.includes('No flash behind the TV?') && !!document.querySelector('.ad-full [data-act="glow"]')));
   await key('ArrowRight', 2);
   await key('Enter'); await p.waitForTimeout(500);
   ok('Done: the choice is on, the page closed', (await val()) === 'Ambilight' && await ev(() => window.__page === null && !document.querySelector('.ov') && window.__asked.at(-1).what === 'flash'));

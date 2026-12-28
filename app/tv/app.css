@@ -320,6 +320,7 @@ ol.sf-steps li.on{font-size:21px;line-height:29px}
 .sf-ask{display:block;margin-bottom:8px;font:600 21px/29px var(--a-font-text);color:var(--a-text-1)}
 .sf-sub{font:500 15px/20px var(--a-font-text);color:var(--a-text-2)}
 .sf-tv{left:654px;top:112px;width:220px;height:126px;box-sizing:border-box;border-radius:10px;border:4px solid var(--a-text-3);background:var(--a-bg-0);box-shadow:-34px 0 60px -6px var(--one),34px 0 60px -6px var(--two),0 -14px 50px -8px var(--one),0 14px 50px -8px var(--two)}
+.sf-tv.off{box-shadow:none}
 .sf-gone{margin-top:4px;padding-left:32px;font:500 18px/26px var(--a-font-text);color:var(--a-text-2)}
 li .sf-gone{padding-left:0}
 .sf-gone b{color:var(--a-text-1);font-weight:650}
