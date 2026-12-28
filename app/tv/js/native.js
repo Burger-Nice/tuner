@@ -78,6 +78,7 @@ function bridge() {
     phone: {
       start: (o) => TP.startPhonePage(o),
       stop: () => TP.stopPhonePage().catch(() => {}),
+      network: () => TP.networkSettings().then((r) => r.ok).catch(() => false),   // (the TV's network settings)
       onEvent: (f) => TP.addListener('phone', f),
     },
     openApp: (o) => TP.openApp(o),

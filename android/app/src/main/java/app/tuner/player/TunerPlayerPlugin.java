@@ -533,6 +533,16 @@ public class TunerPlayerPlugin extends Plugin {
             } catch (Exception e) { call.reject("The TV couldn't open its page.", "Not on a home network".equals(e.getMessage()) ? "network" : "page"); }
         }).start();
     }
+    /** The TV's own network settings, or the nearest page it has. { ok } */
+    @PluginMethod
+    public void networkSettings(PluginCall call) {
+        boolean ok = false;
+        for (String a : new String[] { android.provider.Settings.ACTION_WIFI_SETTINGS, android.provider.Settings.ACTION_WIRELESS_SETTINGS, android.provider.Settings.ACTION_SETTINGS })
+            try { getActivity().startActivity(new Intent(a)); ok = true; break; } catch (Exception ignored) {}
+        JSObject r = new JSObject();
+        r.put("ok", ok);
+        call.resolve(r);
+    }
     @PluginMethod
     public void stopPhonePage(PluginCall call) { PhonePage.stop(); call.resolve(); }
 

@@ -25,6 +25,7 @@ button:active{transform:scale(.98);filter:brightness(.88)}
 button:focus-visible{outline:3px solid var(--t1);outline-offset:3px}
 h1:focus{outline:none}
 input[aria-invalid=true]{border-color:#FF8F8F}
+#p.wait{opacity:.6}
 input[aria-invalid=true]:focus{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--t1)}
 .tick{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--grad);margin:12px 0 18px}
 .err:empty{display:none}
@@ -78,14 +79,14 @@ input::placeholder{color:var(--line);opacity:1}
   <p id="pw"><span id="pt"></span> <b>Pressing Back on the remote cancels them.</b></p>
   <input id="p" class="pin" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="The four numbers on your TV" aria-describedby="pw pe">
   <div class="err" id="pe" role="alert"></div>
-  <div id="pm"><p class="pn">Don’t see them on the TV?</p>
+  <div id="pm"><p class="pn">Numbers gone from the TV?</p>
   <button class="two" id="pn">Get new numbers</button></div>
 </section>
 
 <section id="lit" hidden>
   <div class="tick" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14101F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <h1 tabindex="-1">Connected</h1>
-  <p>The lights behind your TV flash three times. You normally do this only once.</p>
+  <p>The lights behind your TV just flashed three times. You normally do this only once.</p>
   <p class="pn">Didn’t see it? On the TV, open Account, NBA, Try the flash.</p>
   <p class="pn">You can close this page.</p>
 </section>
@@ -146,7 +147,7 @@ input::placeholder{color:var(--line);opacity:1}
   var fails = 0;
   var waiting = false;
   var slow = 0;
-  function busy(text) { clearTimeout(slow); waiting = !!text; $('pe').setAttribute('role', waiting ? 'status' : 'alert');
+  function busy(text) { clearTimeout(slow); waiting = !!text; $('p').className = text === 'Connecting…' ? 'pin wait' : 'pin'; $('pe').setAttribute('role', waiting ? 'status' : 'alert');
     if (waiting) slow = setTimeout(function () { $('pe').textContent = 'Still trying. Leave the TV as it is.'; }, 5000);
     $('pm').hidden = waiting; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text; $('pt').textContent = text === 'Asking the TV…' ? 'Your TV is getting them ready.' : 'They’re on your TV now, for a short while.'; $('pn').className = 'two'; }
   // (the number field is up and focused within the tap itself: an iPhone opens its keyboard only then)
@@ -156,7 +157,7 @@ input::placeholder{color:var(--line);opacity:1}
     post('/' + token + '/pair', {}).then(function (j) {
       busy('');
       if (j.ok) { fails = 0; if ($('p').value.length === 4) pin(); return; }
-      show('lights'); $('le').textContent = why(j) + (++fails > 1 ? ' Or pick Use the glow instead on the TV.' : '');
+      show('lights'); $('le').textContent = why(j) + (++fails > 1 ? ' Or pick Use the edge glow on the TV.' : '');
     });
   }
   $('lb').onclick = $('pn').onclick = function () { $('le').textContent = ''; ask(); };
@@ -170,7 +171,7 @@ input::placeholder{color:var(--line);opacity:1}
       busy('');
       if (j.ok) { show('lit'); return; }
       $('p').value = ''; bad('p', j.state === 'pin'); $('p').focus();
-      $('pe').textContent = j.state === 'pin' ? 'Those didn’t match. If they’re still on your TV, type them again.' : j.state ? 'Those numbers have ended. Get new ones.' : why(j);
+      $('pe').textContent = j.state === 'pin' ? 'Those didn’t match. Type them again.' : j.state ? 'Those numbers have ended. Get new ones.' : why(j);
       $('pn').className = j.state && j.state !== 'pin' ? '' : 'two'; $('pt').textContent = 'Check the numbers on your TV.';
     });
   }
