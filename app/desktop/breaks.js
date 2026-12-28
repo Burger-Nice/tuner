@@ -12,6 +12,7 @@ let brk = new Break(), bar = null, key = '', t = 0, busy = false, gain = 0, fade
 const bars = new Map();      // the score bars learned: a few channels, so zapping back doesn't start over
 
 export const active = () => brk.on;
+export const ready = () => !!bar?.known;
 export const about = () => (brk.on ? info : null);
 export function start(h) { host = h; clearTimeout(t); t = setTimeout(tick, 1000); }
 

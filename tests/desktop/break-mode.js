@@ -61,7 +61,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   }, H);
   const ev = (f, a) => p.evaluate(f, a);
   const until = async (f, ms = 15000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await f().catch(() => null); if (v) return v; await p.waitForTimeout(100); } return v; };
-  const st = () => ev(() => { const s = window.__tunerTest.state().player; return s && { brk: s.brk, docked: s.layout.docked, mini: s.layout.mini, ui: s.ui, game: s.game, note: document.querySelector('.pv-break')?.innerText || '', back: !!document.querySelector('[data-act="breakback"]'), gain: window.__stub.log.filter((x) => x[2] === 'volume-gain').at(-1)?.[3] ?? 0, volume: window.__stub.log.filter((x) => x[2] === 'volume').length }; });
+  const st = () => ev(() => { const s = window.__tunerTest.state().player; return s && { brk: s.brk, docked: s.layout.docked, mini: s.layout.mini, ui: s.ui, game: s.game, note: [...document.querySelectorAll('.pv-break, .pv-breakway')].map((x) => x.innerText).join(' ').replace(/\s+/g, ' ') || '', back: !!document.querySelector('[data-act="breakback"]'), gain: window.__stub.log.filter((x) => x[2] === 'volume-gain').at(-1)?.[3] ?? 0, volume: window.__stub.log.filter((x) => x[2] === 'volume').length }; });
   const shot = (n) => p.screenshot({ path: `${out}/${n}.png` });
   const air = (a) => ev((x) => { window.__air = x; }, a);
   const onBreak = (ms = 14000) => until(async () => { const s = await st(); return s.brk.on && s.docked && s.gain <= -20 ? s : null; }, ms);
@@ -95,7 +95,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   check('the ads: quiet, and the game beside the stats', s, await st());
   await p.mouse.move(2, 2); await until(async () => !(await st()).ui, 6000); await p.waitForTimeout(500); await shot('break');
   s = await st();
-  check('it says what this is and how to go back', /until the game is back.*full picture and sound/i.test(s.note), s);
+  check('it says what this is and how to go back', /full picture and sound.*until the game is back/i.test(s.note), s);
   check('his own volume isn\'t touched', s.volume === 0, s.volume);
   await p.mouse.move(500, 300); await p.waitForTimeout(500); await shot('break-controls');
   check('with the controls up there is a button back to the game', (await st()).back, await st());
@@ -106,6 +106,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   await air('ad'); check('the ads again', await onBreak(), await st());
   await p.keyboard.press('g');
   check('G: the game back at once', await isBack(1500), await st());
+  await shot('by-hand');
   await p.waitForTimeout(6000);
   check('and it stays back for the rest of this break', !(await st()).brk.on, await st());
   await air('game'); await p.waitForTimeout(2500); await air('ad');
