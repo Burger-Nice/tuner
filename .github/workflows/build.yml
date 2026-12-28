@@ -444,6 +444,14 @@ jobs:
             adb shell am start -W -n app.tuner.player/.MainActivity 2>&1 | tail -1 | sed 's/^/::notice title=TV test::restart /'
             sleep 20
             adb logcat -d 2>&1 | grep -E "FATAL|AndroidRuntime|TunerPlayer|ExoPlayer|Capacitor/Console" | tail -40 | sed 's/^/::notice title=TV log end::/'
+      # (an emulator that died says why here: out of memory, a full disk, or a crash of its own)
+      - name: The machine after the emulator test
+        if: always()
+        run: |
+          nproc; free -m; df -h / /mnt 2>/dev/null || true
+          sudo dmesg -T | grep -iE "oom|killed process|out of memory|segfault|traps|qemu|emulator" | tail -30 || true
+          ps aux --sort=-rss | head -12 | cut -c1-200
+          ls -la /tmp/android-runner 2>/dev/null || true
       # Error reports (design/ui-v1/error-reports/SPEC.md §3): every byte the fake ingest got, searched for the fake provider's
       # login, its address, stream paths and the planted add-on key; the probe's reports and the forced Java crash must have
       # arrived.
