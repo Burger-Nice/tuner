@@ -6,12 +6,14 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 
 ## What he sees
 - **Account > NBA > Break mode**, and the player's Options on a game: Off (at first), Quiet (the ads play softly), Silent. This device only.
-- In a break: the picture is small at the top left (TV 500 of 960, Windows 800 px at 1600 and wider). Under it: the stop's name big ("Warriors
-  timeout"), what each side scored since the last one ("This quarter Grizzlies 17–14") and who scored it, and a graph of the lead from the tip-off with
-  the biggest leads. Never "+3": it was read as the lead.
-- Beside it the game panel: the score on two plates in the teams' colours with the stop's clock between, timeouts left and fouls under each, bigger and
-  fewer rows (starters first, then the bench), the most points on the team's colour. Windows has both teams side by side from 1320 px, All players, and the
-  latest baskets. With the scores hidden none of the points are shown.
+- In a break: the picture is small at the top left (TV 432 of 960, Windows 800 px at 1600 and wider). Under it: the stop's name big ("Warriors
+  timeout"), what each side scored since the last one ("This quarter: Grizzlies 17–14") and the top scorers of that stretch under their own heading, then
+  a graph of the lead from the tip-off with the biggest leads. Never "+3": it was read as the lead. On the TV the same line says "Sound down for the ads,
+  the game returns by itself"; on Windows the foot does.
+- Beside it the game panel: the score on two plates in the teams' colours with the stop's clock between, timeouts left and the quarter's fouls under each,
+  bigger and fewer rows (starters, then the bench), the most points in the team's colour. Each team has one colour that can be told apart from the other's
+  (`tellApart`): the graph, the scorers and the plate's foot share it. TV: no Sync tab, the better team number bright, the panel stands still from tab to
+  tab. Windows: both teams side by side from 1320 px, All players, the latest baskets. With the scores hidden none of the points are shown.
 - The way back by hand: Back on the TV, G or "Full picture and sound" on Windows. Then nothing more until the bar has been seen again; ▶ on the TV and G on
   Windows quiet the same ads once more. On the TV CH+/−, the digits, Options and subtitles work over the stats.
 - Opening the channels or Options in the ads keeps them quiet; the stats return after it. Another channel or closing:
@@ -39,6 +41,8 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 - The thresholds (`ON`, `OFF`, 30 looks) are proven on made-up broadcasts only: no real footage could be reached from the build machine. A
   broadcaster whose bar shows during the ads, or whose bar moves between play and breaks, would need them changed.
 - Whether a look a second makes a 4K channel stutter on a real PC.
+- The points under the picture are ESPN's up to the stop. On a channel that isn't synced, a long replay just before a timeout could bring them a
+  little early. Sync fixes it.
 - Dolby sound sent to a receiver as it is can't be turned down by the app; the picture still shrinks.
 - Tuning in during the ads does nothing until some play has been seen on that channel.
 

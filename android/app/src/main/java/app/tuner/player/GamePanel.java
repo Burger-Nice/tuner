@@ -225,7 +225,7 @@ final class GamePanel extends Overlay {
         box.addView(row, lp);
         LinearLayout left = new LinearLayout(c);
         left.setGravity(Gravity.CENTER_VERTICAL);
-        left.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), 0);
+        left.setPadding(Ui.dp(4), Ui.dp(7), Ui.dp(4), Ui.dp(4));
         left.addView(counts(c, "away"));
         left.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         TextView right = counts(c, "home");
@@ -460,8 +460,8 @@ final class GamePanel extends Overlay {
         for (int i = 0; i < n; i++) {
             int from = b.length();
             b.append("● ");
-            b.setSpan(new android.text.style.ForegroundColorSpan(i == page ? Ui.T1 : Ui.BORDER_STRONG), from, b.length(), 0);
-            b.setSpan(new android.text.style.RelativeSizeSpan(.6f), from, b.length(), 0);
+            b.setSpan(new android.text.style.ForegroundColorSpan(i == page ? Ui.T1 : 0xFF5E5873), from, b.length(), 0);
+            b.setSpan(new android.text.style.RelativeSizeSpan(.75f), from, b.length(), 0);
         }
         t.setText(b);
     }

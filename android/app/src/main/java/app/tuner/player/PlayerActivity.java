@@ -1091,13 +1091,13 @@ public class PlayerActivity extends AppCompatActivity {
             for (String[] k : h) {
                 hint.addView(Ui.kbd(this, k[0]), gapped(new LinearLayout.LayoutParams(-2, Ui.dp(22)), 7));
                 TextView t = Ui.text(this, k[1], 14, k.length > 2 ? Ui.T1 : Ui.T2, k.length > 2 ? Ui.inter650 : Ui.inter500);   // (a third word: the one that matters)
-                hint.addView(t, gapped(new LinearLayout.LayoutParams(-2, Ui.dp(22)), 22));
+                hint.addView(t, gapped(new LinearLayout.LayoutParams(-2, Ui.dp(22)), breaks.on() ? 16 : 22));
                 t.setGravity(Gravity.CENTER_VERTICAL);
             }
         }
         // on the bar's bottom scrim while a bar is up; alone (live, a panel), its own 110 dp scrim
         boolean bar = (vod != null && vod.visible()) || (tl != null && tl.visible());
-        hint.setBackground(bar ? null : hintScrim);
+        hint.setBackground(bar || breaks.on() ? null : hintScrim);   // (in a break nothing is behind it but black, and the scrim would shade the panel)
         hint.setVisibility(View.VISIBLE);
         liftSubtitles();
     }
