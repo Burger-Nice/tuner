@@ -19,7 +19,7 @@ export function flashMenu(draw) {
     { v: 'off', l: 'Off' },
     { v: 'lights', l: 'Ambilight', sub: settings().lightsPaired ? 'Connected' : 'Needs your phone once' },
     { v: 'edge', l: 'Glow at the edge', sub: 'Around the picture' },
-  ], extra: '<div class="t-cap" style="padding:8px 8px 2px">Ambilight is the lights behind the TV. One pulse for each point, as the picture shows the basket. For the right moment, use Sync score during a game.</div>',
+  ], extra: '<div class="t-cap" style="padding:8px 8px 2px">Ambilight is the lights behind the TV. One pulse for each point, as the picture shows the basket. Too early or late? Use Sync score during a game.</div>',
   onPick: (v) => { if (v === 'lights') setUp(draw); else { saveSettings({ scoreFlash: v }); draw(); if (v === 'edge') tryFlash(); } } });
 }
 
@@ -27,9 +27,13 @@ const on = (draw, said) => { saveSettings({ scoreFlash: 'lights', lightsPaired: 
 const glow = (draw) => { saveSettings({ scoreFlash: 'edge' }); draw(); tryFlash(); };
 const ask = (what, o = {}) => native.lights({ what, ...o }).catch(() => ({ state: 'refused', text: 'The lights didn’t work' }));
 const hush = () => { const t = document.getElementById('toast'); if (t) t.hidden = true; };   // (what comes next says it)
+let settingUp = false;   // (picked again while the lights are still being looked for)
 async function setUp(draw) {
+  if (settingUp) return;
+  settingUp = true;
   toast('Looking for the TV’s lights…', 8000);
   const r = await ask('find');
+  settingUp = false;
   if (r.state === 'ok') return on(draw);
   if (r.state === 'pair') { hush(); saveSettings({ lightsPaired: false }); return phoneSheet(draw); }
   hush();
@@ -51,29 +55,35 @@ async function phoneSheet(draw) {
     wait: ['Waiting for your phone', 'This closes in 10 minutes, or when you go back'],
     page: ['Waiting for the page code', 'It’s under the QR code'],
     visit: ['Waiting for your tap', 'The TV’s numbers come next'],
-    asked: ['Waiting for the numbers', 'Rapt moves on by itself'],
+    asked: ['Type the numbers on your phone', 'This closes when you’re connected'],
     fail: ['The glow works without connecting', 'It flashes around the picture instead'],
   };
-  const ov = full('<div data-step></div>', { onClose: () => { open = false; off?.remove?.(); clearTimeout(t60); clearTimeout(t10); removeEventListener('focus', look); document.removeEventListener('visibilitychange', look); native.phone.stop(); }, onBack: () => { if (at === 'wait' || at === 'fail') return false; stop('Stop', () => { if (open) ov.close(); }); return true; } });
+  const ov = full('<div data-step></div>', { onClose: () => { open = false; off?.remove?.(); clearTimeout(t60); clearTimeout(t10); removeEventListener('focus', look); document.removeEventListener('visibilitychange', look); native.phone.stop(); }, onBack: () => { if (at === 'wait' || at === 'fail') return false; stop('Stop', () => { if (open) ov.close(); }, undefined, at === 'asked' ? 'If the numbers are gone, keep connecting and tap Get new numbers on your phone.' : undefined); return true; } });
   const step = ov.el.querySelector('[data-step]');
+  let drawn = '';
   const show = () => {
     if (!open) return;
-    if (sure?.el.isConnected) sure.close();   // (the phone moved on: the question is old)
+    const asking = sure?.el.isConnected;
+    if (asking && drawn === at) return;   // (nothing moved on: the question stays, over what is there)
+    if (asking) sure.close();
+    drawn = at;
     const now = { wait: 0, page: 0, visit: 1, asked: 2 }[at], li = (n, t) => `<li class="${n === now ? 'on' : n < now ? 'did' : ''}">${t}</li>`;
     const url = addr ? `http://${addr}/${token}` : '';
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:64px">${at === 'fail' ? (noNet ? 'The TV isn’t on your home network' : 'Couldn’t open the phone page') : 'Connect Ambilight with your phone'}</div>
-      <div class="abs" style="left:48px;top:118px;width:470px">${at === 'fail' ? `<div class="t-body" style="color:var(--a-text-2)">${noNet ? 'Connect it to Wi-Fi or a cable in the TV’s settings.' : 'Try again. If it keeps happening, restart the TV.'}</div>` : `<ol class="ad-steps sf-steps">${li(0, now > 0 ? 'Phone connected.' : at === 'page' ? 'Type the page code on your phone.' : 'Scan this with your phone, on the same home network.')}${li(1, now > 1 ? 'Numbers requested.' : 'On the phone, tap <b>Show the numbers on the TV</b>.')}${li(2, 'Type the four numbers on the phone. <b>Don’t press Back</b> on the remote: that cancels them.')}</ol>`}${at === 'asked' ? '<div class="sf-gone">Numbers gone? Tap <b>Get new numbers</b> on the phone.</div>' : ''}${note ? `<div class="t-cap" style="margin-top:6px">${esc(note)}</div>` : ''}</div>
+      <div class="abs" style="left:48px;top:118px;width:470px">${at === 'fail' ? `<div class="t-body" style="color:var(--a-text-2)">${noNet ? 'Connect it to Wi-Fi or a cable in the TV’s settings. Rapt tries again when you come back.' : 'Try again. If it keeps happening, restart the TV.'}</div>` : `<ol class="ad-steps sf-steps">${li(0, now > 0 ? 'Phone connected.' : at === 'page' ? 'Type the page code on your phone.' : 'Scan this with your phone, on the same home network.')}${li(1, now > 1 ? 'Numbers requested.' : 'On the phone, tap <b>Show the numbers on the TV</b>.')}${li(2, 'Type the four numbers on the phone. <b>Don’t press Back</b> on the remote: that cancels them.')}</ol>`}${at === 'asked' ? '<div class="sf-gone">Numbers gone? Tap <b>Get new numbers</b> on the phone.</div>' : ''}${note ? `<div class="t-cap" style="margin-top:6px">${esc(note)}</div>` : ''}</div>
       ${at === 'fail' ? '' : now > 0 ? phone(at === 'asked') : `<div class="abs sf-qr${at === 'page' ? ' typed' : ''}" style="left:616px;top:64px;width:296px;text-align:center"><div class="qrbox">${url ? qrSvg(url, 200) : '<div style="width:200px;height:200px"></div>'}</div>${url ? `<div class="sf-by"><span class="sf-at">Or open this on your phone<br><b>${esc(addr)}</b></span><span class="sf-c">${at === 'page' ? 'Page code' : 'It asks for page code'} <b>${c.slice(0, 3)} ${c.slice(3)}</b></span></div>` : ''}</div>`}
-      <div class="card ad-wait" data-row>${at === 'fail' ? '' : SPIN}<div class="grow"><b>${fresh ? 'Too many tries: type the new page code' : LINE[at][0]}</b><div class="t-cap">${LINE[at][1]}</div></div>${at === 'fail' ? '<span class="btn2 sm fx" tabindex="-1" data-act="retry">Try again</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="glow">Use the glow instead</span></div>`;
+      <div class="card ad-wait" data-row>${at === 'fail' ? '' : SPIN}<div class="grow"><b>${fresh ? 'Too many tries: type the new page code' : LINE[at][0]}</b><div class="t-cap">${LINE[at][1]}</div></div>${at === 'fail' ? '<span class="btn2 sm fx" tabindex="-1" data-act="retry">Try again</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="glow">Glow at the edge instead</span></div>`;
     focus(step.querySelector('[data-act="retry"]') || step.querySelector('[data-act="glow"]'));
   };
-  const late = () => { if (sure?.el.isConnected) sure.close(); ov.close(); toast('Setup closed. Pick Ambilight to start again.', 5000); };
+  const late = async () => { if (at !== 'wait' && at !== 'fail' && (await ask('find')).state === 'ok') return done(); if (!open) return; if (sure?.el.isConnected) sure.close(); ov.close(); toast('Setup closed. Pick Ambilight to start again.', 5000); };
   const done = () => { if (open) { if (sure?.el.isConnected) sure.close(); ov.close(); on(draw, 'Ambilight connected'); } };
-  // (the event can be missed while the TV's box covers the app: ask once more when the app is in front again)
-  const look = async () => { if (open && at === 'fail' && !document.hidden) return serve(); if (open && at === 'asked' && !document.hidden && (await ask('find')).state === 'ok') done(); };
+  // (the event can be missed while the TV's box covers the app: ask once more when the app is in front again. `asked` can be missed with it)
+  const look = async () => { if (open && at === 'fail' && !document.hidden) return serve(); if (open && at !== 'wait' && !document.hidden && (await ask('find')).state === 'ok') done(); };
   addEventListener('focus', look); document.addEventListener('visibilitychange', look);
   const t60 = setTimeout(() => { if (at === 'wait') { note = 'Phone not getting through? It must be on your home network, not a guest network.'; show(); } }, 60000);
-  const t10 = setTimeout(() => { if (open) late(); }, 10 * 60e3);
+  let t10 = 0;
+  const alive = () => { clearTimeout(t10); t10 = setTimeout(() => { if (open) late(); }, 10 * 60e3); };   // (as the native page: 10 minutes from its last use)
+  alive();
   // (an OK or a second Back meant for the TV's box, just closed, must not end the setup)
   const stop = (yes, onYes, title = 'Stop connecting Ambilight?', text = 'You can start again from Account, NBA.') => { sure = confirmMenu({ title, text, yes, no: 'Keep connecting', risky: true, onYes }); };
   ov.el.addEventListener('click', (e) => {
@@ -93,6 +103,7 @@ async function phoneSheet(draw) {
     const l = await native.phone.onEvent((e) => {
       if (!open) return;
       if (e.type === 'paired') return done();
+      if (e.type !== 'closed') alive();
       if (e.type === 'visit' || e.type === 'here') { if (at === 'asked') return; at = e.type === 'here' ? 'visit' : 'page'; note = ''; fresh = false; }
       else if (e.type === 'asked') { at = 'asked'; fresh = false; }
       else if (e.type === 'locked') { c = code(); fresh = at !== 'asked'; start().catch(() => {}); }

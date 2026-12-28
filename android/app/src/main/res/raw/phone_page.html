@@ -85,8 +85,9 @@ input::placeholder{color:var(--line);opacity:1}
 <section id="lit" hidden>
   <div class="tick" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14101F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <h1 tabindex="-1">Connected</h1>
-  <p>Look at your TV: the lights behind it flash three times. You normally do this only once.</p>
-  <p class="pn">Didn’t see it? Pick Try the flash on the TV. You can close this page.</p>
+  <p>The lights behind your TV flash three times. You normally do this only once.</p>
+  <p class="pn">Didn’t see it? On the TV, open Account, NBA, Try the flash.</p>
+  <p class="pn">You can close this page.</p>
 </section>
 </main>
 <script>
@@ -144,7 +145,10 @@ input::placeholder{color:var(--line);opacity:1}
   function why(j) { return j.state === 'none' ? 'The TV didn’t answer. Check that Rapt is open there, then try again.' : j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }
   var fails = 0;
   var waiting = false;
-  function busy(text) { waiting = !!text; $('pm').hidden = waiting; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text; $('pt').textContent = text === 'Asking the TV…' ? 'Your TV is getting them ready.' : 'They’re on your TV now, for a short while.'; $('pn').className = 'two'; }
+  var slow = 0;
+  function busy(text) { clearTimeout(slow); waiting = !!text; $('pe').setAttribute('role', waiting ? 'status' : 'alert');
+    if (waiting) slow = setTimeout(function () { $('pe').textContent = 'Still trying. Leave the TV as it is.'; }, 5000);
+    $('pm').hidden = waiting; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text; $('pt').textContent = text === 'Asking the TV…' ? 'Your TV is getting them ready.' : 'They’re on your TV now, for a short while.'; $('pn').className = 'two'; }
   // (the number field is up and focused within the tap itself: an iPhone opens its keyboard only then)
   function ask() {
     if (waiting) return;
@@ -167,7 +171,7 @@ input::placeholder{color:var(--line);opacity:1}
       if (j.ok) { show('lit'); return; }
       $('p').value = ''; bad('p', j.state === 'pin'); $('p').focus();
       $('pe').textContent = j.state === 'pin' ? 'Those didn’t match. If they’re still on your TV, type them again.' : j.state ? 'Those numbers have ended. Get new ones.' : why(j);
-      $('pn').className = j.state && j.state !== 'pin' ? '' : 'two'; $('pt').textContent = '';
+      $('pn').className = j.state && j.state !== 'pin' ? '' : 'two'; $('pt').textContent = 'Check the numbers on your TV.';
     });
   }
   $('p').oninput = function () { bad('p', false); if (!waiting && /^\d{4}$/.test($('p').value)) pin(); };

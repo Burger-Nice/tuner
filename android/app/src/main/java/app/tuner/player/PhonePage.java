@@ -265,6 +265,7 @@ final class PhonePage {
                 return;
             }
             if ("POST".equals(r.method) && "lights".equals(kind) && (r.path.endsWith("/pair") || r.path.endsWith("/pin")) && same(r.path.substring(1, r.path.lastIndexOf('/')), tok)) {
+                until = SystemClock.elapsedRealtime() + LIFE_MS;   // (in use: the 10 minutes start again)
                 boolean ask = r.path.endsWith("/pair");
                 String pin = null;
                 if (!ask) {
