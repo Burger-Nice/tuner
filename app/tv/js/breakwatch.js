@@ -136,10 +136,20 @@ export function runText(r, away, home) {
   const n = `${Math.max(r.away, r.home)}–${Math.min(r.away, r.home)}`;
   return `${r.away === r.home ? n : `${r.away > r.home ? away : home} ${n}`} ${r.start ? 'so far' : r.was === 'timeout' ? 'since the last timeout' : 'this quarter'}`;
 }
-/** The same as a lead and its score, so it isn't taken for the game's: ['', 'Grizzlies +3', '17–14 this quarter']. */
-export function runMargin(r, away, home) {
-  const d = r.away - r.home, when = runText(r, '', '').trim();
-  return ['', d ? `${d > 0 ? away : home} +${Math.abs(d)}` : 'All square', when];
+/** The lead through the game until the stop: { pts: [[second, away − home]…], end, away, home: the biggest leads }, or null. */
+export function leadBefore(plays, stop) {
+  const pts = [[0, 0]], sec = (p) => { const c = /^(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(p.clock || ''), n = p.period; return c && n ? (n < 5 ? n * 720 : 2880 + (n - 4) * 300) - ((+c[1] || 0) * 60 + +c[2]) : null; };
+  let end = 0, away = 0, home = 0;
+  for (const p of plays || []) {
+    const t = sec(p);
+    if (t != null) end = Math.max(end, t);
+    if (p === stop) break;
+    if (t == null || p.away == null || p.home == null) continue;
+    const d = +p.away - +p.home;
+    if (d !== pts[pts.length - 1][1]) pts.push([end, d]);
+    away = Math.max(away, d); home = Math.max(home, -d);
+  }
+  return stop && pts.length > 1 ? { pts, end, away, home } : null;
 }
 /** What kind of break it is: "Warriors timeout", "Halftime". */
 export function stopName(p) {

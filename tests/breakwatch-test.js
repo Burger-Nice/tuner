@@ -3,7 +3,7 @@
 // never leaves. BreakWatchTest.java makes the same pictures.
 const path = require('path');
 (async () => {
-  const { Bar, Break, W, H, stopAt, resumedAt, runBefore, scorersBefore, runText, runMargin, stopName, SLACK } = await import(path.join(__dirname, '../app/tv/js/breakwatch.js'));
+  const { Bar, Break, W, H, stopAt, resumedAt, runBefore, scorersBefore, runText, leadBefore, stopName, SLACK } = await import(path.join(__dirname, '../app/tv/js/breakwatch.js'));
   let bad = 0;
   const ok = (n, v, more = '') => { console.log(v ? '  ok ' : 'FAIL ', n, more); if (!v) bad++; };
   // a small generator both languages can run
@@ -53,7 +53,7 @@ const path = require('path');
 
   // ESPN's plays: the real ones from the sample game
   const d = require('./fixtures/espn/summary-401909850.json');
-  const plays = d.plays.map((p) => ({ text: p.text || '', period: p.period?.number || 0, away: p.awayScore, home: p.homeScore, scoring: !!p.scoringPlay, at: Date.parse(p.wallclock) || 0 }));
+  const plays = d.plays.map((p) => ({ text: p.text || '', period: p.period?.number || 0, clock: p.clock?.displayValue || '', away: p.awayScore, home: p.homeScore, scoring: !!p.scoringPlay, at: Date.parse(p.wallclock) || 0 }));
   const at = (iso, add = 0) => Date.parse(iso) + add * 1000;
   const S = SLACK.synced;
   ok('a timeout is a stop', stopName(stopAt(plays, at('2026-10-24T02:27:15Z', 60), S).stop).endsWith(' timeout'), stopName(stopAt(plays, at('2026-10-24T02:27:15Z', 60), S).stop));
@@ -65,7 +65,7 @@ const path = require('path');
   ok('the run before a stop adds up', r && r.away + r.home > 0 && r.away + r.home < 60 && !r.start, JSON.stringify(r));
   const first = plays.find((x) => /timeout/i.test(x.text));
   const who = scorersBefore(plays, q1); ok('who scored in it: three at most, most first, no more than the run', who.length === 3 && who[0].points >= who[1].points && who.reduce((n, x) => n + x.points, 0) <= r.away + r.home && /^\S\. /.test(who[0].name), JSON.stringify(who));
-  ok('the run as a lead', runMargin({ away: 14, home: 17, was: 'period' }, 'A', 'B').join('|') === '|B +3|17–14 this quarter' && runMargin({ away: 5, home: 5, start: true }, 'A', 'B').join('|') === '|All square|5–5 so far');
+  { const l = leadBefore(plays, q1), e = plays[plays.indexOf(q1) - 1]; ok('the lead through the quarter', l.end === 720 && l.pts[l.pts.length - 1][1] === e.away - e.home && l.pts.every(([t, d], i) => (!i || t >= l.pts[i - 1][0]) && d <= l.away && -d <= l.home), JSON.stringify([l.end, l.away, l.home, l.pts.length])); }
   ok('the run in words', runText({ away: 14, home: 17, was: 'timeout' }, 'A', 'B') === 'B 17–14 since the last timeout' && runText({ away: 14, home: 17, was: 'period' }, 'A', 'B') === 'B 17–14 this quarter' && runText({ away: 5, home: 5, start: true }, 'A', 'B') === '5–5 so far' && runText({ away: 0, home: 0 }, 'A', 'B') === '');
   ok('nobody\'s timeout', stopName({ text: 'Official Timeout' }) === 'Timeout' && stopName({ text: 'Warriors Full timeout' }) === 'Warriors timeout' && stopName({ text: 'Lakers timeout' }) === 'Lakers timeout');
   ok('the first stop counts from tip-off', runBefore(plays, first).start === true, JSON.stringify(runBefore(plays, first)));

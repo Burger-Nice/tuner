@@ -1,7 +1,7 @@
 // Break mode on Windows (design/ui-v1/break-mode/SPEC.md): a look at mpv's picture about once a second while a live game
 // is on, breakwatch.js says when the ads start and when the game is back, and the player docks the picture beside the
 // game panel and turns the sound down meanwhile. The looks stay in memory, one at a time.
-import { Bar, Break, SLACK, W, H, gray, stopAt, resumedAt, runBefore, scorersBefore, stopName } from '../tv/js/breakwatch.js';
+import { Bar, Break, SLACK, W, H, gray, stopAt, resumedAt, runBefore, scorersBefore, leadBefore, stopName } from '../tv/js/breakwatch.js';
 import { breakMode } from '../tv/js/breakmode.js';
 import { gameById, summaryOf, delayFor, delayKnown, watch } from '../tv/js/games.js';
 
@@ -64,7 +64,7 @@ async function tick() {
   } else if (key) drop();
   t = setTimeout(tick, brk.on ? 500 : 1000);
 }
-const word = (plays, stop) => ({ name: stopName(stop), clock: stop?.clock && stopName(stop).endsWith('imeout') ? `Q${stop.period} ${stop.clock}`.replace(/^Q([5-9])/, (_, n) => `${n > 5 ? n - 4 : ''}OT`) : '', run: runBefore(plays, stop), who: scorersBefore(plays, stop) });
+const word = (plays, stop) => ({ name: stopName(stop), clock: stop?.clock && stopName(stop).endsWith('imeout') ? `Q${stop.period} ${stop.clock}`.replace(/^Q([5-9])/, (_, n) => `${n > 5 ? n - 4 : ''}OT`) : '', run: runBefore(plays, stop), who: scorersBefore(plays, stop), lead: leadBefore(plays, stop) });
 async function once(o, k) {
   const g = gameById(o.gameId), on = g?.state === 'in';
   if (!on && !brk.on) return;
