@@ -33,6 +33,7 @@ html.rep .page,html.rep .track,html.rep .fx{transition:none!important}
 /* ---------- overlays ---------- */
 #overlays{position:absolute;inset:0;z-index:30;pointer-events:none}
 #overlays .ov{position:absolute;inset:0;pointer-events:auto}
+#overlays .ov:has(>.ad-full)~.ov{z-index:22}   /* (a question over a full-screen step dims it) */
 #overlays .ov .sheet,#overlays .ov .menu{transform:translateX(24px);opacity:0;transition:transform 320ms var(--a-ease),opacity 320ms var(--a-ease)}
 #overlays .ov.in .sheet,#overlays .ov.in .menu{transform:none;opacity:1}
 #overlays .ov .menu[style*="translate(-50%"]{transform:translate(-50%,-50%) scale(.98)}
@@ -305,6 +306,7 @@ input.field[readonly]{caret-color:transparent}
 .sf-steps li.did::marker{content:'✓  ';color:var(--a-pink)}
 .sf-by{margin-top:10px;font:500 16px/22px var(--a-font-text);color:var(--a-text-2)}
 .sf-by b{color:var(--a-text-1);font-weight:650;white-space:nowrap}
+.sf-by .sf-c{display:block;margin-top:2px;font:700 24px/30px var(--a-font-display)}
 .sf-qr.off{opacity:.4}
 .sf-steps li.on,.sf-steps li.on b{color:var(--a-text-1)}
 .sf-edge{--sf:#fff;position:fixed;inset:0;z-index:90;pointer-events:none;opacity:0;background:linear-gradient(180deg,var(--sf),transparent) top/100% 77px no-repeat,linear-gradient(0deg,var(--sf),transparent) bottom/100% 77px no-repeat,linear-gradient(90deg,var(--sf),transparent) left/77px 100% no-repeat,linear-gradient(270deg,var(--sf),transparent) right/77px 100% no-repeat}

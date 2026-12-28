@@ -14,6 +14,7 @@ p{margin:0 0 14px;color:var(--t2);font-size:16px;line-height:23px}
 input{display:block;width:100%;height:48px;border-radius:10px;border:2px solid var(--line);background:var(--s1);color:var(--t1);padding:0 12px;font:500 16px system-ui,sans-serif;margin-bottom:12px}
 input:focus{outline:none;border-color:var(--pink)}
 input.code{font-size:24px;letter-spacing:.3em;text-align:center}
+input.pin{height:72px;padding:0 0 0 calc(50% - 84px - .5ch);font:700 32px ui-monospace,Menlo,"Roboto Mono",monospace;letter-spacing:calc(56px - 1ch);background:repeating-linear-gradient(90deg,transparent 0 6px,var(--line) 6px 50px,transparent 50px 56px) 50% calc(100% - 12px)/224px 3px no-repeat var(--s1)}
 button{display:block;width:100%;height:48px;border-radius:999px;border:0;background:var(--grad);color:var(--ink);font:700 17px system-ui,sans-serif;margin-bottom:12px}
 button.two{background:none;border:2px solid var(--line);color:var(--t1)}
 button:disabled{opacity:.5}
@@ -53,19 +54,18 @@ input[aria-invalid=true]{border-color:#FF8F8F}
 
 <section id="lights" hidden>
   <h1>Connect the lights</h1>
-  <p>Your TV will show four numbers. Leave them on the screen and type them here.</p>
+  <p>Your TV will show four numbers. Leave them up, and don’t press Back on the remote: it cancels them.</p>
   <button id="lb">Show the numbers on the TV</button>
   <div class="err" id="le" role="alert"></div>
-  <p class="pn">Leave the remote alone until this page says you’re connected. Pressing Back cancels the numbers.</p>
+  <p class="pn">Works only on your home network.</p>
 </section>
 
 <section id="pin" hidden>
-  <h1>Type the numbers on your TV</h1>
-  <p>Don’t press Back on the remote: it cancels the numbers.</p>
-  <input id="p" class="code" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="The four numbers on your TV" aria-describedby="pe">
+  <h1>Type the four numbers here</h1>
+  <p>They’re on your TV now. Don’t press Back on the remote: it cancels them.</p>
+  <input id="p" class="pin" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="The four numbers on your TV" aria-describedby="pe">
   <div class="err" id="pe" role="alert"></div>
-  <button id="pb">Connect</button>
-  <p class="pn">Don’t see them on the TV?</p>
+  <p class="pn" id="ps" role="status">Don’t see them on the TV?</p>
   <button class="two" id="pn">Get new numbers</button>
 </section>
 
@@ -104,7 +104,7 @@ input[aria-invalid=true]{border-color:#FF8F8F}
       $('cb').disabled = false;
       if (j.token) { token = j.token; history.replaceState(null, '', '/' + token); show(first); return; }
       $('ce').textContent = (j.error || 'That code isn’t right.') + (j.left ? ' ' + j.left + ' tries left.' : '');
-      if (j.status === 423) $('cb').disabled = true;
+      if (j.status === 423) { $('c').value = ''; $('ce').textContent = 'Too many wrong codes. Type the new code on your TV.'; }
     });
   };
   $('c').onkeydown = function (e) { if (e.key === 'Enter') $('cb').onclick(); };
@@ -126,29 +126,30 @@ input[aria-invalid=true]{border-color:#FF8F8F}
   function bad(on) { $('p').setAttribute('aria-invalid', on ? 'true' : 'false'); }
   function ask(b, err) {
     var was = b.textContent;
-    b.disabled = $('pb').disabled = true; b.textContent = 'Asking the TV…'; $(err).textContent = '';
+    b.disabled = $('p').readOnly = true; b.textContent = 'Asking the TV…'; $(err).textContent = '';
     post('/' + token + '/pair', {}).then(function (j) {
-      b.disabled = $('pb').disabled = false; b.textContent = was;
+      b.disabled = $('p').readOnly = false; b.textContent = was;
       if (j.ok) { fails = 0; bad(false); $('p').value = ''; $('pe').textContent = ''; show('pin'); return; }
-      $(err).textContent = why(j) + (++fails > 1 ? ' Or pick Use the glow instead on the TV.' : '');
+      $(err).textContent = why(j) + (++fails > 1 ? ' Or pick Use the glow instead on the TV.' : j.state ? ' Check that Rapt is still open on the TV.' : '');
     });
   }
   $('lb').onclick = function () { ask($('lb'), 'le'); };
   $('pn').onclick = function () { ask($('pn'), 'pe'); };
-  $('pb').onclick = function () {
+  // (the fourth number sends them: no button to find while the TV's box counts down)
+  function pin() {
     var v = $('p').value.replace(/\s/g, '');
-    if ($('pb').disabled) return;
-    if (!/^\d{4}$/.test(v)) { $('pe').textContent = 'The code has 4 numbers.'; bad(true); return; }
-    $('pb').disabled = $('pn').disabled = true; $('pb').textContent = 'Connecting…'; $('pe').textContent = '';
+    if ($('p').readOnly) return;
+    if (!/^\d{4}$/.test(v)) { $('pe').textContent = 'Type all four numbers.'; bad(true); return; }
+    $('p').readOnly = $('pn').disabled = true; $('ps').textContent = 'Connecting…'; $('pe').textContent = '';
     post('/' + token + '/pin', { pin: v }).then(function (j) {
-      $('pb').disabled = $('pn').disabled = false; $('pb').textContent = 'Connect';
+      $('p').readOnly = $('pn').disabled = false; $('ps').textContent = 'Don’t see them on the TV?';
       if (j.ok) { show('lit'); return; }
       $('p').value = ''; bad(j.state === 'pin'); $('p').focus();
-      $('pe').textContent = j.state === 'pin' ? 'Those numbers didn’t match. If they’re gone from your TV, get new ones.' : why(j);
+      $('pe').textContent = j.state === 'pin' ? 'Those didn’t match. Check the TV and try again.' : why(j);
     });
-  };
-  $('p').oninput = function () { bad(false); if (/^\d{4}$/.test($('p').value)) $('pb').onclick(); };
-  $('p').onkeydown = function (e) { if (e.key === 'Enter') $('pb').onclick(); };
+  }
+  $('p').oninput = function () { bad(false); if (/^\d{4}$/.test($('p').value)) pin(); };
+  $('p').onkeydown = function (e) { if (e.key === 'Enter') pin(); };
   $('again').onclick = function () { show('send'); };
   show(token ? first : 'code');
 })();

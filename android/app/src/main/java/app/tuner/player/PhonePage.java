@@ -224,7 +224,7 @@ final class PhonePage {
             if (r.tooBig) { json(out, 413, "{\"error\":\"That's too long to be an add-on link.\"}"); return; }
             if ("GET".equals(r.method) && ("/".equals(r.path) || ("/" + tok).equals(r.path))) {
                 boolean withToken = !"/".equals(r.path) && same(r.path.substring(1), tok);
-                emit("visit", null);
+                emit(withToken ? "here" : "visit", null);   // (visit: the page that asks for the 6-digit code)
                 String html = page.replace("__TOKEN__", withToken ? tok : "").replace("__KIND__", kind);
                 send(out, 200, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8));
                 return;
@@ -235,7 +235,7 @@ final class PhonePage {
                     String typed = "";
                     try { typed = new JSONObject(new String(r.body, StandardCharsets.UTF_8)).optString("code", ""); } catch (Exception ignored) {}
                     typed = typed.replaceAll("\\s", "");
-                    if (same(typed, code)) { wrong = 0; json(out, 200, "{\"token\":\"" + tok + "\"}"); return; }
+                    if (same(typed, code)) { wrong = 0; json(out, 200, "{\"token\":\"" + tok + "\"}"); emit("here", null); return; }
                     wrong++;
                     if (wrong >= MAX_TRIES) {
                         locked = true;
