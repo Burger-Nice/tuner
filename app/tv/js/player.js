@@ -259,7 +259,7 @@ function tuneAnywhere(ch) {
 // ---------- the game panel, score on picture, live games, the pinned row and the action chip ----------
 const sent = { game: '', games: '', pinned: '' };
 const chipped = new Set();
-const teamOf = (t) => { const c = teamPalette(t); return { abbr: t.abbr, name: t.name, p: c.p, a: c.a, fg: c.fg }; };
+const teamOf = (t) => { const c = teamPalette(t); return { abbr: t.abbr, name: t.name, logo: t.logo || '', p: c.p, a: c.a, fg: c.fg }; };
 
 function gameData(g) {
   const v = show(g);

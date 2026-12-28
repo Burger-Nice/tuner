@@ -10,8 +10,8 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
   timeout"), what each side scored since the last one (TV: "This quarter MEM 17 GS 14") and a graph of the lead with the biggest leads. Never "+3" alone:
   it was read as the quarter's score. Windows also names the top scorers of that stretch; on the TV that was too much to read from the sofa. The TV says
   "Quiet for the ads, game returns by itself" and has Back right under it; on Windows the foot does.
-- Beside it the game panel: the score on two plates in the teams' colours with the stop's clock between, timeouts left and the quarter's fouls under each,
-  bigger and fewer rows (starters, then the bench), the most points in bold. Each team has one colour that can be told apart from the other's
+- Beside it the game panel: the score on two plates in the teams' colours (the TV's with their crests) with the stop's clock between, timeouts left and the quarter's fouls under each,
+  bigger and fewer rows (starters, then the bench; on the TV the most points first). Each team has one colour that can be told apart from the other's
   (`tellApart`): the graph, the plate's foot and the letters share it. TV: no Sync tab, each key by what it acts on (tabs, OK and ▼ at the panel's foot),
   the better team number bright, plays without the substitutions, the panel stands still from tab to tab. Windows: both teams side by side from 1320 px,
   All players, the latest baskets. With the scores hidden none of the points are shown.
