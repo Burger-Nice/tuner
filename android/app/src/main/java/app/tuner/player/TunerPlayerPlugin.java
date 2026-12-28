@@ -530,7 +530,7 @@ public class TunerPlayerPlugin extends Plugin {
                 JSObject r = new JSObject();
                 r.put("address", address);
                 call.resolve(r);
-            } catch (Exception e) { call.reject("The TV couldn't open its page."); }
+            } catch (Exception e) { call.reject("The TV couldn't open its page.", "Not on a home network".equals(e.getMessage()) ? "network" : "page"); }
         }).start();
     }
     @PluginMethod

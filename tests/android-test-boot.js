@@ -63,7 +63,7 @@ window.TUNER_TEST = true;
         const good = await say('pin', { pin: two });
         await wait(500);
         await nat.phone.stop(); off?.remove?.();
-        check('Ambilight: found on the TV itself, and the code typed on a phone signs in', f.state === 'pair' && /Connect the lights/.test(page) && page.includes("kind = 'lights'") && a.ok === true && again.ok === true && good.ok === true && EV.includes('asked') && EV.at(-1) === 'paired', { got: JSON.stringify([f, a, again, good, EV]) });
+        check('Ambilight: found on the TV itself, and the code typed on a phone signs in', f.state === 'pair' && /Connect Ambilight/.test(page) && page.includes("kind = 'lights'") && a.ok === true && again.ok === true && good.ok === true && EV.includes('asked') && EV.at(-1) === 'paired', { got: JSON.stringify([f, a, again, good, EV]) });
         check('Ambilight: a wrong code, one the TV dropped and a stranger are refused', bad.state === 'pin' && gone.state === 'pin' && stranger.status === 404 && (await nat.lights({ what: 'find' })).state === 'ok', { got: JSON.stringify([bad, gone, stranger]) });
         const fl = await nat.lights({ what: 'flash', points: 3, one: '#5D76A9', two: '#F5B112' });
         const g = await lit('/_got'), c = g.got.filter((x) => x.path === 'ambilight/cached').map((x) => x.body);

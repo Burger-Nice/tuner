@@ -13,7 +13,7 @@ module.exports = async ({ p, shot, key, log }) => {
       updates: { status: () => ({ state: 'current' }), check() {}, install() {}, onStatus() {} },
       player: { play: no, stop: no, command: no, onEvent() {} }, reports: no, onBack() {}, onResume() {}, exit() {}, lastCause: no, lastPlay: no,
       lights: async (o) => { window.__asked.push(o); const s = o.what === 'find' ? window.__tv : 'ok'; return { state: s, text: s === 'none' ? 'This TV doesn’t answer about its lights' : '' }; },
-      phone: { start: async (o) => { window.__page = o; if (window.__noNet) throw new Error('no'); return { address: '192.168.1.23:8790' }; }, stop: async () => { window.__page = null; }, onEvent: async (f) => { window.__tell = f; return { remove() {} }; } },
+      phone: { start: async (o) => { window.__page = o; if (window.__noNet) throw Object.assign(new Error('no'), { code: 'network' }); return { address: '192.168.1.23:8790' }; }, stop: async () => { window.__page = null; }, onEvent: async (f) => { window.__tell = f; return { remove() {} }; } },
     };
   });
   await p.reload(); await p.waitForTimeout(1200);
@@ -30,7 +30,7 @@ module.exports = async ({ p, shot, key, log }) => {
   await key('Enter'); await p.waitForTimeout(700); await log('phone sheet'); await shot('phone');
   ok('the phone sheet: a QR, the page is for the lights', await ev(() => !!document.querySelector('.qrbox svg') && window.__page?.kind === 'lights') && (await line()) === 'Waiting for your phone');
   await tell('visit'); await shot('phone-page-code'); ok('the page code asked first', (await line()) === 'Type the page code on your phone');
-  await tell('locked'); await shot('phone-locked'); ok('a new page code after too many wrong ones', (await ev(() => document.querySelector('.ad-full').textContent)).includes('Here’s a new code'));
+  await tell('locked'); await shot('phone-locked'); ok('a new page code after too many wrong ones', (await ev(() => document.querySelector('.ad-full').textContent)).includes('type the new page code'));
   await tell('here'); await shot('phone-here'); ok('the phone is here', (await line()) === 'Your phone is connected');
   await tell('asked'); await shot('phone-asked'); ok('the numbers are up', (await line()) === 'Type the numbers on your phone');
   await key('Enter'); await p.waitForTimeout(400); await shot('phone-stop');
@@ -83,7 +83,7 @@ module.exports = async ({ p, shot, key, log }) => {
   ok('phone: the typed address and code lead to the lights', (await seen()) === 'lights'); await pic('1');
   tv = 'none'; await ph.click('#lb'); await ph.waitForTimeout(300); await pic('no-answer');
   ok('phone: no answer says so and can be tried again', (await seen()) === 'lights' && (await ph.textContent('#le')).includes('didn') && await ph.isEnabled('#lb'));
-  tv = 'ok'; await ph.click('#lb'); await ph.waitForTimeout(300); ok('phone: asks for the numbers', (await seen()) === 'pin'); await pic('2');
+  tv = 'ok'; await ph.click('#lb'); await ph.waitForTimeout(300); ok('phone: asks for the numbers', (await seen()) === 'pin' && await ph.evaluate(() => document.activeElement.id === 'p')); await pic('2');
   await ph.type('#p', '1111'); await ph.waitForTimeout(300); await pic('wrong');
   ok('phone: a wrong code says so and empties the box', (await ph.textContent('#pe')).includes('didn’t match') && (await ph.inputValue('#p')) === '');
   await ph.click('#pn'); await ph.waitForTimeout(300); await ph.type('#p', '24'); await pic('typing'); await ph.type('#p', '68'); await ph.waitForTimeout(150); await pic('connecting'); await ph.waitForTimeout(700); await ph.waitForTimeout(300); await pic('3');

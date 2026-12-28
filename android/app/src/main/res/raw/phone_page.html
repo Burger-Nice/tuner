@@ -7,9 +7,12 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--t1);font:500 16px/22px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 main{max-width:420px;margin:0 auto;padding:20px 18px 32px}
-.bar{font-weight:650;font-size:14px;color:var(--t3);margin-bottom:16px}
+.bar{display:flex;align-items:center;gap:12px;font-weight:650;font-size:15px;color:var(--t3);margin-bottom:22px}
+.bar svg{flex:none}
+.bar span{padding-left:12px;border-left:1px solid var(--line)}
 h1{margin:0 0 8px;font:700 24px/30px system-ui,sans-serif}
 p{margin:0 0 14px;color:var(--t2);font-size:16px;line-height:23px}
+p b{color:var(--t1);font-weight:650}
 .pn{color:var(--t3);font-size:15px;line-height:21px;margin-top:6px}
 input{display:block;width:100%;height:48px;border-radius:10px;border:2px solid var(--line);background:var(--s1);color:var(--t1);padding:0 12px;font:500 16px system-ui,sans-serif;margin-bottom:12px}
 input:focus{outline:none;border-color:var(--pink)}
@@ -21,6 +24,7 @@ button:disabled{opacity:.5}
 button:focus-visible{outline:3px solid var(--t1);outline-offset:3px}
 h1:focus{outline:none}
 input[aria-invalid=true]{border-color:#FF8F8F}
+input[aria-invalid=true]:focus{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--pink)}
 .tick{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--grad);margin:12px 0 18px}
 .err{color:#FF8F8F;min-height:20px;font-size:15px;margin:-4px 0 10px}
 input::placeholder{color:var(--line);opacity:1}
@@ -30,7 +34,7 @@ input::placeholder{color:var(--line);opacity:1}
 @media (prefers-reduced-motion:reduce){.err.busy::before{animation:none}}
 [hidden]{display:none!important}
 </style></head><body><main>
-<div class="bar">Rapt · on your TV</div>
+<div class="bar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -112.5 464.1 141.54" height="34" role="img" aria-label="Rapt"><g transform="translate(-3.13 -125) scale(6.25)"><defs><linearGradient id="lkg" x1="6" y1="7.125" x2="12.5" y2="16.875" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F95BAC"/><stop offset="1" stop-color="#D540F5"/></linearGradient></defs><path fill="#F3EFE6" fill-rule="evenodd" d="M1.5 2.333Q12 5.667 22.5 2.333Q23.5 2 23.5 3V21Q23.5 22 22.5 21.667Q12 18.333 1.5 21.667Q0.5 22 0.5 21V3Q0.5 2 1.5 2.333ZM4.2 5.47Q12 6.53 19.8 5.47Q20.3 5.4 20.3 5.9V18.1Q20.3 18.6 19.8 18.53Q12 17.47 4.2 18.53Q3.7 18.6 3.7 18.1V5.9Q3.7 5.4 4.2 5.47Z"/><rect x="6" y="7.125" width="6.5" height="9.75" rx="0.7" fill="url(#lkg)"/></g><path fill="#F3EFE6" transform="translate(162.12 0)" d="M26.63 -41.22L26.63 -57.65L47.73 -57.65Q54.39 -57.65 58 -61.05Q61.61 -64.45 61.61 -70.25Q61.61 -75.64 58.07 -79.18Q54.53 -82.72 47.88 -82.72L26.63 -82.72L26.63 -100L50.42 -100Q60.34 -100 67.85 -96.25Q75.35 -92.49 79.6 -85.84Q83.85 -79.18 83.85 -70.54Q83.85 -61.76 79.6 -55.17Q75.35 -48.58 67.71 -44.9Q60.06 -41.22 49.72 -41.22L26.63 -41.22ZM9.63 0L9.63 -100L31.87 -100L31.87 0L9.63 0ZM64.02 0L32.86 -43.06L53.26 -48.58L90.37 0L64.02 0ZM122.24 1.42Q112.75 1.42 105.31 -3.26Q97.88 -7.93 93.56 -16.01Q89.24 -24.08 89.24 -34.42Q89.24 -44.76 93.56 -52.83Q97.88 -60.91 105.31 -65.58Q112.75 -70.25 122.24 -70.25Q129.18 -70.25 134.77 -67.56Q140.37 -64.87 143.91 -60.13Q147.45 -55.38 147.88 -49.29L147.88 -19.55Q147.45 -13.46 143.98 -8.71Q140.51 -3.97 134.84 -1.27Q129.18 1.42 122.24 1.42ZM126.63 -18.13Q133.57 -18.13 137.82 -22.73Q142.07 -27.34 142.07 -34.42Q142.07 -39.24 140.16 -42.92Q138.24 -46.6 134.77 -48.65Q131.3 -50.71 126.77 -50.71Q122.24 -50.71 118.77 -48.65Q115.3 -46.6 113.24 -42.92Q111.19 -39.24 111.19 -34.42Q111.19 -29.75 113.17 -26.06Q115.16 -22.38 118.7 -20.25Q122.24 -18.13 126.63 -18.13ZM141.22 0L141.22 -18.56L144.48 -35.27L141.22 -51.98L141.22 -68.84L162.46 -68.84L162.46 0L141.22 0ZM214.59 1.42Q207.65 1.42 201.84 -1.27Q196.03 -3.97 192.35 -8.71Q188.67 -13.46 188.1 -19.55L188.1 -48.58Q188.67 -54.67 192.35 -59.63Q196.03 -64.59 201.84 -67.42Q207.65 -70.25 214.59 -70.25Q224.36 -70.25 231.94 -65.58Q239.52 -60.91 243.84 -52.83Q248.16 -44.76 248.16 -34.42Q248.16 -24.08 243.84 -16.01Q239.52 -7.93 231.94 -3.26Q224.36 1.42 214.59 1.42ZM174.93 29.04L174.93 -68.84L196.6 -68.84L196.6 -51.13L193.06 -34.42L196.32 -17.71L196.32 29.04L174.93 29.04ZM210.62 -18.13Q215.3 -18.13 218.77 -20.25Q222.24 -22.38 224.22 -26.06Q226.2 -29.75 226.2 -34.42Q226.2 -39.24 224.22 -42.92Q222.24 -46.6 218.77 -48.65Q215.3 -50.71 210.76 -50.71Q206.23 -50.71 202.76 -48.65Q199.29 -46.6 197.31 -42.92Q195.33 -39.24 195.33 -34.42Q195.33 -29.75 197.24 -26.06Q199.15 -22.38 202.69 -20.25Q206.23 -18.13 210.62 -18.13ZM264.73 0L264.73 -97.31L286.4 -97.31L286.4 0L264.73 0ZM249.15 -50.42L249.15 -68.84L301.98 -68.84L301.98 -50.42L249.15 -50.42Z"/></svg><span>on your TV</span></div>
 
 <section id="code" hidden>
   <h1>Enter the code on your TV</h1>
@@ -58,8 +62,8 @@ input::placeholder{color:var(--line);opacity:1}
 </section>
 
 <section id="lights" hidden>
-  <h1>Connect the lights</h1>
-  <p>Your TV will show four numbers. Leave them up, and don’t press Back on the remote: it cancels them.</p>
+  <h1 tabindex="-1">Connect Ambilight</h1>
+  <p>Your TV will show four numbers to type here. <b>Pressing Back on the remote cancels them.</b></p>
   <button id="lb">Show the numbers on the TV</button>
   <div class="err" id="le" role="alert"></div>
   <p class="pn">Works only on your home network.</p>
@@ -67,11 +71,11 @@ input::placeholder{color:var(--line);opacity:1}
 
 <section id="pin" hidden>
   <h1>Type the four numbers here</h1>
-  <p>They’re on your TV now. Don’t press Back on the remote: it cancels them.</p>
+  <p>They’re on your TV now, for a short while. <b>Pressing Back on the remote cancels them.</b></p>
   <input id="p" class="pin" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="The four numbers on your TV" aria-describedby="pe">
   <div class="err" id="pe" role="alert"></div>
-  <p class="pn">Don’t see them on the TV?</p>
-  <button class="two" id="pn">Get new numbers</button>
+  <div id="pm"><p class="pn">Don’t see them on the TV?</p>
+  <button class="two" id="pn">Get new numbers</button></div>
 </section>
 
 <section id="lit" hidden>
@@ -135,32 +139,33 @@ input::placeholder{color:var(--line);opacity:1}
   // (no state: this page's own words, or a closed screen's)
   function why(j) { return j.state === 'none' ? 'The TV didn’t answer. Check that Rapt is open there, then try again.' : j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }
   var fails = 0;
-  function busy(on) { $('pe').className = on ? 'err busy' : 'err'; if (on) $('pe').textContent = 'Connecting…'; }
-  function ask(b, err) {
-    var was = b.textContent;
-    b.disabled = $('p').readOnly = true; b.textContent = 'Asking the TV…'; $(err).textContent = '';
+  var waiting = false;
+  function busy(text) { waiting = !!text; $('pm').hidden = waiting; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text; }
+  // (the number field is up and focused within the tap itself: an iPhone opens its keyboard only then)
+  function ask() {
+    if (waiting) return;
+    bad('p', false); $('p').value = ''; show('pin'); busy('Asking the TV…');
     post('/' + token + '/pair', {}).then(function (j) {
-      b.disabled = $('p').readOnly = false; b.textContent = was;
-      if (j.ok) { fails = 0; bad('p', false); $('p').value = ''; $('pe').textContent = ''; show('pin'); return; }
-      $(err).textContent = why(j) + (++fails > 1 ? ' Or pick Use the glow instead on the TV.' : '');
+      busy('');
+      if (j.ok) { fails = 0; if ($('p').value.length === 4) pin(); return; }
+      show('lights'); $('le').textContent = why(j) + (++fails > 1 ? ' Or pick Use the glow instead on the TV.' : '');
     });
   }
-  $('lb').onclick = function () { ask($('lb'), 'le'); };
-  $('pn').onclick = function () { ask($('pn'), 'pe'); };
+  $('lb').onclick = $('pn').onclick = function () { $('le').textContent = ''; ask(); };
   // (the fourth number sends them: no button to find while the TV's box counts down)
   function pin() {
     var v = $('p').value.replace(/\s/g, '');
-    if ($('p').readOnly) return;
+    if (waiting) return;
     if (!/^\d{4}$/.test(v)) { $('pe').textContent = 'Type all four numbers.'; bad('p', true); return; }
-    $('p').readOnly = $('pn').disabled = true; busy(true);
+    busy('Connecting…');
     post('/' + token + '/pin', { pin: v }).then(function (j) {
-      $('p').readOnly = $('pn').disabled = false; busy(false);
+      busy('');
       if (j.ok) { show('lit'); return; }
       $('p').value = ''; bad('p', j.state === 'pin'); $('p').focus();
       $('pe').textContent = j.state === 'pin' ? 'Those didn’t match. Check the TV and try again.' : why(j);
     });
   }
-  $('p').oninput = function () { bad('p', false); if (/^\d{4}$/.test($('p').value)) pin(); };
+  $('p').oninput = function () { bad('p', false); if (!waiting && /^\d{4}$/.test($('p').value)) pin(); };
   $('p').onkeydown = function (e) { if (e.key === 'Enter') pin(); };
   $('again').onclick = function () { show('send'); };
   show(token ? first : 'code');
