@@ -7,14 +7,17 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 ## What he sees
 - **Account > NBA > Break mode**, and the player's Options on a game: Off (at first), Quiet (the ads play softly), Silent. This device only.
 - In a break: the picture is small at the top left (TV 368 of 960 and dimmed, Windows 800 px at 1600 and wider). Under it: the stop's name big ("Warriors
-  timeout"), what each side scored since the last one (Windows) and a graph of the lead with the biggest leads. Never "+3" alone:
-  it was read as the quarter's score. Windows also names the top scorers of that stretch; on the TV that was too much to read from the sofa. The TV says
-  "Quiet for the ads, game returns by itself" and has Back right under it; on Windows the foot does.
-- Beside it the game panel: the score on two plates in the teams' colours (the TV's with their crests) with the stop's clock between, timeouts left and the quarter's fouls under each,
-  bigger and fewer rows (starters, then the bench; on the TV the most points first and larger). Each team has one colour that can be told apart from the other's
-  (`tellApart`): the graph, the plate's foot and the letters share it. TV: no Sync tab, each key by what it acts on (tabs, OK and ▼ at the panel's foot),
-  the better team number bright, plays without the substitutions and a trip to the line told once, the panel stands still from tab to tab. Windows: both teams side by side from 1320 px,
-  All players, the latest baskets. With the scores hidden none of the points are shown.
+  timeout"), why it is quiet, and a graph of the lead with each side's biggest one. Windows also says what each side scored since the last stop and names the
+  top scorers of that stretch; on the TV that was too much to read from the sofa. Never "+3" alone: it was read as the quarter's score.
+- Beside it on the TV (`BreakView.java`, the look of 28 Dec: he chose "Keep working on the look" over the version before it): no card around it all, only a dark room
+  with each team's colour behind its score. The crests, the score, the stop's clock and the timeouts left; four tabs (each team, Team stats, Scoring); then
+  always one card and four rows. The card: the team's top scorer with his photo (ESPN's; the crest when there is none), or the shooting, or the last basket. The rows: the next players by
+  points, two teams' numbers as one bar split where their shares meet, or the baskets before it (a trip to the line told once; ESPN's "11-foot driving floating jump shot" as
+  "11-foot floater"; what a basket was worth comes from the score, because ESPN calls some threes jump shots). OK shows the next four columns and says which. Keys are by what
+  they act on.
+- Beside it on Windows: the score on two plates in the teams' colours, both teams side by side from 1320 px, All players, the latest baskets.
+- Each team has one colour that can be told apart from the other's (`tellApart`). With the scores hidden none of the points are shown; on the TV the card goes, two more rows
+  come, and Reveal score is at the foot.
 - The way back by hand: Back on the TV, G or "Full picture and sound" on Windows. Then nothing more until the bar has been seen again; ▶ on the TV and G on
   Windows quiet the same ads once more. On the TV CH+/−, the digits, Options and subtitles work over the stats.
 - Opening the channels or Options in the ads keeps them quiet; the stats return after it. Another channel or closing:
@@ -33,10 +36,12 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 
 ## As built
 - Rules: `app/tv/js/breakwatch.js` and `BreakWatch.java`, the same; change both. The setting and words: `app/tv/js/breakmode.js`.
-- TV: `BreakMode.java` (looks with `PixelCopy` on its own thread, the picture's layout, `player.setVolume`, the note). ESPN is read every 8 s while
+- TV: `BreakMode.java` (looks with `PixelCopy` on its own thread, the picture's layout, `player.setVolume`, the note, the room behind it), `BreakView.java` (the stats; `GamePanel` keeps the tab, the place in the list and the keys). ESPN is read every 8 s while
   it is on. A TV that refuses its picture is told so once, after 30 looks.
 - Windows: `app/desktop/breaks.js` (looks with `faces.frame`, mpv's `volume-gain` at -20 or -96 dB so his own volume stays put), the docked
   panel, as wide as the controls' 800 px allow (`body.brk`), the note in the player's layer.
+
+- The TV's look went through 13 versions of the old panel (blind reviews 8.0 to 8.3), then six mockups before this one.
 
 ## Not known until a real game
 - The thresholds (`ON`, `OFF`, 30 looks) are proven on made-up broadcasts only: no real footage could be reached from the build machine. A

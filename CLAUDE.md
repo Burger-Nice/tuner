@@ -123,7 +123,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   Philips TV; the emulator reaches it with `adb reverse`). The TV's code is typed on a phone (`PhonePage`, kind `lights`): the TV's own code box takes the remote and drops the code when it closes. The flash hasn't been seen on the real TV yet.
 - Break mode (`design/ui-v1/break-mode/SPEC.md`), TV and Windows: in a live game's ads the sound goes down and the picture shrinks beside the
   game panel. The rules are `js/breakwatch.js` and the TV's `BreakWatch.java`: change both. The setting: `js/breakmode.js`; Windows `app/desktop/breaks.js`,
-  TV `BreakMode.java`. Tests: `tests/breakwatch-test.js`, `BreakWatchTest`, `tests/desktop/break-mode.js <outdir>` (the fake provider's `/_break`).
+  TV `BreakMode.java`, and `BreakView.java` its stats. Tests: `tests/breakwatch-test.js`, `BreakWatchTest`, `tests/desktop/break-mode.js <outdir>` (the fake provider's `/_break`).
 - Without a TV provider (`design/ui-v1/no-provider/SPEC.md`): `js/noprov.js` (a session of its own, all the words, what moves to a
   provider added later), `js/username.js` (the letter in the corner), `js/suggest.js` (the add-on suggested after a Stremio sign-in: never one
   that finds copies, never the owner's own links), `js/startart.js`; the welcome and setup page: TV `screens/first.js`, Windows and iPhone
