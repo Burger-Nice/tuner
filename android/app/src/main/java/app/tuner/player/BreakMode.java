@@ -250,7 +250,7 @@ final class BreakMode {
         JSONObject aw = g == null ? null : g.optJSONObject("away"), hm = g == null ? null : g.optJSONObject("home");
         String run = aw == null || hm == null || g.optBoolean("hidden") ? "" : BreakWatch.runText(BreakWatch.runBefore(plays, stop), aw.optString("name"), hm.optString("name"));
         String who = run.isEmpty() ? "" : String.join("    ", BreakWatch.scorersBefore(plays, stop));
-        String name = BreakWatch.name(stop) + ("silent".equals(mode) ? " · ads silent" : " · ads quiet");
+        String name = BreakWatch.name(stop);
         JSONArray stats = g == null || g.optBoolean("hidden") ? null : g.optJSONArray("teamStats");
         String all = name + run + who + stats;
         if (all.equals(noteNow)) return;
@@ -259,12 +259,12 @@ final class BreakMode {
         if (run.isEmpty()) note.addView(Ui.line(a, name, 26, Ui.T1, Ui.outfit700));
         else {
             note.addView(Ui.line(a, name, 16, Ui.T2, Ui.outfit700));
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*?\\d–\\d+) (.*)$").matcher(run);
+            int[] rr = BreakWatch.runBefore(plays, stop);
+            int d = rr[0] - rr[1];
             LinearLayout top = new LinearLayout(a);
             top.setPadding(0, Ui.dp(2), 0, 0);
-            boolean two = m.matches();
-            top.addView(Ui.line(a, two ? m.group(1) : run, 32, Ui.T1, Ui.outfit700));
-            TextView c = Ui.line(a, two ? m.group(2) : "", 17, Ui.T2, Ui.inter600);
+            top.addView(Ui.line(a, d == 0 ? "All square" : (d > 0 ? aw : hm).optString("name") + " +" + Math.abs(d), 32, Ui.T1, Ui.outfit700));
+            TextView c = Ui.line(a, BreakWatch.runText(rr, "", "").trim(), 17, Ui.T2, Ui.inter600);
             c.setPadding(Ui.dp(10), 0, 0, 0);
             top.addView(c);
             note.addView(top);

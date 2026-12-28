@@ -402,7 +402,7 @@ final class GamePanel extends Overlay {
             View row = tableRow(c, r.optString(0), vals, nc, false, bold, cols);
             if (starters > 0 && i >= starters) for (int k = 0; k < ((LinearLayout) row).getChildCount(); k++) ((TextView) ((LinearLayout) row).getChildAt(k)).setTextColor(Ui.T2);
             if (starters > 0 && i == starters) row.setBackground(topLine(Ui.BORDER_STRONG, 2));
-            if (top > 0 && bold >= 0 && r.optInt(pts) == top) ((TextView) ((LinearLayout) row).getChildAt(bold + 1)).setTextColor(Ui.PINK_TEXT);
+            if (top > 0 && r.optInt(pts) == top) { TextView n = (TextView) ((LinearLayout) row).getChildAt(0); n.setTypeface(Ui.inter700); n.setTextColor(Ui.T1); }
             box.addView(row);
         }
     }

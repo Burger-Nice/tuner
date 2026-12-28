@@ -25,7 +25,7 @@ import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, fileSub, instea
 import { isPlaceholder } from '../tv/js/copies.js';
 import * as who from './who.js';
 import * as breaks from './breaks.js';
-import { runText } from '../tv/js/breakwatch.js';
+import { runMargin, runText } from '../tv/js/breakwatch.js';
 import { BREAKS, breakMode, breakName } from '../tv/js/breakmode.js';
 import { openPerson } from './person.js';
 
@@ -630,7 +630,7 @@ let breakDock = false;   // the panel is up for the break, not because he opened
 breaks.start({
   now: () => (P?.mode === 'live' && mid ? { mid, chId: chNow()?.id, gameId: P.game?.id, going: !!P.playing && !M?.pause && !M?.buffering && !P.err && !P.recon && !document.hidden } : null),
   enter() { if (!P) return; if (!layout.mini) document.body.classList.add('brk'); if (!layout.docked && !layout.mini) { showDock(true); breakDock = true; } else { place(); drawDock(); } draw(); },
-  leave(seen) { if (seen && P && !layout.mini) say('The game is back', 2200); const mine = breakDock; breakDock = false; document.body.classList.remove('brk'); if (!P) return; if (mine && layout.docked && !layout.mini) showDock(false); else { place(); drawDock(); } draw(); },
+  leave(seen) { if (seen && P && !layout.mini) say('The game is back', 1800, 'hi'); const mine = breakDock; breakDock = false; document.body.classList.remove('brk'); if (!P) return; if (mine && layout.docked && !layout.mini) showDock(false); else { place(); drawDock(); } draw(); },
 });
 function breakBack() { breaks.wave(); say('Full picture and sound until the next break', 3500); }
 function dock(on = !layout.docked) {
@@ -855,17 +855,16 @@ function breakHtml() {
   const b = breaks.about();
   if (!b || layout.mini) return '';
   const g = P.game, shown = g && !g.hidden, run = shown ? runText(b.run, g.away.name, g.home.name) : '', tell = shown ? tellApart(g) : {};
-  const title = `<b class="${run ? 'over' : ''}">${esc(b.name)} · ${breakMode() === 'silent' ? 'ads silent' : 'ads quiet'}</b>`;
+  const title = `<b class="${run ? 'over' : ''}">${esc(b.name)}</b>`;
   // the teams side by side, as many lines as there is room for above the controls, up or not (so nothing jumps when they
   // come); no room for three: one line of words
   const free = underPicture() - 162, bars = free >= 330;
   const team = shown ? Object.keys(BREAK_TEAM).map((k) => (g.teamStats || []).find((t) => t.key === k)).filter(Boolean).slice(0, bars || free >= 200 ? 4 : 0) : [];
   const lo = (t, x, y) => (+t[x] !== +t[y] && +t[x] < +t[y] === !/ouls/.test(t.key) ? ' class="lo"' : ''), val = (t, x) => esc(t[x]);
-  const full = (t, x) => `${Math.min(100, Math.round((parseFloat(t[x]) || 0) / BREAK_TEAM[t.key] * 100))}%`;
-  // (counts are pips, a percentage is a bar)
-  const pips = (t, x) => `<i class="p">${Array.from({ length: BREAK_TEAM[t.key] }, (_, n) => `<s${n < +t[x] ? ' class="on"' : ''}></s>`).join('')}</i>`, mark = (t, x) => (/Pct$/.test(t.key) ? `<i style="--s:${full(t, x)}"></i>` : pips(t, x));
-  const [, who, since] = /^(.*?\d–\d+) (.*)$/.exec(run) || [];
-  return `<div class="pv-break${free < 270 ? ' low' : ''}">${title}${run ? `<div class="rn">${esc(who)}<small>${esc(since)}</small></div>${b.who?.length ? `<em>${b.who.map((w) => `<s class="w" style="--te:${tell[w.team] || 'transparent'}">${esc(w.name)} <u>${w.points} pts</u></s>`).join('')}</em>` : ''}` : ''}${!team.length ? '' : bars ? `<div class="cmp" style="--x:${tell[g.away.abbr]};--y:${tell[g.home.abbr]}"><div class="h"><b>${esc(g.away.abbr)}</b><b>${esc(g.home.abbr)}</b></div>${team.map((t) => `<div><b${lo(t, 'away', 'home')}>${val(t, 'away')}</b><span>${esc(t.label)}</span><b${lo(t, 'home', 'away')}>${val(t, 'home')}</b>${mark(t, 'away')}${mark(t, 'home')}</div>`).join('')}</div>`
+  // (counts are pips, shooting is its numbers)
+  const pips = (t, x) => `<i class="p">${Array.from({ length: BREAK_TEAM[t.key] }, (_, n) => `<s${n < +t[x] ? ' class="on"' : ''}></s>`).join('')}</i>`, mark = (t, x) => (/Pct$/.test(t.key) ? '' : pips(t, x));
+  const [, who, since] = run ? runMargin(b.run, g.away.name, g.home.name) : [];
+  return `<div class="pv-break${free < 270 ? ' low' : ''}">${title}${run ? `<div class="rn">${esc(who)}<small>${esc(since)}</small></div>${b.who?.length ? `<em>${b.who.map((w) => `<s class="w" style="--te:${tell[w.team] || 'transparent'}">${esc(w.name)} <u>${w.points} pts</u></s>`).join('')}</em>` : ''}` : ''}${!team.length ? '' : bars ? `<div class="cmp" style="--x:${tell[g.away.abbr]};--y:${tell[g.home.abbr]}"><div class="h"><b>${esc(g.away.abbr)}</b><b>${esc(g.home.abbr)}</b></div>${team.map((t) => `<div${/Pct$/.test(t.key) ? ' class="n"' : ''}><b${lo(t, 'away', 'home')}>${val(t, 'away')}</b><span>${esc(t.label)}</span><b${lo(t, 'home', 'away')}>${val(t, 'home')}</b>${mark(t, 'away')}${mark(t, 'home')}</div>`).join('')}</div>`
     : `<div class="cmp3"><span></span><u>${esc(g.away.abbr)}</u><u>${esc(g.home.abbr)}</u>${team.map((t) => `<span>${esc(t.label)}</span><b${lo(t, 'away', 'home')}>${val(t, 'away')}</b><b${lo(t, 'home', 'away')}>${val(t, 'home')}</b>`).join('')}</div>`}</div>
     <div class="pv-break1">${title}${run ? `<span>${esc(run)}</span>` : ''}</div>
     <div class="pv-breakway"><kbd>G</kbd><b>Full picture and sound</b><p>${adsWord()} until the game is back</p></div>`;
@@ -884,7 +883,7 @@ function draw() {
     <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span></div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
     <div class="pv-corner"><b>${c1}</b><span>${c2 || ''}</span></div>
     <div class="pv-bottom">${buttonsHtml()}${trackHtml()}${document.body.classList.contains('who-side') && innerWidth < 1100 ? '' : hintLine()}</div>
-    ${bannerHtml()}${upnextHtml() || chip}${whoHtml()}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}${breakHtml()}
+    ${bannerHtml()}${upnextHtml() || chip}${whoHtml()}${msgHtml()}${P.say ? `<div class="pv-say ${P.sayCls || ''}">${esc(P.say)}</div>` : ''}${breakHtml()}
   </div>`;
   const layer = floatRoot('main').querySelector('.pv-layer');
   if (html === lastHtml && layer) return;
@@ -1033,7 +1032,7 @@ function seekBy(sec) { if (!P || P.mode !== 'vod') return; seekTo(posNow() + sec
 function setVolume(v) { v = Math.max(0, Math.min(130, Math.round(v))); if (M) { M.volume = v; M.mute = false; } mset('volume', v); mset('mute', false); try { localStorage.setItem('tuner.dkVol', String(v)); } catch { /* none */ } draw(); }
 function volume(d) { setVolume((M?.volume ?? 100) + d); say(`Volume ${Math.round(M?.volume ?? 100)}`, 900); }
 function mute() { const to = !M?.mute; if (M) M.mute = to; mset('mute', to); draw(); }
-function say(text, ms = 2600) { if (!P || !text) return; P.say = text; clearTimeout(P.sayT); P.sayT = setTimeout(() => { if (P) { P.say = ''; draw(); } }, ms); draw(); }
+function say(text, ms = 2600, cls = '') { if (!P || !text) return; P.say = text; P.sayCls = cls; clearTimeout(P.sayT); P.sayT = setTimeout(() => { if (P) { P.say = ''; draw(); } }, ms); draw(); }
 function toLive() {
   const R = P.R, ch = R?.live && (catalog.live?.byId.get(String(R.live.id)) || catalog.live?.byId.get(+R.live.id));
   if (!ch) { say('No live channel for this game'); return; }
@@ -1151,7 +1150,7 @@ function options(at) {
     { label: `Picture size · ${P.fill ? 'Fill' : 'Fit'}`, icon: 'full', run: () => { P.fill = !P.fill; mset('panscan', P.fill ? 1 : 0); } },
     isGame() ? { label: 'Sync', sub: 'Match the score to the clock on the picture', icon: 'tipoff', run: syncMenu } : null,
     isGame() ? { label: breaks.active() ? 'Full picture and sound' : layout.docked ? 'Hide the game panel' : 'Game panel', icon: 'panel', key: 'G', run: () => dock() } : null,
-    isGame() && P.mode === 'live' ? { label: `Break mode · ${breakName()}`, sub: breakMode() === 'off' ? 'Turns the ads down and shows the stats' : breaks.ready() ? 'Ready on this channel' : 'Getting to know this channel, about a minute of play', icon: 'mute', run: breakMenu } : null,
+    isGame() && P.mode === 'live' ? { label: `Break mode · ${breakName()}`, sub: breakMode() === 'off' ? 'Lowers the sound in ads and shows the stats' : breaks.ready() ? 'Ready on this channel' : 'Getting to know this channel, about a minute of play', icon: 'mute', run: breakMenu } : null,
     P.rp && P.R.gameId && rSrc().kind === 'channel' ? { label: 'Not the game?', sub: 'Move this channel\'s replays by an hour', icon: 'hist', run: () => radio('The replay starts', [{ v: 1, l: 'Too early', sub: 'Start 1 hour later' }, { v: -1, l: 'Too late', sub: 'Start 1 hour earlier' }], null, (h) => { say(+h > 0 ? 'Moving the replay 1 hour later…' : 'Moving the replay 1 hour earlier…'); emitEvent({ type: 'not-the-game', session: P.s, source: P.R.source, hours: +h }); }) } : null,
     seg0()?.show ? { label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[seg0().mode] || 'Same as Account', icon: 'tipoff', run: introMenu } : null,
     film() ? { label: 'Who is that?', sub: 'The cast, and who is on screen', icon: 'user', key: 'W', run: whoSheet } : null,
@@ -1160,7 +1159,7 @@ function options(at) {
   ];
   menu('Options', rows, { at: at && at.x ? at : null });
 }
-export function breakMenu() { radio('Break mode', BREAKS, breakMode(), (v) => { saveSettings({ breakMode: v }); if (P) say(v === 'off' ? 'Break mode is off' : 'Break mode is on. Ready after about a minute of play', 4000); }); }
+export function breakMenu() { radio('Break mode', BREAKS, breakMode(), (v) => { saveSettings({ breakMode: v }); if (P) say(v === 'off' ? 'Break mode is off' : 'Break mode is on. It learns this channel in about a minute of play', 4000); }); }
 function connLine() {
   const u = P.src?.url || '';
   let h = ''; try { h = new URL(u).host; } catch { /* none */ }
@@ -1420,7 +1419,7 @@ export function panelHtml(g, { tab = dockTab, team = dockTeam, header = true } =
     : `<div class="gp-plate">${crest(g.away)}<b class="sc">${esc(g.score?.[0] ?? '–')}</b><div class="mid"><small>${esc(g.clock || '')}${g.delay ? ` · as aired · ${g.delay} s behind` : ''}</small></div><b class="sc">${esc(g.score?.[1] ?? '–')}</b>${crest(g.home)}</div>`;
   const tabs = [['box', 'Box score'], ['plays', 'Plays'], ['quarters', 'Quarters'], ['feeds', 'Feeds']].map(([k, l]) => `<button class="chip${tab === k ? ' sel' : ''}" data-gtab="${k}">${l}</button>`).join('');
   let body = '';
-  const latest = () => { const few = brk && innerHeight < 840, l = brk ? breakPlays(g.plays || []).filter((p) => !few || p.scoring) : g.plays || []; return l.length ? `<div class="gp-h">Latest ${few ? 'baskets' : 'plays'}</div><div class="gp-latest">${playsHtml(l.slice(0, brk ? 5 : 8), tell)}</div>` : ''; };
+  const latest = () => { const few = brk && innerHeight < 840, l = brk ? breakPlays(g.plays || []).filter((p) => !few || p.scoring) : g.plays || []; return l.length ? `<div class="gp-h">Latest ${few ? 'baskets' : 'plays'}</div><div class="gp-latest">${playsHtml(l.slice(0, brk ? 7 : 8), tell)}</div>` : ''; };
   // (in a break: the top scorer stands out, the bench is set apart, a 0 steps back)
   const top = (b) => { const i = b.cols.indexOf('PTS') + 1; return i ? Math.max(...b.rows.map((r) => +r[i] || 0)) : 0; };
   // in a break the five starters and the two who have played most off the bench, the rest a click away

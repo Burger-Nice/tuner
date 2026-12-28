@@ -136,6 +136,11 @@ export function runText(r, away, home) {
   const n = `${Math.max(r.away, r.home)}–${Math.min(r.away, r.home)}`;
   return `${r.away === r.home ? n : `${r.away > r.home ? away : home} ${n}`} ${r.start ? 'so far' : r.was === 'timeout' ? 'since the last timeout' : 'this quarter'}`;
 }
+/** The same as a lead and its score, so it isn't taken for the game's: ['', 'Grizzlies +3', '17–14 this quarter']. */
+export function runMargin(r, away, home) {
+  const d = r.away - r.home, when = runText(r, '', '').trim();
+  return ['', d ? `${d > 0 ? away : home} +${Math.abs(d)}` : 'All square', when];
+}
 /** What kind of break it is: "Warriors timeout", "Halftime". */
 export function stopName(p) {
   const t = p?.text || '';
