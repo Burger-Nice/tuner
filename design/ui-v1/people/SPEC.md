@@ -62,6 +62,11 @@ channels, on the three apps and in Windows' Ctrl K; picking one opens their page
 
 Not tried on the real TMDB: the test servers' people are made up.
 
+Independent design reviews of Search: fourteen. The last (28 Dec 2026): TV 8.6, Windows 8.5, iPhone 8.5. What moved the score: a misspelt name still
+finds the person, one steady line while people are looked up, known surnames right under a film of that name, air between the TV's rows. After it only
+faults were fixed (Ctrl K puts the exact film first too, the focus stays on Try again, "and 1 more"). Left for later, from that review: at most six
+films before people who stand last, "All N people" under the third on the iPhone, an Enter mark on Windows' top result.
+
 ## Which credits count (`people.js` `filmography`)
 
 - One card per title; two parts in it are both named. Left out: talk shows, news and "Self" (unless that is all there is), and

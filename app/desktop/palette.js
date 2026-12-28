@@ -68,8 +68,12 @@ function build() {
   const addPeople = () => { for (const x of ppl.slice(0, 3)) add(F.title(ppl), { icon: `<span class="who"><i>${esc(initials(x.name))}</i>${x.photo ? `<img src="${esc(x.photo)}" alt="" onerror="this.remove()">` : ''}</span>`, id: x.tmdb, title: x.name, sub: F.line(x), verb: 'Open', run: () => openWho(x) }); };
   if (at === 'first') addPeople();
   for (const ch of r.live.slice(0, 3)) add('Channels', { icon: tileOf(ch), title: `${ch.num ? `${ch.num} · ` : ''}${cleanCh(ch.name)}`, sub: nowLine(ch), verb: 'Watch', run: () => tune(ch), play: () => tune(ch), alt: { verb: 'Guide', run: () => go('live', { ch: ch.id }) } });
+  // (a film called exactly what he typed goes before them, as on the page)
+  const films = hold ? [] : found, exact = at === 'mid' && films.find((m) => F.fold(m.name) === F.fold(s));
+  const addFilm = (group, m) => add(group, { id: m.id, icon: m.poster ? `<img class="pp" src="${esc(m.poster)}" alt="">` : ic('film'), title: m.name, sub: [m.type === 'series' ? 'Series' : 'Movie', m.releaseInfo || m.year || '', m.genres?.slice?.(0, 2).join(' · ') || '', m.imdbRating ? `IMDb ${m.imdbRating}` : ''].filter(Boolean).join(' · '), verb: 'Open', run: () => openFilm(m) });
+  if (exact) addFilm('Top result', exact);
   if (at === 'mid') addPeople();
-  for (const m of hold ? [] : found.slice(0, 3)) add('Movies and series', { id: m.id, icon: m.poster ? `<img class="pp" src="${esc(m.poster)}" alt="">` : ic('film'), title: m.name, sub: [m.type === 'series' ? 'Series' : 'Movie', m.releaseInfo || m.year || '', m.genres?.slice?.(0, 2).join(' · ') || '', m.imdbRating ? `IMDb ${m.imdbRating}` : ''].filter(Boolean).join(' · '), verb: 'Open', run: () => openFilm(m) });
+  for (const m of films.filter((x) => x !== exact).slice(0, 3)) addFilm('Movies and series', m);
   if ((ads?.q === s && ads.asking) || hold) add('Movies and series', { icon: '<span class="spin"></span>', title: 'Asking your add-ons…', sub: '', verb: '', info: true });
   if (at === 'last') addPeople();
   const why = F.trouble(who), other = out.some((x) => x.group && x.group !== 'Pages' && !x.info);

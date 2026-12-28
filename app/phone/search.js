@@ -99,7 +99,7 @@ function drawRes() {
   const f = document.activeElement, had = box.contains(f) && idOf(f), x = box.querySelector('.sr-who .cards, .sr-pop .cards')?.scrollLeft || 0;   // (where the keyboard and the row were, kept over a redraw)
   const kept = () => {
     if (x) box.querySelector('.sr-who .cards, .sr-pop .cards')?.scrollTo({ left: x, behavior: 'instant' });
-    if (had) ([...box.querySelectorAll('button')].find((b) => idOf(b) === had) || (/^(askppl|addkey|late)$/.test(had) && box.querySelector(HIT)) || el.querySelector('#sr-q')).focus({ preventScroll: true });
+    if (had) ([...box.querySelectorAll('button')].find((b) => idOf(b) === had) || (had === 'askppl' ? box.querySelector('div.sr-slot') : had === 'slot' && box.querySelector('[data-act="askppl"]')) || (/^(askppl|addkey|late|slot)$/.test(had) && box.querySelector(HIT)) || el.querySelector('#sr-q')).focus({ preventScroll: true });
   };
   if (!q.trim()) { box.innerHTML = (recent() + popular() + missing()) || '<div class="note">A movie, a series, an actor or director, a team, or a channel by name or number.</div>'; return kept(); }
   const r = searchAll(q, 40);
@@ -108,7 +108,7 @@ function drawRes() {
   gs = nba.today.filter((g) => [g.home, g.away].some((t) => `${t.name} ${window.NBA.team(t.abbr)?.city || ''} ${t.abbr}`.toLowerCase().includes(n)));
   titles = F.byName(q, ads?.items || []).slice(0, 30);
   const names = [...titles.map((m) => m.name), ...chans.map((c) => cleanCh(c.name)), ...gs.flatMap((g) => [g.home.name, g.away.name])];
-  const ppl = people.now(q, ads?.items), who = whoRow(ppl, names), note = ads?.asking || (noProvider() && !anyStreamAddon()) ? null : F.note(q, ppl, names), at = who && stand.at;
+  const ppl = people.now(q, ads?.items), who = whoRow(ppl, names), note = ads?.asking || (noProvider() && !anyStreamAddon() && !ppl.failed) ? null : F.note(q, ppl, names), at = who && stand.at;
   const ch = chans.map((c, i) => { const p = onNow(guideNow(c)); return `<button class="sr-row" data-id="${esc(c.id)}" data-ch="${i}">${tileOf(c)}<span class="col"><b>${esc(cleanCh(c.name))}</b><small>${c.num ? `${c.num} · ` : ''}${p ? `${esc(programmeView(c, p).title)} · until ${hm(p.end)}` : 'Channel'}</small></span></button>`; }).join('');
   // (a film called exactly what he typed: the top result, as on the TV; only a game being played goes before it)
   const wait = !ads ? q.trim().length >= 3 : ads.q !== q.trim() || ads.asking;   // (the films' answer to this very text isn't here yet)
@@ -119,8 +119,8 @@ function drawRes() {
   if (ti && seen.q !== q.trim()) seen = { q: q.trim(), at: Date.now() };
   // One line over the films while the people are on their way, always as high: who they are when they come late, or why nobody does
   if (ti && !at && ppl.asking) looked = q.trim();
-  const slot = (h, act) => `<${act ? `button data-act="${act}"` : 'div'} class="sr-slot">${h}</${act ? 'button' : 'div'}>`;
-  const line = who || !(ti || gs.length || ch || best) ? '' : stand.at === 'late' && faces.length ? slot(`${faceOf(faces[0])}<b class="ellipsis">${esc(faces[0].name)}</b><small>${esc(faces.length > 1 ? `and ${faces.length - 1} more people` : faces[0].job || '')}</small>${ic('chevD')}`, 'late')
+  const slot = (h, act) => `<${act ? `button data-act="${act}"` : 'div tabindex="-1" data-act="slot"'} class="sr-slot">${h}</${act ? 'button' : 'div'}>`;
+  const line = who || !(ti || gs.length || ch || best) ? '' : stand.at === 'late' && faces.length ? slot(`${faceOf(faces[0])}<b class="ellipsis">${esc(faces[0].name)}</b><small>${esc(faces.length > 1 ? `and ${faces.length - 1} more${faces.length > 2 ? ' people' : ''}` : faces[0].job || '')}</small>${ic('chevD')}`, 'late')
     : note ? slot(`<span>${note[0]}</span>${ppl.asking ? '' : `<button class="ghost sm" data-act="${ppl.failed ? 'askppl' : 'addkey'}">${note[1]}</button>`}`)
     : ti && ppl.asking ? slot('<span class="spin"></span><span>Looking for actors and directors…</span>')
     : ti && looked === q.trim() && !faces.length && ppl.doneAt - seen.at > 1000 ? slot('<span>No actors or directors by that name.</span>') : '';
