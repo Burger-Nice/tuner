@@ -263,8 +263,8 @@ character again, "Not sure" on the picture as in the list with "Show a guess" un
 end so the names stay in line, the keys said in every paused state, a line where the full cast wasn't found, and the photo credit whole.
 
 The thirty-second (TV) led to: Back from the list always on "Who is that?", names that stay put when a button's label would have moved
-them (the keys' line says what the button does), the buttons gone while a name is picked, a list that keeps its height, "Show full cast"
-in line with the names, and the sources always "From …". Left: ▲ on the picture and ▶ in the list for a character (each is the free key there).
+them (the keys' line says what the button does), the buttons gone while a name is picked, and "Show full cast"
+in line with the names. Left: ▲ on the picture and ▶ in the list for a character (each is the free key there).
 
 **Windows first (26 Dec):** the owner chose to release Windows now and the TV once it reaches 8.5. The TV's part is left out of its app: built
 only with `-PwhoTv` (the build workflow's `who` input, for the emulator test), which also brings the library and the models.

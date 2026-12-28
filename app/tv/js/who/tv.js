@@ -6,7 +6,7 @@ import { shortAbout } from './cast.js';
 import { settings } from '../state.js';
 
 const WARM = 90;   // seconds of play before the cast's photos are read
-const TELL = { tvmaze: 'From TVmaze (CC BY-SA)', wikidata: 'From Wikidata, Wikipedia, Commons, TVmaze' };
+const TELL = { tvmaze: 'From TVmaze (CC BY-SA)', wikidata: 'Wikidata, Wikipedia, Commons, TVmaze' };
 let send = () => {}, query = async () => null, leave = () => {}, hold = () => '';
 /** o: { cmd, query: whoQuery, leave(then): closes the player, then calls then() } */
 export function wire(o) { send = (m) => o.cmd('who', m); query = o.query; leave = o.leave; hold = o.hold; }

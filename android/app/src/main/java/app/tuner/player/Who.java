@@ -481,7 +481,7 @@ final class Who {
         panel = new ListPanel(a, "Who is that?", true, WIDE);
         panel.countMore = panel.overHint = true;
         panel.countBeside();
-        panel.foot.setLines(2);   // (a photographer's name and the licence, whole)
+        panel.foot.setMaxLines(2);   // (a photographer's name and the licence, whole)
         ((LinearLayout.LayoutParams) panel.title.getLayoutParams()).setMarginStart(Ui.dp(2));   // (on the headings' edge)
         panel.foot.setTextSize(13);
         panel.foot.setTextColor(QUIET);
@@ -545,7 +545,7 @@ final class Who {
             if (main.isEmpty() && more.isEmpty() && full) items.add(said("Nobody else is listed for this title"));
             if (!full && !(main.isEmpty() && more.isEmpty())) {
                 ListPanel.Item g = new ListPanel.Item("Show full cast");
-                g.sub = "It can give away who else turns up"; g.chevron = true; g.indent = 46; g.data = "full"; g.cue = "Show full cast";
+                g.sub = "It can spoil who turns up"; g.chevron = true; g.indent = 46; g.data = "full"; g.cue = "Show full cast";
                 g.ok = () -> { full = true; int s = p.sel, t = p.top; fillRows(); p.sel = Math.min(s, p.total() - 1); p.top = t; while (p.sel < p.total() - 1 && p.itemAt(p.sel).disabled) p.sel++; foot(); p.render(); again(); draw(); };
                 items.add(g);
                 main.clear(); more.clear();
@@ -553,7 +553,7 @@ final class Who {
             if (!main.isEmpty()) { items.add(ListPanel.Item.heading((named.length() > 0 ? "Rest of the cast" : "The cast") + " · " + main.size())); items.addAll(main); }
             if (!more.isEmpty() && !guests) {
                 ListPanel.Item g = new ListPanel.Item("Show this episode's guests");
-                g.sub = "It can give away who turns up"; g.chevron = true; g.indent = 46; g.data = "guests"; g.cue = more.size() + (more.size() > 1 ? " guests" : " guest");
+                g.sub = "It can spoil who turns up"; g.chevron = true; g.indent = 46; g.data = "guests"; g.cue = more.size() + (more.size() > 1 ? " guests" : " guest");
                 g.ok = () -> { guests = true; int s = p.sel; fillRows(); p.sel = Math.min(s + 1, p.total() - 1); foot(); p.render(); };
                 items.add(g);
             }

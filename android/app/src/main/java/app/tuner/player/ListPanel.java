@@ -170,7 +170,7 @@ class ListPanel extends Overlay {
         if (foot.getVisibility() == View.VISIBLE) h -= Ui.dp(countMore ? 25 : 30) + foot.getPaddingBottom();
         h -= Ui.dp(extraDp);
         for (Item it : fixed) h -= Ui.dp(it.height + 10);
-        if (foot.getVisibility() == View.VISIBLE && (countMore || foot.getLineCount() > 1)) h -= Ui.dp(20 * (countMore ? 1 : foot.getLineCount() - 1));   // (countMore: always two lines, so nothing moves with the focus)
+        if (foot.getVisibility() == View.VISIBLE && foot.getLineCount() > 1) h -= Ui.dp(20 * (foot.getLineCount() - 1));
         return h;
     }
 
