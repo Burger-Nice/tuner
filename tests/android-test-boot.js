@@ -264,6 +264,8 @@ window.TUNER_TEST = true;
         check('break mode: Back takes the game back, still in the player', again?.small && waved && !waved.small && waved.volume === 1 && state()?.watching, { b: JSON.stringify(waved) });
         await wait(4000);
         check('break mode: and the rest of that break is left alone', !(await ask(() => true, 3000))?.small);
+        await press(['RIGHT'], 'player-break-again', 1500);
+        check('break mode: the panel key quiets the ads again', !!(await ask((b) => b.small && b.volume <= 0.11, 4000))?.small);
         PL.playerCommand('break-mode', 'off');
         await brk('on=0');
         for (let k = 0; k < 3 && state()?.watching; k++) await press(['BACK'], 'player-break-closed', 1500);

@@ -17,6 +17,7 @@ import android.widget.TextView;
 
 import com.getcapacitor.JSObject;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.LinkedHashMap;
@@ -65,6 +66,7 @@ final class BreakMode {
     /** Another channel, or the player is left: everything back at once. */
     void drop() {
         boolean was = brk.on;
+        held = false;
         brk.reset();
         if (was) out(true);
     }
@@ -76,9 +78,21 @@ final class BreakMode {
         if (brk.on) main.post(() -> {
             if (!brk.on || panel != null) return;
             if (a.panelOpen()) { hideNote(); move(false, false); }
-            else { brk.wave(); out(false); state("waved"); }
+            else { brk.wave(); held = true; out(false); a.showText("Full picture and sound until the next break", 3500); state("waved"); }
         });
     }
+    private boolean held;             // he took the game back, and the ads are still on
+    /** ▶ in a break he took the game back from: the ads quiet once more. False when there is nothing to quiet. */
+    boolean again() {
+        if (!held || !brk.again(SystemClock.elapsedRealtime())) return false;
+        held = false;
+        sound(level(), 700);
+        shrink();
+        state("again");
+        return true;
+    }
+    /** The clock when play stopped, or the one the panel has. */
+    String clock(String now) { return why != null && BreakWatch.name(why).endsWith("imeout") ? why.label() : now; }
     private void hideNote() { if (note != null) note.setVisibility(View.GONE); noteNow = ""; }
 
     private final Runnable tick = this::tick;
@@ -140,8 +154,9 @@ final class BreakMode {
         if (!b.known()) return;
         BreakWatch.At at = a.breakAt();
         int r = brk.step(SystemClock.elapsedRealtime(), seen, at.stop != null, a.breakSynced(), at.resumed(a.breakMoment(), a.breakSlack()));
+        if (seen == BreakWatch.THERE) held = false;
         if (r == BreakWatch.Break.IN) in();
-        else if (r == BreakWatch.Break.OUT) { out(false); state("out"); }
+        else if (r == BreakWatch.Break.OUT) { out(false); a.showText("The game is back", 2200); state("out"); }
         else if (r == BreakWatch.Break.LOST) { b.reset(); out(false); state("lost"); }
         else if (brk.on) { shrink(); if (panel != null) write(); if (vol == volTo) a.volume(vol); }   // (ESPN's word can come later than the break; a panel he had open can close; a reconnect can be a new player)
     }
@@ -156,6 +171,8 @@ final class BreakMode {
     /** The picture beside the game panel, unless he has a panel of his own open. */
     private void shrink() {
         if (panel != null || a.panelOpen()) return;
+        Espn.Play now = a.breakAt().stop;
+        if (now != null) why = now;
         panel = new GamePanel(a, 0);
         a.show(panel);
         move(true, false);
@@ -233,23 +250,99 @@ final class BreakMode {
         JSONObject aw = g == null ? null : g.optJSONObject("away"), hm = g == null ? null : g.optJSONObject("home");
         String run = aw == null || hm == null || g.optBoolean("hidden") ? "" : BreakWatch.runText(BreakWatch.runBefore(plays, stop), aw.optString("name"), hm.optString("name"));
         String who = run.isEmpty() ? "" : String.join("    ", BreakWatch.scorersBefore(plays, stop));
-        String name = BreakWatch.name(stop), at = name.endsWith("imeout") ? stop.label() : "", quiet = ("silent".equals(mode) ? "The ads are silent" : "The ads play softly") + " until the game is back.";
-        String all = name + at + run + who + quiet;
+        String name = BreakWatch.name(stop) + ("silent".equals(mode) ? " · ads silent" : " · ads quiet");
+        JSONArray stats = g == null || g.optBoolean("hidden") ? null : g.optJSONArray("teamStats");
+        String all = name + run + who + stats;
         if (all.equals(noteNow)) return;
         noteNow = all;
         note.removeAllViews();
-        LinearLayout top = new LinearLayout(a);
-        top.addView(Ui.text(a, name, 26, Ui.T1, Ui.outfit700));
-        TextView c = Ui.text(a, at, 16, Ui.T2, Ui.inter600);
-        c.setPadding(Ui.dp(10), 0, 0, 0);
-        top.addView(c);
-        note.addView(top);
-        if (!run.isEmpty()) { TextView t = Ui.line(a, run, 21, Ui.T1, Ui.outfit700); t.setPadding(0, Ui.dp(8), 0, 0); note.addView(t); }
-        if (!who.isEmpty()) { TextView w = Ui.line(a, who, 16, Ui.T2, Ui.inter600); Ui.tabular(w); w.setPadding(0, Ui.dp(4), 0, 0); note.addView(w); }
-        TextView q = Ui.text(a, quiet, 16, Ui.T2, Ui.inter500);
-        q.setPadding(0, Ui.dp(10), 0, 0);
-        note.addView(q);
+        if (run.isEmpty()) note.addView(Ui.line(a, name, 26, Ui.T1, Ui.outfit700));
+        else {
+            note.addView(Ui.line(a, name, 16, Ui.T2, Ui.outfit700));
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*?\\d–\\d+) (.*)$").matcher(run);
+            LinearLayout top = new LinearLayout(a);
+            top.setPadding(0, Ui.dp(2), 0, 0);
+            boolean two = m.matches();
+            top.addView(Ui.line(a, two ? m.group(1) : run, 32, Ui.T1, Ui.outfit700));
+            TextView c = Ui.line(a, two ? m.group(2) : "", 17, Ui.T2, Ui.inter600);
+            c.setPadding(Ui.dp(10), 0, 0, 0);
+            top.addView(c);
+            note.addView(top);
+        }
+        if (!who.isEmpty()) { TextView w = Ui.line(a, who, 17, Ui.T1, Ui.inter600); Ui.tabular(w); w.setPadding(0, Ui.dp(4), 0, 0); note.addView(w); }
+        if (stats != null && aw != null && hm != null) compare(stats, aw, hm);
     }
+    /** The teams side by side: counts as pips, shooting as a bar to 100, growing from the middle in the teams' colours. */
+    private static final String[][] LINES = { { "timeoutsLeft", "7", "Timeouts left" }, { "teamFouls", "5", "Team fouls" }, { "fieldGoalPct", "100", "Field goal %" } };
+    private void compare(JSONArray stats, JSONObject aw, JSONObject hm) {
+        int[] c = tellApart(aw, hm);
+        boolean first = true;
+        for (String[] l : LINES) for (int i = 0; i < stats.length(); i++) {
+            JSONObject x = stats.optJSONObject(i);
+            if (x == null || !l[0].equals(x.optString("key"))) continue;
+            LinearLayout r = new LinearLayout(a);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            int full = Integer.parseInt(l[1]);
+            r.addView(side(first ? aw.optString("abbr") : "", x.optString("away"), false));
+            r.addView(new Meter(a, x.optString("away"), full, c[0], true), new LinearLayout.LayoutParams(0, Ui.dp(6), 1));
+            TextView n = Ui.line(a, l[2], 15, Ui.T2, Ui.inter600);
+            n.setGravity(Gravity.CENTER);
+            r.addView(n, new LinearLayout.LayoutParams(Ui.dp(118), -2));
+            r.addView(new Meter(a, x.optString("home"), full, c[1], false), new LinearLayout.LayoutParams(0, Ui.dp(6), 1));
+            r.addView(side(first ? hm.optString("abbr") : "", x.optString("home"), true));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(26));
+            if (first) lp.topMargin = Ui.dp(8);
+            note.addView(r, lp);
+            first = false;
+        }
+    }
+    private View side(String abbr, String v, boolean right) {
+        LinearLayout l = new LinearLayout(a);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = Ui.text(a, abbr, 14, Ui.T2, Ui.inter700), n = Ui.text(a, v, 18, Ui.T1, Ui.inter700);
+        Ui.tabular(n);
+        n.setGravity(Gravity.CENTER);
+        t.setGravity(right ? Gravity.END : Gravity.START);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(Ui.dp(42), -2), np = new LinearLayout.LayoutParams(Ui.dp(36), -2);
+        l.addView(right ? n : t, right ? np : tp);
+        l.addView(right ? t : n, right ? tp : np);
+        return l;
+    }
+    private static final class Meter extends View {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int full, color; private final boolean left; private float v;
+        Meter(android.content.Context c, String v, int full, int color, boolean left) {
+            super(c);
+            try { this.v = Math.max(0, Math.min(full, Float.parseFloat(v))); } catch (NumberFormatException e) { this.v = 0; }
+            this.full = full; this.color = color; this.left = left;
+        }
+        @Override protected void onDraw(android.graphics.Canvas cv) {
+            float w = getWidth(), h = getHeight(), r = h / 2;
+            if (full > 10) {
+                p.setColor(Ui.S3); cv.drawRoundRect(0, 0, w, h, r, r, p);
+                p.setColor(color); float x = w * v / full; cv.drawRoundRect(left ? w - x : 0, 0, left ? w : x, h, r, r, p);
+                return;
+            }
+            float gap = Ui.dp(3), one = (w - gap * (full - 1)) / full;
+            for (int i = 0; i < full; i++) { float x = i * (one + gap); if (left) x = w - x - one; p.setColor(i < v ? color : Ui.S3); cv.drawRoundRect(x, 0, x + one, h, r, r, p); }
+        }
+    }
+    /** One colour each that can be told apart on the dark, bright enough for a thin line (as app/desktop/player.js). */
+    private static int[] tellApart(JSONObject aw, JSONObject hm) {
+        int[] best = null;
+        double far = -1;
+        for (String i : new String[] { "p", "a" }) for (String j : new String[] { "p", "a" }) {
+            int x = Ui.parse(aw.optString(i), 0xFF918BA7), y = Ui.parse(hm.optString(j), 0xFF918BA7);
+            if (apart(x, 0xFF1C1926) < 95 || apart(y, 0xFF1C1926) < 95) continue;
+            double f = Math.min(160, apart(x, y));
+            if (f > far) { far = f; best = new int[] { x, y }; }
+        }
+        if (best == null) best = new int[] { 0xFF918BA7, Ui.T1 };
+        for (int k = 0; k < 2; k++) while (apart(best[k], 0xFF1C1926) < 190) best[k] = lift(best[k]);
+        return best;
+    }
+    private static double apart(int x, int y) { int r = (x >> 16 & 255) - (y >> 16 & 255), g = (x >> 8 & 255) - (y >> 8 & 255), b = (x & 255) - (y & 255); return Math.sqrt(r * r + g * g + b * b); }
+    private static int lift(int c) { int o = 0xFF; for (int s = 16; s >= 0; s -= 8) { int v = c >> s & 255; o = o << 8 | Math.min(255, Math.round(v * 1.1f + 4)); } return o; }
 
     void state(String what) {   // (the emulator test reads it)
         JSObject e = a.event("break-state");

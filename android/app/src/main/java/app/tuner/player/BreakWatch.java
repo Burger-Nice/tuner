@@ -162,7 +162,7 @@ final class BreakWatch {
         if (stop == null) return out;
         List<Map.Entry<String, Integer>> l = new java.util.ArrayList<>(run.entrySet());
         l.sort((a, b) -> b.getValue() - a.getValue());
-        for (int i = 0; i < Math.min(3, l.size()); i++) out.add(l.get(i).getKey().replaceFirst("^(\\S)\\S*\\s+", "$1. ") + " " + l.get(i).getValue());
+        for (int i = 0; i < Math.min(3, l.size()); i++) out.add(l.get(i).getKey().replaceFirst("^(\\S)\\S*\\s+", "$1. ") + " " + l.get(i).getValue() + " pts");
         return out;
     }
     private static final java.util.regex.Pattern WHOSE = java.util.regex.Pattern.compile("^(.+?)\\s+(?:full |short |regular |\\S*20\\S*(?: second| sec\\.?)? )?timeout", java.util.regex.Pattern.CASE_INSENSITIVE);
@@ -193,6 +193,8 @@ final class BreakWatch {
         void reset() { on = false; waved = false; goneAt = -1; blindAt = -1; since = 0; }
         /** He took the game back himself: not again until the bar has been seen. */
         void wave() { on = false; waved = true; }
+        /** He wants it quiet after all, with the bar still gone. */
+        boolean again(long now) { if (on || !waved) return false; waved = false; on = true; since = now; blindAt = -1; return true; }
         /**
          * After each look. IN: the break starts; OUT: it ends; LOST: it ends because the bar should have been back (learn it
          * again). seen: Bar.look's answer; stopped: ESPN agrees; synced: its moment is matched, not guessed; resumed: ESPN has

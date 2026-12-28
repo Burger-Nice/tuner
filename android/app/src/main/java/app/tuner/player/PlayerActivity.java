@@ -1482,6 +1482,7 @@ public class PlayerActivity extends AppCompatActivity {
 
     /** ▶: the game on this channel; else the live games; else what's on. */
     private void right() {
+        if (breaks.again()) return;
         if (gameLinked) { show(new GamePanel(this, 0)); return; }
         if (liveGames.length() > 0) { openLiveGames(); return; }
         openInfo();
@@ -1610,7 +1611,7 @@ public class PlayerActivity extends AppCompatActivity {
                 closeOverlay();
                 showText("Score on picture: " + (bugOn() ? "On" : "Off"), 1800);
             }));
-            if (gameLinked) items.add(row("Break mode", "Quiets and shrinks the ads, shows the stats", "off".equals(breaks.mode()) ? "Off" : "silent".equals(breaks.mode()) ? "Silent" : "Quiet", "score", () -> {
+            if (gameLinked) items.add(row("Break mode", "Turns the ads down and shows the stats", "off".equals(breaks.mode()) ? "Off" : "silent".equals(breaks.mode()) ? "Silent" : "Quiet", "score", () -> {
                 String bm = "off".equals(breaks.mode()) ? "quiet" : "quiet".equals(breaks.mode()) ? "silent" : "off";
                 JSObject ev = event("setting");   // the same choice as Account > NBA > Break mode
                 ev.put("key", "breakMode");
