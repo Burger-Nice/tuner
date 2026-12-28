@@ -36,7 +36,13 @@ process.on('uncaughtException', (e) => console.log(`error: ${e && e.stack}`));
   const seen = new Set();
   const start = Date.now();
   let lastFront = 0;
+  let lastAlive = 0, lost = 0;
   while (Date.now() - start < 2400000) {   // (40 min: the emulator step has 45; the skip checks play real minutes)
+    // the emulator itself can crash: then nothing more will come, and waiting out the 40 minutes says nothing either
+    if (Date.now() - lastAlive > 15000) {
+      lastAlive = Date.now();
+      try { adb('shell', 'true'); lost = 0; } catch { if (++lost >= 4) { console.log('FAIL the emulator is gone (it crashed): run it again'); process.exit(1); } }
+    }
     let reports = [];
     try { reports = await (await fetch('http://127.0.0.1:8899/_reports')).json(); } catch {}
     // Until the app's first report: the emulator's home screen can come up over the app at start, and a WebView in the
