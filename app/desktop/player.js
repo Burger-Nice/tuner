@@ -747,7 +747,7 @@ function hintLine() {
   const H = {
     episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W Cast · ? All shortcuts',
     film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W Cast · ? All shortcuts',
-    game: 'Space Pause · End Back to live · G Game panel · P Mini player · PgUp PgDn Feeds · ? All shortcuts',
+    game: `Space Pause · End Back to live · ${breaks.active() ? 'G Back to the game' : 'G Game panel'} · P Mini player · PgUp PgDn Feeds · ? All shortcuts`,
     live: 'PgUp PgDn Zap · 0–9 Channel · L Channels · F Full screen · P Mini player · ? All shortcuts',
     replay: 'Space Pause · ← → 1 min · End Back to live · G Game panel · ? All shortcuts',
   };
@@ -856,7 +856,7 @@ function draw() {
   const tb = titleBlock();
   const [c1, c2] = corner();
   const chip = skipChipHtml();
-  const html = `<div class="pass pv-layer${uiUp || M?.pause || P.err ? ' up' : ''}${P.dim ? ' dim' : ''}${layout.docked ? ' docked' : ''}${layout.fs ? ' fs' : ''}${M?.pause && who.state()?.names.length ? ' names' : ''}${document.body.classList.contains('who-side') && pictureRect()?.y >= ABOVE ? ' beside' : ''}">
+  const html = `<div class="pass pv-layer${uiUp || M?.pause || P.err ? ' up' : ''}${P.dim ? ' dim' : ''}${layout.docked ? ' docked' : ''}${breaks.active() && !layout.mini ? ' brk' : ''}${layout.fs ? ' fs' : ''}${M?.pause && who.state()?.names.length ? ' names' : ''}${document.body.classList.contains('who-side') && pictureRect()?.y >= ABOVE ? ' beside' : ''}">
     <div class="nohit pv-scrim-t"></div><div class="nohit pv-scrim-b"></div>
     <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span></div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
     <div class="pv-corner"><b>${c1}</b><span>${c2 || ''}</span></div>
@@ -1126,7 +1126,7 @@ function options(at) {
     P.mode === 'vod' && !P.R ? { label: `Speed · ${M?.speed || 1}×`, icon: 'fwd', key: '[ ]', run: () => radio('Speed', SPEEDS.map((x) => ({ v: x, l: `${x}×` })), M?.speed || 1, (x) => { mset('speed', +x); if (M) M.speed = +x; }) } : null,
     { label: `Picture size · ${P.fill ? 'Fill' : 'Fit'}`, icon: 'full', run: () => { P.fill = !P.fill; mset('panscan', P.fill ? 1 : 0); } },
     isGame() ? { label: 'Sync', sub: 'Match the score to the clock on the picture', icon: 'tipoff', run: syncMenu } : null,
-    isGame() ? { label: layout.docked ? 'Hide the game panel' : 'Game panel', icon: 'panel', key: 'G', run: () => dock() } : null,
+    isGame() ? { label: breaks.active() ? 'Back to the game' : layout.docked ? 'Hide the game panel' : 'Game panel', icon: 'panel', key: 'G', run: () => dock() } : null,
     isGame() && P.mode === 'live' ? { label: `Break mode · ${breakName()}`, sub: 'Quiet ads, the game small beside the stats', icon: 'mute', run: breakMenu } : null,
     P.rp && P.R.gameId && rSrc().kind === 'channel' ? { label: 'Not the game?', sub: 'Move this channel\'s replays by an hour', icon: 'hist', run: () => radio('The replay starts', [{ v: 1, l: 'Too early', sub: 'Start 1 hour later' }, { v: -1, l: 'Too late', sub: 'Start 1 hour earlier' }], null, (h) => { say(+h > 0 ? 'Moving the replay 1 hour later…' : 'Moving the replay 1 hour earlier…'); emitEvent({ type: 'not-the-game', session: P.s, source: P.R.source, hours: +h }); }) } : null,
     seg0()?.show ? { label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[seg0().mode] || 'Same as Account', icon: 'tipoff', run: introMenu } : null,

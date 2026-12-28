@@ -1185,7 +1185,8 @@ body.playing #dk-tbar { background: #0b0a10; }
 .pv-msg .act { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
 /* Break mode: the stats get the bigger half and the ads the smaller; what it says is under the picture, above the
    controls, which take its place in a low window */
-body.brk { --dock: max(400px, 46vw); }
+body.brk { --dock: clamp(400px, 100vw - 800px, 46vw); }   /* (the controls' row needs 800) */
+.pv-layer.brk > .pv-corner { display: none; }   /* (the panel has the score) */
 .pv-break { position: absolute; left: 48px; right: 32px; top: calc(var(--ph) + 28px); }
 .pv-layer.up .pv-break { visibility: var(--bk, hidden); }
 .pv-break b { display: block; font: 700 32px/36px var(--a-font-display); }
