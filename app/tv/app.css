@@ -304,6 +304,7 @@ input.field[readonly]{caret-color:transparent}
 ol.sf-steps{padding-left:28px;font-size:18px;line-height:26px}
 ol.sf-steps li{color:var(--a-text-2);margin-bottom:12px}
 ol.sf-steps li.on{font-size:21px;line-height:29px}
+.ad-full [role=status]~[data-step] .sf-wait{top:328px}
 .sf-wait .btn2+.btn2{margin-left:6px}
 .sf-bang{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#FF8F8F;color:#14101F;font:800 17px/24px var(--a-font-text)}
 .sf-steps li b{color:inherit}
@@ -319,21 +320,26 @@ ol.sf-steps li.on{font-size:21px;line-height:29px}
 .sf-phone .b{stroke:var(--a-pink);stroke-width:22}
 .sf-ask{display:block;margin-bottom:8px;font:600 21px/29px var(--a-font-text);color:var(--a-text-1)}
 .sf-sub{font:500 15px/20px var(--a-font-text);color:var(--a-text-2)}
-.sf-tv{left:654px;top:112px;width:220px;height:126px;box-sizing:border-box;border-radius:10px;border:4px solid var(--a-text-3);background:var(--a-bg-0)}
+.sf-tv{left:654px;top:156px;width:220px;height:126px;box-sizing:border-box;border-radius:10px;border:4px solid var(--a-text-3);background:var(--a-bg-0)}
 .sf-tv b{position:absolute;inset:0;display:grid;place-items:center;font:700 72px/1 var(--a-font-display);color:var(--a-text-1)}
-.sf-tv i{position:absolute;inset:-4px;border-radius:10px;opacity:0;box-shadow:0 0 56px 14px var(--one)}
-.sf-tv i+i{box-shadow:0 0 56px 14px var(--two)}
+.sf-tv i{position:absolute;inset:-4px;border-radius:10px}
+.sf-tv em{position:absolute;inset:0;display:grid;place-items:center;opacity:0;font:700 34px/1 var(--a-font-display);color:var(--a-text-1)}
+.sf-tv u{position:absolute;left:46px;top:47px;width:24px;height:24px;border-radius:50%;background:var(--a-text-1);opacity:.25}
+.sf-tv u+u{left:94px}
+.sf-tv u+u+u{left:142px}
 .sf-tv.both i{opacity:.8;box-shadow:-26px 0 56px 4px var(--one)}
 .sf-tv.both i+i{box-shadow:26px 0 56px 4px var(--two)}
 /* (as the lights do it: each colour 1.8 s; or blue, gold, blue in half a second or a second each) */
-.sf-tv.slow i{animation:sf-pulse 1.8s linear 1 both}
-.sf-tv.slow i+i{animation-delay:1.8s}
+.sf-tv.slow em{animation:sf-pulse 1.8s linear 1 both}
+.sf-tv.slow em+em{animation-delay:1.8s}
 .sf-tv.three{--p:.5s}
 .sf-tv.three.slower{--p:1s}
-.sf-tv.three i{animation:sf-pulse var(--p) linear 1 both,sf-pulse var(--p) linear calc(2*var(--p)) 1 forwards}
-.sf-tv.three i+i{animation:sf-pulse var(--p) linear var(--p) 1 both}
+.sf-tv.three u{animation:sf-dot var(--p) linear 1 both}
+.sf-tv.three u+u{animation-delay:var(--p)}
+.sf-tv.three u+u+u{animation-delay:calc(2*var(--p))}
+@keyframes sf-dot{0%{opacity:.25}16%,100%{opacity:1}}
 @keyframes sf-pulse{0%{opacity:0}16%,60%{opacity:.85}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.sf-tv i{animation:none!important;opacity:.8;box-shadow:-26px 0 56px 4px var(--one)}.sf-tv i+i{box-shadow:26px 0 56px 4px var(--two)}}
+@media (prefers-reduced-motion:reduce){.sf-tv em,.sf-tv u{animation-timing-function:step-end!important}}
 .sf-gone{margin-top:4px;padding-left:32px;font:500 18px/26px var(--a-font-text);color:var(--a-text-2)}
 li .sf-gone{padding-left:0}
 .sf-gone b{color:var(--a-text-1);font-weight:650}

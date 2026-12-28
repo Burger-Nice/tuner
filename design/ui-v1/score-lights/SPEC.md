@@ -51,6 +51,8 @@ flash itself hasn't been seen there yet (section 5).
 - None of the ways seen: one `lights-dark` report for each, with codes and names only (way, style, power, mode, whether the
   TV says its lamps took the colour).
 - A lamp can't show grey, only a paler light, so the team's colour goes out at full strength in the same hue (`Cheer.lamp`).
+- The sheet draws no colours while it asks: Ambilight follows the picture, so a glow drawn on the screen could tint the wall
+  and earn a false Yes. The little TV says the colour's name, or lights a dot for each flash. Its glow comes once the lights work.
 
 ## 4. The glow (`Glow.java`)
 

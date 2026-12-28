@@ -526,6 +526,7 @@ public class TunerPlayerPlugin extends Plugin {
     public void startPhonePage(PluginCall call) {
         String token = call.getString("token", ""), code = call.getString("code", ""), kind = call.getString("kind", "link");
         Integer port = call.getInt("port", 8790);
+        PhonePage.turn(call.getString("turn", ""));
         Context ctx = getContext();
         new Thread(() -> {
             try {

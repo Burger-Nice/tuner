@@ -79,13 +79,13 @@ module.exports = async ({ p, shot, key, log }) => {
   await pick('lights'); await key('Enter'); await p.waitForTimeout(500); await tell('asked');
   await ev(() => { window.__tv = 'ok'; dispatchEvent(new Event('focus')); }); await p.waitForTimeout(600);
   await key('Escape'); await p.waitForTimeout(400);
-  ok('connected behind the TV’s box, the event missed: found when Rapt is in front again', (await val()) === 'Ambilight' && !(await ev(() => document.querySelector('.ad-full'))));
+  ok('connected behind the TV’s box, the event missed: found when Rapt is in front again', (await val()) === 'Ambilight, not working yet' && !(await ev(() => document.querySelector('.ad-full'))));
   // (missed the asked event too)
   await ev(() => { window.__tv = 'pair'; }); await pick('edge'); await key('Enter'); await p.waitForTimeout(300);
   await pick('lights'); await key('Enter'); await p.waitForTimeout(500); await tell('here');
   await ev(() => { window.__tv = 'ok'; dispatchEvent(new Event('focus')); }); await p.waitForTimeout(600);
   await key('Escape'); await p.waitForTimeout(400);
-  ok('connected with every event missed: found too', (await val()) === 'Ambilight' && !(await ev(() => document.querySelector('.ad-full'))));
+  ok('connected with every event missed: found too', (await val()) === 'Ambilight, not working yet' && !(await ev(() => document.querySelector('.ad-full'))));
   // a question stays while the phone only reloads, and goes when it moves on
   await ev(() => { window.__tv = 'pair'; }); await pick('lights'); await key('Enter'); await p.waitForTimeout(500); await tell('here');
   await glow(); await p.waitForTimeout(400); await tell('here');
@@ -111,7 +111,7 @@ module.exports = async ({ p, shot, key, log }) => {
   const ph = await ctx.newPage(), sent = []; let tv = 'ok';
   await ph.route('http://192.168.1.23:8790/**', (r) => {
     const u = new URL(r.request().url()).pathname, b = r.request().postDataJSON?.() || {};
-    if (r.request().method() === 'GET') return r.fulfill({ contentType: 'text/html', body: html.replace('__TOKEN__', u.slice(1)).replace('__KIND__', 'lights') });
+    if (r.request().method() === 'GET') return r.fulfill({ contentType: 'text/html', body: html.replace('__TOKEN__', u.slice(1)).replace('__KIND__', 'lights').replace('__TURN__', 'turn blue, then gold') });
     sent.push([u, b]);
     if (u === '/code' && b.code !== '482193') return r.fulfill({ status: 423, json: { error: 'x' } });
     if (u === '/code') return r.fulfill({ json: { token: 'Tok0en123' } });

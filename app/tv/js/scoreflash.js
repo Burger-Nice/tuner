@@ -29,6 +29,7 @@ export function flashMenu(draw) {
 
 const on = (draw, fresh) => { saveSettings({ scoreFlash: 'lights', lightsPaired: true }); draw(); lightsSheet(draw, fresh); };
 const glow = (draw) => { saveSettings({ scoreFlash: 'edge' }); draw(); tryFlash(); };
+const UNSEEN = { lightsWay: undefined, lightsSlow: undefined };   // (no way of giving the colours has been seen on the wall)
 const ask = (what, o = {}) => native.lights({ what, ...o }).catch(() => ({ state: 'refused', text: 'The lights didn’t work' }));
 const hush = () => { const t = document.getElementById('toast'); if (t) t.hidden = true; };   // (what comes next says it)
 let settingUp = false;   // (picked again while the lights are still being looked for)
@@ -39,7 +40,7 @@ async function setUp(draw, again = false) {
   const r = await ask('find');
   settingUp = false;
   if (r.state === 'ok') { hush(); return on(draw); }
-  if (r.state === 'pair') { hush(); saveSettings({ lightsPaired: false }); return phoneSheet(draw); }
+  if (r.state === 'pair') { hush(); saveSettings({ lightsPaired: false, ...UNSEEN }); return phoneSheet(draw); }
   hush();
   confirmMenu({ title: 'Couldn’t reach the TV’s lights', text: again ? 'Unplug the TV for a minute, then try once more. Some Philips TVs don’t let apps in. The edge glow works on any TV.' : 'Check that Ambilight is on in the TV’s settings, then try again. The edge glow works on any TV, around the picture.', yes: flashMode() === 'edge' ? 'Keep the edge glow' : 'Use the edge glow', alt: flashMode() === 'edge' ? '' : 'Not now', no: 'Try again', onYes: () => glow(draw), onAlt: () => {}, onNo: () => setUp(draw, true), risky: true });
 }
@@ -53,7 +54,7 @@ async function phoneSheet(draw) {
   const [{ full }, { qrSvg }] = await Promise.all([import('./screens/addons.js'), import('./qr.js')]);
   const token = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join('');
   const code = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-  const start = () => native.phone.start({ token, code: c, port: 8790, kind: 'lights' });
+  const start = () => native.phone.start({ token, code: c, port: 8790, kind: 'lights', turn: turning().turn });
   let c = code(), addr = '', note = '', fresh = false, noNet = false, at = 'wait', off = null, open = true, sure = null;
   const LINE = {
     wait: ['Waiting for your phone', 'This closes in 10 minutes, or when you go back'],
@@ -141,45 +142,53 @@ const word = (rgb) => {
   const h = 60 * (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4);
   return h < 14 ? 'red' : h < 36 ? 'orange' : h < 66 ? 'gold' : h < 165 ? 'green' : h < 195 ? 'light blue' : h < 255 ? 'blue' : h < 310 ? 'purple' : h < 340 ? 'pink' : 'red';
 };
+// what the wall should do, in words: "turn blue, then gold"
+const turning = () => {
+  const c = colours(), one = word(lamp(c.one)), two = word(lamp(c.two)), t = one === two ? 'your team’s colours' : `${one}, then ${two}`;
+  return { turn: `turn ${t}`, turned: `turned ${t}`, names: one === two ? ['1', '2'] : [one, two].map((n) => n[0].toUpperCase() + n.slice(1)) };
+};
 async function lightsSheet(draw, fresh = false) {
   const { full } = await import('./screens/addons.js');
-  const c = colours(), one = word(lamp(c.one)), two = word(lamp(c.two)), turn = one === two ? 'turn your team’s colours' : `turn ${one}, then ${two}`, turned = one === two ? 'turned your team’s colours' : `turned ${one}, then ${two}`;
+  const c = colours(), { turn, turned, names } = turning();
   // (way and slow are kept, here and in the native side, only once they were seen: a sheet closed halfway changes nothing)
   const seen = () => Number.isInteger(settings().lightsWay);
-  let at = '', way = 0, open = true, said = '', count = 0, skip = null, busy = false, more = false, failed = 0, slow = !!settings().lightsSlow, slowed = false;
+  let at = '', way = 0, open = true, said = '', count = 0, skip = null, busy = false, more = false, failed = 0, first = fresh, keeping = false, slow = !!settings().lightsSlow, slowed = false;
   const facts = [], MISSED = 'The colours showed, but not as flashes';
-  const ov = full('<div data-step></div>', { onClose: () => { open = false; draw(); } });
+  const ov = full('<div class="abs t-head" role="status" style="left:48px;top:108px"></div><div data-step></div>', { onClose: () => { open = false; draw(); } });
   const step = ov.el.querySelector('[data-step]');
+  const head = ov.el.querySelector('.t-head');   // (one heading for all the steps, so a screen reader says each new one)
   const btn = (act, l) => `<span class="btn2 sm fx" role="button" tabindex="-1" data-act="${act}">${l}</span>`;
+  // The drawing shows no colours while the real lights are asked about: Ambilight follows the picture, so a glow drawn here
+  // could tint the wall by itself. It says the colour's name, or lights a dot for each flash.
   // counting: OK starts at once. While the lights run, OK asks for them once more
-  const soon = (what) => (count ? { l: 'Get ready', acts: btn('now', 'Start now'), f: 'now', tv: `<b class="sf-n">${count}</b>` } : { l: more ? 'Once more after this' : 'Watch the wall', acts: btn(what, what === 'again' ? 'Show again' : 'Flash again'), f: what, tv: '<i></i><i></i>', glow: what === 'again' ? 'slow' : slow ? 'three slower' : 'three' });
+  const soon = (what) => (count ? { l: 'Get ready', acts: btn('now', 'Start now'), f: 'now', tv: `<b class="sf-n">${count}</b>` } : { l: more ? 'Once more after this' : 'Watch the wall', acts: btn(what, what === 'again' ? 'Show again' : 'Flash again'), f: what, tv: what === 'again' ? `<em>${names[0]}</em><em>${names[1]}</em>` : '<u></u><u></u><u></u>', glow: what === 'again' ? 'slow' : slow ? 'three slower' : 'three' });
   const SHOW = {
     show: () => ({ h: 'Look at the wall behind the TV', q: `The lights should ${turn}`, b: 'Slowly, one after the other. Then they follow the picture again.', s: `Try ${way + 1} of ${WAYS}`, ...soon('again') }),
     ask: () => ({ h: 'Did the wall change colour?', q: `It should have ${turned}`, b: way < WAYS - 1 ? 'Choose No and Rapt tries another way.' : 'This was the last way Rapt knows.', l: 'Not sure? Choose Show again', s: `Try ${way + 1} of ${WAYS}`, f: 'again', acts: btn('again', 'Show again') + btn('yes', 'Yes, it did') + btn('no', 'No, it didn’t') }),
-    watch: () => ({ h: slowed ? 'Now slower flashes' : 'Now a three-pointer’s flash', q: 'Look at the wall behind the TV', b: slowed ? 'Some lights miss the quick ones. These last a second each.' : slow ? 'Three flashes, one a second.' : 'Three quick flashes, one for each point.', s: 'As in a game', ...soon('flash') }),
-    saw: () => ({ h: 'Did you see three flashes on the wall?', q: slow ? 'Three flashes, one a second' : 'Three quick flashes, one for each point', b: slow ? '' : 'Choose No and Rapt tries slower ones.', l: 'Not sure? Choose Flash again', s: 'As in a game', f: 'flash', acts: btn('flash', 'Flash again') + btn('ok3', 'Yes, I did') + btn('dark', 'No, I didn’t') }),
-    works: () => ({ h: 'Ambilight is ready', q: 'Next, in a game: press ◀, then Sync score', b: 'Do it once on each channel. The flashes start after that.', l: 'Score flashes are on', s: 'Change it in Account, NBA', f: 'ok', tv: '<i></i><i></i>', glow: 'both', acts: btn('ok', 'Done') }),
-    dark: () => ({ h: said === MISSED ? 'The flashes didn’t show' : said ? 'The TV’s lights didn’t answer' : 'The lights didn’t change', q: said ? esc(said) : 'Rapt tried every way it knows', b: said === MISSED ? 'The edge glow flashes around the picture instead. Or try the lights again from the start.' : 'Check that Ambilight is on in the TV’s own settings, then try again. Or use the edge glow: it flashes around the picture.', l: 'Score flashes don’t show yet', s: 'You won’t need the code again', f: said === MISSED ? 'glow' : 'retry', acts: btn('retry', 'Try again') + btn('glow', 'Use edge glow') + btn('ok', 'Close') }),
+    watch: () => ({ h: slowed ? 'Now slower flashes' : 'Now a three-pointer’s flash', q: 'Look at the wall behind the TV', b: slowed ? 'Some lights miss the quick ones. These last a second each.' : slow ? 'Three flashes, one a second.' : 'Three quick flashes, one for each point.', s: slow ? 'Slower flash test' : 'Flash test', ...soon('flash') }),
+    saw: () => ({ h: 'Did you see three flashes on the wall?', q: slow ? 'They lasted a second each' : 'They were quick, one for each point', b: slow ? '' : 'Choose No and Rapt tries slower ones.', l: 'Not sure? Choose Flash again', s: slow ? 'Slower flash test' : 'Flash test', f: 'flash', acts: btn('flash', 'Flash again') + btn('ok3', 'Yes, I did') + btn('dark', 'No, I didn’t') }),
+    works: () => ({ h: 'The lights work', q: 'One step left: Sync score', b: 'In a game, press ◀ and choose Sync score. Do it once on each channel, and scores flash from then on.', l: 'Score flashes use Ambilight', s: 'Change it in Account, NBA', f: 'ok', tv: '<i></i><i></i>', glow: 'both', acts: btn('ok', 'Done') }),
+    dark: () => ({ h: said === MISSED ? 'The flashes didn’t show' : said ? 'The TV’s lights didn’t answer' : 'The lights didn’t change', q: said ? esc(said) : 'Rapt tried every way it knows', b: said === MISSED ? 'The edge glow flashes around the picture instead. Or try the lights again from the start.' : 'Check that Ambilight is on in the TV’s own settings, then try again. Or use the edge glow: it flashes around the picture.', l: 'Scores won’t flash until the lights work', s: 'You won’t need the code again', f: said === MISSED ? 'glow' : 'retry', acts: btn('retry', 'Try again') + btn('glow', 'Use edge glow') + btn('ok', 'Close') }),
   };
   const show = (to) => {
     if (!open) return;
     at = to || at;
     const v = SHOW[at]();
-    step.innerHTML = `<div class="abs t-head" role="status" style="left:48px;top:64px">${v.h}</div>
-      <div class="abs" style="left:48px;top:118px;width:520px"><div class="t-body" style="color:var(--a-text-2)"><b class="sf-ask">${v.q}</b>${v.b}</div></div>
+    if (head.textContent !== v.h) head.textContent = v.h;
+    step.innerHTML = `<div class="abs" style="left:48px;top:162px;width:520px"><div class="t-body" style="color:var(--a-text-2)"><b class="sf-ask">${v.q}</b>${v.b}</div></div>
       <div class="abs sf-tv ${v.glow || ''}" aria-hidden="true" style="--one:${lamp(c.one)};--two:${lamp(c.two)}">${v.tv || ''}</div>
       <div class="card ad-wait sf-wait" data-row><div class="grow"><b class="sf-now">${v.l}</b><div class="sf-sub">${v.s}</div></div>${v.acts}</div>`;
     focus(step.querySelector(`[data-act="${v.f}"]`));
   };
   // (the TV forgot the code: the phone sheet asks for a new one)
-  const lost = (r) => { if (r.state !== 'pair') return false; ov.close(); saveSettings({ lightsPaired: false }); phoneSheet(draw); return true; };
+  const lost = (r) => { if (r.state !== 'pair') return false; ov.close(); saveSettings({ lightsPaired: false, ...UNSEEN }); phoneSheet(draw); return true; };
   // time to look up from the phone or the remote, then the lights. null: closed, or handled
   const run = async (screen, what, o) => {
     if (busy) return null;
     busy = true;
     let r;
     do {
-      more = false; count = 3; at = screen;
+      more = false; count = first ? 5 : 3; first = false; at = screen;
       for (; count > 0 && open; count--) { const n = step.querySelector('.sf-n'); if (n) n.textContent = count; else show(); await new Promise((f) => { skip = f; setTimeout(f, 1000); }); }
       count = 0;
       if (!open) return null;
@@ -199,7 +208,7 @@ async function lightsSheet(draw, fresh = false) {
     if (r.state !== 'ok') return next();   // (this way was refused: nothing to ask about)
     show('ask');
   };
-  const next = () => { if (++way < WAYS) return go(); way = WAYS - 1; dark(); };
+  const next = () => { if (++way < WAYS) return go(); way = WAYS - 1; saveSettings(UNSEEN); dark(); };
   const dark = () => { for (const f of facts) if (f) problem('lights-dark', f, { key: String(f.way) }); facts.length = 0; show('dark'); };
   const flash = async () => {
     said = '';
@@ -208,10 +217,17 @@ async function lightsSheet(draw, fresh = false) {
     if (r.state !== 'ok') { failed++; said = r.text || 'The TV’s lights didn’t answer'; return dark(); }
     failed = 0; show('saw');
   };
-  const keep = async (then = true) => { const r = await ask('keep', { way, slow }); if (r.state === 'ok') saveSettings({ lightsWay: way, lightsSlow: slow || undefined }); if (open && then) flash(); };
+  const keep = async (then = true) => {
+    keeping = true;
+    const r = await ask('keep', { way, slow });
+    keeping = false;
+    if (r.state === 'ok') saveSettings({ lightsWay: way, lightsSlow: slow || undefined });
+    if (open && then) flash();
+  };
   const start = () => { way = 0; slow = slowed = false; failed = 0; facts.length = 0; go(); };
   ov.el.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
+    if (keeping && act !== 'ok') return;   // (an answer is being kept: a second press of it must not count as another)
     if (act === 'now') { count = 1; skip?.(); }
     else if (busy && (act === 'again' || act === 'flash')) { more = true; step.querySelector('.sf-now').textContent = SHOW[at]().l; }   // (the lights go on as they are)
     else if (act === 'ok3') { if (!seen()) keep(false); show('works'); }
@@ -220,7 +236,7 @@ async function lightsSheet(draw, fresh = false) {
     else if (act === 'again') go();
     else if (act === 'flash') flash();
     // the slow colours were seen: lamps that fade in miss a quick flash, so slower ones, then he is told
-    else if (act === 'dark') { if (slow) { said = MISSED; saveSettings({ lightsWay: undefined, lightsSlow: undefined }); dark(); } else { slow = slowed = true; way = seen() ? settings().lightsWay : way; keep(); } }
+    else if (act === 'dark') { if (slow) { said = MISSED; saveSettings(UNSEEN); dark(); } else { slow = slowed = true; way = seen() ? settings().lightsWay : way; keep(); } }
     // one flash that failed doesn't undo a way that was seen
     else if (act === 'retry') { if (said && said !== MISSED && seen() && failed < 2) flash(); else start(); }
     else if (act === 'ok') ov.close();
