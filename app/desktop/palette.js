@@ -1,6 +1,6 @@
 // The one box: search and commands (desktop SPEC 0.3, 5.6, mock 10). Ctrl K anywhere, or a click in the title bar's
 // box: a 760 px sheet over a dim. Groups in this order, each at most 3 rows: Actions (verbs on what the query matches),
-// Teams, Channels, Films and series, Games, Settings, Pages. Each row has one verb at its right and Enter does it; Shift
+// Teams, Channels, Films and series, Actors and directors (first of all when the name is theirs), Games, Settings, Pages. Each row has one verb at its right and Enter does it; Shift
 // Enter plays now; digits alone tune (the TV's digit rule). Under the shield no row prints a score or a result.
 import { hm, esc } from '../tv/js/util.js';
 import { S, settings, emit } from '../tv/js/state.js';
@@ -17,9 +17,13 @@ import { floatRoot } from './float.js';
 import { hasHighlights } from '../tv/js/highlights.js';
 import { highlights } from './nbakit.js';
 import { openTitle } from './detail.js';
+import { initials } from '../tv/js/people.js';
 import * as rem from './reminders.js';
+import { openPerson } from './person.js';
+import * as F from '../tv/js/findpeople.js';
 
 let el = null, q = '', rows = [], sel = 0, adT = 0, ads = null;
+const people = F.finder(() => { if (isOpen()) draw(); }, 200);
 const RECENT = 'tuner.dkRecentQ';
 const recents = () => { try { return JSON.parse(localStorage.getItem(RECENT) || '[]'); } catch { return []; } };
 const remember = (s) => { if (!s.trim()) return; try { localStorage.setItem(RECENT, JSON.stringify([s.trim(), ...recents().filter((x) => x !== s.trim())].slice(0, 5))); } catch { /* none */ } };
@@ -53,10 +57,14 @@ function build() {
   for (const t of window.NBA.TEAMS.filter((x) => `${x.abbr} ${x.city} ${x.name}`.toLowerCase().includes(n) || x.nameRe.test(s)).slice(0, 3)) {
     add('Teams', { icon: crestImg({ abbr: t.abbr }, 26), title: `${t.city} ${t.name}`, sub: t.abbr === favTeam() ? 'Your team' : 'Team page', verb: 'Open', run: () => push('team', { abbr: t.abbr }) });
   }
-  const r = searchAll(s, 12);
+  const r = searchAll(s, 12), found = ads?.q === s ? ads.items : [];
+  const ppl = people.now(q, found).list, at = F.place(s, ppl, [...found.map((m) => m.name), ...r.live.map((c) => cleanCh(c.name)), ...games.flatMap((g) => [g.home.name, g.away.name])]);
+  const addPeople = () => { for (const x of ppl.slice(0, 3)) add('Actors and directors', { icon: `<span class="who"><i>${esc(initials(x.name))}</i>${x.photo ? `<img src="${esc(x.photo)}" alt="" onerror="this.remove()">` : ''}</span>`, title: x.name, sub: F.line(x, 3), verb: 'Open', run: () => openPerson(F.toPerson(x)) }); };
+  if (at === 'first') addPeople();
   for (const ch of r.live.slice(0, 3)) add('Channels', { icon: tileOf(ch), title: `${ch.num ? `${ch.num} · ` : ''}${cleanCh(ch.name)}`, sub: nowLine(ch), verb: 'Watch', run: () => tune(ch), play: () => tune(ch), alt: { verb: 'Guide', run: () => go('live', { ch: ch.id }) } });
-  for (const m of (ads?.q === s ? ads.items : []).slice(0, 3)) add('Films and series', { icon: m.poster ? `<img class="pp" src="${esc(m.poster)}" alt="">` : ic('film'), title: m.name, sub: [m.type === 'series' ? 'Series' : 'Film', m.releaseInfo || m.year || '', m.genres?.slice?.(0, 2).join(' · ') || '', m.imdbRating ? `IMDb ${m.imdbRating}` : ''].filter(Boolean).join(' · '), verb: 'Details', run: () => openTitle({ kind: m.type === 'series' ? 'series' : 'movie', id: m.id, imdb: /^tt/.test(m.id) ? m.id : '', name: m.name, poster: m.poster, year: +m.year || 0 }) });
+  for (const m of found.slice(0, 3)) add('Films and series', { icon: m.poster ? `<img class="pp" src="${esc(m.poster)}" alt="">` : ic('film'), title: m.name, sub: [m.type === 'series' ? 'Series' : 'Film', m.releaseInfo || m.year || '', m.genres?.slice?.(0, 2).join(' · ') || '', m.imdbRating ? `IMDb ${m.imdbRating}` : ''].filter(Boolean).join(' · '), verb: 'Details', run: () => openTitle({ kind: m.type === 'series' ? 'series' : 'movie', id: m.id, imdb: /^tt/.test(m.id) ? m.id : '', name: m.name, poster: m.poster, year: +m.year || 0 }) });
   if (ads?.q === s && ads.asking) add('Films and series', { icon: '<span class="spin"></span>', title: 'Asking your add-ons…', sub: '', verb: '', info: true });
+  if (at !== 'first') addPeople();
   for (const g of games.slice(1, 4)) add('Games', gameRow(g));
   for (const [t, grp, v] of SETTINGS.filter(([t]) => t.toLowerCase().includes(n))) add('Settings', { icon: ic('gear'), title: t, sub: v(), verb: 'Set', run: () => go('account', { open: grp }) });
   for (const [t, k, key] of PAGES.filter(([t]) => t.toLowerCase().includes(n))) add('Pages', { icon: ic('chevR'), title: t, sub: '', verb: 'Open', key, run: () => goPage(k) });
@@ -106,10 +114,10 @@ export function open(text = '') {
   q = text; sel = 0;
   el = document.createElement('div');
   el.className = 'fl pal-ov';
-  el.innerHTML = `<div class="scrim"></div><div class="pal"><div class="pal-f">${ic('search')}<input id="pal-q" type="text" placeholder="Type a title, a channel number, a team, a game, a setting" spellcheck="false" autocomplete="off" value="${esc(q)}"><span class="k">Esc</span></div><div class="pal-res"></div><div class="pal-foot"><span><span class="k">↑</span><span class="k">↓</span> Move</span><span><span class="k">Enter</span> Open</span><span><span class="k">Shift</span><span class="k">Enter</span> Play now</span><span><span class="k">Esc</span> Close</span><span class="sp"></span><span>Type a channel number to tune</span></div></div>`;
+  el.innerHTML = `<div class="scrim"></div><div class="pal"><div class="pal-f">${ic('search')}<input id="pal-q" type="text" placeholder="Type a title, an actor, a channel number, a team, a setting" spellcheck="false" autocomplete="off" value="${esc(q)}"><span class="k">Esc</span></div><div class="pal-res"></div><div class="pal-foot"><span><span class="k">↑</span><span class="k">↓</span> Move</span><span><span class="k">Enter</span> Open</span><span><span class="k">Shift</span><span class="k">Enter</span> Play now</span><span><span class="k">Esc</span> Close</span><span class="sp"></span><span>Type a channel number to tune</span></div></div>`;
   floatRoot('main').appendChild(el);
   const inp = el.querySelector('input');
-  inp.addEventListener('input', () => { q = inp.value; sel = 0; askAddons(); draw(); });
+  inp.addEventListener('input', () => { q = inp.value; sel = 0; askAddons(); people.ask(q); draw(); });
   el.querySelector('.scrim').addEventListener('mousedown', close);
   el.addEventListener('click', (e) => { const r = e.target.closest('[data-row]'); if (r) { sel = +r.dataset.row; go1(e.shiftKey ? 'play' : e.target.closest('[data-alt]') ? 'alt' : 'run'); } });
   el.addEventListener('mousemove', (e) => { const r = e.target.closest('[data-row]'); if (r && +r.dataset.row !== sel) { sel = +r.dataset.row; mark(); } });
@@ -119,7 +127,9 @@ export function open(text = '') {
 export function close() { if (!el) return; el.remove(); el = null; }
 function draw() {
   if (!el) return;
-  rows = build().filter((r) => !r.info || true);
+  const was = sel > 0 && rows[sel], same = (r) => r.group === was.group && r.title === was.title;   // (answers that come later never move his choice to another row)
+  rows = build();
+  if (was && rows.some(same)) sel = rows.findIndex(same);
   if (sel >= rows.length) sel = 0;
   let html = '', last = '';
   rows.forEach((r, i) => {

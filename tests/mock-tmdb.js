@@ -244,6 +244,7 @@ function drawnPoster(x) {
   const [a, b] = WALL[x.i % 5], words = x.name.toUpperCase().split(' '), y = 400 - words.length * 34;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="300" height="450" fill="url(#g)"/><circle cx="${70 + (x.i % 4) * 50}" cy="130" r="58" fill="#f0d9b0" opacity=".8"/><path d="M0 260L80 190L150 250L220 170L300 250V450H0Z" fill="#12141a" opacity=".55"/><path d="M0 310L110 250L200 310L300 270V450H0Z" fill="#0c0d12" opacity=".7"/>${words.map((w, k) => `<text x="24" y="${y + k * 34}" fill="#f3efe6" font-family="Arial" font-weight="700" font-size="32" textLength="${Math.min(252, w.length * 24)}" lengthAdjust="spacingAndGlyphs">${w.replace(/&/g, '&amp;')}</text>`).join('')}</svg>`;
 }
+const fame = (p) => 90 - ((p.id * 7) % 60);
 const personOf = (p) => ({ id: p.id, name: p.name, original_name: p.name, profile_path: pic(p), known_for_department: p.dept });
 const credits = (x) => ({ id: x.tmdb, cast: castOf(x).map((c) => ({ ...personOf(c.p), character: c.character, order: c.order })), crew: makerOf(x) ? [{ ...personOf(makerOf(x)), job: 'Director', department: 'Directing' }, { ...personOf(PEOPLE[1]), job: 'Producer', department: 'Production' }] : [] });
 function personPage(p) {
@@ -306,7 +307,13 @@ function answer(req, res, u, p) {
   if ((m = /^\/(movie|tv)\/(\d+)$/.exec(rest))) { const x = byTmdb.get(`${m[1] === 'tv' ? 'series' : 'movie'}:${m[2]}`); if (!x) { J(res, { success: false, status_code: 34 }, 404); return true; } J(res, { ...details(x), ...(/videos/.test(q.get('append_to_response') || '') ? { videos: { results: ytVideos(x) } } : {}), ...(x.type === 'series' && /aggregate_credits/.test(q.get('append_to_response') || '') ? { created_by: makerOf(x) ? [personOf(makerOf(x))] : [], aggregate_credits: { cast: credits(x).cast.map((y) => ({ ...y, roles: [{ character: y.character, episode_count: 12 }] })), crew: [] } } : {}) }); return true; }
   if ((m = /^\/movie\/(\d+)\/credits$/.exec(rest))) { const x = byTmdb.get(`movie:${m[1]}`); if (x) J(res, credits(x)); else J(res, { success: false, status_code: 34 }, 404); return true; }
   if ((m = /^\/person\/(\d+)$/.exec(rest))) { const x = PEOPLE.find((y) => y.id === +m[1]); if (x) J(res, personPage(x)); else J(res, { success: false, status_code: 34 }, 404); return true; }
-  if (rest === '/search/person') { const n = String(q.get('query') || '').toLowerCase(), l = PEOPLE.filter((y) => y.name.toLowerCase().includes(n.split(' ')[0])); J(res, { page: 1, results: l.map(personOf), total_results: l.length, total_pages: 1 }); return true; }
+  if (rest === '/search/person') {   // (as TMDB: any order, twenty a page, also by a name they are called by)
+    const n = String(q.get('query') || '').toLowerCase(), page = +q.get('page') || 1;
+    if (n === 'broken') { J(res, {}, 500); return true; }
+    const l = PEOPLE.filter((y) => y.name.toLowerCase().includes(n.split(' ')[0]) || (y.id === 5002 && 'the captain'.startsWith(n))).reverse();
+    J(res, { page, results: l.slice((page - 1) * 20, page * 20).map((y) => ({ ...personOf(y), popularity: fame(y), adult: false, known_for: NAMED.filter((x) => makerOf(x) === y || castOf(x).some((c) => c.p === y)).sort((c, d) => d.votes - c.votes).slice(0, 3).map((x) => ({ ...result(x), media_type: x.type === 'series' ? 'tv' : 'movie' })) })), total_results: l.length, total_pages: Math.ceil(l.length / 20) || 1 });
+    return true;
+  }
   if ((m = /^\/find\/nm99(\d+)$/.exec(rest))) { const x = PEOPLE.find((y) => y.id === +m[1]); J(res, { movie_results: [], tv_results: [], person_results: x ? [personOf(x)] : [] }); return true; }
   if ((m = /^\/find\/(tt\d+)$/.exec(rest))) { const x = byImdb.get(m[1]); J(res, { movie_results: x?.type === 'movie' ? [result(x)] : [], tv_results: x?.type === 'series' ? [result(x)] : [] }); return true; }
   J(res, { success: false, status_code: 34, status_message: 'The resource you requested could not be found.' }, 404);

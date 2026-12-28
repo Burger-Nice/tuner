@@ -1,0 +1,111 @@
+// Actors and directors in Search on Windows and the iPhone, and in Windows' Ctrl K (app/tv/js/findpeople.js;
+// design/ui-v1/people/SPEC.md "In Search"); and the rules: who is found, the order, where they stand. The TV's:
+// tests/tv/search-people.js. Run: tests/tv/serve.sh, node scripts/build-web.js phone and serve www/ on 8779, then
+// node tests/search-people.js <outdir> [desktop|phone|rules]   (PW=<a playwright with browsers>)
+const fs = require('fs');
+const path = require('path');
+const out = path.resolve(process.argv[2] || '.tmp/search-people'), only = process.argv[3] || '';
+const H = 'http://127.0.0.1:8899';
+fs.mkdirSync(out, { recursive: true });
+let failed = 0;
+const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${name.padEnd(60)} ${String(detail).replace(/\s+/g, ' ').slice(0, 220)}`); };
+const APPS = {
+  desktop: { url: 'http://127.0.0.1:8777/desktop.html', view: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }, ready: () => window.__desktopReady },
+  phone: { url: process.env.PHONE_URL || 'http://127.0.0.1:8779/index.html', view: { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, ready: () => window.__tunerTest },
+};
+async function rules(p) {
+  const r = await p.evaluate(async () => {
+    const F = await import('/tv/js/findpeople.js'), kf = (title, vote_count) => ({ media_type: 'movie', title, vote_count });
+    const R = (id, name, popularity, known_for = [kf('X', 9000)], more = {}) => ({ id, name, popularity, known_for, known_for_department: 'Acting', profile_path: '/a.jpg', ...more });
+    const names = (q, l) => F.rank(q, l).map((x) => x.name).join();
+    const P = (name, votes = 9000, more = {}) => ({ tmdb: 1, name, votes, known: [], ...more });
+    return {
+      match: [['tom han', 'Tom Hanks'], ['hanks tom', 'Tom Hanks'], ['obrien', "Dylan O'Brien"], ["o'brien", "Dylan O'Brien"], ['dicaprio', 'Leonardo DiCaprio'], ['olafur darri', 'Ólafur Darri Ólafsson'], ['thor', 'Þór Tulinius'], ['mads mik', 'Mads Mikkelsen'], ['jr', 'Robert Downey Jr.'], ['jean luc', 'Jean-Luc Godard'], ['jeanluc', 'Jean-Luc Godard']].filter(([q, n]) => !F.matches(q, n)).map((x) => x.join('/')).join(),
+      not: [['anks', 'Tom Hanks'], ['tom hardy', 'Tom Hanks'], ['', 'Tom Hanks'], ['...', 'Tom Hanks']].filter(([q, n]) => F.matches(q, n)).map((x) => x.join('/')).join(),
+      order: names('russell c', [R(1, 'Russell Coll', 1), R(2, 'Russell Crowe', 40), R(3, 'Russell Cole', 3)]),
+      whole: names('chris evan', [R(1, 'Chris Evans', 60), R(2, 'Chris Evan', 1)]),
+      out: names('tom h', [R(1, 'Tom Hanks', 9), R(1, 'Tom Hanks', 9), R(2, 'Tom Ha', 1, [], { profile_path: null }), R(3, 'Tom Hx', 5, [], { adult: true }), R(4, 'Somebody Else', 99, [kf('Y', 10)])]),
+      alias: names('the rock', [R(5, 'Dwayne Johnson', 80, [kf('Jumanji', 9000)]), R(6, 'Rocky Nobody', 80, [kf('Z', 9000)])]),
+      one: names('zendaya', [R(5, 'Famous Other', 80)]),
+      place: [F.place('ida h', [P('Ida Holt')], ['Heat']), F.place('heat', [P('Heather G')], ['Heat', 'Heathers']), F.place('tom', [P('Tom Hanks')], ['Tom and Jerry']), F.place('tom', [P('Tom Nobody', 3)], ['Tom and Jerry']), F.place('tom hanks', [P('Tom Hanks')], ['Tom Hanks: a film']), F.place('fox', [P('Megan Fox')], ['Fox News']), F.place('x', [], [])].join(),
+      titles: F.fromTitles('ida', [{ name: 'A', cast: ['Ida Holt', 'Bo'] }, { name: 'B', cast: ['Ida Holt'], director: ['Ida Lind'] }]).map((x) => `${x.name}/${x.job}/${x.known}`).join(' '),
+      bad: F.rank('tom', undefined).length + F.fromTitles('tom', undefined).length + F.fromTitles('tom', [{ name: 'A' }]).length,
+    };
+  });
+  check('names are found by their beginnings, any order, any accent', !r.match, r.match); check('and not by a middle, or by nothing', !r.not, r.not);
+  check('the best known first, whatever order TMDB gives', r.order === 'Russell Crowe,Russell Cole,Russell Coll', r.order);
+  check('the whole name typed goes before a better known one', r.whole === 'Chris Evan,Chris Evans', r.whole);
+  check('left out: twice the same, nothing to tell them by, adult, another name', r.out === 'Tom Hanks', r.out);
+  check('found by another name: one, if famous, and only for two words', r.alias === 'Dwayne Johnson' && !r.one, `${r.alias} ${r.one}`);
+  check('where they stand', r.place === 'first,last,mid,last,first,mid,', r.place);
+  check('without a key: those the titles name', r.titles === 'Ida Holt/Actor/A,B Ida Lind/Director/B', r.titles); check('nothing in, nothing out', r.bad === 0);
+}
+async function run(b, app) {
+  const A = APPS[app];
+  console.log(`--- ${app}`);
+  const p = await (await b.newContext(A.view)).newPage(), errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  if (app === 'desktop') await p.addInitScript({ path: path.join(__dirname, 'desktop/stub.js') });
+  await p.addInitScript((H) => {
+    window.TUNER_TEST = 1;
+    for (const [k, v] of Object.entries({ nbaBase: `${H}/espn`, nbaWebBase: `${H}/espnweb`, nbaContentBase: `${H}/espncontent`, cinemetaBase: `${H}/addon/cinemeta`, stremioApi: `${H}/stremio-api`, stremioLink: `${H}/stremio-link`, ratingsUrl: `${H}/ratings.json`, tmdbBase: `${H}/tmdb/3`, tmdbImg: `${H}/tmdb-img`, tmdbKey: 'test-tmdb-token' })) localStorage.setItem(`tuner.${k}`, JSON.stringify(v));
+  }, H);
+  const ev = (f, a) => p.evaluate(f, a);
+  const wait = async (f, a, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(f, a).catch(() => false)) return true; await p.waitForTimeout(100); } return false; };
+  const shot = async (n) => { await p.waitForTimeout(400); await p.screenshot({ path: `${out}/${app}-${n}.png` }); };
+  await p.goto(A.url); await wait(A.ready);
+  if (only === 'rules') return rules(p);
+  await wait(() => document.querySelector('[data-act="noacct"]') || document.querySelector('#siServer'));
+  await ev(() => ['noacct', 'hubtv'].forEach((a) => document.querySelector(`[data-act="${a}"]`)?.click())); await wait(() => document.querySelector('#siServer'));
+  await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo'); await ev(() => document.querySelector('#siGo').click());
+  await wait(() => window.__tunerTest.state().acc, 0, 15000); await wait(() => document.querySelector('[data-act="done"]'), 0, 8000); await ev(() => document.querySelector('[data-act="done"]')?.click()); await p.waitForTimeout(800);
+  const S = 'section[data-screen="search"]:not([hidden])', N = 'section[data-screen="person"]:not([hidden])';
+  const ui = (f, ...a) => ev(async ({ app, f, a }) => { (await import(`/${app}/ui.js`))[f](...a); }, { app, f, a });
+  const heads = () => ev((s) => [...document.querySelectorAll(`${s} .sr-res .sec-h, ${s} .sr-res .state b`)].map((x) => x.textContent).join(' | '), S);
+  const faces = () => ev((s) => [...document.querySelectorAll(`${s} .sr-who .pp`)].map((x) => `${x.querySelector('b').innerText} ${x.querySelector('small').innerText}`.replace(/\s+/g, ' ').trim()), S);
+  const type = async (t, ms = 2200) => { await p.fill('#sr-q', t); await p.waitForTimeout(ms); };
+  const press = async (sel) => { const e = await p.waitForSelector(sel, { timeout: 6000 }); if (app === 'phone') await e.tap(); else await e.click(); };
+  await ui('go', 'search'); await p.waitForTimeout(700); await shot('empty');
+  await type('ida h'); await shot('name');
+  check('a name nothing else has: the people first', /^Actors and directors/.test(await heads()) && /^Ida Holt Actor \S/.test((await faces())[0]), `${await heads()} :: ${(await faces()).join(', ')}`);
+  await press(`${S} .sr-who .pp`);
+  check('a press opens their page', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Holt' && document.querySelectorAll(`${s} .poster`).length > 3, N)); await shot('person');
+  await ui('back'); await p.waitForTimeout(500); check('Back: Search, as it was', await ev(() => document.querySelector('#sr-q').value) === 'ida h' && (await faces()).length > 1);
+  await type('lin'); await shot('many'); const f = await faces(), h = await heads();
+  check('a name in titles too: a row over the films', f.length > 5 && h.indexOf('Actors') < h.indexOf('Films'), `${h} :: ${f.length}`);
+  check('nothing wider than the window', await ev(() => document.documentElement.scrollWidth <= innerWidth));
+  await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollTo({ left: 90, behavior: 'instant' }), S); await ev(async () => (await import('/tv/js/state.js')).emit('nba')); await p.waitForTimeout(300);
+  check('a redraw leaves the row where he moved it', app === 'desktop' || await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollLeft, S) === 90);
+  if (app === 'desktop') {   // (the mouse: an arrow where there is more)
+    await p.setViewportSize({ width: 1000, height: 800 }); await p.hover(`${S} .sr-who .pp`); await p.waitForTimeout(300);
+    const at0 = await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollLeft, S); await p.click(`${S} .sr-who .ra.r`); await p.waitForTimeout(700);
+    check('the mouse: the arrow moves the row on', await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollLeft, S) > at0); await p.setViewportSize({ width: 1440, height: 900 });
+  }
+  // slow answers: once the row stands it doesn't move
+  await fetch(`${H}/_tmdb/slow?ms=700`); await ev((s) => { window.__at = []; new MutationObserver(() => { const l = [...document.querySelectorAll(`${s} .sr-res .sec-h`)].map((x) => x.textContent).join('|'); if (/Actors/.test(l) && window.__at.at(-1) !== l) window.__at.push(l); }).observe(document.querySelector(`${s} .sr-res`), { childList: true, subtree: true }); }, S);
+  await type('hol', 3500); await fetch(`${H}/_tmdb/reset`);
+  const at = await ev(() => window.__at); check('with slow answers the row, once there, stays in its place', at.length > 0 && new Set(at.filter((x) => /Films/.test(x)).map((x) => x.indexOf('Actors') < x.indexOf('Films'))).size === 1, at.join(' >> '));
+  await type('heat'); check('a film by that very name: the film first', !/^Actors/.test(await heads()), await heads());
+  await type('zzzz'); await shot('nobody'); check('nobody and nothing: said', /Nothing found/.test(await heads()));
+  await type('broken'); await shot('failed'); check('TMDB fails: said', await ev((s) => /TMDB didn't answer/.test(document.querySelector(`${s} .sr-res`).innerText) && !!document.querySelector('[data-act="askppl"]'), S));
+  if (app === 'desktop') {
+    const rows = () => ev(() => [...document.querySelectorAll('.pal-res > *')].map((x) => [...(x.querySelector('.col') || x).childNodes].map((y) => y.textContent).join(' ')));
+    await ui('go', 'home'); await p.keyboard.press('Control+k'); await p.waitForTimeout(200); await p.keyboard.type('ida h', { delay: 40 }); await p.waitForTimeout(1500); await shot('box');
+    let r = await rows(); check('Ctrl K: the person first', /^actors and directors$/i.test(r[0]) && /^Ida Holt/.test(r[1]), r.join(' / '));
+    await p.keyboard.press('Enter'); check('Enter opens their page', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Holt', N));
+    await p.keyboard.press('Control+k'); await p.waitForTimeout(200); await p.keyboard.type('the', { delay: 40 }); await p.keyboard.press('ArrowUp'); const was = await ev(() => document.querySelector('.pal-r.sel b').textContent); await p.waitForTimeout(1500);
+    check('answers that come later leave his choice on its row', await ev(() => document.querySelector('.pal-r.sel b').textContent) === was, was);
+    await p.fill('#pal-q', 'lin'); await p.waitForTimeout(1500); await shot('box-many'); r = await rows(); check('films first, then three people', r.filter((x) => /Actor|Director/.test(x) && !/^actors/i.test(x)).length === 3, r.join(' / '));
+    await p.keyboard.press('Escape');
+  }
+  await ev(async () => (await import('/tv/js/tmdb.js')).clearKey()); await ui('go', 'search'); await type('ida holt'); await shot('nokey');
+  check('no TMDB key: what it takes', await ev((s) => /TMDB key/.test(document.querySelector(`${s} .sr-res`).innerText), S), await heads());
+  check('no errors on the page', !errs.length, errs.join(' | '));
+}
+(async () => {
+  const { chromium } = require(process.env.PW || 'playwright');
+  const b = await chromium.launch({ args: ['--disable-web-security'] });
+  for (const app of only === 'rules' ? ['desktop'] : Object.keys(APPS)) if (!only || only === app || only === 'rules') await run(b, app);
+  await b.close();
+  console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

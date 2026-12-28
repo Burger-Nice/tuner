@@ -2003,3 +2003,15 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .state.sr-miss { max-width: none; }
 .avatar.none > svg { stroke: var(--a-text-2); }
 .st-free { display: inline-block; margin-left: 10px; padding: 0 8px; border-radius: 999px; background: rgba(71,211,148,.16); color: var(--a-ok); font: 700 13px/22px var(--a-font-text); vertical-align: 2px; }
+/* Search: actors and directors, the title page's faces; in Ctrl K a small one */
+.sr-res .sr-who { margin: 26px 0 0; }
+.sr-who .sec-h { font: 700 20px/26px var(--a-font-display); margin: 0 0 12px; padding: 0; }
+.sr-who .cards { margin: -6px calc(-1 * var(--gx)) 0; padding: 6px var(--gx); scroll-padding-left: var(--gx); }
+.sr-sec .sec-h { padding: 0; }
+.sr-res .state { margin-left: 0; margin-right: 0; max-width: 760px; }
+.sr-who .pp { width: 152px; }
+.sr-who .pp small { white-space: pre-line; } .sr-who .pp small.ld { color: var(--a-text-3); }
+.pal-r .who { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--a-surface-3); }
+.pal-r .who i { font: 700 12px/1 var(--a-font-display); font-style: normal; color: var(--a-text-2); }
+.pal-r .who img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.sr-who .ra.l { left: calc(6px - var(--gx)); } .sr-who .ra.r { right: calc(12px - var(--gx)); }

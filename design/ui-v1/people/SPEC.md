@@ -28,6 +28,24 @@ then like be able to see movies they starr in". The same on the TV, Windows and 
    - A film he has watched has a check. A hold (right-click on Windows) on a poster has Home's menu.
 3. **A film from there opens as anywhere else**; Back goes the whole way, with the place kept.
 
+## In Search (28 Dec 2026)
+
+Asked: "Also should be able to search for actors and shit too". Search finds actors and directors beside films, series and
+channels, on the three apps and in Windows' Ctrl K; picking one opens their page. `js/findpeople.js` is the one rule:
+
+- Looked up from three letters, 450 ms after the last one (Ctrl K 200 ms), in TMDB's `/search/person` (two pages), kept a day.
+- Every word typed has to begin a word of the name, in any order, without accents (þ, ð, æ, ø too: "olafur" finds Ólafur). Someone
+  found by another name ("the rock") only if famous, one at most, from two words on. Those with neither a photo nor a title are left out.
+- The best known first. TMDB's own order isn't ("russell c" [gives Russell Crowe 17th](https://www.themoviedb.org/talk/61cacd30a284eb004237fab9)).
+  The whole name typed out goes before that. Under each name the job and what they are known for, which tells two of one name apart.
+- Where they stand (`place`): first, when nothing else has the name or it is typed out whole; else over the lists of films; last when a title is
+  called exactly that ("heat"), or nobody known has the name.
+- TV: rows as for films, with a round photo; a People chip with all of them; the name is offered over the keyboard too. Windows and iPhone: a
+  title page's row of faces. It is placed once per search, when the films have answered or after a second, so it never moves under the finger.
+- Without a TMDB key: only those the film search's own answers name, and what a key adds is said. TMDB not answering is said too.
+
+Not tried on the real TMDB: the test servers' people are made up.
+
 ## Which credits count (`people.js` `filmography`)
 
 - One card per title; two parts in it are both named. Left out: talk shows, news and "Self" (unless that is all there is), and

@@ -19,18 +19,27 @@ import * as AD from '../addons.js';
 import { providerByImdb, anyStreamAddon } from '../imdb.js';
 import { noProvider, WORDS } from '../noprov.js';
 import { addWays } from './addons.js';
+import { openPerson } from './person.js';
+import { initials as twoLetters } from '../people.js';
+import * as F from '../findpeople.js';
 import { SPIN } from '../ui.js';
 
 const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
 let el, q = '', keptAt = 0, res = null;
-// scope: 'all' | 'movie' | 'series' | 'live' (the chips over the results; Movies and Series open it scoped); from: the
+// scope: 'all' | 'movie' | 'series' | 'who' (actors and directors) | 'live' (the chips over the results; Movies and Series open it scoped); from: the
 // tab that opened it scoped (Back from the keyboard returns there)
 let scope = 'all', from = null;
-const SCOPES = [['all', 'All'], ['movie', 'Movies'], ['series', 'Series'], ['live', 'Channels']];
-const PH = { get all() { return !noProvider() ? 'Search everything' : anyStreamAddon() ? 'Search teams, films, series' : WORDS.searchNone[1]; }, movie: 'Search movies', series: 'Search series', live: 'Search channels' };
+const SCOPES = [['all', 'All'], ['movie', 'Movies'], ['series', 'Series'], ['who', 'People'], ['live', 'Channels']];
+const PH = { get all() { return !noProvider() ? 'Search everything' : anyStreamAddon() ? 'Search teams, films, actors' : WORDS.searchNone[1]; }, movie: 'Search movies', series: 'Search series', who: 'Search actors, directors', live: 'Search channels' };
 // From add-ons (design/ui-v1/addons/SPEC.md 6): every enabled catalog with a search extra, after 3 letters and a 600 ms
 // pause, one request each. { q, asks: [{ a, c, state: 'asking' | 'done' | 'failed', metas }], items }
 let ads = null, adT = 0;
+// Actors and directors (design/ui-v1/people/SPEC.md "In Search")
+const people = F.finder(() => draw());
+const faceOf = (p, big) => `<div class="s-ph${big ? ' big' : ''}"><i>${esc(twoLetters(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ''}</div>`;
+const known = (p) => [p.job, p.known.join(', ')].filter(Boolean).map(esc).join(dot);
+const pid = (p) => `h:${p.tmdb || p.name}`;
+const personRow = (p) => `<div class="rrow fx" tabindex="-1" data-res="${esc(pid(p))}">${faceOf(p)}<div class="grow" style="min-width:0"><div class="t-sub ellipsis">${esc(p.name)}</div><div class="t-cap ellipsis">${known(p)}</div></div></div>`;
 function askAddons() {
   clearTimeout(adT);
   const qq = q.trim();
@@ -83,7 +92,7 @@ function results() {
     const recent = store.get(recentKey, []);
     const trend = trending();
     return `${recent.length ? `<div class="t-label" style="margin-bottom:10px">Recent</div><div class="chips" data-row>${recent.map((r) => `<span class="chip lg fx" tabindex="-1" data-recent="${esc(r)}">${ic('clock')}${esc(r)}</span>`).join('')}</div>` : ''}
-      ${trend.length ? `<div class="t-label" style="margin:24px 0 10px">Trending</div><div class="rail" style="padding:0;gap:16px;margin:0"><div class="track" data-row style="gap:16px">${trend.map((t, i) => poster(t, 'tr' + i, { sm: true })).join('')}</div></div>` : missing() || '<div class="t-body">Type a channel, programme, movie, series or team.</div>'}`;
+      ${trend.length ? `<div class="t-label" style="margin:24px 0 10px">Trending</div><div class="rail" style="padding:0;gap:16px;margin:0"><div class="track" data-row style="gap:16px">${trend.map((t, i) => poster(t, 'tr' + i, { sm: true })).join('')}</div></div>` : missing() || '<div class="t-body">Type a movie, series, actor, director, team, channel or programme.</div>'}`;
   }
   res = searchAll(q, 100);
   // under the spoiler shield, a hidden game's videos read airglow's name (catch-up 5.8): no poster, no year or rating
@@ -99,7 +108,8 @@ function results() {
   const adb = addonBlock();
   // (the counts take in the add-ons' titles too: Series 1 when Dune Prophecy comes from Cinemeta)
   const adN = (k) => (ads?.items || []).filter((m) => (k === 'series') === (m.type === 'series')).length;
-  const n = { movie: res.movie.length + adN('movie'), series: res.series.length + adN('series'), live: res.live.length + onTv.length };
+  const ppl = people.now(q, ads?.items);
+  const n = { who: ppl.list.length, movie: res.movie.length + adN('movie'), series: res.series.length + adN('series'), live: res.live.length + onTv.length };
   const many = (k) => (n[k] >= 100 ? '99+' : String(n[k]));
   // the chips: what the results show (◀ ▶ on them; Down goes into the list)
   const chips = `<div class="chips s-scope" data-row data-exit>${SCOPES.map(([k, l]) => `<span class="chip fx${k === scope ? ' sel' : ''}" tabindex="-1" data-scope="${k}">${l}${k === 'all' ? '' : `<small>${many(k)}</small>`}</span>`).join('')}</div>`;
@@ -122,6 +132,12 @@ function results() {
     if (list.length) html += head(`${scope === 'movie' ? 'Movies' : 'Series'} · ${many(scope)}`, 4) + list.map(titleRow).join('');
     return html + adb + '</div>';
   }
+  if (scope === 'who') {
+    if (ppl.list.length) return html + head(`Actors and directors · ${ppl.list.length}`, 4) + ppl.list.map(personRow).join('') + '</div>';
+    if (ppl.asking) return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${SPIN}</div><b>Looking for people…</b></div>`;
+    const [b, t] = F.why(q.trim(), ppl);
+    return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${ic(ppl.failed ? 'wifiOff' : 'search')}</div><b style="overflow-wrap:anywhere">${esc(b)}</b><p>${esc(t)}</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${ppl.failed ? '<span class="btn2 sm fx" tabindex="-1" data-act="askppl">Try again</span>' : '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>'}</div></div>`;
+  }
   if (scope === 'live') {
     if (!onTv.length && !res.live.length) return `${chips}${none('channels or programmes')}`;
     if (onTv.length) html += head('On now', 4) + onTv.map(progRow).join('');
@@ -129,23 +145,32 @@ function results() {
     if (chans.length) html += head('Channels', onTv.length ? 14 : 4) + chans.map(chRow).join('');
     return html + '</div>';
   }
-  const top = res.movie[0] || res.series[0] || null;
+  const names = [...res.movie, ...res.series, ...(ads?.items || [])].map((t) => t.name).concat(res.live.map(chName), onTv.map((o) => o.p.title));
+  const at = F.place(q, ppl.list, names), star = at === 'first' ? ppl.list[0] : null;   // (it is them he means: they are the top result)
+  const top = star ? null : res.movie[0] || res.series[0] || null;
   const chans = res.live.slice(0, 3);
-  if (!top && !onTv.length && !chans.length && !adb) return `${chips}${none('results')}`;
+  const rest = ppl.list.filter((p) => p !== star), who = rest.length ? head(star ? 'More people' : 'Actors and directors') + rest.slice(0, star ? 2 : 3).map(personRow).join('') + (rest.length > (star ? 2 : 3) ? moreRow('who', `All ${ppl.list.length} people`) : '') : '';
+  if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb && ppl.asking) return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${SPIN}</div><b>Looking…</b></div>`;
+  if (star) html += `${head('Top result', 4)}<div class="rrow fx" tabindex="-1" data-res="${esc(pid(star))}" style="height:84px">${faceOf(star, true)}<div class="grow" style="min-width:0"><div class="t-sub ellipsis" style="font-size:18px;line-height:24px">${esc(star.name)}</div><div class="t-cap ellipsis">${known(star)}</div></div><span class="btn sm">Open</span></div>`;
+  if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb) return `${chips}${none('results')}`;
   if (top) html += `${head('Top result', 4)}<div class="rrow fx" tabindex="-1" data-res="${top.kind === 'movie' ? 'p' : 't'}:${top.kind}:${top.id}" style="height:84px"><div class="mini2">${top.poster ? `<div class="art"><img src="${esc(sized(top.poster, 154))}" alt=""></div>` : noArt(top, 18)}</div><div class="grow" style="min-width:0"><div class="t-sub ellipsis" style="font-size:18px;line-height:24px">${esc(top.name)}</div><div class="t-cap">${top.kind === 'movie' ? 'Movie' : 'Series'}${top.year ? dot + esc(top.year) : ''}${top._q === '4K' ? `${dot}4K` : ''}${top.versions.length > 1 ? ` +${top.versions.length - 1} versions` : ''}</div></div><span class="btn sm">${ic('play')}${top.kind === 'movie' ? 'Play' : 'Open'}</span></div>`;
   if (onTv.length || chans.length) {
     html += head('On TV');
     html += onTv.slice(0, 2).map(progRow).join('');
     html += chans.filter((c) => !onTv.some((o) => o.ch === c)).slice(0, 2).map(chRow).join('');
   }
+  if (at !== 'last') html += who;
   const mv = res.movie.filter((t) => t !== top), sr = res.series.filter((t) => t !== top);
   if (mv.length) html += head('Movies') + mv.slice(0, 5).map(titleRow).join('') + (res.movie.length > 6 ? moreRow('movie', `All ${many('movie')} movies`) : '');
   if (sr.length) html += head('Series') + sr.slice(0, 3).map(titleRow).join('') + (res.series.length > 4 ? moreRow('series', `All ${many('series')} series`) : '');
+  if (at === 'last') html += who;
   return html + adb + '</div>';
 }
 function suggestions() {
   if (q.length < 2 || !res) return '<div style="height:48px"></div>';   // (the chip row's own height: the keyboard never jumps)
-  const names = [...new Set([...res.movie, ...res.series].slice(0, 6).map((t) => t.name))].slice(0, 2);   // (two fit the row whole)
+  // (someone's name when that is who he means, or when no title fits)
+  const ppl = people.now(q, ads?.items).list, titles = [...res.movie, ...res.series].slice(0, 6).map((t) => t.name), star = F.place(q, ppl, titles) === 'first' ? ppl[0].name : '';
+  const names = [...new Set([star, ...titles, ...ppl.slice(0, 2).map((p) => p.name)].filter(Boolean))].slice(0, 2);   // (two fit the row whole)
   if (!names.length) return '<div style="height:48px"></div>';
   return `<div class="sugg" data-row data-exit>${names.map((n) => `<span class="chip fx" tabindex="-1" data-sugg="${esc(n)}">${ic('search')}<span class="ellipsis" style="max-width:116px">${esc(n)}</span></span>`).join('')}</div>`;
 }
@@ -202,7 +227,7 @@ function type(k) {
   else if (k === 'clr') q = '';
   else q = (q + k.toLowerCase()).slice(0, 40);
   keptAt = Date.now();
-  askAddons();
+  askAddons(); people.ask(q);
   drawTyped();
 }
 function remember() {
@@ -213,6 +238,7 @@ function openRes(v) {
   remember();
   const [kind, a, ...r] = v.split(':'), b = r.join(':');   // (an add-on's ids can hold a colon: kitsu:…, tmdb:…)
   if (kind === 'c') { const ch = catalog.live?.byId.get(a); if (ch) playLive(ch, ringFor(ch), ringName(ch)); return; }
+  if (kind === 'h') { const id = v.slice(2), p = people.now(q, ads?.items).list.find((x) => String(x.tmdb || x.name) === id); if (p) openPerson(F.toPerson(p)); return; }
   if (kind === 'a') { const m = ads?.items.find((x) => x.id === b); if (m) openDetail(adTitle(m)); return; }
   const t = catalog[a]?.titleById?.get(b) || catalog[a]?.titles?.find((x) => x.id === b);
   if (!t) return;
@@ -241,14 +267,15 @@ export default {
     root.addEventListener('tvfocus', (e) => place(e.target));
     root.addEventListener('click', (e) => {
       const k = e.target.closest('.key[data-key]'); if (k) return type(k.dataset.key);   // (a poster's data-key is its identity, not a letter)
-      const s = e.target.closest('[data-sugg]'); if (s) { q = s.dataset.sugg.toLowerCase(); draw(); focus(el.querySelector('[data-right] .rrow')); return; }
-      const r = e.target.closest('[data-recent]'); if (r) { q = r.dataset.recent; draw(); return; }
+      const s = e.target.closest('[data-sugg]'); if (s) { q = s.dataset.sugg.toLowerCase(); askAddons(); people.ask(q); draw(); focus(el.querySelector('[data-right] .rrow')); return; }
+      const r = e.target.closest('[data-recent]'); if (r) { q = r.dataset.recent; askAddons(); people.ask(q); draw(); return; }
       const sc = e.target.closest('[data-scope]');
       if (sc) { setScope(sc.dataset.scope); return; }
       const x = e.target.closest('[data-res]'); if (x) return openRes(x.dataset.res);
       const p = e.target.closest('.pc'); if (p) { const t = trending()[+String(p.dataset.i).replace('tr', '')]; if (t) openDetail(t); return; }
       if (e.target.closest('[data-act="addons"]')) return addWays(() => { if (current() === 'search') draw(); });
       if (e.target.closest('[data-act="addprov"]')) return emit('add-provider');
+      if (e.target.closest('[data-act="askppl"]')) { people.ask(q, true); return draw(); }
       if (e.target.closest('[data-act="clear"]')) { q = ''; draw(); focus(el.querySelector('[data-key="A"]')); }
     });
     on('catalog', () => { if (current() === 'search') draw(); });

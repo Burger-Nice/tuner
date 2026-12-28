@@ -1285,3 +1285,7 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .avatar.none i { background: var(--a-surface-3); } .avatar.none i svg { stroke: var(--a-text-2); }
 .st-free { display: inline-block; margin-left: 10px; padding: 0 8px; border-radius: 999px; background: rgba(71,211,148,.16); color: var(--a-ok); font: 700 13px/22px var(--a-font-text); vertical-align: 2px; }
 @media (max-width: 380px) { .st-free { margin-left: 6px; padding: 0 6px; font-size: 12px; line-height: 20px; } .st-card { padding-right: 24px; } }
+/* Search: actors and directors, the title page's faces */
+.sr-res .sr-who { margin-top: 22px; }
+.sr-who .pp small { white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.sr-who .pp small.ld { color: var(--a-text-3); }
