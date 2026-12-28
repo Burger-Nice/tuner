@@ -286,10 +286,10 @@ final class BreakMode {
         }
         if (lead != null) {
             String A = aw.optString("abbr"), H = hm.optString("abbr");
-            int now = lead.now();
+            int by = lead.now();
             LinearLayout l = row();
             l.addView(Ui.line(a, "The lead  ", 15, Ui.T2, Ui.inter600));
-            l.addView(Ui.line(a, now == 0 ? "level" : (now > 0 ? A : H) + " by " + Math.abs(now), 15, Ui.T1, Ui.inter700), new LinearLayout.LayoutParams(0, -2, 1));
+            l.addView(Ui.line(a, by == 0 ? "level" : (by > 0 ? A : H) + " by " + Math.abs(by), 15, Ui.T1, Ui.inter700), new LinearLayout.LayoutParams(0, -2, 1));
             l.addView(Ui.line(a, "Biggest  ", 15, Ui.T2, Ui.inter600));
             l.addView(Ui.line(a, A + " " + lead.away + "   " + H + " " + lead.home, 15, Ui.T1, Ui.inter700));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(22));
