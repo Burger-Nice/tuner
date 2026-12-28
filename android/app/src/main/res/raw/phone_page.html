@@ -144,7 +144,7 @@ input::placeholder{color:var(--line);opacity:1}
   $('u').onkeydown = function (e) { if (e.key === 'Enter') $('ub').onclick(); };
   // the lights: ask the TV for its numbers, then send them while they are still on its screen
   // (no state: this page's own words, or a closed screen's)
-  function why(j) { return j.state === 'none' ? 'The TV’s lights didn’t answer. Try again, or use the edge glow on the TV.' : j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }
+  function why(j) { return j.state === 'none' ? 'The TV’s lights didn’t answer. Try again, or choose Use edge glow on the TV.' : j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }
   var waiting = false, fails = 0;
   var slow = 0;
   function busy(text) { clearTimeout(slow); waiting = !!text; $('p').className = text === 'Connecting…' ? 'pin wait' : 'pin'; $('pe').setAttribute('role', waiting ? 'status' : 'alert');
