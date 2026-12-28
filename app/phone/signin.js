@@ -66,7 +66,7 @@ function stepBack() {
   if (am === 'hub') { if (settings().setupDone) go('home'); else if (!acct.me()) { am = 'hello'; draw(); } return true; }
   return am === 'key';
 }
-const seat = (id) => { if (window.tuner) setTimeout(() => el.querySelector(id)?.focus(), 30); };   // (on a PC the first field is ready to type in)
+const seat = (id) => { if (window.tuner) setTimeout(() => { if (!el.contains(document.activeElement) || !document.activeElement.matches('input')) el.querySelector(id)?.focus(); }, 30); };   // (on a PC the first field is ready to type in, unless one is being typed in already)
 function toHub() {
   if (!S.acc) useWithoutProvider();
   if (settings().setupDone) { go('home'); return; }

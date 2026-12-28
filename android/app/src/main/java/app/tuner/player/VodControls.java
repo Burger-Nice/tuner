@@ -121,13 +121,14 @@ final class VodControls {
     }
     void clear(boolean on) { hud.clear(on); }
     int[] labelBox() { return visible() ? hud.labelBox() : null; }
+    void ontoNames() { if (!visible() || a.whoNames() == 0) return; row = 2; show(); a.hintsChanged(); }
     void focusWho() { if (whoBtn == null) return; row = 1; btn = told() ? 0 : btns.indexOf(whoBtn); draw(); a.hintsChanged(); }
     /** "No cast list" only tells: there is nothing behind it, so the focus goes past it. */
     private boolean told() { return whoBtn != null && "No cast list".equals(whoLabel); }
     private void whoIcon() {   // (a ring that turns while it looks: a name alone would seem stuck)
         boolean looks = whoLabel != null && whoLabel.startsWith("Finding");
         android.graphics.drawable.Drawable was = whoBtn.getCompoundDrawables()[0];
-        if (was instanceof Ui.Turn == looks) return;
+        if (was != null && was instanceof Ui.Turn == looks) return;
         android.graphics.drawable.Drawable d = looks ? new Ui.Turn() : Ui.icon("user", Ui.T1, 20);
         d.setBounds(0, 0, Ui.dp(20), Ui.dp(20));
         whoBtn.setCompoundDrawables(d, null, null, null);
@@ -247,7 +248,7 @@ final class VodControls {
             case "m10": return "Back 10 s";
             case "p10": return "On 10 s";
             case "next": return a.upNextShowing() ? "Play now" : "Next episode";
-            case "who": return "See the cast";
+            case "who": return "Who is that?";
             case "skip": return skipLabel == null ? "" : skipLabel;
             default: return a.buttonLabel(id);
         }
@@ -270,14 +271,15 @@ final class VodControls {
             boolean f = row == 1 && i == btn;
             if ("pill".equals(t.getTag())) Ui.pillState(t, false, f, t == whoBtn);
             else Ui.discState(t, f);
-            if (t == whoBtn) { t.setAlpha(told() ? 0.8f : 1); if (told()) { t.setBackground(null); continue; } }
+            if (t == whoBtn && told()) { t.setBackground(null); t.setShadowLayer(Ui.dp(4), 0, Ui.dp(1), 0xE60A090E); t.setCompoundDrawables(null, null, null, null); t.setTextColor(Ui.T2); continue; }   // (words, not a button)
             if (whoBtn != null && !f) ((GradientDrawable) t.getBackground()).setColor(0xCC15131D);   // (the picture isn't dimmed then: solid enough to stand on any of it)
         }
         if (playBtn != null) Ui.discIcon(playBtn, paused() ? "play" : "pause");
         hud.track.focused = row == 0;
         hud.track.invalidate();
-        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && (whoLabel.contains("See the cast") || whoLabel.equals("No cast list"))) ? labelOf(btn) : null);   // (then it says so itself)
+        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, a.whoNames() == 0 && row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && !whoLabel.startsWith("Finding")) ? labelOf(btn) : null);   // (then it says so itself)
         hud.paused(paused());
+        hud.quiet(row == 2);
         a.whoDraw();   // (the names keep clear of the button's own)
     }
 
@@ -353,6 +355,7 @@ final class VodControls {
     /** Keys while nothing else is open. */
     boolean key(int code, boolean repeat) {
         boolean shown = visible();
+        a.whoTouched();
         // after the 2 min fade: any key brings the controls back; OK and ⏯ also do what they do (no wasted press)
         if (shown && hud.wake() && !playKey(code)) { show(); return true; }
         switch (code) {
@@ -390,7 +393,7 @@ final class VodControls {
             case KeyEvent.KEYCODE_MEDIA_PAUSE: p.pause(); show(); return true;
             case KeyEvent.KEYCODE_DPAD_UP:
                 if (shown && row == 1 && !repeat && a.whoNames() > 0) { row = 2; a.whoPick(0); show(); return true; }
-                if (shown && row >= 1) return true;
+                if (shown && row >= 1) return true;   // (on a name too: who they play is asked for in the list only, never by one press too many)
                 row = 1; btn = upTo(); show(); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
                 if (shown && row == 2) { row = 1; if (whoBtn != null) btn = btns.indexOf(whoBtn); show(); return true; }
@@ -429,9 +432,17 @@ final class VodControls {
     String[][] hints() {
         String ok = paused() ? "Play" : "Pause";
         if (scrubbing) return new String[][] { { "◀ ▶", "10 s, hold for faster" }, { "OK", ok }, { "Back", "Hide" } };
-        if (row == 2) return a.whoNames() > 1 ? new String[][] { { "OK", "Open their page (the film waits)" }, { "◀ ▶", "Next face" }, { "▼", "Buttons" }, { "Back", "Hide" } } : new String[][] { { "OK", "Open their page (the film waits)" }, { "▼", "Buttons" }, { "Back", "Hide" } };
-        if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", hintOf(btn) }, { "▲", "Pick a face" }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
+        String on = row == 2 && a.whoPickedHidden() ? "Show a guess" : "Open their page";
+        if (row == 2) {
+            java.util.List<String[]> l = new java.util.ArrayList<>();
+            l.add(new String[] { "OK", on });
+            if (a.whoNames() > 1) l.add(new String[] { "◀ ▶", "Next name" });
+            l.add(new String[] { "▼", "Buttons" });
+            l.add(new String[] { "Back", "Hide controls" });
+            return l.toArray(new String[0][]);
+        }
+        if (row == 1 && btn < btns.size() && a.whoNames() > 0) return new String[][] { { "OK", btns.get(btn) == whoBtn ? "Open the list" : hintOf(btn) }, { "▲", "Pick a name" }, { "Back", "Hide controls" } };
         if (row == 1 && btn < btns.size()) return new String[][] { { "OK", hintOf(btn) }, { "◀ ▶", "Move" }, { "▼", "Seek bar" }, { "Back", "Hide" } };
-        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, a.whoNames() > 0 ? new String[] { "▲ ▲", "Pick a face" } : new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? "Cast" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
+        return new String[][] { { "OK", ok }, { "◀ ▶", "Seek 10 s" }, new String[] { "▲", whoBtn != null && !told() && !a.upNextShowing() ? "Who is that?" : "Buttons" }, { "▼", "Options" }, { "Back", "Hide" } };
     }
 }

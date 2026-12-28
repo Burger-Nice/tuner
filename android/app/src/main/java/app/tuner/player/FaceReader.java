@@ -95,6 +95,7 @@ public class FaceReader extends Service {
             ByteBuffer b = s.getChannel().map(FileChannel.MapMode.READ_ONLY, f.getStartOffset(), f.getDeclaredLength());
             OrtSession.SessionOptions o = new OrtSession.SessionOptions();
             o.setIntraOpNumThreads(2);   // (the rest is the player's)
+            o.addConfigEntry("session.intra_op.allow_spinning", "0");   // (its threads sleep between two pieces of work: a film may be playing)
             return env.createSession(b, o);
         }
     }

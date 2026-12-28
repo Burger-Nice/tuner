@@ -20,8 +20,8 @@ android {
         buildConfigField 'String', 'REPORTS_ENV', '"' + (project.findProperty('reportsEnv') ?: 'dev') + '"'
         buildConfigField 'String', 'GIT_SHA', '"' + ((System.getenv('GITHUB_SHA') ?: '').take(7)) + '"'
         buildConfigField 'boolean', 'REPORTS_TEST', project.hasProperty('reportsTest') ? 'true' : 'false'
-        // Who is that? waits on the TV until its design is there (design/ui-v1/who/SPEC.md 7): -PwhoTv builds it in, with its library
-        // and (scripts/fetch-faces.js) its models; without it the app has neither, and nothing of it shows
+        // Who is that? (design/ui-v1/who/SPEC.md): -PwhoTv builds it in, with its library and (scripts/fetch-faces.js) its models: CI's
+        // builds have it; without it, a local build, the app has neither, and nothing of it shows
         buildConfigField 'boolean', 'WHO_TV', project.hasProperty('whoTv') ? 'true' : 'false'
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -60,6 +60,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType('release')) { v ->
         v.packaging.jniLibs.excludes.addAll('lib/x86/**', 'lib/x86_64/**')
+        v.packaging.jniLibs.useLegacyPackaging.set(true)   // (packed in the download, unpacked by the TV as it installs: Who is that?'s alone are 56 MB)
     }
 }
 

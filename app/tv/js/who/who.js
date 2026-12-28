@@ -1,11 +1,12 @@
 // Who is that? the brain the three apps share (design/ui-v1/who/SPEC.md): the cast of what is playing, the numbers of
 // their photos (made on the device, kept in IndexedDB), and which of them the faces in a paused picture are. How a
 // picture's faces are found is the app's own (`look`): Windows' helper process, the TV's native player; the iPhone has none.
-import { castOf, morePhotos } from './cast.js';
+import { castOf, morePhotos, regulars } from './cast.js';
 import { match } from './match.js';
 
-const cache = window.Core.cache, DAY = 864e5, MOST = 45;   // MOST: how many of the cast are looked at
+const cache = window.Core.cache, DAY = 864e5, FIRST = 45, MOST = 110, V = 2;   // (MOST: how many of the cast are looked at, from FIRST on one photo each; V: how a kept cast was made)
 const casts = new Map(), nums = new Map(), boxes = new Map(), making = new Map();
+export const titleOf = (q) => keyOf(q);
 const keyOf = (q) => `${q.imdb}${q.kind === 'series' ? `:${+q.season || 0}:${+q.episode || 0}` : ''}`;
 
 /** q: { kind: 'movie' | 'series', imdb, season, episode } -> { people, from } or null when nobody could be asked */
@@ -14,10 +15,10 @@ export function castFor(q) {
   if (!casts.has(k)) {
     casts.set(k, (async () => {
       const kept = await cache.get(`who:cast:${k}`);
-      if (kept?.at && Date.now() - kept.at < (kept.people.length ? 30 : 2) * DAY) return kept;
+      if (kept?.v === V && Date.now() - kept.at < (kept.people.length ? 30 : 2) * DAY) return kept;
       const c = await castOf(q);
       if (!c) { casts.delete(k); return kept?.people ? kept : null; }
-      const v = { ...c, at: Date.now() };
+      const v = { ...c, at: Date.now(), v: V };
       if (c.part) casts.delete(k); else cache.set(`who:cast:${k}`, v);   // (some of it wasn't answered: asked again next time)
       return v;
     })());
@@ -52,6 +53,19 @@ export function keepFace(url, box) { boxes.set(url, box); cache.set(`who:face:${
 /** The photo's address for a small round one: Commons has a small size ready; a face that is far away needs the larger. */
 export const smallPhoto = (p) => { const u = p.photos?.[0] || '', f = boxes.get(u); return f && f[2] < 0.3 ? u : u.replace('?width=500', '?width=250'); };
 
+// (asked once a month, found or not)
+async function moreOf(p) {
+  const k = `who:more:${p.key}`, kept = await cache.get(k);
+  if (kept && Date.now() - kept.at < 30 * DAY) return kept.photos;
+  const photos = await morePhotos(p);
+  if (photos) cache.set(k, { photos, at: Date.now() });
+  return photos || [];
+}
+/** In the order their photos are read: the leads, this episode's guests, then the rest (a long-running show has forty leads). */
+export function inTurn(people) {
+  const leads = people.filter((p) => !p.guest);
+  return [...leads.slice(0, 15), ...people.filter((p) => p.guest), ...leads.slice(15)];
+}
 /** Everyone's numbers, the leads first. look(url) -> the faces of that photo. step(people): each time more are known. */
 export function gallery(q, look, step) {
   const k = keyOf(q);
@@ -60,19 +74,20 @@ export function gallery(q, look, step) {
     making.set(k, g);
     g.all = (async () => {
       const c = await castFor(q);
-      const list = (c?.people || []).slice(0, MOST);
+      const list = inTurn(c?.people || []);
       let i = 0, missed = !c;
       const work = async () => {
-        while (i < list.length) {
-          const p = list[i++];
-          if (!p.photos.length) p.photos = await morePhotos(p);
+        while (i < Math.min(MOST, list.length)) {
+          const many = i < FIRST ? 3 : 1, p = list[i++];
+          if (!p.photos.length) p.photos = await moreOf(p);
           const vecs = [];
-          for (const u of p.photos.slice(0, 3)) { const v = await numbersOf(u, look); if (v) vecs.push(v); else if (v === null) missed = true; }
+          for (const u of p.photos.slice(0, many)) { const v = await numbersOf(u, look); if (v) vecs.push(v); else if (v === null) missed = true; }
           if (vecs.length) g.people.push({ ...p, vecs });
           g.steps.forEach((f) => f(g.people));
         }
       };
       await Promise.all([work(), work()]);
+      if (c?.from === 'tvmaze') { for (const p of await regulars(q)) if (!list.some((x) => x.key === p.key)) list.push(p); await Promise.all([work(), work()]); }
       g.done = true;
       if (missed) making.delete(k);   // (what couldn't be had is tried again at the next pause)
       g.steps.forEach((f) => f(g.people));

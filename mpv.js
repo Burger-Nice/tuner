@@ -176,16 +176,16 @@ class MpvInstance extends EventEmitter {
     else if (m.event === 'seek') this.emit('event', { type: 'seek' });
   }
   // a file or a stream; start in seconds; ua per provider
-  async load({ url, start = 0, ua = '', title = '' }) {
+  async load({ url, start = 0, ua = '', title = '', paused = false }) {
     const r = await this.start();
     if (!r.ok) return r;
     if (typeof url !== 'string' || !/^(https?|file|rtmp|rtsp|udp):/i.test(url)) return { ok: false, error: 'Not a stream link.' };
     if (ua) await this.set('user-agent', ua);
     if (title) await this.set('force-media-title', String(title).slice(0, 200));
-    if (start > 0) { await this.set('start', `+${Math.floor(start)}`); this.resetStart = true; }
+    if (start > 0) { await this.set('start', `+${paused ? +start.toFixed(3) : Math.floor(start)}`); this.resetStart = true; }
     this.state.t = null; this.state.d = null; this.state.error = ''; this.http = '';
     await this.send(['loadfile', url, 'replace']);
-    await this.set('pause', false);
+    await this.set('pause', !!paused);
     return { ok: true };
   }
   stopFile() { return this.send(['stop']); }
