@@ -161,6 +161,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Twenty-ninth | 8.2 | 8.2 | |
 | Thirtieth | | **8.5** | |
 | Thirty-first | 8.2 | | |
+| Thirty-second | 8.3 | | |
 
 After the Windows release (0.4.301) the owner said the list took a while to close. W opened another list on top of the one
 that was up, and each needed its own Esc. Now the key that opens one of the player's menus closes it, another menu takes its
@@ -261,8 +262,15 @@ again), "as Captain Reyes" for a character, the picked name dark on chalk on the
 character again, "Not sure" on the picture as in the list with "Show a guess" under it when picked, the face from the film at the row's
 end so the names stay in line, the keys said in every paused state, a line where the full cast wasn't found, and the photo credit whole.
 
+The thirty-second (TV) led to: Back from the list always on "Who is that?", names that stay put when a button's label would have moved
+them (the keys' line says what the button does), the buttons gone while a name is picked, a list that keeps its height, "Show full cast"
+in line with the names, and the sources always "From …". Left: ▲ on the picture and ▶ in the list for a character (each is the free key there).
+
 **Windows first (26 Dec):** the owner chose to release Windows now and the TV once it reaches 8.5. The TV's part is left out of its app: built
 only with `-PwhoTv` (the build workflow's `who` input, for the emulator test), which also brings the library and the models.
+
+**On the TV too (28 Dec):** the owner chose to release it on Windows and the TV together, the TV at 8.3. CI's builds always pass `-PwhoTv` now; the
+workflow's `who` input is gone.
 
 **The iPhone waits too:** the owner wants its part once it is ready. It is built, tested and switched off (`CAST_HERE` in `app/phone/player.js`).
 

@@ -170,7 +170,7 @@ class ListPanel extends Overlay {
         if (foot.getVisibility() == View.VISIBLE) h -= Ui.dp(countMore ? 25 : 30) + foot.getPaddingBottom();
         h -= Ui.dp(extraDp);
         for (Item it : fixed) h -= Ui.dp(it.height + 10);
-        if (foot.getVisibility() == View.VISIBLE && foot.getLineCount() > 1) h -= Ui.dp(20 * (foot.getLineCount() - 1));
+        if (foot.getVisibility() == View.VISIBLE && (countMore || foot.getLineCount() > 1)) h -= Ui.dp(20 * (countMore ? 1 : foot.getLineCount() - 1));   // (countMore: always two lines, so nothing moves with the focus)
         return h;
     }
 
@@ -227,7 +227,7 @@ class ListPanel extends Overlay {
     /** "31 more ▾" with an arrow that shows from the sofa. */
     private static CharSequence arrow(String s) {
         android.text.SpannableString t = new android.text.SpannableString(s);
-        if (!s.isEmpty()) t.setSpan(new android.text.style.RelativeSizeSpan(1.5f), s.length() - 1, s.length(), 0);
+        if (!s.isEmpty()) t.setSpan(new android.text.style.RelativeSizeSpan(1.25f), s.length() - 1, s.length(), 0);
         return t;
     }
     private boolean long_;

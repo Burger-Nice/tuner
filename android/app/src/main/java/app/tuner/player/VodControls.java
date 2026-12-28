@@ -278,7 +278,7 @@ final class VodControls {
         if (playBtn != null) Ui.discIcon(playBtn, paused() ? "play" : "pause");
         hud.track.focused = row == 0;
         hud.track.invalidate();
-        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && !whoLabel.startsWith("Finding")) ? labelOf(btn) : null);   // (then it says so itself)
+        hud.focus(row == 1 && btn < btns.size() ? btns.get(btn) : null, a.whoNames() == 0 && row == 1 && btn < btns.size() && !(btns.get(btn) == whoBtn && !whoLabel.startsWith("Finding")) ? labelOf(btn) : null);   // (then it says so itself)
         hud.paused(paused());
         hud.quiet(row == 2);
         a.whoDraw();   // (the names keep clear of the button's own)

@@ -1330,9 +1330,9 @@ public class PlayerActivity extends AppCompatActivity {
     boolean panelOpen() { return open != null; }
     void whoAlpha(float f) { if (who != null) who.alpha(f); }
     /** Back from the cast: the paused picture with its controls and names. */
-    void closeWho(boolean button) { closeOverlay(); if (vod != null) { vod.show(); if (button) vod.focusWho(); } }
+    void closeWho() { closeOverlay(); if (vod != null) { vod.show(); vod.focusWho(); } }
     void subtitles(boolean on) { if (view.getSubtitleView() != null) view.getSubtitleView().setVisibility(on ? View.VISIBLE : View.INVISIBLE); }
-    void openWho() { if (who != null) who.open(true); }
+    void openWho() { if (who != null) who.open(); }
     /** The whole picture beside the cast while that is up (left: where the list ends, px), so that nobody in it is behind the
      *  list; 0: the picture fills the screen again. */
     void whoSide(int left) {
@@ -1619,7 +1619,7 @@ public class PlayerActivity extends AppCompatActivity {
                 : disabled(row("Subtitles", live ? "No subtitles on this channel" : "No subtitles in this file", null, "cc", null)));
         items.add(audioTracks > 1 ? row("Audio", null, audioValue(), "audio", () -> openAudio(true))
                 : disabled(row("Audio", audioTracks == 1 ? audioValue() : "One audio track", null, "audio", null)));
-        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, and names" : "Names") + " the actors in the picture", null, "user", () -> who.open(false)));
+        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, and names" : "Names") + " the actors in the picture", null, "user", () -> who.open()));
         items.add(row("Picture size", live ? "This channel" : "This title", PICTURE_NAMES[pictureIndex(pictureFor(cur))], "pic", this::openPicture2));
         items.add(row("Quality", qualityDetails(player.getVideoFormat()), qualityName(player.getVideoFormat()), "quality", () -> openQuality(true)));
         if (!items.contains(conn)) items.add(conn);
