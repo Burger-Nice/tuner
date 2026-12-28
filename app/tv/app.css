@@ -305,7 +305,7 @@ ol.sf-steps{padding-left:28px;font-size:18px;line-height:26px}
 ol.sf-steps li{color:var(--a-text-2);margin-bottom:12px}
 ol.sf-steps li.on{font-size:21px;line-height:29px}
 .sf-say{color:var(--a-text-2);font-size:19px;line-height:27px}
-.sf-say .sf-ask{font-size:24px;line-height:32px}
+.sf-say .sf-ask{font-size:22px;line-height:30px}
 .sf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .sf-wait .btn2+.btn2{margin-left:6px}
 .sf-bang{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#FF8F8F;color:#14101F;font:800 17px/24px var(--a-font-text)}
@@ -326,7 +326,8 @@ ol.sf-steps li.on{font-size:21px;line-height:29px}
 .sf-tv b{position:absolute;inset:0;display:grid;place-items:center;font:700 72px/1 var(--a-font-display);color:var(--a-text-1)}
 .sf-tv i{position:absolute;inset:-4px;border-radius:10px}
 .sf-tv em{position:absolute;inset:0;display:grid;place-items:center;opacity:0;font:700 40px/1 var(--a-font-display);color:var(--a-text-1)}
-.sf-tv:not(.slow) em{opacity:.7;font-size:30px;inset:0 50% 0 0}
+.sf-tv:not(.three) u{opacity:1}
+.sf-tv:not(.slow) em{opacity:1;font-size:30px;inset:0 50% 0 0}
 .sf-tv:not(.slow) em+em{inset:0 0 0 50%}
 .sf-tv u{position:absolute;left:64px;top:59px;width:24px;height:24px;border-radius:50%;background:var(--a-text-1);opacity:.25}
 .sf-tv u+u{left:116px}
