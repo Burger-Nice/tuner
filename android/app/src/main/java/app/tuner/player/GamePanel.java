@@ -87,6 +87,9 @@ final class GamePanel extends Overlay {
     @Override void refresh() {
         d = a.game;
         box.setMinimumHeight(brk() ? Ui.dp(482) : 0);   // (in a break it stands still from tab to tab)
+        android.view.ViewGroup.LayoutParams size = box.getLayoutParams();
+        int tall = ownKeys() ? Ui.dp(482) : -2;   // (and with its keys at the foot, exactly so tall)
+        if (size != null && size.height != tall) { size.height = tall; box.setLayoutParams(size); }
         if (tab >= tabs()) tab = 0;
         if (replay()) { refreshReplay(); return; }
         box.removeAllViews();
@@ -446,7 +449,7 @@ final class GamePanel extends Overlay {
                 bench.setPadding(Ui.dp(8), 0, 0, 0);
                 bench.setGravity(Gravity.CENTER_VERTICAL);
                 bench.setBackground(topLine());
-                box.addView(bench, new LinearLayout.LayoutParams(-1, Ui.dp(21)));
+                box.addView(bench, new LinearLayout.LayoutParams(-1, Ui.dp(24)));
             }
             if (top > 0 && r.optInt(pts) == top) { TextView n = (TextView) ((LinearLayout) row).getChildAt(0); n.setTypeface(Ui.inter700); n.setTextColor(Ui.T1); }
             if (brk() && bold >= 0) {   // (the most points in the team's own colour, light enough to stand out)
@@ -486,7 +489,7 @@ final class GamePanel extends Overlay {
         String first = all.optString(next[0]);
         LinearLayout l = new LinearLayout(c);
         l.setGravity(Gravity.CENTER_VERTICAL);
-        key(c, l, "OK", "PTS".equals(first) ? "Points" : "MIN".equals(first) ? "Minutes" : "FT".equals(first) ? "Steals, blocks" : "OREB".equals(first) ? "Rebounds" : "More stats");
+        key(c, l, "OK", "PTS".equals(first) ? "See points" : "MIN".equals(first) ? "See minutes" : "FT".equals(first) ? "See steals" : "OREB".equals(first) ? "See rebounds" : "More stats");
         head.removeViewAt(0);
         head.addView(l, 0, new LinearLayout.LayoutParams(0, -1, 1));
     }

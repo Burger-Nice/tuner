@@ -323,7 +323,7 @@ final class BreakMode {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(21));
             lp.topMargin = Ui.dp(9);
             note.addView(l, lp);
-            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(65)));
+            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(62)));
         }
     }
     /** A team's letters in the colour its side of the graph has, then the rest. */
