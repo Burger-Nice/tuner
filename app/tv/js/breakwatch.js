@@ -110,11 +110,11 @@ export function stopAt(plays, at, slack) {
 }
 /** The points each side scored between the stop before and this one: [away, home], or null. */
 export function runBefore(plays, stop) {
-  let from = null, last = null;
-  for (const p of plays || []) { if (p === stop) break; if (isStop(p) && last) from = last; if (p.away != null && p.home != null) last = p; }
+  let from = null, last = null, was = '';
+  for (const p of plays || []) { if (p === stop) break; if (isStop(p) && last) { from = last; was = /timeout/i.test(p.text) ? 'timeout' : 'period'; } if (p.away != null && p.home != null) last = p; }
   if (!stop || !last) return null;
   const a = +last.away - +(from?.away || 0), h = +last.home - +(from?.home || 0);
-  return a >= 0 && h >= 0 ? { away: a, home: h, start: !from } : null;
+  return a >= 0 && h >= 0 ? { away: a, home: h, start: !from, was } : null;
 }
 /** Who scored most in that run, up to three: [{ name: 'T. Jerome', points }]. The names are the plays' own first words. */
 export function scorersBefore(plays, stop) {
@@ -130,11 +130,11 @@ export function scorersBefore(plays, stop) {
   }
   return stop ? run.sort((a, b) => b.points - a.points).slice(0, 3).map((x) => ({ name: x.who.replace(/^(\S)\S*\s+/, '$1. '), points: x.points })) : [];
 }
-/** The run in words: "Grizzlies 17–14 since the last stop". '' when nobody scored. */
+/** The run in words: "Grizzlies 17–14 since the last timeout". '' when nobody scored. */
 export function runText(r, away, home) {
   if (!r || !(r.away + r.home)) return '';
   const n = `${Math.max(r.away, r.home)}–${Math.min(r.away, r.home)}`;
-  return `${r.away === r.home ? n : `${r.away > r.home ? away : home} ${n}`} ${r.start ? 'so far' : 'since the last stop'}`;
+  return `${r.away === r.home ? n : `${r.away > r.home ? away : home} ${n}`} ${r.start ? 'so far' : r.was === 'timeout' ? 'since the last timeout' : 'since the quarter began'}`;
 }
 /** What kind of break it is: "Warriors timeout", "Halftime". */
 export function stopName(p) {

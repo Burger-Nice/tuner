@@ -266,7 +266,7 @@ function gameData(g) {
   const dg = v.g, s = v.s, hid = v.hidden;
   // Under the shield no points, no shooting and no +/- (they give the scoring away), as on the NBA hub. The player shows the
   // columns a set at a time (More stats).
-  const team = (side) => { const t = boxTable(s, dg[side].abbr, hid); return { cols: t.cols, rows: t.rows.map((r) => [r.p.short || r.p.name, ...r.vals]) }; };
+  const team = (side) => { const t = boxTable(s, dg[side].abbr, hid); return { cols: t.cols, starters: t.rows.filter((r) => r.p.starter).length, rows: t.rows.map((r) => [r.p.short || r.p.name, ...r.vals]) }; };
   const feeds = feedsNow(g);
   return {
     id: g.id, title: `${g.away.name} at ${g.home.name}`,

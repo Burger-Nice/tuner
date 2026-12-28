@@ -233,7 +233,7 @@ final class BreakMode {
         JSONObject aw = g == null ? null : g.optJSONObject("away"), hm = g == null ? null : g.optJSONObject("home");
         String run = aw == null || hm == null || g.optBoolean("hidden") ? "" : BreakWatch.runText(BreakWatch.runBefore(plays, stop), aw.optString("name"), hm.optString("name"));
         String who = run.isEmpty() ? "" : String.join("    ", BreakWatch.scorersBefore(plays, stop));
-        String name = BreakWatch.name(stop), at = name.endsWith("imeout") ? stop.label() : "", quiet = ("silent".equals(mode) ? "The ads are silent" : "The ads are playing softly") + ". The game comes back by itself.";
+        String name = BreakWatch.name(stop), at = name.endsWith("imeout") ? stop.label() : "", quiet = ("silent".equals(mode) ? "The ads are silent" : "The ads play softly") + " until the game is back.";
         String all = name + at + run + who + quiet;
         if (all.equals(noteNow)) return;
         noteNow = all;

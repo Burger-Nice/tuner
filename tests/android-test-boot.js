@@ -234,7 +234,16 @@ window.TUNER_TEST = true;
       try {
         const [GM, CA, PL] = await Promise.all(['games', 'catalog', 'player'].map((m) => import(`./tv/js/${m}.js`)));
         const ch = CA.catalog.live.byId.get('1000'), g = GM.gameById('401909850'), brk = (q) => fetch(`${API}/_break?${q}`);
-        const ask = async (ok, ms) => { let b = null; await until(async () => { window.__break = null; PL.playerCommand('break-state', ''); await until(() => window.__break, 2000); b = window.__break; return b && ok(b); }, ms); return b; };
+        const ask = async (ok, ms) => {   // (until() takes no promises: its own loop)
+          let b = null;
+          for (const end = Date.now() + ms; Date.now() < end; await wait(400)) {
+            window.__break = null; PL.playerCommand('break-state', '');
+            await until(() => window.__break, 2000);
+            b = window.__break || b;
+            if (b && ok(b)) break;
+          }
+          return b;
+        };
         await brk('on=1');
         await PL.playLive(ch, CA.catalog.live.items, 'All channels', { game: g.id });
         await until(() => state()?.watching, 10000);

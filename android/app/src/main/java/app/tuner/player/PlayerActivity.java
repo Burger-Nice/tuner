@@ -1618,7 +1618,7 @@ public class PlayerActivity extends AppCompatActivity {
                 TunerPlayerPlugin.emit(ev);
                 closeOverlay();
                 breaks.mode(bm);
-                showText("off".equals(bm) ? "Break mode: Off" : "Break mode: " + ("silent".equals(bm) ? "Silent" : "Quiet") + ". It starts working after about a minute of play", 4000);
+                showText("off".equals(bm) ? "Break mode: Off" : "Break mode: " + ("silent".equals(bm) ? "Silent" : "Quiet") + ". Ready after about a minute of play", 4000);
             }));
             if (gameLinked) items.add(row("Clock test", "Can Rapt read the clock on the picture?", null, "clock", () -> { closeOverlay(); clockTest(30); }));
         } else {

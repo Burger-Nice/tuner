@@ -65,7 +65,7 @@ const path = require('path');
   ok('the run before a stop adds up', r && r.away + r.home > 0 && r.away + r.home < 60 && !r.start, JSON.stringify(r));
   const first = plays.find((x) => /timeout/i.test(x.text));
   const who = scorersBefore(plays, q1); ok('who scored in it: three at most, most first, no more than the run', who.length === 3 && who[0].points >= who[1].points && who.reduce((n, x) => n + x.points, 0) <= r.away + r.home && /^\S\. /.test(who[0].name), JSON.stringify(who));
-  ok('the run in words', runText({ away: 14, home: 17 }, 'A', 'B') === 'B 17–14 since the last stop' && runText({ away: 5, home: 5, start: true }, 'A', 'B') === '5–5 so far' && runText({ away: 0, home: 0 }, 'A', 'B') === '');
+  ok('the run in words', runText({ away: 14, home: 17, was: 'timeout' }, 'A', 'B') === 'B 17–14 since the last timeout' && runText({ away: 14, home: 17, was: 'period' }, 'A', 'B') === 'B 17–14 since the quarter began' && runText({ away: 5, home: 5, start: true }, 'A', 'B') === '5–5 so far' && runText({ away: 0, home: 0 }, 'A', 'B') === '');
   ok('nobody\'s timeout', stopName({ text: 'Official Timeout' }) === 'Timeout' && stopName({ text: 'Warriors Full timeout' }) === 'Warriors timeout' && stopName({ text: 'Lakers timeout' }) === 'Lakers timeout');
   ok('the first stop counts from tip-off', runBefore(plays, first).start === true, JSON.stringify(runBefore(plays, first)));
   ok('resumed: only well after play went on', !resumedAt({ stop: null, next: { at: 0 } }, 50000, 15000) && resumedAt({ stop: null, next: { at: 0 } }, 70000, 15000));

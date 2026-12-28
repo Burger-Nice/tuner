@@ -125,19 +125,20 @@ final class BreakWatch {
         if (r.stop != null && r.next != null && r.next.at < at - slack) r.stop = null;
         return r;
     }
-    /** The points each side scored between the stop before and this one: { away, home, 1 when it's from tip-off }, or null. */
+    /** The points each side scored between the stop before and this one: { away, home, from: 0 a timeout, 1 the tip-off, 2 the end of a period }, or null. */
     static int[] runBefore(List<Espn.Play> plays, Espn.Play stop) {
         if (stop == null) return null;
         Espn.Play from = null, last = null;
+        int was = 0;
         for (Espn.Play p : plays) {
             if (p == stop) break;
-            if (isStop(p) && last != null) from = last;
+            if (isStop(p) && last != null) { from = last; was = p.text.toLowerCase(java.util.Locale.ROOT).contains("timeout") ? 0 : 2; }
             if (!p.away.isEmpty() && !p.home.isEmpty()) last = p;
         }
         if (last == null) return null;
         try {
             int a = Integer.parseInt(last.away) - (from == null ? 0 : Integer.parseInt(from.away)), h = Integer.parseInt(last.home) - (from == null ? 0 : Integer.parseInt(from.home));
-            return a >= 0 && h >= 0 ? new int[] { a, h, from == null ? 1 : 0 } : null;
+            return a >= 0 && h >= 0 ? new int[] { a, h, from == null ? 1 : was } : null;
         } catch (NumberFormatException e) { return null; }
     }
     /** Who scored most in that run, up to three: "T. Jerome 7". The names are the plays' own first words. */
@@ -165,11 +166,11 @@ final class BreakWatch {
         return out;
     }
     private static final java.util.regex.Pattern WHOSE = java.util.regex.Pattern.compile("^(.+?)\\s+(?:full |short |regular |\\S*20\\S*(?: second| sec\\.?)? )?timeout", java.util.regex.Pattern.CASE_INSENSITIVE);
-    /** The run in words: "Grizzlies 17–14 since the last stop". "" when nobody scored. */
+    /** The run in words: "Grizzlies 17–14 since the last timeout". "" when nobody scored. */
     static String runText(int[] r, String away, String home) {
         if (r == null || r[0] + r[1] == 0) return "";
         String n = Math.max(r[0], r[1]) + "–" + Math.min(r[0], r[1]);
-        return (r[0] == r[1] ? n : (r[0] > r[1] ? away : home) + " " + n) + (r[2] == 1 ? " so far" : " since the last stop");
+        return (r[0] == r[1] ? n : (r[0] > r[1] ? away : home) + " " + n) + (r[2] == 1 ? " so far" : r[2] == 2 ? " since the quarter began" : " since the last timeout");
     }
     /** What kind of break it is: "Warriors timeout", "Halftime". */
     static String name(Espn.Play p) {
