@@ -68,7 +68,7 @@ function recent() {
   const l = opened();
   return l.length ? `<div class="sr-sec sr-rec"><div class="sec-h">Recent<span class="sp"></span><button class="more" data-act="clearrec">Clear</button></div><div class="sr-g">${l.map((x, i) => (x.who ? `<button class="sr-row" data-o="${i}">${faceOf(x)}<span class="col"><b>${esc(x.name)}</b><small>${esc(F.line({ job: x.job, known: x.known || [] }, PC ? 40 : 34) || 'Actor or director')}</small></span></button>` : filmOf(x, `data-o="${i}"`))).join('')}</div></div>` : '';
 }
-const rowOf = (p, i, top) => `<button class="sr-row${top ? ' sr-top' : ''}" data-id="${esc(p.tmdb || p.name)}" data-pi="${i}">${faceOf(p)}<span class="col"><b>${esc(p.name)}</b><small>${esc(F.line(p, top ? 99 : PC ? 40 : 34))}</small></span>${top ? ic('chevR') : ''}</button>`;
+const rowOf = (p, i, top) => `<button class="sr-row${top ? ' sr-top' : ''}" data-id="${esc(p.tmdb || p.name)}" data-pi="${i}">${faceOf(p)}<span class="col"><b>${esc(p.name)}</b><small>${esc(F.line(p, top ? 99 : PC ? 40 : 38))}</small></span>${top ? ic('chevR') : ''}</button>`;
 function whoRow(ppl, names) {
   const s = q.trim(), on = stand.q && (s.startsWith(stand.q) || stand.q.startsWith(s));
   if (stand.q !== s) stand = { q: s, at: on && stand.at !== 'late' ? stand.at : '', done: false };
@@ -83,13 +83,13 @@ function whoRow(ppl, names) {
   // (more than a few: a row of faces on Windows, the first three on the phone; all of them as rows once he asks)
   const few = rest.length <= 3, open = !few && all === s, fits = PC && (innerWidth - 80) / 200 >= rest.length;
   const more = few || open || !PC ? `<div class="sr-g">${(few || open ? rest : rest.slice(0, 3)).map((p, i) => rowOf(p, i + from)).join('')}</div>${open && rest.length > (PC ? 18 : 8) ? '<div class="sr-less"><button class="ghost sm" data-act="all">Show fewer</button></div>' : ''}` : `<div class="cards pp-row">${rest.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i + from)).join('')}</div>`;
-  return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${rest.length ? `<div class="sec-h">${top ? 'More actors and directors' : 'Actors and directors'}${few ? '' : `<small>${rest.length}</small><span class="sp"></span>${fits ? '' : `<button class="more" data-act="all">${open ? 'Show fewer' : 'See all'}</button>`}`}</div>${more}` : ''}</div>`;
+  return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${rest.length ? `<div class="sec-h">${F.title(faces, top)}${few ? '' : `<small>${rest.length}</small><span class="sp"></span>${fits ? '' : `<button class="more" data-act="all">${open ? 'Show fewer' : 'See all'}</button>`}`}</div>${more}` : ''}</div>`;
 }
 // Nothing at all: what kept people from being looked up when that may be why, else the spelling
 function nothing(ppl) {
   if (F.fold(q).length < F.MIN && /\D/.test(q.trim())) return `<div class="note">Type a few more letters.</div>${missing()}`;   // (films and people are looked up from three)
   const why = F.trouble(ppl), bare = noProvider() && !anyStreamAddon();
-  if (F.fold(q).length >= F.MIN && (why === 'failed' || (why === 'key' && !bare))) { const [b, t, btn] = F.why(q.trim(), ppl, true); return `<div class="state"><b>${esc(b)}</b><p>${esc(t)}</p><div class="st-btns"><button class="ghost" data-act="${why === 'failed' ? 'askppl' : 'addkey'}">${btn}</button></div></div>${missing()}`; }
+  if (F.fold(q).length >= F.MIN && (why === 'failed' || (why === 'key' && !bare))) { const [b, t, btn] = F.why(q.trim(), ppl, true); return `<div class="state"><b>${esc(b)}</b><p>${esc(t)}</p><div class="st-btns"><button class="pill noicon" data-act="${why === 'failed' ? 'askppl' : 'addkey'}">${btn}</button></div></div>${missing()}`; }
   return `<div class="state"><b>Nothing found for “${esc(F.short(q.trim()))}”</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}`;
 }
 function drawRes() {
@@ -116,7 +116,7 @@ function drawRes() {
   const ti = titles.map((m, i) => (i === ti0 ? '' : filmOf(m, `data-t="${i}"`))).join('');
   const games = gs.length ? `<div class="sr-sec"><div class="sec-h">Games</div><div class="nb-grid">${gs.map((g) => gameCard(g)).join('')}</div></div>` : '';
   if (ti && seen.q !== q.trim()) seen = { q: q.trim(), at: Date.now() };
-  const tell = stand.at === 'late' && faces.length ? `<span class="sp"></span><button class="more sr-late" data-act="late">${faceOf(faces[0])}<span class="ellipsis">${esc(F.summary(faces, stand.to === 'first'))}</span></button>` : ti && ppl.asking && !ppl.failed && !faces.length ? '<span class="sp"></span><small>Looking for actors…</small>' : '';
+  const tell = stand.at === 'late' && faces.length ? `${PC ? '' : '<span class="sp"></span>'}<button class="more sr-late" data-act="late">${faceOf(faces[0])}<span class="ellipsis">${esc(F.summary(faces, stand.to === 'first'))}</span></button>` : ti && ppl.asking && !ppl.failed && !faces.length ? `${PC ? '' : '<span class="sp"></span>'}<small>Looking for actors…</small>` : '';
   box.innerHTML = `${live ? '' : best}${at === 'first' ? who : ''}${games}${live ? best : ''}
     ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div><div class="sr-g">${ch}</div></div>` : ''}
     ${at === 'mid' ? who : ''}

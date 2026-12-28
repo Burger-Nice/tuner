@@ -28,11 +28,15 @@ async function rules(p) {
       alias: names('the rock', [R(5, 'Dwayne Johnson', 80, [kf('Jumanji', 9000)]), R(6, 'Rocky Nobody', 80, [kf('Z', 9000)])]) + names('tom h', [R(1, 'Tom Hanks', 9), R(2, 'Famous Other', 80)]),
       one: names('zendaya', [R(5, 'Famous Other', 80)]),
       place: [F.place('ida h', [P('Ida Holt')], ['Heat']), F.place('heat', [P('Heather G')], ['Heat', 'Heathers']), F.place('tom', [P('Tom Hanks')], ['Tom and Jerry']), F.place('tom', [P('Tom Nobody', 3)], ['Tom and Jerry']), F.place('tom hanks', [P('Tom Hanks')], ['Tom Hanks: a film']), F.place('fox', [P('Megan Fox')], ['Fox News']), F.place('x', [], []), F.place('ed wood', [P('Ed Wood')], ['Ed Wood']), F.place('ed wood', [P('Ed Wood', 3)], ['Ed Wood'])].join(),
+      near: [['leonardo dicapro', 'Leonardo DiCaprio'], ['schwarznegger', 'Arnold Schwarzenegger'], ['jhonny depp', 'Johnny Depp'], ['mat damon', 'Matt Damon'], ['scarlet johanson', 'Scarlett Johansson']].filter(([q, n]) => !F.near(q, n)).map((x) => x.join('/')).join(),
+      far: [['the long night', 'Night Shyamalan'], ['tom hanks', 'Tom Hardy'], ['', 'Tom']].filter(([q, n]) => F.near(q, n)).map((x) => x.join('/')).join(),
+      instead: ['leonardo dicapro', 'schwarznegger', 'tom hnaks', 'zzz'].map((q) => F.instead(q).join('+')).join(),
       titles: F.fromTitles('ida', [{ name: 'A', cast: ['Ida Holt', 'Bo'] }, { name: 'B', cast: ['Ida Holt'], director: ['Ida Lind'] }]).map((x) => `${x.name}/${x.job}/${x.known}`).join(' '),
       bad: F.rank('tom', undefined).length + F.fromTitles('tom', undefined).length + F.fromTitles('tom', [{ name: 'A' }]).length,
     };
   });
   check('names are found by their beginnings, any order, any accent', !r.match, r.match); check('and not by a middle, or by nothing', !r.not, r.not);
+  check('misspelt names: near', !r.near, r.near); check('… and others not', !r.far, r.far); check('what is asked instead', r.instead === 'leonardo+dicapro+leona,schwa,tom+hnaks,', r.instead);
   check('the best known first, whatever order TMDB gives', r.order === 'Russell Crowe,Russell Cole,Russell Coll', r.order);
   check('the whole name typed goes before a better known one', r.whole === 'Chris Evan,Chris Evans', r.whole);
   check('left out: twice the same, nothing to tell them by, adult, another name', r.out === 'Tom Hanks', r.out);
@@ -105,6 +109,7 @@ async function run(b, app) {
   await type('heat'); await shot('last'); check('a film by that very name: the top result, before the ended game', /^Top result \| Games \| Actors/.test(await heads()) && await ev((s) => /^Heat/.test(document.querySelector(`${s} .sr-top b`).textContent), S), await heads());
   await type('qx', 1200); check('two letters: no "Nothing found", nothing was looked up yet', /few more letters/.test(await ev((s) => document.querySelector(`${s} .sr-res`).innerText, S)));
   await press(`${S} .sr-x`); check('the cross empties the field', await ev(() => document.querySelector('#sr-q').value === '' && document.activeElement.id === 'sr-q'));
+  await type('ida lindqvits'); await shot('misspelt'); check('misspelt: Did you mean', /^Did you mean/.test(await heads()) && /^Ida Lindqvist/.test((await faces())[0]), `${await heads()} ${await faces()}`);
   await type('zzzz'); await shot('nobody'); check('nobody and nothing: said', /Nothing found/.test(await heads()));
   await p.route('**/search/person**', (r) => r.fulfill({ status: 500, body: '' })); await type('line'); await shot('failed-films'); await p.unroute('**/search/person**');
   check('films found and TMDB fails: a line, with Try again', await ev((s) => !!document.querySelector(`${s} .sr-note [data-act="askppl"]`) && document.querySelectorAll(`${s} .sr-row`).length > 2, S));

@@ -20,8 +20,8 @@ const FAMOUS = 5000, KNOWN = 1000;   // ratings on the titles someone is known f
 // TMDB's answer -> { tmdb, name, photo, job, known: [titles], votes }, the best known first. TMDB's own order isn't by how
 // known they are ("russell c" gives Russell Crowe 17th), so it is made here. Found by another name ("the rock"): one, if famous, and only
 // when nobody has the name itself (beside those it would look like a mistake).
-export function rank(q, results) {
-  const seen = new Set(), named = [], other = [];
+function read(results) {
+  const seen = new Set(), out = [];
   for (const r of results || []) {
     if (!r?.id || !r.name || r.adult || seen.has(r.id)) continue;
     seen.add(r.id);
@@ -29,10 +29,39 @@ export function rank(q, results) {
     if (!kf.length && !r.profile_path) continue;   // (nothing to tell them by)
     const p = { tmdb: r.id, name: window.Titles.latinName(r.name), photo: TM.img(r.profile_path, 185), job: DEPT[r.known_for_department] || '',
       known: [...new Set(kf.map((k) => window.Titles.latinName(k.title || k.name)))].slice(0, 3), votes: kf.reduce((n, k) => n + (+k.vote_count || 0), 0), pop: +r.popularity || 0 };
-    (matches(q, r.name) || matches(q, r.original_name) ? named : other).push(p);
+    out.push([p, r]);
   }
+  return out;
+}
+export function rank(q, results) {
+  const named = [], other = [];
+  for (const [p, r] of read(results)) (matches(q, r.name) || matches(q, r.original_name) ? named : other).push(p);
   const whole = (p) => (twoWords(q) && fold(p.name) === fold(q) ? 1 : 0), order = (a, b) => whole(b) - whole(a) || b.pop - a.pop || b.votes - a.votes;
   return (named.length ? named.sort(order) : other.filter((p) => twoWords(q) && p.votes >= FAMOUS).sort(order).slice(0, 1).map((p) => ({ ...p, alias: true }))).slice(0, 40);
+}
+// Letters wrong, missing, extra or swapped between two words (stops counting at 3)
+function apart(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let p2 = [], p = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i];
+    for (let j = 1; j <= b.length; j++) {
+      c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], p2[j - 2] + 1);
+    }
+    p2 = p; p = c;
+  }
+  return p[b.length];
+}
+/** Is it this name, misspelt? Every word typed is a word of it (or its beginning) but for a letter, two in a long one. */
+export function near(q, name) {
+  const has = fold(name).split(' ').filter(Boolean), want = fold(q).split(' ').filter(Boolean);
+  return want.length > 0 && want.every((w) => { const may = w.length >= 7 ? 2 : w.length >= 4 ? 1 : 0; return has.some((h) => h.startsWith(w) || apart(w, h) <= may || (h.length > w.length && w.length >= 5 && apart(w, h.slice(0, w.length)) <= may)); });
+}
+/** What to ask instead when nobody is called that: a word that may be right, and the beginning of the longest */
+export function instead(q) {
+  const w = fold(q).split(' ').filter((x) => x && !/^(the|and)$/.test(x)), long = [...w].sort((a, b) => b.length - a.length)[0] || '';
+  return [...new Set([...(w.length > 1 ? [w[0], w[w.length - 1]].filter((x) => x.length >= MIN) : []), ...(long.length >= 6 ? [long.slice(0, 5)] : [])])];
 }
 /** Without TMDB: those the found titles name (when they say who is in them), the most often named first. */
 export function fromTitles(q, titles) {
@@ -50,6 +79,7 @@ export function fromTitles(q, titles) {
 export function place(q, list, names) {
   const p = list[0], f = fold(q);
   if (!p) return '';
+  if (p.near) return names.some((n) => matches(q, n)) ? 'last' : 'mid';   // (only a guess: never over what has the name)
   if (names.some((n) => fold(n) === f)) return twoWords(q) && fold(p.name) === f && !(p.votes < KNOWN) ? 'mid' : 'last';   // (a film by someone's whole name: the film, then them, then the rest)
   if (twoWords(q) && fold(p.name) === f) return 'first';
   if (!p.alias && !names.some((n) => matches(q, n))) return 'first';
@@ -62,12 +92,18 @@ export const titles = (p, room = 99) => p.known.filter((_, i) => !i || p.known.s
 /** "Actor · Heat, The Departed" */
 export const line = (p, room) => [p.job, titles(p, room)].filter(Boolean).join(' · ');
 /** The people in a few words, for where there is only one line: "Ida Holt and 3 more" when one stands out, else how many */
+/** The heading over them. more: the best one stands over it already */
+export const title = (l, more) => (l[0]?.near ? 'Did you mean' : more ? 'More actors and directors' : 'Actors and directors');
 export const summary = (l, one) => (l.length === 1 ? l[0].name : one ? `${l[0].name} and ${l.length - 1} more` : `${l.length} actors and directors`);
 export const toPerson = (p) => ({ tmdb: p.tmdb, name: p.name, photo: p.photo });
 async function ask(q) {
   const page = (n) => TM.get('/search/person', { query: q, include_adult: false, language: 'en-US', page: n }, { ttl: DAY });
   const a = await page(1), more = +a?.total_pages > 1 ? await page(2).catch(() => null) : null;
-  return rank(q, [...(a?.results || []), ...(more?.results || [])]);
+  const list = rank(q, [...(a?.results || []), ...(more?.results || [])]);
+  if (list.length) return list;
+  // misspelt, maybe: "Did you mean", known people only
+  const got = (await Promise.all(instead(q).map((w) => TM.get('/search/person', { query: w, include_adult: false, language: 'en-US', page: 1 }, { ttl: DAY }).catch(() => null)))).flatMap((x) => x?.results || []);
+  return read(got).map(([p]) => p).filter((p) => p.votes >= KNOWN && near(q, p.name)).sort((a, b) => b.pop - a.pop).slice(0, 3).map((p) => ({ ...p, near: true }));
 }
 // One search box's people. ask(q) at every letter; changed() when there is something new to draw.
 export function finder(changed, rest = 450) {

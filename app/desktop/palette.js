@@ -66,7 +66,7 @@ function build() {
   if (who.asking && found.length && !hold) shown.late = true;
   if (hold) setTimeout(() => { if (isOpen() && q.trim() === s) draw(); }, 920 - (Date.now() - shown.at));
   const at = shown.late ? 'last' : F.place(s, ppl, [...found.map((m) => m.name), ...r.live.map((c) => cleanCh(c.name)), ...games.flatMap((g) => [g.home.name, g.away.name])]);
-  const addPeople = () => { for (const x of ppl.slice(0, 3)) add('Actors and directors', { icon: `<span class="who"><i>${esc(initials(x.name))}</i>${x.photo ? `<img src="${esc(x.photo)}" alt="" onerror="this.remove()">` : ''}</span>`, id: x.tmdb, title: x.name, sub: F.line(x), verb: 'Open', run: () => openPerson(F.toPerson(x)) }); };
+  const addPeople = () => { for (const x of ppl.slice(0, 3)) add(F.title(ppl), { icon: `<span class="who"><i>${esc(initials(x.name))}</i>${x.photo ? `<img src="${esc(x.photo)}" alt="" onerror="this.remove()">` : ''}</span>`, id: x.tmdb, title: x.name, sub: F.line(x), verb: 'Open', run: () => openPerson(F.toPerson(x)) }); };
   if (at === 'first') addPeople();
   for (const ch of r.live.slice(0, 3)) add('Channels', { icon: tileOf(ch), title: `${ch.num ? `${ch.num} · ` : ''}${cleanCh(ch.name)}`, sub: nowLine(ch), verb: 'Watch', run: () => tune(ch), play: () => tune(ch), alt: { verb: 'Guide', run: () => go('live', { ch: ch.id }) } });
   if (at === 'mid') addPeople();
@@ -78,7 +78,7 @@ function build() {
   for (const g of games.slice(1, 4)) add('Games', gameRow(g));
   for (const [t, grp, v] of SETTINGS.filter(([t]) => t.toLowerCase().includes(n))) add('Settings', { icon: ic('gear'), title: t, sub: v(), verb: 'Set', run: () => go('account', { open: grp }) });
   for (const [t, k, key] of PAGES.filter(([t]) => t.toLowerCase().includes(n))) add('Pages', { icon: ic('chevR'), title: t, sub: '', verb: 'Open', key, run: () => goPage(k) });
-  if (s.length >= 2) add('', { icon: ic('search'), title: `${out.some((x) => !x.info && !x.stay) ? 'See all results' : 'Search'} for “${s}”`, sub: ppl.length > 3 ? `${ppl.length} actors and directors` : '', verb: 'Open', key: '/', run: () => { go('search'); setTimeout(() => { const i = document.getElementById('sr-q'); if (i) { i.value = s; i.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); } });
+  if (s.length >= 2) add('', { icon: ic('search'), title: `${out.some((x) => !x.info && !x.stay) ? 'See all results' : 'Search'} for “${s}”`, sub: ppl.length > 3 ? [`${ppl.length} actors and directors`, found.length ? `${found.length} films and series` : ''].filter(Boolean).join(' · ') : '', verb: 'Open', key: '/', run: () => { go('search'); setTimeout(() => { const i = document.getElementById('sr-q'); if (i) { i.value = s; i.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); } });
   return out;
 }
 const nowLine = (ch) => { const p = onNow(guideNow(ch)); return p ? `${programmeView(ch, p).title} · until ${hm(p.end)}` : 'Channel'; };

@@ -87,3 +87,5 @@ html.rep .d-page{transition:none}
 .chip .s-ph i{font-size:10px}
 .s-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .s-list .rrow .t-cap{color:var(--a-text-2)}
+
+.s-clr{background:none;box-shadow:inset 0 0 0 1.5px var(--a-border-strong)}

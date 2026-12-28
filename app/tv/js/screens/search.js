@@ -92,8 +92,8 @@ function results() {
   if (!q.trim()) {
     const recent = store.get(recentKey, []);
     const trend = trending();
-    return `${recent.length ? `<div class="t-label" style="margin-bottom:10px">Recent</div><div class="chips" data-row>${recent.map((r) => (r.name ? `<span class="chip lg fx" tabindex="-1" data-rwho="${esc(r.tmdb || r.name)}">${faceOf(r)}${esc(r.name)}</span>` : `<span class="chip lg fx" tabindex="-1" data-recent="${esc(r)}">${ic('clock')}${esc(r)}</span>`)).join('')}</div>` : ''}
-      ${trend.length ? `<div class="t-label" style="margin:24px 0 10px">Trending</div><div class="rail" style="padding:0;gap:16px;margin:0"><div class="track" data-row style="gap:16px">${trend.map((t, i) => poster(t, 'tr' + i, { sm: true })).join('')}</div></div>` : missing() || '<div class="t-body">Type a movie, series, actor, director, team, channel or programme.</div>'}`;
+    return `${recent.length ? `<div class="t-label" style="margin-bottom:10px">Recent</div><div class="chips" data-row>${recent.map((r) => (r.name ? `<span class="chip lg fx" tabindex="-1" data-rwho="${esc(r.tmdb || r.name)}">${faceOf(r)}${esc(r.name)}</span>` : `<span class="chip lg fx" tabindex="-1" data-recent="${esc(r)}">${ic('clock')}${esc(r)}</span>`)).join('')}<span class="chip lg fx s-clr" tabindex="-1" data-act="clearrec">Clear</span></div>` : ''}
+      ${trend.length ? `<div class="t-label" style="margin:${recent.length ? 24 : 0}px 0 10px">Trending</div><div class="rail" style="padding:0;gap:16px;margin:0"><div class="track" data-row style="gap:16px">${trend.map((t, i) => poster(t, 'tr' + i, { sm: true })).join('')}</div></div>` : missing() || '<div class="t-body">Type a movie, series, actor, director, team, channel or programme.</div>'}`;
   }
   res = searchAll(q, 100);
   // under the spoiler shield, a hidden game's videos read airglow's name (catch-up 5.8): no poster, no year or rating
@@ -141,7 +141,7 @@ function results() {
     return html + adb + '</div>';
   }
   if (scope === 'who') {
-    if (ppl.list.length) return html + head('Actors and directors', 4) + ppl.list.map(personRow).join('') + '</div>';
+    if (ppl.list.length) return html + head(F.title(ppl.list), 4) + ppl.list.map(personRow).join('') + '</div>';
     if (ppl.asking && !ppl.failed) return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${SPIN}</div><b>Looking for people…</b></div>`;
     return `${chips}${noPeople()}`;
   }
@@ -164,7 +164,7 @@ function results() {
   // (called exactly what he typed, and nothing from the provider: an add-on's title is the top result)
   const adTop = !star && !top ? (ads?.items || []).find((m) => F.fold(m.name) === F.fold(q)) : null;
   const note = F.note(q, ppl, names), act = F.trouble(ppl) === 'failed' ? 'askppl' : 'addkey';
-  const rest = at ? ppl.list.filter((p) => p !== star) : [], few = rest.length <= 3 ? 3 : 2, who = () => (rest.length ? head(star ? 'More actors and directors' : 'Actors and directors', at === 'last' && adb ? 22 : html === start ? 4 : 14) + rest.slice(0, few).map(personRow).join('') + (rest.length > few ? moreRow('who', `All ${ppl.list.length} people`, few + (star ? 1 : 0)) : '')
+  const rest = at ? ppl.list.filter((p) => p !== star) : [], few = rest.length <= 3 ? 3 : 2, who = () => (rest.length ? head(F.title(ppl.list, star), at === 'last' && adb ? 22 : html === start ? 4 : 14) + rest.slice(0, few).map(personRow).join('') + (rest.length > few ? moreRow('who', `All ${ppl.list.length} people`, few + (star ? 1 : 0)) : '')
     : note ? `<div class="rrow fx s-more s-note" tabindex="-1" data-act="${act}" style="margin-top:14px"><span class="grow t-cap ellipsis">${note[0]}</span><span class="btn2 sm">${note[1]}</span></div>` : '');
   if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb && ((ppl.asking && !ppl.failed) || (q.trim().length >= 3 && ads?.q !== q.trim() && AD.searchCatalogs().length))) return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${SPIN}</div><b>Looking…</b></div>`;
   if (star) html += `${head('Top result', 4)}<div class="rrow fx" tabindex="-1" data-res="${esc(pid(star))}" style="height:84px">${faceOf(star, true)}<div class="grow" style="min-width:0"><div class="t-sub ellipsis" style="font-size:18px;line-height:24px">${esc(star.name)}</div><div class="t-cap ellipsis">${known(star, 34)}</div></div><span class="btn sm">Open</span></div>`;
@@ -306,6 +306,7 @@ export default {
       if (e.target.closest('[data-act="addprov"]')) return emit('add-provider');
       if (e.target.closest('[data-act="askppl"]')) { people.ask(q, true); return draw(); }   // (the button stays under the remote and says what happens)
       if (e.target.closest('[data-act="addkey"]')) return fromNote = true, tmdbKeyScreen(() => { if (current() === 'search') draw(); });
+      if (e.target.closest('[data-act="clearrec"]')) { store.set(recentKey, []); draw(); focus(el.querySelector('[data-right] .fx') || el.querySelector('[data-key="A"]')); return; }
       if (e.target.closest('[data-act="clear"]')) { q = ''; if (!from) scope = 'all'; draw(); focus(el.querySelector('[data-key="A"]')); }
     });
     on('catalog', () => { if (current() === 'search') draw(); });
