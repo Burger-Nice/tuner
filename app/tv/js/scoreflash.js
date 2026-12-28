@@ -19,7 +19,7 @@ export function flashMenu(draw) {
     { v: 'off', l: 'Off' },
     { v: 'lights', l: 'Ambilight', sub: settings().lightsPaired ? 'Connected' : 'Needs your phone once' },
     { v: 'edge', l: 'Glow at the edge', sub: 'Around the picture' },
-  ], extra: '<div class="t-cap" style="padding:8px 8px 2px">One pulse for each point, as the basket shows on your picture. Match the clock with Sync score on the channel first.</div>',
+  ], extra: '<div class="t-cap" style="padding:8px 8px 2px">Ambilight is the lights behind the TV. One pulse for each point, as the picture shows the basket. For the right moment, use Sync score during a game.</div>',
   onPick: (v) => { if (v === 'lights') setUp(draw); else { saveSettings({ scoreFlash: v }); draw(); if (v === 'edge') tryFlash(); } } });
 }
 
@@ -36,6 +36,9 @@ async function setUp(draw) {
   confirmMenu({ title: 'Couldn’t reach the TV’s lights', text: 'They didn’t answer, and some Philips TVs never let apps in. A glow at the picture’s edge works on any TV.', yes: flashMode() === 'edge' ? 'Keep the glow' : 'Use the glow', alt: flashMode() === 'edge' ? '' : 'Not now', no: 'Try again', onYes: () => glow(draw), onAlt: () => {}, onNo: () => setUp(draw), risky: true });
 }
 
+// the phone, with its four places: where the numbers go, once the QR has done its work
+const PHONE = '<svg class="abs sf-phone" style="left:694px;top:72px" width="140" height="240" viewBox="0 0 140 240" aria-hidden="true"><rect x="3" y="3" width="134" height="234" rx="24"/><path d="M56 20h28"/><path class="n" d="M24 128h16M49 128h16M75 128h16M100 128h16"/></svg>';
+
 // The TV shows its code in a box of its own: it takes the remote's keys, and closing it drops the code. So the code is
 // typed on a phone (PhonePage.java, kind "lights"), which does the pairing by itself: this page can be asleep behind the box.
 async function phoneSheet(draw) {
@@ -46,9 +49,9 @@ async function phoneSheet(draw) {
   let c = code(), addr = '', note = '', fresh = false, noNet = false, at = 'wait', off = null, open = true, sure = null;
   const LINE = {
     wait: ['Waiting for your phone', 'This closes in 10 minutes, or when you go back'],
-    page: ['Type the page code on your phone', 'It’s under the QR code'],
-    visit: ['Your phone is connected', 'On your phone, tap Show the numbers on the TV'],
-    asked: ['Type the numbers on your phone', 'Closed them? Tap Get new numbers on the phone'],
+    page: ['Waiting for the page code', 'It’s under the QR code'],
+    visit: ['Waiting for your tap', 'The TV’s numbers come next'],
+    asked: ['Waiting for the numbers', 'Closed them? Tap Get new numbers on the phone'],
     fail: ['The glow works without connecting', 'It flashes around the picture instead'],
   };
   const ov = full('<div data-step></div>', { onClose: () => { open = false; off?.remove?.(); clearTimeout(t60); clearTimeout(t10); removeEventListener('focus', look); document.removeEventListener('visibilitychange', look); native.phone.stop(); }, onBack: () => { if (at === 'wait' || at === 'fail') return false; stop('Stop', () => { if (open) ov.close(); }); return true; } });
@@ -59,8 +62,8 @@ async function phoneSheet(draw) {
     const now = { wait: 0, page: 0, visit: 1, asked: 2 }[at], li = (n, t) => `<li class="${n === now ? 'on' : n < now ? 'did' : ''}">${t}</li>`;
     const url = addr ? `http://${addr}/${token}` : '';
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:64px">${at === 'fail' ? (noNet ? 'The TV isn’t on your home network' : 'Couldn’t open the phone page') : 'Connect Ambilight with your phone'}</div>
-      <div class="abs" style="left:48px;top:118px;width:470px">${at === 'fail' ? `<div class="t-body" style="color:var(--a-text-2)">${noNet ? 'Connect it in the TV’s settings, by Wi-Fi or by cable. Then try again.' : 'Try again. If it keeps happening, restart the TV.'}</div>` : `<ol class="ad-steps sf-steps">${li(0, now > 0 ? 'Phone connected.' : at === 'page' ? 'Type the page code on your phone.' : 'Scan this with your phone, on the same home network.')}${li(1, 'On the phone, tap <b>Show the numbers on the TV</b>.')}${li(2, 'Type the four numbers on the phone. <b>Don’t press Back</b> on the remote: that cancels them.')}</ol>`}${note ? `<div class="t-cap" style="margin-top:6px">${esc(note)}</div>` : ''}</div>
-      ${at === 'fail' ? '' : `<div class="abs sf-qr${now > 0 ? ' off' : at === 'page' ? ' typed' : ''}" style="left:616px;top:64px;width:296px;text-align:center"><div class="qrbox">${url ? qrSvg(url, 200) : '<div style="width:200px;height:200px"></div>'}</div>${url ? `<div class="sf-by"><span class="sf-at">Or open this on your phone<br><b>${esc(addr)}</b></span><span class="sf-c">Page code <b>${c.slice(0, 3)} ${c.slice(3)}</b></span></div>` : ''}</div>`}
+      <div class="abs" style="left:48px;top:118px;width:470px">${at === 'fail' ? `<div class="t-body" style="color:var(--a-text-2)">${noNet ? 'Connect it to Wi-Fi or a cable in the TV’s settings.' : 'Try again. If it keeps happening, restart the TV.'}</div>` : `<ol class="ad-steps sf-steps">${li(0, now > 0 ? 'Phone connected.' : at === 'page' ? 'Type the page code on your phone.' : 'Scan this with your phone, on the same home network.')}${li(1, now > 1 ? 'Numbers requested.' : 'On the phone, tap <b>Show the numbers on the TV</b>.')}${li(2, 'Type the four numbers on the phone. <b>Don’t press Back</b> on the remote: that cancels them.')}</ol>`}${note ? `<div class="t-cap" style="margin-top:6px">${esc(note)}</div>` : ''}</div>
+      ${at === 'fail' ? '' : now > 0 ? PHONE : `<div class="abs sf-qr${at === 'page' ? ' typed' : ''}" style="left:616px;top:64px;width:296px;text-align:center"><div class="qrbox">${url ? qrSvg(url, 200) : '<div style="width:200px;height:200px"></div>'}</div>${url ? `<div class="sf-by"><span class="sf-at">Or open this on your phone<br><b>${esc(addr)}</b></span><span class="sf-c">Page code <b>${c.slice(0, 3)} ${c.slice(3)}</b></span></div>` : ''}</div>`}
       <div class="card ad-wait" data-row>${at === 'fail' ? '' : SPIN}<div class="grow"><b>${fresh ? 'Too many tries: type the new page code' : LINE[at][0]}</b><div class="t-cap">${LINE[at][1]}</div></div>${at === 'fail' ? '<span class="btn2 sm fx" tabindex="-1" data-act="retry">Try again</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="glow">Use the glow instead</span></div>`;
     focus(step.querySelector('[data-act="retry"]') || step.querySelector('[data-act="glow"]'));
   };
@@ -72,7 +75,7 @@ async function phoneSheet(draw) {
   const t60 = setTimeout(() => { if (at === 'wait') { note = 'Phone not getting through? It must be on your home network, not a guest network.'; show(); } }, 60000);
   const t10 = setTimeout(() => { if (open) late(); }, 10 * 60e3);
   // (an OK or a second Back meant for the TV's box, just closed, must not end the setup)
-  const stop = (yes, onYes, title = 'Stop connecting Ambilight?', text = '') => { sure = confirmMenu({ title, text, yes, no: 'Keep connecting', risky: true, onYes }); };
+  const stop = (yes, onYes, title = 'Stop connecting Ambilight?', text = 'You can start again from Account, NBA.') => { sure = confirmMenu({ title, text, yes, no: 'Keep connecting', risky: true, onYes }); };
   ov.el.addEventListener('click', (e) => {
     if (e.target.closest('[data-act="retry"]')) return serve();
     if (!e.target.closest('[data-act="glow"]')) return;
