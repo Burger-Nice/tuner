@@ -9,7 +9,7 @@
 // moves into an always-on-top window of its own; the same mpv, no new stream).
 import { host, emitEvent } from './bridge.js';
 import { problem, whyFacts } from '../tv/js/reports.js';
-import { S, on, emit, settings } from '../tv/js/state.js';
+import { S, on, emit, settings, saveSettings } from '../tv/js/state.js';
 import { catalog } from '../tv/js/catalog.js';
 import { gameById, shielded, isSeen } from '../tv/js/games.js';
 import { playLive, holdFilm } from '../tv/js/player.js';
@@ -24,6 +24,8 @@ import { langName, trackLang } from '../tv/js/subs/lang.js';
 import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, fileSub, insteadOf, pickedOwn, nextAsker, metaAsker } from '../tv/js/hostkit.js';
 import { isPlaceholder } from '../tv/js/copies.js';
 import * as who from './who.js';
+import * as breaks from './breaks.js';
+import { BREAKS, breakMode, breakName } from '../tv/js/breakmode.js';
 import { openPerson } from './person.js';
 
 const T = window.tuner || null;
@@ -502,6 +504,7 @@ function sendProgress(final) {
 function end({ quiet = false } = {}) {
   if (!P) return;
   const was = P;
+  breaks.drop();
   if (P.played) sendProgress(true);
   if (P.recon) clearTimeout(P.recon.t);
   const t = P.rp ? posNow() : M?.t || 0, d = was.R ? was.R.windowMs / 1000 : maySave() ? M?.d || 0 : 0;   // (0: nothing is saved)
@@ -620,7 +623,18 @@ function onPicture(ev) {
 onPointerMove((ev) => { if (!P) return; if (ev.win === 'mini') return miniHover(true); showUi(); });
 document.addEventListener('mousemove', () => { if (P && !layout.mini) showUi(); }, { passive: true });
 export function fullscreen(on = !layout.fs) { layout.fs = on; T?.win?.fullscreen(on); document.body.classList.toggle('fs', on); setTimeout(place, 80); }
+// Break mode (breaks.js): the ads quiet, the picture docked beside the stats, and back when the game is
+let breakDock = false;   // the panel is up for the break, not because he opened it
+breaks.start({
+  now: () => (P?.mode === 'live' && mid ? { mid, chId: chNow()?.id, gameId: P.game?.id, going: !!P.playing && !M?.pause && !M?.buffering && !P.err && !P.recon && !document.hidden } : null),
+  enter() { if (!P) return; if (!layout.docked && !layout.mini) { showDock(true); breakDock = true; } draw(); },
+  leave() { const mine = breakDock; breakDock = false; if (!P) return; if (mine && layout.docked && !layout.mini) showDock(false); draw(); },
+});
 function dock(on = !layout.docked) {
+  if (breaks.active() && !on) { showDock(false); breaks.wave(); return; }
+  showDock(on);
+}
+function showDock(on) {
   if (!P) return;
   if (on && !P.game && !P.R?.gameId) { say('No game on this channel'); return; }
   layout.docked = on;
@@ -760,9 +774,10 @@ function buttonsHtml() {
     if (v.live && P.R.live) acts.push(`<button class="pv-act" data-act="tolive"><span class="a-live compact">Live</span>Back to live</button>`);
   } else if (live && P.game?.kept && P.game?.started) acts.push(`<button class="pv-act" data-act="tipoff">${ic('tipoff')}From tip-off</button>`);
   if (film() && paused) acts.push(who.button());
+  if (breaks.active()) acts.unshift(`<button class="pv-act on" data-act="breakback">Back to the game<span class="k">G</span></button>`);
   if (hasNext()) acts.push(`<button class="pv-act" data-act="next" data-tip="${esc(tip('Next episode', 'p-next'))}">Next episode ${ic('chevR')}</button>`);
   if (P.mode === 'vod' && !P.R && P.entries.length > 1) acts.push(`<button class="pv-act" data-act="eps" data-tip="${esc(tip('Episodes', 'p-eps'))}">${ic('list')}Episodes</button>`);
-  if (game) acts.push(`<button class="pv-act${layout.docked ? ' sel' : ''}" data-act="panel" data-tip="${esc(tip(layout.docked ? 'Hide the panel' : 'Game panel', 'p-panel'))}">${ic('panel')}Game panel</button>`);
+  if (game && !breaks.active()) acts.push(`<button class="pv-act${layout.docked ? ' sel' : ''}" data-act="panel" data-tip="${esc(tip(layout.docked ? 'Hide the panel' : 'Game panel', 'p-panel'))}">${ic('panel')}Game panel</button>`);
   const vol = Math.round(M?.volume ?? 100);
   const right = [
     disc('subs', ic('cc'), 'Subtitles', 'p-subs'),
@@ -825,6 +840,13 @@ function upnextHtml() {
   const no = P.wantNext ? '<button class="ghost" data-act="upcancel">Cancel<span class="k">Esc</span></button>' : counts ? '<button class="ghost" data-act="upstay">Stay here<span class="k">Esc</span></button>' : '<button class="ghost" data-act="close">Close player<span class="k">Esc</span></button>';
   return `<div class="pv-upnext${counts && Date.now() - u.at < 400 ? ' new' : ''}${paused ? ' held' : ''}">${disc}<div class="col"><b>${upTitle()}</b>${name ? `<small>${esc(name)}</small>` : ''}</div>${P.wantNext ? '' : '<button class="pill noicon" data-act="upnow">Play now<span class="k">Enter</span></button>'}${no}</div>`;
 }
+// what a break says, under the picture: why it's quiet, the run since the last stop, and the way back
+function breakHtml() {
+  const b = breaks.about();
+  if (!b || layout.mini) return '';
+  const g = P.game, r = !g || g.hidden ? null : b.run;
+  return `<div class="pv-break"><div class="col"><b>${esc(b.name)}</b>${r ? `<span class="rn">${r.start ? 'So far' : 'Since the last stop'}<i>${esc(g.away.abbr)}</i>${r.away}<i>${esc(g.home.abbr)}</i>${r.home}</span>` : ''}<small>${breakMode() === 'silent' ? 'The sound is off' : 'The sound is down'} until the game is back. Press <kbd>G</kbd> to bring it back now.</small></div></div>`;
+}
 let lastHtml = '';
 // (Up next is the layer's own, not the controls': it shows while they are hidden, and stays where it is when they come)
 function draw() {
@@ -839,7 +861,7 @@ function draw() {
     <div class="pv-top"><h1>${esc(tb.name)}</h1><div class="sub"><span>${esc(tb.sub.join(' · '))}</span></div>${tb.what ? `<div class="what">${tb.what}</div>` : ''}</div>
     <div class="pv-corner"><b>${c1}</b><span>${c2 || ''}</span></div>
     <div class="pv-bottom">${buttonsHtml()}${trackHtml()}${document.body.classList.contains('who-side') && innerWidth < 1100 ? '' : hintLine()}</div>
-    ${bannerHtml()}${upnextHtml() || chip}${whoHtml()}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}
+    ${bannerHtml()}${upnextHtml() || chip}${whoHtml()}${msgHtml()}${P.say ? `<div class="pv-say">${esc(P.say)}</div>` : ''}${breakHtml()}
   </div>`;
   const layer = floatRoot('main').querySelector('.pv-layer');
   if (html === lastHtml && layer) return;
@@ -945,6 +967,7 @@ function act(a, e, b) {
   if (a === 'tolive') return toLive();
   if (a === 'tipoff') return emitEvent({ type: 'tipoff', session: P.s });
   if (a === 'panel') return dock();
+  if (a === 'breakback') return breaks.wave();
   if (a === 'skip-seg') return doSkip('press');
   if (a === 'upnow') return goNext();
   if (a === 'upstay') return stayHere();
@@ -1003,7 +1026,8 @@ function tune(i) {
   P.game = null; failedOnce = false;
   if (P.recon) clearTimeout(P.recon.t);
   P.recon = null; P.played = false; P.ends = 0; lag.stop();
-  if (layout.docked) dock(false);
+  breaks.drop();
+  if (layout.docked) showDock(false);
   emitEvent({ type: 'track', session: P.s, id: P.ring[P.index].id });
   load();
 }
@@ -1101,6 +1125,7 @@ function options(at) {
     { label: `Picture size · ${P.fill ? 'Fill' : 'Fit'}`, icon: 'full', run: () => { P.fill = !P.fill; mset('panscan', P.fill ? 1 : 0); } },
     isGame() ? { label: 'Sync', sub: 'Match the score to the clock on the picture', icon: 'tipoff', run: syncMenu } : null,
     isGame() ? { label: layout.docked ? 'Hide the game panel' : 'Game panel', icon: 'panel', key: 'G', run: () => dock() } : null,
+    isGame() && P.mode === 'live' ? { label: `Break mode · ${breakName()}`, sub: 'Quiet ads, the game small beside the stats', icon: 'mute', run: breakMenu } : null,
     P.rp && P.R.gameId && rSrc().kind === 'channel' ? { label: 'Not the game?', sub: 'Move this channel\'s replays by an hour', icon: 'hist', run: () => radio('The replay starts', [{ v: 1, l: 'Too early', sub: 'Start 1 hour later' }, { v: -1, l: 'Too late', sub: 'Start 1 hour earlier' }], null, (h) => { say(+h > 0 ? 'Moving the replay 1 hour later…' : 'Moving the replay 1 hour earlier…'); emitEvent({ type: 'not-the-game', session: P.s, source: P.R.source, hours: +h }); }) } : null,
     seg0()?.show ? { label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[seg0().mode] || 'Same as Account', icon: 'tipoff', run: introMenu } : null,
     film() ? { label: 'Who is that?', sub: 'The cast, and who is on screen', icon: 'user', key: 'W', run: whoSheet } : null,
@@ -1109,6 +1134,7 @@ function options(at) {
   ];
   menu('Options', rows, { at: at && at.x ? at : null });
 }
+export function breakMenu() { radio('Break mode', BREAKS, breakMode(), (v) => { saveSettings({ breakMode: v }); if (P) say(v === 'off' ? 'Break mode is off' : 'Break mode is on. It learns the score bar during the first minute of play', 4000); }); }
 function connLine() {
   const u = P.src?.url || '';
   let h = ''; try { h = new URL(u).host; } catch { /* none */ }
@@ -1415,6 +1441,7 @@ export async function toMini() {
   if (P !== me || !mid) { if (!P) T.mini.close(); return; }   // (it closed meanwhile)
   miniSize = { width: b.width, height: b.height };
   layout.mini = true;
+  breakDock = false;
   if (layout.fs) { T.win.fullscreen(false); layout.fs = false; }
   await hostInMini();
   exitTheater();
@@ -1502,6 +1529,6 @@ T?.media?.onKey?.((k) => {
 on('nba', () => { if (P?.R) draw(); if (layout.docked) drawDock(); });
 export function testState() {
   if (!P) return null;
-  return { mode: P.mode, layout: { ...layout }, replay: !!P.R, url: P.src?.url ? P.src.url.replace(/\/\/[^/]+/, '//host') : '', playing: !!P.playing, err: P.err ? String(P.err.text || P.err) : '', t: M?.t || 0, mid, title: titleBlock().name, game: !!P.game, upnext: !!P.upnext, skip: !!skipNow(), ui: uiUp };
+  return { mode: P.mode, layout: { ...layout }, replay: !!P.R, url: P.src?.url ? P.src.url.replace(/\/\/[^/]+/, '//host') : '', playing: !!P.playing, err: P.err ? String(P.err.text || P.err) : '', t: M?.t || 0, mid, title: titleBlock().name, game: !!P.game, upnext: !!P.upnext, skip: !!skipNow(), brk: breaks.testBreak(), ui: uiUp };
 }
 void S; void settings; void teamPalette;

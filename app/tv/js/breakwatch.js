@@ -116,12 +116,21 @@ export function runBefore(plays, stop) {
   const a = +last.away - +(from?.away || 0), h = +last.home - +(from?.home || 0);
   return a >= 0 && h >= 0 ? { away: a, home: h, start: !from } : null;
 }
+/** What kind of break it is, in a word or two. */
+export function stopName(p) {
+  const t = p?.text || '';
+  if (/timeout/i.test(t)) return 'Timeout';
+  if (!isStop(p || { text: '' })) return 'Break';
+  return p.period === 2 ? 'Halftime' : p.period > 4 ? 'End of overtime' : p.period ? `End of Q${p.period}` : 'Break';
+}
+/** ESPN has had the game going again for 45 s longer than any doubt about the moment on the picture. */
+export const resumedAt = ({ stop, next }, at, slack) => !stop && !!next && next.at < at - slack - 45000;
 export const SLACK = { synced: 15000, guess: 75000 };
 
 /** When to go quiet and when to come back. Times are a clock in ms that only runs forward. */
 export class Break {
   constructor() { this.reset(); }
-  reset() { this.on = false; this.waved = false; this.goneAt = 0; this.blindAt = 0; this.since = 0; }
+  reset() { this.on = false; this.waved = false; this.goneAt = null; this.blindAt = null; this.since = 0; }
   /** He took the game back himself: not again until the bar has been seen. */
   wave() { this.on = false; this.waved = true; }
   /**
@@ -132,16 +141,16 @@ export class Break {
   step(now, { seen, stopped, synced, resumed }) {
     if (seen === true) { const was = this.on; this.reset(); return was ? 'out' : ''; }
     if (this.on) {
-      if (seen === null) { this.blindAt ||= now; if (now - this.blindAt > 20000) { this.wave(); return 'lost'; } } else this.blindAt = 0;
+      if (seen === null) { this.blindAt ??= now; if (now - this.blindAt > 20000) { this.wave(); return 'lost'; } } else this.blindAt = null;
       if (resumed || now - this.since > 25 * 60e3) { this.wave(); return 'lost'; }
       return '';
     }
     if (seen === null) return '';
-    this.goneAt ||= now;
+    this.goneAt ??= now;
     if (this.waved) return '';
     // a replay hides the bar too: ESPN's word makes it a break in seconds, without it only a long absence does
     if (now - this.goneAt < (stopped ? (synced ? 3000 : 8000) : 40000) || (resumed && !stopped)) return '';
-    this.on = true; this.since = now; this.blindAt = 0;
+    this.on = true; this.since = now; this.blindAt = null;
     return 'in';
   }
 }

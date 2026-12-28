@@ -1183,6 +1183,15 @@ body.playing #dk-tbar { background: #0b0a10; }
 .pv-msg p { margin: 8px 0 0; font: 500 15px/22px var(--a-font-text); color: var(--a-text-2); }
 .pv-msg .nx { color: var(--a-text-3); }
 .pv-msg .act { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+/* Break mode: what it says under the docked picture; the controls take its place while they're up */
+.pv-break { position: absolute; left: 32px; right: 32px; top: calc(var(--ph) + 22px); }
+.pv-layer.up .pv-break { visibility: hidden; }
+.pv-break .col { display: flex; flex-direction: column; gap: 6px; }
+.pv-break b { font: 700 28px/32px var(--a-font-display); }
+.pv-break .rn { font: 600 17px/24px var(--a-font-text); color: var(--a-text-2); font-variant-numeric: tabular-nums; }
+.pv-break .rn i { font: 700 15px/1 var(--a-font-text); color: var(--a-text-1); margin: 0 6px 0 14px; }
+.pv-break small { font: 500 15px/20px var(--a-font-text); color: var(--a-text-3); }
+.pv-break kbd { display: inline-block; padding: 0 7px; border-radius: 6px; background: var(--a-surface-2); color: var(--a-text-1); font: 650 13px/20px var(--a-font-text); }
 .pv-say { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; background: rgba(30,27,40,.92); font: 700 17px/22px var(--a-font-display); }
 .pv-banner { position: absolute; left: 48px; top: 24px; display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 18px; background: rgba(30,27,40,.92); border: 1px solid var(--a-border); max-width: 760px; }
 .pv-layer.up .pv-banner { display: none; }

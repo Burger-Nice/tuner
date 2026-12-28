@@ -48,6 +48,7 @@ final class GamePanel extends Overlay {
         refresh();
     }
 
+    @Override void closed() { a.breaks.panelClosed(this); }
     private boolean replay() { return a.rp != null && a.rp.isGame(); }
     private boolean hidden() { return d != null && d.optBoolean("hidden") && !replay(); }
     private int tabs() { return replay() ? replayTabs().size() : liveTabs().size(); }
@@ -188,7 +189,7 @@ final class GamePanel extends Overlay {
             box.addView(btn, bl);
         }
         if (!hidden() || tipoffButton()) {
-            TextView ft = Ui.text(c, "Back closes", 14, Ui.T3, Ui.inter500);
+            TextView ft = Ui.text(c, a.breaks.on() ? "Back brings the game back" : "Back closes", 14, Ui.T3, Ui.inter500);
             ft.setPadding(Ui.dp(8), Ui.dp(10), Ui.dp(8), 0);
             box.addView(ft);
         }
@@ -554,6 +555,11 @@ final class GamePanel extends Overlay {
     }
 
     @Override String[][] hints() {
+        String[][] h = keys();
+        if (a.breaks.on()) h[h.length - 1][1] = "Back to the game";
+        return h;
+    }
+    private String[][] keys() {
         if (replay()) {
             String tn = tabName();
             if ("Quarters".equals(tn) || "Sources".equals(tn)) return qsel >= 0 ? new String[][] { { "OK", "Quarters".equals(tn) ? "Jump there" : "Play this" }, { "▲ ▼", "Move" }, { "Back", "Close" } }

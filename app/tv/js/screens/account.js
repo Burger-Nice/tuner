@@ -7,6 +7,7 @@ import { catalog, resetCatalogs, refreshNow } from '../catalog.js';
 import { resetGuides } from '../guide.js';
 import { setShield, shieldMode, favTeam, delayFor, nba } from '../games.js';
 import { native } from '../native.js';
+import { BREAKS, BREAK_LINE, breakMode, breakName } from '../breakmode.js';
 import { FLASH, canFlash, flashMode, flashMenu, tryFlash } from '../scoreflash.js';
 import { accountFacts, switchTo, signOut, removeAccount } from '../session.js';
 import { go, current } from '../router.js';
@@ -165,6 +166,7 @@ function body() {
       ${row('team', 'Your team', more(t ? `${t.city} ${t.name}` : 'None'))}
       ${row('shield', 'Spoiler shield', more(mode), 'Hides scores, leaders, records and finals everywhere until you reveal them')}
       ${row('bug', 'Score on picture', toggle(!!s.scoreBug), 'A small score in the corner while you watch a game')}
+      ${native?.info?.().breaks ? row('breaks', 'Break mode', more(breakName()), BREAK_LINE) : ''}
       ${canFlash() ? row('flash', 'When your team scores', more(FLASH[flashMode()]), 'Flash in your team\'s colours as the picture shows the basket') : ''}
       ${canFlash() && flashMode() !== 'off' ? row('flashtry', 'Try the flash', more('Flash'), 'A three-pointer: three pulses') : ''}
       ${row('delays', 'Score delay', more('Per channel'), esc(named || 'Set in the player: ◀ then Sync score. New channels start at 60 s'))}
@@ -319,6 +321,7 @@ function act(a) {
     extra: '<div class="t-cap" style="padding:8px 8px 2px">Hold OK on Watch from tip-off lists every source, whatever this says.</div>', onPick: (v) => { saveSettings({ replaysPlay: v }); forgetReplays(); draw(); } });
   else if (a === 'gamenight') radioMenu({ title: 'Game night on Home', value: s.gameNight === 'quiet' ? 'quiet' : 'full', rows: [{ v: 'full', l: 'Full', sub: 'The two teams\' colours' }, { v: 'quiet', l: 'Quiet', sub: 'The right third only' }], onPick: (v) => { saveSettings({ gameNight: v }); draw(); } });
   else if (a === 'bug') { saveSettings({ scoreBug: !s.scoreBug }); flip(!s.scoreBug); draw(); }
+  else if (a === 'breaks') radioMenu({ title: 'Break mode', value: breakMode(), rows: BREAKS, extra: '<div class="t-cap" style="padding:8px 8px 2px">It learns the channel’s score bar during the first minute of play. Back brings the game back early.</div>', onPick: (v) => { saveSettings({ breakMode: v }); draw(); } });
   else if (a === 'flash') flashMenu(draw);
   else if (a === 'flashtry') tryFlash();
   else if (a === 'delays') {

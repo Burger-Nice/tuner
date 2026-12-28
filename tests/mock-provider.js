@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const D = __dirname;
+let brk = null;   // Break mode's tests (/_break)
 const MEDIA = process.env.MEDIA_DIR || path.join(D, 'media');
 const ESPN = path.join(D, 'fixtures/espn');
 const PORT = 8899;
@@ -218,6 +219,8 @@ http.createServer((req, res) => {
   }
   if (u.pathname === '/player_api.php') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(api(u.searchParams, +req.headers['x-mock-now'] || Date.now()))); }
   if (u.pathname === '/espn/scoreboard') return sendFile(req, res, path.join(ESPN, `scoreboard${u.searchParams.get('dates') ? '-' + u.searchParams.get('dates') : ''}.json`), 'application/json');
+  // Break mode's tests: /_break?on=1 has every channel play the clip with a break in it, &stop=1 has ESPN say timeout from now
+  if (u.pathname === '/_break') { brk = u.searchParams.get('on') === '1' ? { stop: u.searchParams.get('stop') === '1' ? Date.now() - 60000 : 0 } : null; res.writeHead(200, { 'Access-Control-Allow-Origin': '*' }); return res.end('{}'); }
   if (u.pathname === '/espn/summary') {
     // the plays as if happening now (the newest 75 s ago), so Sync score has clocks to match
     const f = path.join(ESPN, `summary-${u.searchParams.get('event')}.json`);
@@ -225,6 +228,7 @@ http.createServer((req, res) => {
     const d = JSON.parse(fs.readFileSync(f, 'utf8'));
     const last = Math.max(...(d.plays || []).map((p) => Date.parse(p.wallclock) || 0));
     if (last > 0) { const shift = Date.now() - 75000 - last; for (const p of d.plays) if (p.wallclock) p.wallclock = new Date(Date.parse(p.wallclock) + shift).toISOString(); }
+    if (brk) { const l = d.plays.pop(); if (brk.stop) d.plays.push({ ...l, wallclock: new Date(brk.stop).toISOString() }); }   // (the sample ends with a timeout)
     res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
     return res.end(JSON.stringify(d));
   }
@@ -249,6 +253,7 @@ http.createServer((req, res) => {
   if ((m = /^\/live\/demo\/demo\/(\d+)\.ts$/.exec(u.pathname))) {
     if (+m[1] === 1003) { res.writeHead(404); return res.end(); }
     // the playback diagnosis' test channels (the last four, Channel 317 to 320; nothing else uses them)
+    if (brk) return sendFile(req, res, path.join(MEDIA, 'break.ts'), 'video/mp2t');
     if (+m[1] === 1316) return throttled(req, res, path.join(MEDIA, 'live.ts'), 8 * 1024);   // 0.4 of real time (the clip is 20 KB a second): stalls
     if (+m[1] === 1317) return stalls(req, res, path.join(MEDIA, 'live.ts'));                 // 5 s of picture, then nothing at all
     if (+m[1] === 1318) { res.writeHead(403, { 'Content-Type': 'text/plain' }); return res.end('Maximum connections reached for this account'); }

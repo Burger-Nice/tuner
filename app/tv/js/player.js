@@ -29,6 +29,7 @@ import { providerTrouble } from './session.js';
 import { go } from './router.js';
 import { teamPalette, hm } from './util.js';
 import { flashFor } from './scoreflash.js';
+import { breakMode } from './breakmode.js';
 import { toast } from './ui.js';
 import { sfx } from './sfx.js';
 
@@ -334,7 +335,7 @@ function subsSettings(dub = false) {
   const p = subSettings();
   return { mode: p.mode, langs: iso1(p.langs), shown: iso1(p.shown), sounds: !!p.sounds, dub: !!dub };
 }
-const playerSettings = (dub) => ({ sounds: sfx.level(), scoreBug: !!settings().scoreBug, sub: subCode(settings().subLang), api: apiUrl(), subs: subsSettings(dub), ...flashFor() });
+const playerSettings = (dub) => ({ sounds: sfx.level(), scoreBug: !!settings().scoreBug, sub: subCode(settings().subLang), api: apiUrl(), subs: subsSettings(dub), ...flashFor(), breaks: breakMode() });
 
 // ---------- movies and episodes ----------
 function vodEntry(it, restart, extra) {
@@ -687,6 +688,8 @@ native?.player.onEvent((e) => {
     if (e.state === 'list') window.__lastClocks = +e.count || 0;
   } else if (e.type === 'cheer-state') {
     window.__cheer = { points: +e.points, mode: e.mode, state: e.state, at: Date.now() };   // (the emulator test reads it)
+  } else if (e.type === 'break-state') {
+    window.__break = { ...e, at: Date.now() };   // (the emulator test reads it)
   } else if (e.type === 'clock-state') {
     window.__clock = { state: e.state, rows: +e.rows || 0, looks: +e.looks || 0, seen: +e.seen || 0, found: +e.found || 0, last: e.last || '', trouble: e.trouble || '', behind: +e.behind, startMs: +e.startMs, grabMs: +e.grabMs, readMs: +e.readMs };   // (the emulator test reads it)
   } else if (e.type === 'diag') {
@@ -741,6 +744,7 @@ native?.player.onEvent((e) => {
     keepNow();
   } else if (e.type === 'setting') {
     if (e.key === 'scoreBug') saveSettings({ scoreBug: !!e.value });
+    if (e.key === 'breakMode' && ['off', 'quiet', 'silent'].includes(e.value)) saveSettings({ breakMode: e.value });
     if (e.key === 'skipIntro' && ['button', 'auto', 'off'].includes(e.value)) saveSettings({ skipIntro: e.value });   // (the player's Options > Skip intros)
     if (e.key === 'skipShow' && c.kind === 'vod') skipEvent(e, c);   // (Options > Intros in this show, the offer's yes)
     if (e.key === 'sub') { const n = subName(String(e.value)); if (n) saveSettings({ subLang: n }); }   // picked in the player: the same choice everywhere (a language the app doesn't list stays the player's own)

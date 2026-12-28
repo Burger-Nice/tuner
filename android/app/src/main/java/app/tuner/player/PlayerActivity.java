@@ -399,6 +399,8 @@ public class PlayerActivity extends AppCompatActivity {
         styleSubtitles(view.getSubtitleView());
         view.setResizeMode(resizeMode(pictureFor(cur)));
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        breaks = new BreakMode(this, view);
+        breaks.mode(x.getString("breaks", "off"));
         glow = new Glow(this);   // (over the picture, under everything else)
         root.addView(glow, new FrameLayout.LayoutParams(-1, -1));
         buildOverlays();
@@ -1608,6 +1610,16 @@ public class PlayerActivity extends AppCompatActivity {
                 closeOverlay();
                 showText("Score on picture: " + (bugOn() ? "On" : "Off"), 1800);
             }));
+            if (gameLinked) items.add(row("Break mode", "Quiet ads, the game small beside the stats", "off".equals(breaks.mode()) ? "Off" : "silent".equals(breaks.mode()) ? "Silent" : "Quiet", "score", () -> {
+                String m = "off".equals(breaks.mode()) ? "quiet" : "quiet".equals(breaks.mode()) ? "silent" : "off";
+                JSObject ev = event("setting");   // the same choice as Account > NBA > Break mode
+                ev.put("key", "breakMode");
+                ev.put("value", m);
+                TunerPlayerPlugin.emit(ev);
+                closeOverlay();
+                breaks.mode(m);
+                showText("off".equals(m) ? "Break mode: Off" : "Break mode: " + ("silent".equals(m) ? "Silent" : "Quiet") + ". It learns the score bar during the first minute of play", 4000);
+            }));
             if (gameLinked) items.add(row("Clock test", "Can Rapt read the clock on the picture?", null, "clock", () -> { closeOverlay(); clockTest(30); }));
         } else {
             float sp = player.getPlaybackParameters().speed;
@@ -2006,7 +2018,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (stopped || rp != null || !live || snapsFor.isEmpty() || gameApp == null) return;
         handler.postDelayed(feedTick, 5000);
         refreshGame();   // (the moment at the delay moves on between reads)
-        if (feedBusy || SystemClock.uptimeMillis() - feedFetchedAt < (cheering() ? 8000 : 15000)) return;   // (a flash needs the basket before the picture shows it)
+        if (feedBusy || SystemClock.uptimeMillis() - feedFetchedAt < (cheering() || !"off".equals(breaks.mode()) ? 8000 : 15000)) return;   // (a flash needs the basket before the picture shows it)
         Espn.Summary last = snaps.isEmpty() ? null : snaps.get(snaps.size() - 1);
         if (last != null && !"in".equals(last.state) && SystemClock.uptimeMillis() - feedFetchedAt < 60000) return;   // before tip-off and after the final: once a minute
         final String id = snapsFor;
@@ -2031,6 +2043,20 @@ public class PlayerActivity extends AppCompatActivity {
         if (pick == null || pick.fetchedAt <= app.optLong("asOf")) return app;
         return Espn.over(app, pick);
     }
+    // ---------- Break mode (BreakMode.java, design/ui-v1/break-mode/SPEC.md): what it asks of the player ----------
+    BreakMode breaks;
+    /** The live channel and the game on it, "" when there is no game to watch over. */
+    String breakKey() { return live && rp == null && gameLinked && gameApp != null && cur != null && !stopped ? cur.id + "|" + gameApp.optString("id") : ""; }
+    /** The picture is the game's now: playing, and not a moment he rewound to. */
+    boolean breakReady() { return player != null && player.isPlaying() && !stopped && !(lp != null && lp.rewound()); }
+    private Espn.Summary lastSnap() { return snaps.isEmpty() ? null : snaps.get(snaps.size() - 1); }
+    boolean breakLive() { Espn.Summary s = lastSnap(); return s != null && "in".equals(s.state); }
+    List<Espn.Play> breakPlays() { Espn.Summary s = lastSnap(); return s == null ? new ArrayList<>() : s.plays; }
+    boolean breakSynced() { return game != null && game.has("synced") && !game.isNull("synced"); }
+    long breakSlack() { return breakSynced() ? BreakWatch.SYNCED : BreakWatch.GUESS; }
+    long breakMoment() { return System.currentTimeMillis() - delayMs(); }
+    BreakWatch.At breakAt() { return BreakWatch.stopAt(breakPlays(), breakMoment(), breakSlack()); }
+    void volume(float v) { if (player != null) player.setVolume(v); }
     // ---------- when your team scores (design/ui-v1/score-lights/SPEC.md) ----------
     // The lights behind a Philips TV, or a glow along the picture's edge, flash in your team's colours as the picture shows
     // the basket: the moment on screen is now − the synced delay − the lag (live), or the replay's own place. Never on a
@@ -2488,6 +2514,7 @@ public class PlayerActivity extends AppCompatActivity {
     private long lastPress;
     private void tune(Entry e, int i, boolean repeat) {
         // Presses in quick succession connect only where they stop (each connection counts against the account's limit).
+        breaks.drop();
         long now = SystemClock.uptimeMillis();
         boolean quick = !repeat && now - lastPress < 300;
         lastPress = now;
@@ -2711,6 +2738,8 @@ public class PlayerActivity extends AppCompatActivity {
         try {
             switch (what) {
                 case "cheer-test": { String[] t = arg.split(" "); cheerMode = t[0]; if (!"off".equals(cheerMode)) celebrate(Integer.parseInt(t[1]), sideOf(game)); break; }   // (the emulator test)
+                case "break-mode": breaks.mode(arg); break;   // (the emulator test; people turn it on in Options or Account)
+                case "break-state": breaks.state("asked"); break;
                 case "clock-test": clockTest(Integer.parseInt(arg)); break;   // (the emulator test; people start it from Options)
                 case "show-text": handler.removeCallbacks(syncSlow); showText(arg, 4000); break;
                 case "lag-reset": lagMs = 0; if (stallAt > 0) stallAt = SystemClock.uptimeMillis(); sentLag = -1; sendLag(); break;
@@ -2990,7 +3019,7 @@ public class PlayerActivity extends AppCompatActivity {
     // with the TV on its own home screen the page may sleep.
     private final Runnable pageAwake = new Runnable() { @Override public void run() { TunerPlayerPlugin.wakePage(300); handler.postDelayed(this, 25000); } };
 
-    @Override protected void onStop() { super.onStop(); stopped = true; stopClockTest(); if (who != null) who.stop(); handler.removeCallbacks(pageAwake); cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
+    @Override protected void onStop() { super.onStop(); stopped = true; stopClockTest(); if (breaks != null) breaks.stop(); if (who != null) who.stop(); handler.removeCallbacks(pageAwake); cancelChecks(); stoppedAt = System.currentTimeMillis(); if (player != null && !isFinishing()) { resumeAfterStop = live || player.getPlayWhenReady(); player.pause(); if (live) { handler.removeCallbacks(freeStream); handler.postDelayed(freeStream, 11000); } } }
     // Live, left for more than 10 s: onStart tunes afresh whatever happens, so the stream, its decoder and its buffer are
     // let go meanwhile (the provider counts one stream less, and another app gets the memory).
     private final Runnable freeStream = () -> { if (this.stopped && live && player != null && !isFinishing()) releasePlayback(); };
@@ -3000,6 +3029,7 @@ public class PlayerActivity extends AppCompatActivity {
         handler.removeCallbacks(freeStream);
         handler.post(feedTick);
         handler.post(cheerTick);
+        if (breaks != null) breaks.start();
         handler.removeCallbacks(pageAwake);
         handler.postDelayed(pageAwake, 1500);   // (the app's own window has gone by then; after a while away, the page wakes at once)
         if (player == null) return;
@@ -3014,6 +3044,7 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         if (subs != null) subs.drawer.stop();
+        if (breaks != null) breaks.release();
         if (skips != null) skips.release();
         if (who != null) who.stop();
         cancelChecks();
