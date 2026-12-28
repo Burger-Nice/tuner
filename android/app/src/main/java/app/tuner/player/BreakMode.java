@@ -258,9 +258,8 @@ final class BreakMode {
         JSONObject aw = g == null ? null : g.optJSONObject("away"), hm = g == null ? null : g.optJSONObject("home");
         boolean shown = aw != null && hm != null && !g.optBoolean("hidden");
         int[] r = shown ? BreakWatch.runBefore(plays, stop) : null;
-        String run = shown ? BreakWatch.runText(r, aw.optString("name"), hm.optString("name")) : "";
         BreakWatch.Lead lead = shown ? BreakWatch.leadBefore(plays, stop) : null;
-        String name = BreakWatch.name(stop), all = mode + name + run + (lead == null ? "" : lead.pts.size() + " " + lead.end);
+        String name = BreakWatch.name(stop), all = mode + name + java.util.Arrays.toString(r) + (lead == null ? "" : lead.pts.size() + " " + lead.end);
         if (all.equals(noteNow)) return;
         noteNow = all;
         note.removeAllViews();
@@ -285,40 +284,30 @@ final class BreakMode {
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, Ui.dp(24));
         wp.topMargin = Ui.dp(7);
         note.addView(back, wp);
-        // what each side scored since the stop before: the one big thing under the picture
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*?\\d–\\d+) (.*)$").matcher(run);
-        if (m.matches()) {
-            LinearLayout l = row();
-            TextView score = Ui.line(a, m.group(1), 30, Ui.T1, Ui.outfit700), since = Ui.line(a, m.group(2), 16, Ui.T2, Ui.inter600);
-            float wide = score.getPaint().measureText(m.group(1)) + since.getPaint().measureText(m.group(2)) + Ui.dp(10);
-            if (wide > Ui.dp(BW)) { score.setTextSize(24); if ("since the last timeout".equals(m.group(2))) since.setText("since timeout"); }   // ("Trail Blazers 17–14")
-            since.setPadding(Ui.dp(9), 0, 0, 0);
-            l.addView(score);
-            l.addView(since);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(38));
-            lp.topMargin = Ui.dp(14);
-            note.addView(l, lp);
-        }
+        // what each side scored since the stop before, then the biggest leads over the graph of the lead: two rows alike
+        if (r != null && r[0] + r[1] > 0) both(r[2] == 1 ? "So far" : r[2] == 2 ? "This quarter" : "Since the last timeout", aw, r[0], hm, r[1], c, 15);
         if (lead != null) {
             String A = aw.optString("abbr"), H = hm.optString("abbr");
-            LinearLayout l = row();
-            l.addView(Ui.line(a, "The lead", 15, Ui.T2, Ui.inter600), new LinearLayout.LayoutParams(0, -2, 1));
-            l.addView(Ui.line(a, "Biggest lead   ", 15, Ui.T2, Ui.inter600));
-            l.addView(inked(A, " " + lead.away + "   ", c[0]));
-            l.addView(inked(H, " " + lead.home, c[1]));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(21));
-            lp.topMargin = Ui.dp(12);
-            note.addView(l, lp);
-            note.addView(new Graph(a, lead, c[0], c[1], lead.now() > 0 ? A : H), new LinearLayout.LayoutParams(-1, Ui.dp(84)));
+            both("Biggest lead", aw, lead.away, hm, lead.home, c, 4);
+            note.addView(new Graph(a, lead, c[0], c[1], lead.now() > 0 ? A : H), new LinearLayout.LayoutParams(-1, Ui.dp(94)));
         }
     }
-    /** A team's letters in the colour its side of the graph has, then the rest. */
-    private TextView inked(String abbr, String rest, int color) {
-        android.text.SpannableString s = new android.text.SpannableString(abbr + rest);
-        s.setSpan(new android.text.style.ForegroundColorSpan(color), 0, abbr.length(), 0);
-        TextView t = Ui.line(a, "", 15, Ui.T1, Ui.inter700);
-        t.setText(s);
-        return t;
+    /** A row for the two teams: what it is, then each one's letters in its colour of the graph and its number. */
+    private void both(String what, JSONObject aw, int x, JSONObject hm, int y, int[] c, int above) {
+        LinearLayout l = row();
+        l.addView(Ui.line(a, what, 16, Ui.T2, Ui.inter600), new LinearLayout.LayoutParams(0, -2, 1));
+        for (int i = 0; i < 2; i++) {
+            String abbr = (i == 0 ? aw : hm).optString("abbr");
+            android.text.SpannableString s = new android.text.SpannableString(abbr + " " + (i == 0 ? x : y));
+            s.setSpan(new android.text.style.ForegroundColorSpan(c[i]), 0, abbr.length(), 0);
+            TextView t = Ui.line(a, "", 19, Ui.T1, Ui.inter700);
+            t.setText(s);
+            t.setGravity(Gravity.END);
+            l.addView(t, new LinearLayout.LayoutParams(Ui.dp(82), -2));
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(27));
+        lp.topMargin = Ui.dp(above);
+        note.addView(l, lp);
     }
     private LinearLayout row() { LinearLayout l = new LinearLayout(a); l.setGravity(Gravity.CENTER_VERTICAL); l.setBaselineAligned(true); return l; }
     private static TextView high(TextView t) { t.setGravity(Gravity.CENTER_VERTICAL); return t; }
@@ -347,16 +336,22 @@ final class BreakMode {
                 cv.drawRect(x0, Math.min(y, zero), x1, Math.max(y, zero), p);
             }
             p.setAntiAlias(true);
+            float now = h * (top - l.now()) / all, by = Math.max(Ui.dp(15), Math.min(h - Ui.dp(4), now + Ui.dp(5.5f))), until = w + now();
+            boolean across = !ahead.isEmpty() && zero > by - Ui.dp(15) && zero < by + Ui.dp(4);   // (a small lead: the words beside now sit on the line)
             p.setColor(0xC0FFFFFF);
-            cv.drawRect(0, zero, full, zero + Math.max(1, Ui.dp(.5f)), p);
+            cv.drawRect(0, zero, across ? w : full, zero + Math.max(1, Ui.dp(.5f)), p);
+            if (across) cv.drawRect(until, zero, full, zero + Math.max(1, Ui.dp(.5f)), p);
             p.setColor(0x40FFFFFF);
-            for (int n = 1; BreakWatch.endOf(n) < whole; n++) { float x = BreakWatch.endOf(n) / end * w; cv.drawRect(x, 0, x + Math.max(1, Ui.dp(.5f)), h, p); }
+            for (int n = 1; BreakWatch.endOf(n) < whole; n++) {   // (a quarter's line goes round the words beside now, never through them)
+                float x = BreakWatch.endOf(n) / end * w, x1 = x + Math.max(1, Ui.dp(.5f));
+                if (ahead.isEmpty() || x < w || x > until) cv.drawRect(x, 0, x1, h, p);
+                else { cv.drawRect(x, 0, x1, by - Ui.dp(15), p); cv.drawRect(x, by + Ui.dp(6), x1, h, p); }
+            }
             cv.restore();
             p.setColor(Ui.T1);   // (now)
-            float now = h * (top - l.now()) / all;
             cv.drawCircle(w, now, Ui.dp(4), p);
             p.setTextSize(Ui.dp(15));
-            if (l.now() != 0) { p.setTypeface(Ui.inter700); p.setColor(l.now() > 0 ? up : down); cv.drawText(ahead, w + Ui.dp(8), Math.max(Ui.dp(15), Math.min(h - Ui.dp(4), now + Ui.dp(5.5f))), p); }
+            if (l.now() != 0) { p.setTypeface(Ui.inter700); p.setColor(l.now() > 0 ? up : down); cv.drawText(ahead, w + Ui.dp(8), by, p); }
             p.setColor(Ui.T2); p.setTypeface(Ui.inter600);
             for (int n = 0; BreakWatch.endOf(n) < whole && BreakWatch.endOf(n) / end * w < full - Ui.dp(20); n++) cv.drawText(n < 4 ? "Q" + (n + 1) : n < 5 ? "OT" : (n - 3) + "OT", BreakWatch.endOf(n) / end * w, getHeight() - Ui.dp(2), p);
         }
