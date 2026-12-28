@@ -32,12 +32,12 @@ module.exports = async ({ p, shot, key, log }) => {
   await tell('visit'); await shot('phone-page-code'); ok('the page code asked first', (await line()) === 'Waiting for the page code');
   await tell('locked'); await shot('phone-locked'); ok('a new page code after too many wrong ones', (await ev(() => document.querySelector('.ad-full').textContent)).includes('type the new page code'));
   await tell('here'); await shot('phone-here'); ok('the phone is here', (await line()) === 'Waiting for your tap');
-  await tell('asked'); await shot('phone-asked'); ok('the numbers are up', (await line()) === 'Don’t press Back');
+  await tell('asked'); await shot('phone-asked'); ok('the numbers are up', (await line()) === 'Waiting for the four numbers');
   await key('Enter'); await p.waitForTimeout(400); await shot('phone-stop');
   ok('an OK while the numbers are up asks first', (await val()) !== 'Glow at the edge' && await ev(() => !!document.querySelector('.ov [data-act="yes"]') && !!document.querySelector('.ad-full')));
   await key('Escape'); await p.waitForTimeout(300); await key('Escape'); await p.waitForTimeout(400); await shot('phone-back');
   ok('Back asks first too', (await ev(() => document.querySelector('.ov [data-act="yes"]')?.textContent)) === 'Stop' && await ev(() => !!document.querySelector('.ad-full')));
-  await key('Enter'); await p.waitForTimeout(300); ok('Keep connecting keeps the setup', (await line()) === 'Don’t press Back' && !(await ev(() => document.querySelector('.ov [data-act="yes"]'))));
+  await key('Enter'); await p.waitForTimeout(300); ok('Keep connecting keeps the setup', (await line()) === 'Waiting for the four numbers' && !(await ev(() => document.querySelector('.ov [data-act="yes"]'))));
   await key('Enter'); await p.waitForTimeout(400);   // (asked again: connecting meanwhile closes the question too)
   await tell('paired'); await p.waitForTimeout(500);
   await shot('phone-connected');

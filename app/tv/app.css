@@ -301,7 +301,11 @@ input.field[readonly]{caret-color:transparent}
 /* text-3 is a real step below text-2; on the lighter surface-3 (focus, a chosen chip) it steps up so it stays readable */
 .fx:focus,.f-ring,.f-in,.chip,.sel{--a-text-3:var(--a-text-2)}
 /* when your team scores (scoreflash.js): the glow at the picture's edge (Glow.java draws the player's) */
-.sf-steps li{color:var(--a-text-3)}
+ol.sf-steps{padding-left:28px;font-size:18px;line-height:26px}
+ol.sf-steps li{color:var(--a-text-3);margin-bottom:12px}
+ol.sf-steps li.on{font-size:21px;line-height:29px}
+.sf-wait .btn2+.btn2{margin-left:6px}
+.sf-bang{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--a-pink);color:var(--a-ink,#14101F);font:800 17px/24px var(--a-font-text)}
 .sf-steps li b{color:inherit}
 .sf-steps li.did::marker{content:'✓  ';color:var(--a-pink)}
 .sf-by{margin-top:10px;font:500 16px/22px var(--a-font-text);color:var(--a-text-2)}
@@ -313,12 +317,12 @@ input.field[readonly]{caret-color:transparent}
 .sf-phone .b{stroke:var(--a-pink);stroke-width:22}
 .sf-sub{font:500 15px/20px var(--a-font-text);color:var(--a-text-2)}
 .sf-tv{left:654px;top:112px;width:220px;height:126px;box-sizing:border-box;border-radius:10px;border:4px solid var(--a-text-3);background:var(--a-bg-0);box-shadow:-34px 0 60px -6px var(--one),34px 0 60px -6px var(--two),0 -14px 50px -8px var(--one),0 14px 50px -8px var(--two)}
-.sf-gone{margin-top:8px;padding-left:26px;font:500 16px/24px var(--a-font-text);color:var(--a-text-2)}
+.sf-gone{margin-top:4px;padding-left:32px;font:500 18px/26px var(--a-font-text);color:var(--a-text-2)}
 .sf-gone b{color:var(--a-text-1);font-weight:650}
 .sf-qr.typed .qrbox{opacity:.4}
 .sf-qr.typed .sf-at,.sf-qr.typed .sf-at b{color:var(--a-text-3)}
 .sf-qr.typed .sf-c b{font:700 32px/36px var(--a-font-display);vertical-align:-4px}
-.sf-steps li.on,.sf-steps li.on b{color:var(--a-text-1)}
+ol.sf-steps li.on,ol.sf-steps li.on b{color:var(--a-text-1)}
 .sf-edge{--sf:#fff;position:fixed;inset:0;z-index:90;pointer-events:none;opacity:0;background:linear-gradient(180deg,var(--sf),transparent) top/100% 77px no-repeat,linear-gradient(0deg,var(--sf),transparent) bottom/100% 77px no-repeat,linear-gradient(90deg,var(--sf),transparent) left/77px 100% no-repeat,linear-gradient(270deg,var(--sf),transparent) right/77px 100% no-repeat}
 .state.big.cu-state.hl-lead{padding:24px 24px 20px}
 .hl-more{margin-top:22px;padding-top:14px;border-top:1px solid var(--a-border);display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left}
