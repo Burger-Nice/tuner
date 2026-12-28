@@ -43,6 +43,7 @@ final class BreakMode {
     private String key = "", mode = "off";
     private Bitmap pic;
     private boolean busy, said;
+    private long busyAt;
     private int looks, refused, dark;
     private long grabMs, thinkMs;
     private GamePanel panel;          // up because of the break
@@ -109,6 +110,7 @@ final class BreakMode {
             bar = k.isEmpty() ? null : bars.remove(k);
             if (!k.isEmpty()) { if (bar == null) bar = new BreakWatch.Bar(); bars.put(k, bar); if (bars.size() > 3) bars.remove(bars.keySet().iterator().next()); }
         }
+        if (busy && SystemClock.elapsedRealtime() - busyAt > 5000) { busy = false; pic = null; }   // (an answer that never came, as when the picture went away in the middle of a look)
         if (bar == null || busy || !a.breakReady()) return;
         look();
     }
@@ -123,6 +125,8 @@ final class BreakMode {
         final long t0 = SystemClock.elapsedRealtime();
         final boolean learn = a.breakLive() && a.breakAt().stop == null;
         busy = true;
+        busyAt = t0;
+        final Bitmap pic = this.pic;
         try {
             PixelCopy.request(v, pic, (code) -> {   // (on the worker's thread)
                 long t1 = SystemClock.elapsedRealtime();
@@ -355,6 +359,7 @@ final class BreakMode {
         e.put("share", bar == null ? -1 : bar.share); e.put("small", at > 0); e.put("volume", vol);
         BreakWatch.At now = a.breakAt();
         e.put("held", held); e.put("stopped", now.stop != null); e.put("resumed", now.resumed(a.breakMoment(), a.breakSlack())); e.put("live", a.breakLive()); e.put("panel", panel != null);
+        e.put("busy", busy); e.put("ready", a.breakReady()); e.put("game", !a.breakKey().isEmpty());
         e.put("grabMs", looks > 0 ? grabMs / looks : -1); e.put("thinkMs", looks > 0 ? thinkMs / looks : -1);
         TunerPlayerPlugin.emit(e);
     }
