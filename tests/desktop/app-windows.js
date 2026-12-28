@@ -119,12 +119,31 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     report('info', { who: named, film: film.name });
     await page.mouse.move(500, 300); await page.mouse.move(520, 310);
     await shot('10-who-names');
-    await key('w'); await sleep(4000); await shot('11-who-sheet');
+    await key('w'); await sleep(4000);
+    await ev(() => { document.documentElement.classList.add('kb'); document.querySelector('.who-on .who-cover')?.focus(); }); await sleep(400); await shot('11-who-sheet');   // (a row's name lights up in the picture)
+    // only who is in the picture, until the full cast is asked for
+    const sheetText = () => ev(() => document.querySelector('.sheet .body')?.innerText || '');
+    const few = await sheetText();
+    await ev(() => document.querySelector('.who-all')?.click()); await sleep(2500);
+    const lots = await sheetText();
+    await shot('12-who-full-cast');
+    check('app: who is that: the rest of the cast only when asked for', !named?.names?.length || (!/Rest of the cast/.test(few) && /Rest of the cast/.test(lots)), JSON.stringify({ few: few.length, lots: lots.length }));
     // (it closes at once, in the window that draws it too, by its own key as well: Biggi's report of 26 Dec 2026)
     const drawn = async () => { for (const w of app.windows()) if (/overlay\.html\?win=main/.test(w.url())) return w.evaluate(() => document.querySelectorAll('.sheet').length); return -1; };
     const shuts = async (k) => { const up = await drawn(), t0 = Date.now(); await key(k); while (Date.now() - t0 < 5000 && (await drawn()) > 0) await sleep(20); return { up, left: await drawn(), ms: Date.now() - t0 }; };
     const byW = await shuts('w'); await key('w'); await sleep(900); const byEsc = await shuts('Escape');
     check('app: who is that: W and Esc each close the list at once', [byW, byEsc].every((x) => x.up === 1 && !x.left && x.ms < 1500), JSON.stringify({ byW, byEsc }));
+    // somebody's page, and Back: the film stands still where it was left, its names there again
+    if (named?.names?.length) {
+      const at = await ev(() => document.querySelector('.pv-time, .pv-t')?.textContent || '');
+      await ev(() => document.querySelector('.who-tag')?.click()); await sleep(3000);
+      const page2 = await ev(() => !!document.querySelector('.pn-film')?.offsetParent);
+      await key('Escape'); await sleep(2500);
+      let back = null;
+      for (let i = 0; i < 10; i++) { back = await ev(async () => ({ ...(await import('./desktop/who.js')).state(), tags: document.querySelectorAll('.who-tag').length, plays: !!document.querySelector('[data-act="pause"] svg') && (await import('./tv/js/player.js')).ctx.cur?.kind === 'vod' })); if (back?.names?.length) break; await sleep(1000); }
+      check('app: who is that: Back from a page, the film is paused with its names', page2 && back?.plays && back?.names?.length > 0, JSON.stringify({ at, page: page2, back }));
+      await shot('13-who-back');
+    }
     await key('Escape'); await sleep(1500);
 
     // multiview: two mpv, the audio follows the click

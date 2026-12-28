@@ -212,7 +212,7 @@ function run(id, e) {
 function menuKeys(e) {
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return false;
   const top = [...document.querySelectorAll('#floats .fl')].pop();
-  const rows = [...(top?.querySelectorAll('.lr:not(.dis):not(.info), .menu [data-act], .sheet button, .sheet input') || [])];
+  const rows = [...(top?.querySelectorAll('.lr:not(.dis, .info, .who-row), .menu [data-act], .sheet button, .sheet input') || [])];
   if (!rows.length) return false;
   const i = rows.indexOf(document.activeElement);
   rows[(i + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length]?.focus();

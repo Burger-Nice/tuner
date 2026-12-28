@@ -26,7 +26,8 @@ not been tried on a real TV or PC.
   end of the sheet on Windows and the iPhone, each opening the photo's own page with its licence.
 - An episode's guests stay behind "Show this episode's guests": that list can give away who turns up.
 - Picking someone opens their page (`design/ui-v1/people/SPEC.md`). The player closes first, its place kept, and Back from the
-  page plays the film on from there (`holdFilm` / `resumeFilm` in `app/tv/js/player.js`); the page says so.
+  page opens the film where it was left (`holdFilm` / `resumeFilm` in `app/tv/js/player.js`): paused on that picture with its names on the TV
+  and Windows, the person he came from in the focus on the TV; the iPhone, which has no names, plays on.
 - **The iPhone has the cast sheet only.** Copying a frame out of its web player isn't something to count on, and wasn't tried.
 - Account > Playback > **Who is that? on pause** (`whoOnPause`, on from the start). Off, a pause looks at nothing; opening
   the sheet on a paused picture still does.
@@ -38,8 +39,14 @@ not been tried on a real TV or PC.
   content in connection with machine learning and AI, and matching faces is that. **This feature asks TMDB for nothing.**
 - Films: the cast from Wikidata (CC0) and photos from Wikimedia Commons. Most Commons licences ask for the photographer's
   name, so each photo's credit is in the sheet.
+- Wikidata leaves out many supporting actors (26 Dec 2026: 10 of the 21 billed in Knives Out, 12 of 16 in The Holdovers), so a film's
+  cast is filled in, and put in billing order, from the Cast section of its English Wikipedia article (CC BY-SA, credited).
 - Series: the cast, the guests and the photos, some of them in the part, from TVmaze (CC BY-SA, credited in the sheet).
-  TVmaze also fills in for a film's cast without a Commons photo: the same name and the same birthday, or not at all.
+  Its guest lists have gaps, so who comes back in the season is looked for too (`regulars`): never listed, named only when recognised.
+  TVmaze also fills in for a film's cast without a photo: the same name and birthday, or the only one of that name when a birthday isn't known.
+- Everybody is looked at, in turn: the leads, this episode's guests, the rest of the main cast, the regulars (`who.js` `inTurn`). It
+  stopped at 45 once, which left out most guests of a show with 40 leads.
+- Not used: TheTVDB, whose API licence leaves its images out (https://www.thetvdb.com/tos).
 - What those sites learn: the title's IMDb id and which photos were fetched. The paused picture and the faces' numbers never
   leave the device.
 - **Open**: SFace's training pictures are not documented (opencv_zoo issue 313, unanswered), and such sets are often for
@@ -76,6 +83,14 @@ anything was run). `SURE` 0.45, `MAYBE` 0.363, `GAP` 0.06:
 | Someone who isn't in the cast at all (an extra) | 1,200 | 2 | 22 | 24 |
 | Old film trailers' own frames | 7 | 4 | 0 | 0 |
 
+Again on 26 Dec 2026 with the longer casts (everybody, the season's regulars, Wikipedia's cast sections; up to 86 people a title):
+507 faces in the part, 430 named plainly, 42 "Possibly", 3 plainly wrong and 1 "Possibly"; 1,200 who aren't in the cast: 2 named,
+27 "Possibly". More faces were tried and named, and the wrong ones stay as rare.
+
+Who has a photo, by their place in the billing (`tests/who/cover.js`, 15 films against their Wikipedia article), before and after:
+6th to 10th 79 % and 87 %, 11th to 20th 75 % and 91 %, later 65 % and 96 %. In 13 episodes everybody in the main cast has one, and the guests 100 % (first
+five), 84 % (next five), 77 % (to the twentieth), 52 % (later ones, mostly one-scene parts).
+
 - The 3 wrong in the first row: an actor taken for his twin brother, and two small children whose picture there is of the older
   actress who took over their part.
 - **Stills are kinder than a paused film**: sharp, lit and facing the camera. The trailers are the honest test and there were only
@@ -91,6 +106,23 @@ anything was run). `SURE` 0.45, `MAYBE` 0.363, `GAP` 0.06:
   as the film whose real cast has most of them (`tests/who/people-film.js`: For All Mankind). 25 Dec 2026: all three named on the TV. Who was named is reported, not checked: the sites can refuse.
 - The emulator: a photo with a face, a paused film copied and looked at, the names drawn and taken away.
 - `tests/who/measure.js` (workflow `who-measure`): real photos and film frames, section 5.
+
+## 6b. No spoilers (Biggi, 26 Dec 2026)
+
+A cast list can give a twist away: a character's name says who somebody really is. The app can't know when, so it is careful by
+itself, on all three apps:
+
+- **Who they play is not said.** The names are the actors'. "Show character" on somebody's row says it, for that one only
+  (TV: ▶ on the row; the iPhone: "Character" under the photo). It stays shown while the same title plays.
+- **Only who is in the picture is listed.** "Show full cast" brings the rest; an episode's guests are asked for once more after that.
+  The iPhone can't read its picture, so it shows no cast until "See the cast" is pressed.
+- **A face it isn't sure of has no name**, nor a photo: "Show a guess" says "Possibly …". Until then that person isn't missing from
+  the full cast, and their row there doesn't light the face either: by elimination it would say the same.
+- The search goes by name, the photo credits name only people on screen in the list, and a person's page opened from a paused film
+  doesn't say who they play in it, nor on that film's poster, unless it was asked for.
+
+Films' and series' own pages keep the characters: people open those to see who is in it. Rules: `app/tv/js/who/asked.js`
+(Windows, iPhone), `Who.java` (TV).
 
 ## 7. Design reviews
 
@@ -117,10 +149,69 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Seventeenth | 8.2 | 8.6 | – |
 | Eighteenth | 8.3 | 8.5 | – |
 | Nineteenth | 8.3 | 8.6 | – |
+| Twentieth | 8.2 | | |
+| Twenty-first | 8.3 | | |
+| Twenty-second | 8.4 | | |
+| Twenty-third | 8.3 | | |
+| Twenty-fourth (no spoilers) | 8.2 | 7.7 | |
+| Twenty-fifth | | 8.1 | |
+| Twenty-sixth | | 8.4 | |
+| Twenty-seventh | | 8.4 | |
+| Twenty-eighth | | 8.3 | |
+| Twenty-ninth | 8.2 | 8.2 | |
+| Thirtieth | | **8.5** | |
+| Thirty-first | 8.2 | | |
+| Thirty-second | 8.3 | | |
+| Thirty-third | 8.2 | | |
+| Thirty-fourth | **8.6** | | |
 
 After the Windows release (0.4.301) the owner said the list took a while to close. W opened another list on top of the one
 that was up, and each needed its own Esc. Now the key that opens one of the player's menus closes it, another menu takes its
 place, and playing on or the mini player closes the list.
+
+The twentieth led to a person's page that says who they are without a TMDB key (Wikidata's own words and the birthday), the
+time in the picture when the TV looks again, quiet buttons while a face is picked, one name for the list, and who somebody is
+where no part is written down.
+
+The twenty-first led to Back returning to where the film was paused after another moment was looked at, one ring (the list's),
+the heading that stays when the list is scrolled, fewer keys, and a subtitle that stays unless a name stands on it.
+
+The twenty-second led to another moment being offered while somebody in the picture is still unknown, the name of the row in
+focus dark on chalk with the others stepped back, the heading of the rows as the title once the list is scrolled, three keys
+under the names, plain words for "No cast list", and Back showing what was found where the film was paused at once. The cast's
+photos are read ahead after a minute and a half of play, which a jump in the film no longer counts as.
+
+The twenty-third led to names that keep their dark ground while another one is meant, the times on the buttons that look at another
+moment, air between the count and the photo's credit, the panel without a cast list beside the picture like every other, "No cast
+list" said for six seconds, and the keys always shown while a film is paused.
+
+The twenty-fourth was the first of the no-spoilers version. On Windows it led to another moment being offered while a face has no
+name, with the way back to where the film was paused, a "?" by that face, "Show character" and "Show a guess" that look like
+buttons, a revealed character by the name in the picture too, who somebody is where no part is written down, and one block for
+the sources and the credits. (Its person page with the character was an older picture; the page doesn't give the part.)
+
+On the TV it led to "Show character" by its own key (▲) on a name in the picture, the list opening on that name, a revealed character by
+the name beside the list too, one order for the keys, a turning mark while the cast is on its way, and the picture's top in line
+with the list's.
+
+The twenty-fifth led to a "?" by every face Windows doesn't know, before the list is open too; the row in focus plain to see and its name
+dark on chalk with the others left as they are; where nobody was recognised, said with the time; an eye for "Show character" in
+the full cast until its row is meant; and "Hide" for the full cast.
+
+The twenty-sixth led to one name for it on Windows (the button, the key and the list all say "Who is that?"; the cast is the full
+list), "Character" in words in the full cast, the search under the list so nothing moves, a line from a "?" to its face, and no
+"+10 s" over a paused picture, where a name may stand.
+
+The twenty-seventh led to the face itself, cut from the paused picture, in the row of somebody Windows isn't sure of (a "?" is only for a
+face it doesn't know), "Show character" in the same words at rest, a way back that looks like one, one size for the headings,
+and "President of the US" where the whole of it was cut.
+
+The TV took over the same three before its next review: the button says "Who is that?", the face it isn't sure of is cut from the
+paused picture, and "Nobody recognised" is the word for it everywhere.
+
+The twenty-eighth led to the film's own face beside the photo of a guess, so the two can be compared, the faces nobody could name shown in the
+list with the other moments under them, "Looking at 0:21…" at once, a button that looks open while its list is, "Not sure · Show a
+guess" on the picture, and a picture as wide as its half of a small window.
 
 The first led to the TV's button, the larger photos and the words for each state. The second led to Back returning to the
 button, the count, the places of the names, the photos cropped to the face, the undimmed picture and the credits' own row.
@@ -168,8 +259,26 @@ nobody could name; on Windows to names without parts beside the list, the answer
 The nineteenth asks of the TV: the ring clear of the words, names that stay solid when another has the focus, no subtitle behind the keys,
 one ▲ from the pause to the names, and the row of the list that stands empty. Nothing major. Not done yet.
 
+The thirty-first (TV) led to: the names standing there at once after Back from somebody's page (what was found is kept, not looked for
+again), "as Captain Reyes" for a character, the picked name dark on chalk on the picture as beside the list, the same key hiding a
+character again, "Not sure" on the picture as in the list with "Show a guess" under it when picked, the face from the film at the row's
+end so the names stay in line, the keys said in every paused state, a line where the full cast wasn't found, and the photo credit whole.
+
+The thirty-second (TV) led to: Back from the list always on "Who is that?", names that stay put when a button's label would have moved
+them (the keys' line says what the button does), the buttons gone while a name is picked, and "Show full cast"
+in line with the names. Left: ▲ on the picture and ▶ in the list for a character (each is the free key there).
+
+The thirty-third (TV) found ▲ on a name in the picture one press past the way up to it, so a character could be given away by accident:
+who they play is now asked for in the list only (▶ on the row), as on Windows, and the picked name keeps its place and size.
+
+The thirty-fourth (TV, the released version) found nothing major. Left for later: a name between two people leaning under the wrong one, the
+focus staying on the other moment once names are found there, one wording for the sources, and a moment of "Finding names…" after a person's page.
+
 **Windows first (26 Dec):** the owner chose to release Windows now and the TV once it reaches 8.5. The TV's part is left out of its app: built
 only with `-PwhoTv` (the build workflow's `who` input, for the emulator test), which also brings the library and the models.
+
+**On the TV too (28 Dec):** the owner chose to release it on Windows and the TV together, the TV at 8.3 (it reached 8.6 before it went out). CI's builds always pass `-PwhoTv` now; the
+workflow's `who` input is gone.
 
 **The iPhone waits too:** the owner wants its part once it is ready. It is built, tested and switched off (`CAST_HERE` in `app/phone/player.js`).
 

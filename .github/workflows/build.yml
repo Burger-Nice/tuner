@@ -11,10 +11,6 @@ on:
         type: choice
         options: [both, tv, phone, windows, pointer, hold, accounts]
         default: both
-      who:
-        description: 'Build Who is that? into the TV app (off until its design is there; never in a release)'
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -139,8 +135,8 @@ jobs:
           [ -d windows-shots ] || exit 0
           cp windows-test.log mock.log windows-shots/ 2>/dev/null || true
           tar czf windows-test-shots.tgz windows-shots
-          gh release delete windows-test --yes --cleanup-tag 2>/dev/null || true
-          gh release create windows-test windows-test-shots.tgz --prerelease --latest=false --title "Windows desktop test" --notes "Screenshots from the Windows desktop test of $GITHUB_SHA (mpv embedded in the app, multiview, the mini player, the app's flows). Not an app release."
+          gh release delete "windows-test" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "windows-test" windows-test-shots.tgz --prerelease --latest=false --title "Windows desktop test" --notes "Screenshots from the Windows desktop test of $GITHUB_SHA (mpv embedded in the app, multiview, the mini player, the app's flows). Not an app release."
 
   # airglow accounts (design/ui-v1/accounts-v1/SPEC.md 7, review 3 S6): the Worker's tests on every run; the deploy on
   # pushes to main and manual runs of tv-redesign (this workflow never runs on pull_request, so a fork's PR can't reach
@@ -346,7 +342,7 @@ jobs:
       - name: Build the Google TV app
         run: |
           node scripts/build-web.js tv
-          ${{ inputs.who && 'node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must' || '' }}
+          node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must
           npx cap sync android
           cd android
           # Maven Central sometimes answers 429 for a minute: only then, wait and try again (a compile error fails at once)
@@ -360,7 +356,7 @@ jobs:
             return 1
           }
           # Surface compiler errors as annotations (the raw log isn't always easy to get to).
-          if ! gradle_try assembleRelease --no-daemon -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsEnv=${{ github.ref_name == 'main' && 'production' || 'dev' }} ${{ inputs.who && '-PwhoTv' || '' }}; then
+          if ! gradle_try assembleRelease --no-daemon -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsEnv=${{ github.ref_name == 'main' && 'production' || 'dev' }} -PwhoTv; then
             grep -E "error:|e: |What went wrong|FAILURE|Could not|> " gradle.log | head -40 | sed 's/^/::error title=Android build::/'
             tail -25 gradle.log | sed 's/^/::error title=Android build tail::/'
             exit 1
@@ -401,9 +397,9 @@ jobs:
       - name: Build the test version
         run: |
           TUNER_TEST=tests/android-${{ inputs.tests == 'hold' && 'hold' || 'test' }}-boot.js TUNER_TEST_API=http://10.0.2.2:8899 TUNER_REPORTS_DSN=http://k@10.0.2.2:8791/1 node scripts/build-web.js tv
-          ${{ inputs.who && 'node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must' || '' }}
+          node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must
           npx cap sync android
-          cd android && ./gradlew assembleDebug --no-daemon -q -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsDsn=http://k@10.0.2.2:8791/1 -PreportsTest ${{ inputs.who && '-PwhoTv' || '' }}
+          cd android && ./gradlew assembleDebug --no-daemon -q -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsDsn=http://k@10.0.2.2:8791/1 -PreportsTest -PwhoTv
       - name: Start the fake provider
         run: |
           MEDIA_DIR=tests/media nohup node tests/mock-provider.js > mock.log 2>&1 &
@@ -448,6 +444,14 @@ jobs:
             adb shell am start -W -n app.tuner.player/.MainActivity 2>&1 | tail -1 | sed 's/^/::notice title=TV test::restart /'
             sleep 20
             adb logcat -d 2>&1 | grep -E "FATAL|AndroidRuntime|TunerPlayer|ExoPlayer|Capacitor/Console" | tail -40 | sed 's/^/::notice title=TV log end::/'
+      # (an emulator that died says why here: out of memory, a full disk, or a crash of its own)
+      - name: The machine after the emulator test
+        if: always()
+        run: |
+          nproc; free -m; df -h / /mnt 2>/dev/null || true
+          sudo dmesg -T | grep -iE "oom|killed process|out of memory|segfault|traps|qemu|emulator" | tail -30 || true
+          ps aux --sort=-rss | head -12 | cut -c1-200
+          ls -la /tmp/android-runner 2>/dev/null || true
       # Error reports (design/ui-v1/error-reports/SPEC.md §3): every byte the fake ingest got, searched for the fake provider's
       # login, its address, stream paths and the planted add-on key; the probe's reports and the forced Java crash must have
       # arrived.
@@ -488,8 +492,8 @@ jobs:
         run: |
           [ -d android-shots ] || exit 0
           tar czf android-test-shots.tgz android-shots
-          gh release delete android-test --yes --cleanup-tag 2>/dev/null || true
-          gh release create android-test android-test-shots.tgz --prerelease --latest=false --title "Android TV emulator test" --notes "Screenshots from the Android TV emulator test of $GITHUB_SHA. Not an app release."
+          gh release delete "android-test" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "android-test" android-test-shots.tgz --prerelease --latest=false --title "Android TV emulator test" --notes "Screenshots from the Android TV emulator test of $GITHUB_SHA. Not an app release."
 
   # PC and TV go out as soon as they're built; the iPhone build joins the same release when it's done.
   release:

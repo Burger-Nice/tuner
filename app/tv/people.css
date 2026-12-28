@@ -43,6 +43,8 @@ html.rep .d-page{transition:none}
 .pn-srt{flex:none;align-self:center;margin:-6px 0 -6px 4px}
 .pn-b .clamp4{-webkit-line-clamp:4;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .pn-half{display:flex;align-items:center;gap:20px;margin-top:12px}
+.pn-plain{left:184px;right:48px;display:flex;flex-direction:column;align-items:flex-start;gap:20px}
+.pn-plain .t-cap{color:var(--a-text-3)}
 .pn-half .t-body{color:var(--a-text-2)}
 .rowtitle.on .pn-keys{display:flex}
 .d-page>.pn-h{position:absolute;left:184px;top:27px;width:728px}
@@ -71,7 +73,7 @@ html.rep .d-page{transition:none}
 .pn-lines i{height:12px;border-radius:6px;background:var(--a-surface-1);width:640px;max-width:100%}
 .pn-lines i:first-child{width:46%}.pn-lines i:last-child{width:72%}
 [data-screen="person"] .pn-back{opacity:.2}
-.d-page .pn-by{position:absolute;right:0;top:5px;max-width:270px;font:500 13px/18px var(--a-font-text);color:var(--a-text-3)}
+.d-page .pn-by{position:absolute;right:0;top:5px;max-width:270px;text-align:right;text-wrap:balance;font:500 13px/18px var(--a-font-text);color:var(--a-text-3);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .pn-fb~.d-page .pn-by{top:32px}
 /* in the TV's Search: a round photo where a film has its poster */
 .s-why b,.s-why p{text-wrap:balance}
