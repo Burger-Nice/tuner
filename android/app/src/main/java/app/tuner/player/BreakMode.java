@@ -195,8 +195,8 @@ final class BreakMode {
         move(false, now);
     }
 
-    // ---------- the picture's place: whole, or 432 dp wide beside the panel (their tops in line) ----------
-    private static final int X = 48, Y = 27, BW = 432, BH = 243;
+    // ---------- the picture's place: whole, or 416 dp wide beside the panel (their tops in line) ----------
+    private static final int X = 48, Y = 27, BW = 416, BH = 234;
     private float at;   // 0 whole, 1 small
     private long movedAt;
     private float from, to;
@@ -282,42 +282,48 @@ final class BreakMode {
             LinearLayout l = new LinearLayout(a), left = new LinearLayout(a), right = new LinearLayout(a), names = row();
             left.setOrientation(LinearLayout.VERTICAL);
             right.setOrientation(LinearLayout.VERTICAL);
-            left.addView(Ui.line(a, m.group(2).substring(0, 1).toUpperCase(java.util.Locale.ROOT) + m.group(2).substring(1), 14, Ui.T2, Ui.inter600), new LinearLayout.LayoutParams(-2, Ui.dp(19)));
-            left.addView(high(Ui.line(a, m.group(1), 20, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-2, Ui.dp(26)));
-            int room = 28;   // (letters: a third name only where it fits)
+            left.addView(Ui.line(a, m.group(2).substring(0, 1).toUpperCase(java.util.Locale.ROOT) + m.group(2).substring(1), 15, Ui.T2, Ui.inter600), new LinearLayout.LayoutParams(-2, Ui.dp(20)));
+            TextView score = high(Ui.line(a, m.group(1), 25, Ui.T1, Ui.outfit700));
+            left.addView(score, new LinearLayout.LayoutParams(-2, Ui.dp(31)));
+            float room = Ui.dp(BW - 24) - score.getPaint().measureText(m.group(1)), used = 0;   // (two names, and only where they fit)
             for (String[] w : who) {
                 String last = w[0].replaceFirst("^\\S\\. ", "");
-                if ((room -= last.length() + w[1].length() + 2) < 0) break;
+                TextView who1 = Ui.line(a, last, 17, Ui.T2, Ui.inter500), n = Ui.line(a, w[1], 17, Ui.T1, Ui.inter700);
+                used += who1.getPaint().measureText(last) + n.getPaint().measureText(w[1]) + Ui.dp(27);
+                if (used > room + Ui.dp(13) || names.getChildCount() >= 6) break;
                 View bar = new View(a);
                 bar.setBackgroundColor(w[2] != null && w[2].equals(aw.optString("abbr")) ? c[0] : c[1]);
                 LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(Ui.dp(3), Ui.dp(18));
                 bp.setMarginEnd(Ui.dp(6));
                 names.addView(bar, bp);
-                TextView n = Ui.line(a, w[1], 17, Ui.T1, Ui.inter700);
                 n.setPadding(Ui.dp(5), 0, Ui.dp(13), 0);
-                names.addView(Ui.line(a, last, 17, Ui.T1, Ui.inter500));
+                names.addView(who1);
                 names.addView(n);
             }
-            right.addView(Ui.line(a, "Top scorers " + (m.group(2).startsWith("since") ? "since then" : m.group(2)), 14, Ui.T2, Ui.inter600), new LinearLayout.LayoutParams(-2, Ui.dp(19)));
-            right.addView(names, new LinearLayout.LayoutParams(-2, Ui.dp(26)));
+            String most = "Top scorers " + (m.group(2).startsWith("since") ? "since then" : m.group(2));
+            TextView head = Ui.line(a, most, 15, Ui.T2, Ui.inter600);
+            if (head.getPaint().measureText(most) > room) head.setText("Top scorers");
+            right.addView(head, new LinearLayout.LayoutParams(-2, Ui.dp(20)));
+            right.addView(names, new LinearLayout.LayoutParams(-2, Ui.dp(31)));
             l.addView(left);
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
-            rp.setMarginStart(Ui.dp(26));
+            rp.setMarginStart(Ui.dp(24));
             if (names.getChildCount() > 0) l.addView(right, rp);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(45));
-            lp.topMargin = Ui.dp(10);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(51));
+            lp.topMargin = Ui.dp(12);
             note.addView(l, lp);
         }
         if (lead != null) {
             String A = aw.optString("abbr"), H = hm.optString("abbr");
             LinearLayout l = row();
-            l.addView(Ui.line(a, "Biggest lead   ", 14, Ui.T2, Ui.inter600));
+            l.addView(Ui.line(a, "Lead through the game", 15, Ui.T2, Ui.inter600), new LinearLayout.LayoutParams(0, -2, 1));
+            l.addView(Ui.line(a, "Biggest   ", 15, Ui.T2, Ui.inter600));
             l.addView(inked(A, " " + lead.away + "   ", c[0]));
             l.addView(inked(H, " " + lead.home, c[1]));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(21));
-            lp.topMargin = Ui.dp(8);
+            lp.topMargin = Ui.dp(9);
             note.addView(l, lp);
-            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(59)));
+            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(65)));
         }
     }
     /** A team's letters in the colour its side of the graph has, then the rest. */
@@ -336,7 +342,7 @@ final class BreakMode {
         private final BreakWatch.Lead l; private final int up, down;
         Graph(android.content.Context c, BreakWatch.Lead l, int up, int down) { super(c); this.l = l; this.up = up; this.down = down; }
         @Override protected void onDraw(android.graphics.Canvas cv) {
-            float full = getWidth(), w = full - Ui.dp(12), h = getHeight() - Ui.dp(17), top = Math.max(l.away, 4) * 1.1f, all = top + Math.max(l.home, 4) * 1.1f, zero = h * top / all, end = Math.max(1, l.end);
+            float full = getWidth(), w = full - Ui.dp(l.now() == 0 ? 12 : 42), h = getHeight() - Ui.dp(18), top = Math.max(l.away, 4) * 1.1f, all = top + Math.max(l.home, 4) * 1.1f, zero = h * top / all, end = Math.max(1, l.end);
             android.graphics.Path clip = new android.graphics.Path();
             clip.addRoundRect(0, 0, full, h, Ui.dp(6), Ui.dp(6), android.graphics.Path.Direction.CW);
             cv.save();
@@ -358,8 +364,11 @@ final class BreakMode {
             for (int n = 1; BreakWatch.endOf(n) < l.end - 30; n++) { float x = BreakWatch.endOf(n) / end * w; cv.drawRect(x, 0, x + Math.max(1, Ui.dp(.5f)), h, p); }
             cv.restore();
             p.setColor(Ui.T1);   // (now)
-            cv.drawCircle(w, h * (top - l.now()) / all, Ui.dp(4), p);
-            p.setColor(Ui.T2); p.setTypeface(Ui.inter600); p.setTextSize(Ui.dp(14));
+            float now = h * (top - l.now()) / all;
+            cv.drawCircle(w, now, Ui.dp(4), p);
+            p.setTextSize(Ui.dp(15));
+            if (l.now() != 0) { p.setTypeface(Ui.inter700); p.setColor(l.now() > 0 ? up : down); cv.drawText("+" + Math.abs(l.now()), w + Ui.dp(8), Math.max(Ui.dp(15), Math.min(h - Ui.dp(4), now + Ui.dp(5.5f))), p); }
+            p.setColor(Ui.T2); p.setTypeface(Ui.inter600);
             for (int n = 0; BreakWatch.endOf(n) < l.end - 120; n++) cv.drawText(n < 4 ? "Q" + (n + 1) : n < 5 ? "OT" : (n - 3) + "OT", BreakWatch.endOf(n) / end * w, getHeight() - Ui.dp(2), p);
         }
     }

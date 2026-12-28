@@ -6,13 +6,13 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 
 ## What he sees
 - **Account > NBA > Break mode**, and the player's Options on a game: Off (at first), Quiet (the ads play softly), Silent. This device only.
-- In a break: the picture is small at the top left (TV 432 of 960, Windows 800 px at 1600 and wider). Under it: the stop's name big ("Warriors
+- In a break: the picture is small at the top left (TV 416 of 960, Windows 800 px at 1600 and wider). Under it: the stop's name big ("Warriors
   timeout"), what each side scored since the last one ("This quarter: Grizzlies 17–14") and the top scorers of that stretch under their own heading, then
-  a graph of the lead from the tip-off with the biggest leads. Never "+3": it was read as the lead. On the TV the same line says "Sound down for the ads,
+  a graph of the lead from the tip-off with the biggest leads. Never "+3": it was read as the lead. On the TV the line under the name says "Sound down for the ads,
   the game returns by itself"; on Windows the foot does.
 - Beside it the game panel: the score on two plates in the teams' colours with the stop's clock between, timeouts left and the quarter's fouls under each,
   bigger and fewer rows (starters, then the bench), the most points in the team's colour. Each team has one colour that can be told apart from the other's
-  (`tellApart`): the graph, the scorers and the plate's foot share it. TV: no Sync tab, the better team number bright, the panel stands still from tab to
+  (`tellApart`): the graph, the scorers and the plate's foot share it. TV: no Sync tab, OK and what it shows next over the names, the other keys at the foot, a line under each team stat showing the split, the panel stands still from tab to
   tab. Windows: both teams side by side from 1320 px, All players, the latest baskets. With the scores hidden none of the points are shown.
 - The way back by hand: Back on the TV, G or "Full picture and sound" on Windows. Then nothing more until the bar has been seen again; ▶ on the TV and G on
   Windows quiet the same ads once more. On the TV CH+/−, the digits, Options and subtitles work over the stats.
