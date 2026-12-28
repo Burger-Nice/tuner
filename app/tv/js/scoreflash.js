@@ -33,7 +33,7 @@ async function setUp(draw) {
   if (r.state === 'ok') return on(draw);
   if (r.state === 'pair') { hush(); return phoneSheet(draw); }
   hush();
-  confirmMenu({ title: 'Couldn’t reach the TV’s lights', text: 'A glow at the picture’s edge can flash instead. It needs no setup.', yes: 'Use the glow', alt: 'Not now', no: 'Try again', yesFirst: true, onYes: () => glow(draw), onAlt: () => {}, onNo: () => setUp(draw) });
+  confirmMenu({ title: 'Couldn’t reach the TV’s lights', text: 'They didn’t answer, and some Philips TVs never let apps in. A glow at the picture’s edge works on any TV.', yes: flashMode() === 'edge' ? 'Keep the glow' : 'Use the glow', alt: flashMode() === 'edge' ? '' : 'Not now', no: 'Try again', onYes: () => glow(draw), onAlt: () => {}, onNo: () => setUp(draw) });
 }
 
 // The TV shows its code in a box of its own: it takes the remote's keys, and closing it drops the code. So the code is
@@ -47,11 +47,11 @@ async function phoneSheet(draw) {
   const LINE = {
     wait: ['Waiting for your phone', 'This closes in 10 minutes, or when you go back'],
     page: ['Type the page code on your phone', 'It’s under the QR code'],
-    visit: ['Your phone is here', 'Tap Show the numbers on the TV'],
+    visit: ['Your phone is connected', 'On your phone, tap Show the numbers on the TV'],
     asked: ['Type the numbers on your phone', 'Closed them? Tap Get new numbers on the phone'],
     fail: ['The glow works without connecting', 'It flashes around the picture instead'],
   };
-  const ov = full('<div data-step></div>', { onClose: () => { open = false; off?.remove?.(); clearTimeout(t60); clearTimeout(t10); removeEventListener('focus', look); document.removeEventListener('visibilitychange', look); native.phone.stop(); } });
+  const ov = full('<div data-step></div>', { onClose: () => { open = false; off?.remove?.(); clearTimeout(t60); clearTimeout(t10); removeEventListener('focus', look); document.removeEventListener('visibilitychange', look); native.phone.stop(); }, onBack: () => { if (at === 'wait' || at === 'fail') return false; stop('Stop', () => { if (open) ov.close(); }); return true; } });
   const step = ov.el.querySelector('[data-step]');
   const show = () => {
     if (!open) return;
@@ -59,8 +59,8 @@ async function phoneSheet(draw) {
     const now = { wait: 0, page: 0, visit: 1, asked: 2 }[at], li = (n, t) => `<li class="${n === now ? 'on' : n < now ? 'did' : ''}">${t}</li>`;
     const url = addr ? `http://${addr}/${token}` : '';
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:64px">${at === 'fail' ? 'Couldn’t open the phone page' : 'Connect the lights with your phone'}</div>
-      <div class="abs" style="left:48px;top:118px;width:470px">${at === 'fail' ? '<div class="t-body" style="color:var(--a-text-2)">Check in the TV’s settings that it’s on your home network, by Wi-Fi or by cable. Then try again.</div>' : `<ol class="ad-steps sf-steps">${li(0, 'Scan this with your phone, on the same home network.')}${li(1, 'On the phone, tap <b>Show the numbers on the TV</b>.')}${li(2, 'Type the four numbers on the phone. <b>Don’t press Back</b> on the remote: that cancels them.')}</ol>`}${note ? `<div class="t-cap" style="margin-top:6px">${esc(note)}</div>` : ''}</div>
-      ${at === 'fail' ? '' : `<div class="abs sf-qr${at === 'asked' && !fresh ? ' off' : ''}" style="left:616px;top:64px;width:296px;text-align:center"><div class="qrbox">${url ? qrSvg(url, 200) : '<div style="width:200px;height:200px"></div>'}</div>${url ? `<div class="sf-by">${fresh ? 'Too many tries. Here’s a new code' : 'Or open this on your phone'}<br><b>${esc(addr)}</b><b class="sf-c">${c.slice(0, 3)} ${c.slice(3)}</b></div>` : ''}</div>`}
+      <div class="abs" style="left:48px;top:118px;width:470px">${at === 'fail' ? '<div class="t-body" style="color:var(--a-text-2)">Check in the TV’s settings that it’s on your home network, by Wi-Fi or by cable. Then try again.</div>' : `<ol class="ad-steps sf-steps">${li(0, at === 'page' ? 'Type the page code on your phone.' : 'Scan this with your phone, on the same home network.')}${li(1, 'On the phone, tap <b>Show the numbers on the TV</b>.')}${li(2, 'Type the four numbers on the phone. <b>Don’t press Back</b> on the remote: that cancels them.')}</ol>`}${note ? `<div class="t-cap" style="margin-top:6px">${esc(note)}</div>` : ''}</div>
+      ${at === 'fail' ? '' : `<div class="abs sf-qr${now > 0 && !fresh ? ' off' : ''}" style="left:616px;top:64px;width:296px;text-align:center"><div class="qrbox">${url ? qrSvg(url, 200) : '<div style="width:200px;height:200px"></div>'}</div>${url ? `<div class="sf-by">${fresh ? 'Too many tries. Here’s a new code' : 'Or open this on your phone'}<br><b>${esc(addr)}</b><span class="sf-c">Page code <b>${c.slice(0, 3)} ${c.slice(3)}</b></span></div>` : ''}</div>`}
       <div class="card ad-wait" data-row>${at === 'fail' ? '' : SPIN}<div class="grow"><b>${LINE[at][0]}</b><div class="t-cap">${LINE[at][1]}</div></div>${at === 'fail' ? '<span class="btn2 sm fx" tabindex="-1" data-act="retry">Try again</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="glow">Use the glow instead</span></div>`;
     focus(step.querySelector('[data-act="retry"]') || step.querySelector('[data-act="glow"]'));
   };
@@ -71,10 +71,14 @@ async function phoneSheet(draw) {
   addEventListener('focus', look); document.addEventListener('visibilitychange', look);
   const t60 = setTimeout(() => { if (at === 'wait') { note = 'Phone not getting through? It must be on your home network, not a guest network.'; show(); } }, 60000);
   const t10 = setTimeout(() => { if (open) late(); }, 10 * 60e3);
-  ov.el.addEventListener('click', (e) => { if (e.target.closest('[data-act="retry"]')) return serve(); if (!e.target.closest('[data-act="glow"]')) return;
+  // (an OK or a second Back meant for the TV's box, just closed, must not end the setup)
+  const stop = (yes, onYes, text = '') => { sure = confirmMenu({ title: 'Stop connecting the lights?', text, yes, no: 'Keep connecting', risky: true, onYes }); };
+  ov.el.addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="retry"]')) return serve();
+    if (!e.target.closest('[data-act="glow"]')) return;
     const swap = () => { if (open) ov.close(); glow(draw); };
-    // (an OK meant for the TV's box, just closed, must not end the setup)
-    if (at !== 'wait' && at !== 'fail') sure = confirmMenu({ title: 'Stop connecting the lights?', text: 'The glow at the picture’s edge flashes instead.', yes: 'Use the glow', no: 'Keep connecting', risky: true, onYes: swap }); else swap(); });
+    if (at === 'fail') swap(); else stop('Use the glow', swap, 'The glow at the picture’s edge flashes instead.');
+  });
   const serve = async () => {
     at = 'wait'; show();
     try { addr = (await start())?.address || ''; } catch { at = 'fail'; }

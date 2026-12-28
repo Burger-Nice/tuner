@@ -23,7 +23,7 @@ on('addon-toast', (m) => toast(m, 4000));
 const stack = [];   // open overlays: { el, opener, onClose }
 export const overlayOpen = () => stack.length > 0;
 // html: the overlay markup (a .sheet, .menu or .ctxmenu); actions: { 'data-act value': fn }.
-export function openOverlay(html, { onClick, onClose, focusSel, scrim = true, onKey } = {}) {
+export function openOverlay(html, { onClick, onClose, focusSel, scrim = true, onKey, onBack } = {}) {   // (onBack: true when Back was dealt with, and the overlay stays)
   const host = $('#overlays');
   const el = document.createElement('div');
   el.className = 'ov';
@@ -31,7 +31,7 @@ export function openOverlay(html, { onClick, onClose, focusSel, scrim = true, on
   host.appendChild(el);
   // the control that opened it, and how to find it again if the screen redraws while the sheet is up
   const opener = document.activeElement, scr = opener?.closest?.('[data-screen]');
-  const entry = { el, opener, scr, key: scr ? focusPath(opener, scr) : null, onClose, onKey };
+  const entry = { el, opener, scr, key: scr ? focusPath(opener, scr) : null, onClose, onKey, onBack };
   stack.push(entry);
   sfx.request('open');   // only when a key opened it
   el.addEventListener('click', (e) => { const t = e.target.closest('[data-act]'); if (t && onClick) onClick(t.dataset.act, t, e); });
@@ -53,7 +53,7 @@ function closeOverlay(entry, restore = true) {
 }
 // Back closes the topmost overlay. Returns true if one was closed.
 // Back closing a sheet (a pick that closes a menu is an OK, and sounds like one).
-export function closeTop() { const e = stack[stack.length - 1]; if (!e) return false; sfx.request('close'); closeOverlay(e); return true; }
+export function closeTop() { const e = stack[stack.length - 1]; if (!e) return false; if (e.onBack?.()) return true; sfx.request('close'); closeOverlay(e); return true; }
 export function overlayKey(k, e) { const top = stack[stack.length - 1]; return !!top?.onKey?.(k, e); }
 
 // A menu of radio rows (Sort, version, groups...): rows = [{ v, l, sub, on, dis }]

@@ -23,6 +23,11 @@ h1:focus{outline:none}
 input[aria-invalid=true]{border-color:#FF8F8F}
 .tick{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--grad);margin:12px 0 18px}
 .err{color:#FF8F8F;min-height:20px;font-size:15px;margin:-4px 0 10px}
+input::placeholder{color:var(--line);opacity:1}
+.err.busy{color:var(--t1);display:flex;align-items:center;gap:10px}
+.err.busy::before{content:'';width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--pink);animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.err.busy::before{animation:none}}
 [hidden]{display:none!important}
 </style></head><body><main>
 <div class="bar">Rapt · on your TV</div>
@@ -30,8 +35,8 @@ input[aria-invalid=true]{border-color:#FF8F8F}
 <section id="code" hidden>
   <h1>Enter the code on your TV</h1>
   <p>Your TV shows a 6-digit code under its QR code.</p>
-  <input id="c" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="The code on your TV">
-  <div class="err" id="ce"></div>
+  <input id="c" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="The code on your TV" aria-describedby="ce">
+  <div class="err" id="ce" role="alert"></div>
   <button id="cb">Next</button>
   <p class="pn">Works only on your home network.</p>
 </section>
@@ -65,7 +70,7 @@ input[aria-invalid=true]{border-color:#FF8F8F}
   <p>They’re on your TV now. Don’t press Back on the remote: it cancels them.</p>
   <input id="p" class="pin" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="The four numbers on your TV" aria-describedby="pe">
   <div class="err" id="pe" role="alert"></div>
-  <p class="pn" id="ps" role="status">Don’t see them on the TV?</p>
+  <p class="pn">Don’t see them on the TV?</p>
   <button class="two" id="pn">Get new numbers</button>
 </section>
 
@@ -92,21 +97,27 @@ input[aria-invalid=true]{border-color:#FF8F8F}
   var first = kind === 'lights' ? 'lights' : 'send';
   function show(id) { ['code', 'send', 'sent', 'lights', 'pin', 'lit'].forEach(function (x) { $(x).hidden = x !== id; }); var f = $(id).querySelector('input, h1[tabindex]'); if (f) f.focus(); }
   function post(path, body) {
-    return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' })
+    var gone = new AbortController(), t = setTimeout(function () { gone.abort(); }, 20000);   // (a slow TV can take 12 s to say no)
+    return fetch(path, { signal: gone.signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); })
-      .catch(function () { return { status: 0, error: 'The TV didn’t answer. Is the screen still open on the TV?' }; });
+      .catch(function () { return { status: 0, error: 'The TV didn’t answer. Is the screen still open on the TV?' }; })
+      .then(function (j) { clearTimeout(t); return j; });
   }
+  function bad(id, on) { $(id).setAttribute('aria-invalid', on ? 'true' : 'false'); }
   $('cb').onclick = function () {
+    if ($('cb').disabled) return;
     var v = $('c').value.replace(/\s/g, '');
-    if (!/^\d{6}$/.test(v)) { $('ce').textContent = 'The code has 6 digits.'; return; }
+    if (!/^\d{6}$/.test(v)) { $('ce').textContent = 'The code has 6 digits.'; bad('c', true); return; }
     $('cb').disabled = true;
     post('/code', { code: v }).then(function (j) {
       $('cb').disabled = false;
       if (j.token) { token = j.token; history.replaceState(null, '', '/' + token); show(first); return; }
       $('ce').textContent = (j.error || 'That code isn’t right.') + (j.left ? ' ' + j.left + ' tries left.' : '');
-      if (j.status === 423) { $('c').value = ''; $('ce').textContent = 'Too many wrong codes. Type the new code on your TV.'; }
+      if (j.status === 423) { $('c').value = ''; $('ce').textContent = 'Too many wrong codes. Your TV shows a new one: type it here.'; }
+      bad('c', true); $('c').focus();
     });
   };
+  $('c').oninput = function () { bad('c', false); if (/^\d{3}\s?\d{3}$/.test($('c').value)) $('cb').onclick(); };
   $('c').onkeydown = function (e) { if (e.key === 'Enter') $('cb').onclick(); };
   $('ub').onclick = function () {
     var v = $('u').value.trim();
@@ -121,16 +132,17 @@ input[aria-invalid=true]{border-color:#FF8F8F}
   };
   $('u').onkeydown = function (e) { if (e.key === 'Enter') $('ub').onclick(); };
   // the lights: ask the TV for its numbers, then send them while they are still on its screen
-  function why(j) { return j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }   // (no state: this page's own words, or a closed screen's)
+  // (no state: this page's own words, or a closed screen's)
+  function why(j) { return j.state === 'none' ? 'The TV didn’t answer. Check that Rapt is open there, then try again.' : j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }
   var fails = 0;
-  function bad(on) { $('p').setAttribute('aria-invalid', on ? 'true' : 'false'); }
+  function busy(on) { $('pe').className = on ? 'err busy' : 'err'; if (on) $('pe').textContent = 'Connecting…'; }
   function ask(b, err) {
     var was = b.textContent;
     b.disabled = $('p').readOnly = true; b.textContent = 'Asking the TV…'; $(err).textContent = '';
     post('/' + token + '/pair', {}).then(function (j) {
       b.disabled = $('p').readOnly = false; b.textContent = was;
-      if (j.ok) { fails = 0; bad(false); $('p').value = ''; $('pe').textContent = ''; show('pin'); return; }
-      $(err).textContent = why(j) + (++fails > 1 ? ' Or pick Use the glow instead on the TV.' : j.state ? ' Check that Rapt is still open on the TV.' : '');
+      if (j.ok) { fails = 0; bad('p', false); $('p').value = ''; $('pe').textContent = ''; show('pin'); return; }
+      $(err).textContent = why(j) + (++fails > 1 ? ' Or pick Use the glow instead on the TV.' : '');
     });
   }
   $('lb').onclick = function () { ask($('lb'), 'le'); };
@@ -139,16 +151,16 @@ input[aria-invalid=true]{border-color:#FF8F8F}
   function pin() {
     var v = $('p').value.replace(/\s/g, '');
     if ($('p').readOnly) return;
-    if (!/^\d{4}$/.test(v)) { $('pe').textContent = 'Type all four numbers.'; bad(true); return; }
-    $('p').readOnly = $('pn').disabled = true; $('ps').textContent = 'Connecting…'; $('pe').textContent = '';
+    if (!/^\d{4}$/.test(v)) { $('pe').textContent = 'Type all four numbers.'; bad('p', true); return; }
+    $('p').readOnly = $('pn').disabled = true; busy(true);
     post('/' + token + '/pin', { pin: v }).then(function (j) {
-      $('p').readOnly = $('pn').disabled = false; $('ps').textContent = 'Don’t see them on the TV?';
+      $('p').readOnly = $('pn').disabled = false; busy(false);
       if (j.ok) { show('lit'); return; }
-      $('p').value = ''; bad(j.state === 'pin'); $('p').focus();
+      $('p').value = ''; bad('p', j.state === 'pin'); $('p').focus();
       $('pe').textContent = j.state === 'pin' ? 'Those didn’t match. Check the TV and try again.' : why(j);
     });
   }
-  $('p').oninput = function () { bad(false); if (/^\d{4}$/.test($('p').value)) pin(); };
+  $('p').oninput = function () { bad('p', false); if (/^\d{4}$/.test($('p').value)) pin(); };
   $('p').onkeydown = function (e) { if (e.key === 'Enter') pin(); };
   $('again').onclick = function () { show('send'); };
   show(token ? first : 'code');
