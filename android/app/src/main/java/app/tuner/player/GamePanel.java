@@ -408,7 +408,7 @@ final class GamePanel extends Overlay {
         return v;
     }
 
-    private int maxRows() { return hidden() ? 7 : brk() ? 7 : 10; }
+    private int maxRows() { return hidden() ? 7 : brk() ? tipoffButton() ? 6 : 7 : 10; }
 
     private void table(Context c, String side) {
         JSONObject b = d.optJSONObject("box");
