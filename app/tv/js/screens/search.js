@@ -72,7 +72,7 @@ function addonBlock(skip = '') {
   const who = [...new Set(ads.asks.map((x) => AD.label(x.a)))].join(', ');
   if (!asking.length && !ads.items.length && !failed.length) return '';   // no results: no heading
   const mini = (m) => `<div class="mini2" style="height:40px;width:28px"><div class="art">${m.poster ? `<img src="${esc(sized(m.poster, 92))}" alt="">` : ''}</div></div>`;
-  const shown = ads.items.filter((m) => m.id !== skip && (scope === 'all' || (scope === 'series') === (m.type === 'series'))).slice(0, scope === 'all' ? 12 : 40);
+  const shown = F.byName(q, ads.items).filter((m) => m.id !== skip && (scope === 'all' || (scope === 'series') === (m.type === 'series'))).slice(0, scope === 'all' ? 12 : 40);
   if ((scope !== 'all' || (skip && !failed.length)) && !shown.length && !asking.length) return '';
   const cap = asking.length && !ads.items.length ? `${SPIN}${esc(who)}…` : failed.length && !ads.items.length ? `${esc([...new Set(failed.map((x) => AD.label(x.a)))].join(', '))} didn't answer` : `${esc(who)}${shown.length > 2 ? `${dot}${shown.length - 2} more below` : ''}`;
   return `<div class="ad-rh t-label">From add-ons<small style="display:inline-flex;align-items:center;gap:6px">${cap}</small></div>${shown.map((m) => `<div class="rrow fx" tabindex="-1" data-res="a:${esc(m.type === 'series' ? 'series' : 'movie')}:${esc(m.id)}">${mini(m)}<div class="grow" style="min-width:0"><div class="t-sub ellipsis">${esc(m.name)}</div><div class="t-cap ellipsis">${m.type === 'series' ? 'Series' : 'Movie'}${m.year ? dot + esc(m.releaseInfo && m.type === 'series' ? m.releaseInfo : m.year) : ''}${m.director?.[0] ? dot + esc(m.director[0]) : m.genres?.[0] ? dot + esc(m.genres[0]) : ''}</div></div></div>`).join('')}`;
@@ -114,7 +114,7 @@ function results() {
   const many = (k) => (n[k] >= 100 ? '99+' : String(n[k]));
   // the chips: what the results show (◀ ▶ on them; Down goes into the list)
   const askedAll = !ppl.asking && !F.trouble(ppl);   // (a count only of people that were looked up)
-  const chips = `<div class="chips s-scope" data-row data-exit>${SCOPES.map(([k, l]) => `<span class="chip fx${k === scope ? ' sel' : ''}" tabindex="-1" data-scope="${k}">${l}${k === 'all' || (k === 'who' && !n.who && !askedAll) ? '' : `<small>${many(k)}</small>`}</span>`).join('')}</div>`;
+  const chips = `<div class="chips s-scope" data-row data-exit>${SCOPES.map(([k, l]) => `<span class="chip fx${k === scope ? ' sel' : n[k] === 0 ? ' nil' : ''}" tabindex="-1" data-scope="${k}">${l}${k === 'all' || (k === 'who' && !n.who && !askedAll) ? '' : `<small>${many(k)}</small>`}</span>`).join('')}</div>`;
   // (no poster: the title's initials on a lighter tile, never an empty gap)
   const noArt = (t, px) => `<div class="art" style="background:var(--a-surface-3);display:grid;place-items:center;color:var(--a-text-2);font:700 ${px}px/1 var(--a-font-display)">${esc(initials(t.name || ''))}</div>`;
   const mini = (t) => `<div class="mini2" style="height:40px;width:28px">${t.poster ? `<div class="art"><img src="${esc(sized(t.poster, 92))}" alt=""></div>` : noArt(t, 11)}</div>`;
@@ -129,8 +129,8 @@ function results() {
     : `<div class="state" style="margin-top:34px"><div class="ico">${ic('search')}</div><b style="overflow-wrap:anywhere">No ${what} for “${esc(q.length > 24 ? q.slice(0, 23) + '…' : q)}”</b><p>Check the spelling, or try fewer letters.</p><div data-row class="s-none" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">${scope !== 'all' ? '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="clear">Clear</span></div></div>`;
   // people that couldn't be looked up: why, and what helps
   const noPeople = () => {
-    const [b, t, btn] = F.why(q.trim(), ppl, scope === 'all'), tr = F.trouble(ppl);
-    return `<div class="state s-why" style="margin-top:34px;width:340px"><div class="ico">${ppl.asking ? SPIN : ic(tr ? 'user' : 'search')}</div><b style="overflow-wrap:anywhere">${esc(b)}</b><p>${esc(t)}</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${btn ? `<span class="btn2 sm fx" tabindex="-1" data-act="${tr === 'failed' ? 'askppl' : 'addkey'}">${btn}</span>` : ''}${scope === 'who' ? '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>' : '<span class="btn2 sm fx" tabindex="-1" data-act="clear">Clear</span>'}</div></div>`;
+    const [b, t, btn] = F.why(q.trim(), ppl, scope === 'all'), tr = btn && F.trouble(ppl);
+    return `<div class="state s-why" style="margin-top:34px;width:340px"><div class="ico">${ppl.asking ? SPIN : ic(tr ? 'user' : 'search')}</div><b style="overflow-wrap:anywhere">${esc(b)}</b><p>${esc(t)}</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${btn ? `<span class="btn sm fx" tabindex="-1" data-act="${tr === 'failed' ? 'askppl' : 'addkey'}">${btn}</span>` : ''}${scope === 'who' && n.movie + n.series + n.live ? '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>' : '<span class="btn2 sm fx" tabindex="-1" data-act="clear">Clear</span>'}</div></div>`;
   };
   const start = chips + '<div data-col class="s-list">';
   let html = start;
@@ -164,10 +164,10 @@ function results() {
   const note = F.note(q, ppl, names), act = F.trouble(ppl) === 'failed' ? 'askppl' : 'addkey';
   const rest = at ? ppl.list.filter((p) => p !== star) : [], few = rest.length <= 3 ? 3 : 2, who = () => (rest.length ? head(star ? 'More actors and directors' : 'Actors and directors', at === 'last' && adb ? 22 : html === start ? 4 : 14) + rest.slice(0, few).map(personRow).join('') + (rest.length > few ? moreRow('who', `All ${ppl.list.length} people`) : '')
     : note ? `<div class="rrow fx s-more s-note" tabindex="-1" data-act="${act}" style="margin-top:14px"><span class="grow t-cap ellipsis">${note[0]}</span><span class="btn2 sm">${note[1]}</span></div>` : '');
-  if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb && ppl.asking && !ppl.failed) return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${SPIN}</div><b>Looking…</b></div>`;
+  if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb && ((ppl.asking && !ppl.failed) || (q.trim().length >= 3 && ads?.q !== q.trim() && AD.searchCatalogs().length))) return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${SPIN}</div><b>Looking…</b></div>`;
   if (star) html += `${head('Top result', 4)}<div class="rrow fx" tabindex="-1" data-res="${esc(pid(star))}" style="height:84px">${faceOf(star, true)}<div class="grow" style="min-width:0"><div class="t-sub ellipsis" style="font-size:18px;line-height:24px">${esc(star.name)}</div><div class="t-cap ellipsis">${known(star, 34)}</div></div><span class="btn sm">Open</span></div>`;
   if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb && F.trouble(ppl) && F.fold(q).length >= F.MIN && !waiting.length && (ppl.failed || !missing())) return `${chips}${noPeople()}`;
-  if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb) return `${chips}${none('results')}`;
+  if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb) return `${chips}${F.fold(q).length < F.MIN && !waiting.length && !missing() ? noPeople() : none('results')}`;
   if (top) html += `${head('Top result', 4)}<div class="rrow fx" tabindex="-1" data-res="${top.kind === 'movie' ? 'p' : 't'}:${top.kind}:${top.id}" style="height:84px"><div class="mini2">${top.poster ? `<div class="art"><img src="${esc(sized(top.poster, 154))}" alt=""></div>` : noArt(top, 18)}</div><div class="grow" style="min-width:0"><div class="t-sub ellipsis" style="font-size:18px;line-height:24px">${esc(top.name)}</div><div class="t-cap">${top.kind === 'movie' ? 'Movie' : 'Series'}${top.year ? dot + esc(top.year) : ''}${top._q === '4K' ? `${dot}4K` : ''}${top.versions.length > 1 ? ` +${top.versions.length - 1} versions` : ''}</div></div><span class="btn sm">${ic('play')}${top.kind === 'movie' ? 'Play' : 'Open'}</span></div>`;
   if (adTop) {
     html += `${head('Top result', 4)}<div class="rrow fx" tabindex="-1" data-res="a:${adTop.type === 'series' ? 'series' : 'movie'}:${esc(adTop.id)}" style="height:84px"><div class="mini2">${adTop.poster ? `<div class="art"><img src="${esc(sized(adTop.poster, 154))}" alt=""></div>` : noArt(adTop, 18)}</div><div class="grow" style="min-width:0"><div class="t-sub ellipsis" style="font-size:18px;line-height:24px">${esc(adTop.name)}</div><div class="t-cap ellipsis">${adTop.type === 'series' ? 'Series' : 'Movie'}${adTop.year ? dot + esc(adTop.year) : ''}${adTop.director?.[0] ? dot + esc(adTop.director[0]) : adTop.genres?.[0] ? dot + esc(adTop.genres[0]) : ''}</div></div><span class="btn sm">Open</span></div>`;
@@ -247,6 +247,7 @@ function type(k) {
   if (k === 'del') q = q.slice(0, -1);
   else if (k === 'clr') q = '';
   else q = (q + k.toLowerCase()).slice(0, 40);
+  if (!q && !from) scope = 'all';   // (the chips go with the text: no filter that can't be seen)
   keptAt = Date.now(); fromNote = false;
   askAddons(); people.ask(q);
   drawTyped();
@@ -301,7 +302,7 @@ export default {
       if (e.target.closest('[data-act="addprov"]')) return emit('add-provider');
       if (e.target.closest('[data-act="askppl"]')) { people.ask(q, true); return draw(); }   // (the button stays under the remote and says what happens)
       if (e.target.closest('[data-act="addkey"]')) return fromNote = !!e.target.closest('.s-note'), tmdbKeyScreen(() => { if (current() === 'search') draw(); });
-      if (e.target.closest('[data-act="clear"]')) { q = ''; draw(); focus(el.querySelector('[data-key="A"]')); }
+      if (e.target.closest('[data-act="clear"]')) { q = ''; if (!from) scope = 'all'; draw(); focus(el.querySelector('[data-key="A"]')); }
     });
     on('catalog', () => { if (current() === 'search') draw(); });
   },

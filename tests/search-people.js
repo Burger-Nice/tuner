@@ -98,6 +98,8 @@ async function run(b, app) {
   await type('hol', 3500); await fetch(`${H}/_tmdb/reset`);
   const at = await ev(() => window.__at); check('with slow answers the row, once there, stays in its place', at.length > 0 && new Set(at.filter((x) => /Films/.test(x)).map((x) => x.indexOf('Actors') < x.indexOf('Films'))).size === 1, at.join(' >> '));
   await type('heat'); await shot('last'); check('a film by that very name: the top result, before the ended game', /^Top result \| Games \| Actors/.test(await heads()) && await ev((s) => /^Heat/.test(document.querySelector(`${s} .sr-top b`).textContent), S), await heads());
+  await type('qx', 1200); check('two letters: no "Nothing found", nothing was looked up yet', /few more letters/.test(await ev((s) => document.querySelector(`${s} .sr-res`).innerText, S)));
+  await press(`${S} .sr-x`); check('the cross empties the field', await ev(() => document.querySelector('#sr-q').value === '' && document.activeElement.id === 'sr-q'));
   await type('zzzz'); await shot('nobody'); check('nobody and nothing: said', /Nothing found/.test(await heads()));
   await p.route('**/search/person**', (r) => r.fulfill({ status: 500, body: '' })); await type('line'); await shot('failed-films'); await p.unroute('**/search/person**');
   check('films found and TMDB fails: a line, with Try again', await ev((s) => !!document.querySelector(`${s} .sr-note [data-act="askppl"]`) && document.querySelectorAll(`${s} .sr-row`).length > 2, S));

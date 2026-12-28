@@ -27,8 +27,8 @@ module.exports = async (ctx) => {
   for (let i = 0; i < n + 3; i++) await key('ArrowDown', 1, 80);
   await p.waitForTimeout(400); check('▼ past the last stays on it, on the screen', await ev(() => { const r = document.activeElement.getBoundingClientRect(); return !!document.activeElement.closest('.s-list') && r.bottom <= 513; }));
   await put('n'); await ev(() => document.querySelector('.s-scope [data-scope="who"]').click()); check('the chips fit with full counts too', await ev(() => { document.querySelectorAll('.s-scope small').forEach((x) => (x.textContent = x.parentElement.dataset.scope === 'who' ? '40' : '99+')); return Math.max(...[...document.querySelector('.s-scope').children].map((x) => x.getBoundingClientRect().right)); }) <= 912, await fits());
-  await put('zzz'); await shot('nobody'); check('nobody: said', /Nobody called/.test(await right()));
-  await put('broken'); await shot('failed'); check('TMDB fails: said, with Try again', /TMDB didn’t answer/.test(await right()) && await ev(() => !!document.querySelector('[data-act="askppl"]')));
+  await put('zzz'); check('cleared: the People filter goes with the text', await ev(() => document.querySelector('.s-scope .sel').dataset.scope) === 'all'); await ev(() => document.querySelector('.s-scope [data-scope="who"]').click()); await p.waitForTimeout(300); await shot('nobody'); check('nobody: said', /Nobody called/.test(await right()));
+  await put('broken'); await ev(() => document.querySelector('.s-scope [data-scope="who"]').click()); await p.waitForTimeout(300); await shot('failed'); check('TMDB fails: said, with Try again', /TMDB didn’t answer/.test(await right()) && await ev(() => !!document.querySelector('[data-act="askppl"]')));
   check('… and the chip gives no number', await ev(() => document.querySelector('.s-scope [data-scope="who"]').textContent === 'People'));
   await ev(() => document.querySelector('[data-act="askppl"]').focus()); await key('Enter', 1, 150);
   const onBtn = () => ev(() => document.activeElement.dataset.act === 'askppl');

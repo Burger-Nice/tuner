@@ -55,6 +55,8 @@ export function place(q, list, names) {
   if (!p.alias && !names.some((n) => matches(q, n))) return 'first';
   return p.tmdb && p.votes < KNOWN ? 'last' : 'mid';
 }
+/** Titles with the words typed in their name before those a search found some other way */
+export const byName = (q, l) => [...l.filter((m) => matches(q, m.name)), ...l.filter((m) => !matches(q, m.name))];
 /** What someone is known for, in whole titles: as many as have room (letters), one at least */
 export const titles = (p, room = 99) => p.known.filter((_, i) => !i || p.known.slice(0, i + 1).join(', ').length <= room).join(', ');
 /** "Actor · Heat, The Departed" */
@@ -98,9 +100,9 @@ export const short = (q) => (q.length > 24 ? `${q.slice(0, 23)}…` : q);
 /** Why nobody is there, in words: [heading, text, the button]. all: nothing else was found either. */
 export function why(q, st, all = false) {
   const tr = trouble(st);
-  if (tr === 'failed') return ['Couldn’t look up people', st.asking ? 'Looking again for actors and directors…' : `${st.again ? 'Still no answer from TMDB' : 'TMDB didn’t answer'}${all ? `. No films, series or channels match “${short(q)}”.` : ', so actors and directors weren’t searched.'}`, 'Try again'];
+  if (tr === 'failed') return ['Couldn’t look up actors', st.asking ? 'Looking again for actors and directors…' : `${st.again ? 'Still no answer from TMDB' : 'TMDB didn’t answer'}${all ? `. No films, series or channels match “${short(q)}”.` : ', so actors and directors weren’t searched.'}`, 'Try again'];
   if (tr === 'key' && refused()) return ['TMDB refused the key', 'Actors and directors are looked up there. Set the key again.', 'Set the key'];
-  if (tr === 'key') return [all ? `Nothing found for “${short(q)}”` : 'Finding people needs a key', all ? 'Actors and directors weren’t searched. That needs a free key from TMDB, the film database.' : 'With a free key from TMDB, the film database, you can search actors and directors.', 'Add a key'];
+  if (tr === 'key') return [all ? `Nothing found for “${short(q)}”` : 'Finding actors needs a key', all ? 'Actors and directors weren’t searched. That needs a free key from TMDB, the film database.' : 'With a free key from TMDB, the film database, you can search actors and directors.', 'Add a key'];
   return fold(q).length < MIN ? ['Type a few more letters', `People are looked up from ${MIN} letters.`, ''] : [`Nobody called “${q}”`, 'Check the spelling, or try fewer letters.', ''];
 }
 /** One quiet line where they would stand, when something else was found: [the line, the button]. Without a key only when nothing found

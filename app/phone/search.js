@@ -76,12 +76,13 @@ function whoRow(ppl, names) {
   if (!stand.done && !ppl.asking && ((ads?.q === s && !ads.asking) || Date.now() > late)) { stand.at = F.place(q, faces, names); stand.done = true; }
   const top = stand.at === 'first', from = top ? 1 : 0, rest = faces.slice(from), role = (p) => [p.job, p.known[0]].filter(Boolean).join('\n');
   // (more than a few: a row of faces, or all of them as rows once he asks)
-  const few = rest.length <= 3, open = !few && all === s, fits = PC && (innerWidth - 80) / 188 >= rest.length;
+  const few = rest.length <= 3, open = !few && all === s, fits = PC && (innerWidth - 80) / 200 >= rest.length;
   const more = few || open ? `<div class="sr-g">${rest.map((p, i) => rowOf(p, i + from)).join('')}</div>` : `<div class="cards pp-row">${rest.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i + from)).join('')}</div>`;
   return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${rest.length ? `<div class="sec-h">${top ? 'More actors and directors' : 'Actors and directors'}${few ? '' : `<small>${rest.length}</small><span class="sp"></span>${fits ? '' : `<button class="more" data-act="all">${open ? 'Show fewer' : 'See all'}</button>`}`}</div>${more}` : ''}</div>`;
 }
 // Nothing at all: what kept people from being looked up when that may be why, else the spelling
 function nothing(ppl) {
+  if (F.fold(q).length < F.MIN && /\D/.test(q.trim())) return `<div class="note">Type a few more letters.</div>${missing()}`;   // (films and people are looked up from three)
   const why = F.trouble(ppl), bare = noProvider() && !anyStreamAddon();
   if (F.fold(q).length >= F.MIN && (why === 'failed' || (why === 'key' && !bare))) { const [b, t, btn] = F.why(q.trim(), ppl, true); return `<div class="state"><b>${esc(b)}</b><p>${esc(t)}</p><div class="st-btns"><button class="ghost" data-act="${why === 'failed' ? 'askppl' : 'addkey'}">${btn}</button></div></div>${missing()}`; }
   return `<div class="state"><b>Nothing found for “${esc(F.short(q.trim()))}”</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}`;
@@ -94,11 +95,12 @@ function drawRes() {
   chans = r.live.slice(0, 12);
   const n = q.trim().toLowerCase();
   gs = nba.today.filter((g) => [g.home, g.away].some((t) => `${t.name} ${window.NBA.team(t.abbr)?.city || ''} ${t.abbr}`.toLowerCase().includes(n)));
-  titles = (ads?.items || []).slice(0, 30);
+  titles = F.byName(q, ads?.items || []).slice(0, 30);
   const names = [...titles.map((m) => m.name), ...chans.map((c) => cleanCh(c.name)), ...gs.flatMap((g) => [g.home.name, g.away.name])];
   const ppl = people.now(q, ads?.items), who = whoRow(ppl, names), note = ads?.asking || (noProvider() && !anyStreamAddon()) ? null : F.note(q, ppl, names), at = who && stand.at;
   const ch = chans.map((c, i) => { const p = onNow(guideNow(c)); return `<button class="sr-row" data-ch="${i}">${tileOf(c)}<span class="col"><b>${esc(cleanCh(c.name))}</b><small>${c.num ? `${c.num} · ` : ''}${p ? `${esc(programmeView(c, p).title)} · until ${hm(p.end)}` : 'Channel'}</small></span></button>`; }).join('');
   // (a film called exactly what he typed: the top result, as on the TV; only a game being played goes before it)
+  const wait = !ads ? q.trim().length >= 3 : ads.q !== q.trim() || ads.asking;   // (the films' answer to this very text isn't here yet)
   const ti0 = at === 'first' ? -1 : titles.findIndex((m) => F.fold(m.name) === F.fold(q)), live = gs.some((g) => g.state === 'in');
   const best = ti0 < 0 ? '' : `<div class="sr-sec"><div class="sec-h">Top result</div>${filmOf(titles[ti0], `data-t="${ti0}"`).replace('class="sr-row"', 'class="sr-row sr-top sr-film"').replace('</button>', `${ic('chevR')}</button>`)}</div>`;
   const ti = titles.map((m, i) => (i === ti0 ? '' : filmOf(m, `data-t="${i}"`))).join('');
@@ -111,8 +113,8 @@ function drawRes() {
     ${note && !who && (gs.length || ch || ti || best) ? `<div class="note sr-note">${note[0]}${ppl.asking ? '' : `<button class="ghost sm" data-act="${ppl.failed ? 'askppl' : 'addkey'}">${note[1]}</button>`}</div>` : ''}
     ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Films and series</div><div class="sr-g">${ti}</div>${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
     ${at === 'last' ? who : ''}
-    ${!gs.length && !ch && !ti && !best && !at && !ads?.asking && ppl.asking && !ppl.failed ? '<div class="note">Looking…</div>' : ''}
-    ${!gs.length && !ch && !ti && !best && !faces.length && !ads?.asking && (!ppl.asking || ppl.failed) ? nothing(ppl) : ''}`;
+    ${!gs.length && !ch && !ti && !best && !at && !ads?.asking && !faces.length && (wait || (ppl.asking && !ppl.failed)) ? '<div class="note">Looking…</div>' : ''}
+    ${!gs.length && !ch && !ti && !best && !faces.length && !wait && (!ppl.asking || ppl.failed) ? nothing(ppl) : ''}`;
   if (x) box.querySelector('.sr-who .cards')?.scrollTo({ left: x, behavior: 'instant' });
   if (had) ([...box.querySelectorAll('button')].find((b) => idOf(b) === had) || (/^(askppl|addkey)$/.test(had) && box.querySelector(HIT)) || el.querySelector('#sr-q')).focus({ preventScroll: true });
   if (enter) openFirst();
@@ -131,7 +133,7 @@ export default {
   name: 'search', tab: true,
   mount(root) {
     el = root;
-    root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="${noProvider() ? (anyStreamAddon() ? 'Teams, films, actors' : WORDS.searchNone[1]) : 'Films, series, actors, channels'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"></div><div class="sr-res"></div>`;
+    root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="${noProvider() ? (anyStreamAddon() ? 'Teams, films, actors' : WORDS.searchNone[1]) : 'Films, series, actors, channels'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"><span class="sr-x" role="button" aria-label="Clear">${ic('close')}</span></div><div class="sr-res"></div>`;
     root.querySelector('#sr-q').addEventListener('input', (e) => { q = e.target.value; enter = 0; askAddons(); people.ask(q); drawRes(); });
     root.querySelector('#sr-q').addEventListener('keydown', (e) => {
       if (e.isComposing) return;
@@ -140,6 +142,8 @@ export default {
       if (!PC) return e.target.blur();   // (the phone's Search key: the keyboard goes, the results stay)
       if (q.trim()) { enter = Date.now() + 2500; setTimeout(() => { if (enter) openFirst(); }, 2550); openFirst(); }
     });
+    root.querySelector('.sr-x').addEventListener('mousedown', (e) => e.preventDefault());   // (the field keeps the caret, the phone its keyboard)
+    root.querySelector('.sr-x').addEventListener('click', () => { const i = root.querySelector('#sr-q'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); });
     root.querySelector('#sr-q').addEventListener('blur', () => { enter = 0; });
     root.addEventListener('mouseover', (e) => { const x = e.target.closest?.('.sr-who .pp b'); if (x && !x.title && x.scrollWidth > x.clientWidth) x.title = x.textContent; });
     root.addEventListener('click', (e) => {

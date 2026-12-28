@@ -58,7 +58,7 @@ function build() {
   for (const t of window.NBA.TEAMS.filter((x) => `${x.abbr} ${x.city} ${x.name}`.toLowerCase().includes(n) || x.nameRe.test(s)).slice(0, 3)) {
     add('Teams', { icon: crestImg({ abbr: t.abbr }, 26), title: `${t.city} ${t.name}`, sub: t.abbr === favTeam() ? 'Your team' : 'Team page', verb: 'Open', run: () => push('team', { abbr: t.abbr }) });
   }
-  const r = searchAll(s, 12), found = ads?.q === s ? ads.items : [];
+  const r = searchAll(s, 12), found = ads?.q === s ? F.byName(s, ads.items) : [];
   // The films wait a moment for the people, who may go first; those who come later still go under them, so that Enter never opens another row
   const who = people.now(q, found), ppl = who.list;
   if (shown.q !== s) shown = { q: s, at: Date.now(), late: false };
