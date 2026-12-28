@@ -249,10 +249,10 @@ const OVERFLOW = (sel) => {
   await p.goto(APP);
   await p.waitForTimeout(1500);
   check('starts on sign in', (await state())?.screen === 'signin');
-  // airglow accounts (design/ui-v1/accounts-v1 05): the account card leads; the provider card is the second door
-  check('sign in leads with the Rapt account', await ev(() => /No other sign-in/.test(document.querySelector('.si-card')?.textContent || '') && !!document.querySelector('[data-act="noacct"]')));
+  // airglow accounts (design/ui-v1/accounts-v1 05): the welcome (no-provider/SPEC.md), the setup page, then the provider card
+  check('the welcome: Get started, or a Rapt account', await ev(() => /Good to have you here/.test(document.querySelector('.st-hello')?.textContent || '') && !!document.querySelector('[data-act="noacct"]') && !!document.querySelector('[data-act="agIn"]')));
   await shot('signin-account');
-  await tap('[data-act="noacct"]'); await p.waitForTimeout(400);
+  await ev(() => localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }))); await tap('[data-act="noacct"]'); await tap('[data-act="hubtv"]'); await p.waitForTimeout(400);
   // the fields as an iPhone types them (review 2, S4)
   const attrs = await ev(() => { const s = document.querySelector('#siServer'), u = document.querySelector('#siUser'), pw = document.querySelector('#siPass'); return { s: [s.getAttribute('autocapitalize'), s.getAttribute('autocorrect'), s.getAttribute('inputmode')], u: [u.getAttribute('autocapitalize'), u.getAttribute('autocomplete')], pw: pw.getAttribute('autocomplete'), labels: [...document.querySelectorAll('.si-card label')].map((l) => l.textContent) }; });
   check('sign-in fields: labels and iPhone attributes', attrs.s.join() === 'off,off,url' && attrs.u.join() === 'off,username' && attrs.pw === 'current-password' && attrs.labels.join() === 'Server,Username,Password', JSON.stringify(attrs));
@@ -261,7 +261,7 @@ const OVERFLOW = (sel) => {
   await p.fill('#siUser', 'demo');
   await p.fill('#siPass', 'demo');
   await tap('#siGo');
-  check('sign in reaches the team step', await wait(() => !!document.querySelector('[data-act="done"]'), 15000));
+  check('sign in returns to the setup page', await wait(() => !!document.querySelector('[data-act="done"]'), 15000));
   await shot('signin-team');
   // the fake Stremio account's add-ons, as Account > Add-ons > Sign in would bring them (the fake API answers any login)
   await ev(async (H) => {

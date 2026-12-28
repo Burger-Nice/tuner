@@ -5,7 +5,8 @@
 // again). Under the shield the Summary, Box score and Plays are the TV's shield cards (Resume / Watch from tip-off /
 // No replay yet…) and Reveal asks first. Every score goes through games.js show().
 import { hm, teamPalette } from '../tv/js/util.js';
-import { on, S, store, scoped } from '../tv/js/state.js';
+import { on, emit, S, store, scoped } from '../tv/js/state.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { nba, gameById, show, clockText, ordinal, wantSummary, summaryOf, holdGame, bestChannel, findFeeds, favTeam, recordFor, shielded, behindReplay, liveByClock, replayProgress, replayPick, setReplayPick, isSeen, watchedOn, shieldMode, boxTable, teamStatsOf } from '../tv/js/games.js';
 import { findReplays, canReplay, replaysOf, replaysLooked, replaysBusy, keptUntil, nightLabel, keptFor, keptWords, videosNaming, videoMask, matchVideo } from '../tv/js/catchup.js';
@@ -68,6 +69,7 @@ function playsHtml(g, s) {
 }
 function replaysHtml(g0, g, v) {
   if (g.state === 'pre') return '<div class="note gm-none">Replays show from tip-off: Rapt looks in your provider’s channel archives and videos.</div>';
+  if (noProvider()) return `<div class="cover"><div class="h">${ic('hist')}<span>No replay without a provider</span></div><p>${WORDS.replay}</p><div class="act nbz"><button class="ghost sm" data-gact="addprov">${WORDS.add}</button></div></div>`;
   const reps = replaysOf(g0), pick = replayPick(g0.id), lk = replaysLooked(g0), busy = replaysBusy(g0);
   const rows = (reps || []).map((x, i) => `<button class="lv-row gm-src nbz" data-src="${i}"><span class="ico">${ic(x.kind === 'channel' ? 'hist' : 'film')}</span><span class="col"><b class="ellipsis">${esc(x.name)}</b><small class="ellipsis">${esc(x.detail || '')}${x.kind === 'channel' && x.windowStart ? ` · until ${esc(keptUntil(x.windowStart, x.days))}` : ''}</small></span>${x.best ? '<span class="tag">Best</span>' : pick && pick.kind === x.kind && pick.id === x.id ? '<span class="tag">Your pick</span>' : ''}</button>`).join('');
   const head = reps == null || busy ? `<div class="note">${ic('refresh')} Looking for a replay…</div>` : !reps.length ? `<div class="cover"><div class="h">${ic('hist')}<span>No replay of this game yet</span></div><p>Full games often reach Movies a few hours after the final. ${Date.now() < g0.date + 3 * 864e5 ? 'Rapt keeps looking every hour.' : 'Look again when one may have arrived.'}</p></div>` : `<div class="note">From tip-off · ${esc(nightLabel(g0.date))}${v.hidden ? ' · the end stays hidden until you reach it' : ''}</div>`;
@@ -92,8 +94,8 @@ function shieldCard(g0, g) {
     const lk = replaysLooked(g0), day = new Date(g0.date + 3 * 864e5 - 6 * 3600e3).toLocaleDateString('en-GB', { weekday: 'short' });
     const still = Date.now() < g0.date + 3 * 864e5, look = (busy, idle) => `<button class="ghost sm" data-gact="look">${ic('refresh')}${replaysBusy(g0) ? busy : idle}</button>`;
     if (highlightsLead(g0)) {
-      const more = lk ? `Not at your provider. Checked at ${hm(lk.at)}${still ? `, and Rapt keeps looking until ${day}` : ''}.` : still ? `Rapt looks for it at your provider until ${day}.` : 'Your provider may have added it since.';
-      return `<div class="gm-teams nbz">${teamBtn(g.away)}${teamBtn(g.home)}</div><div class="cover gm-cov gm-full${lit === g0.id ? ' lit' : ''}"><div class="tx"><b>Full game</b><p>${more}</p></div><div class="act nbz">${look('Checking…', 'Check provider')}</div></div>`;
+      const alone = noProvider(), more = alone ? WORDS.replay : lk ? `Not at your provider. Checked at ${hm(lk.at)}${still ? `, and Rapt keeps looking until ${day}` : ''}.` : still ? `Rapt looks for it at your provider until ${day}.` : 'Your provider may have added it since.';
+      return `<div class="gm-teams nbz">${teamBtn(g.away)}${teamBtn(g.home)}</div><div class="cover gm-cov gm-full${lit === g0.id ? ' lit' : ''}"><div class="tx"><b>Full game</b><p>${more}</p></div><div class="act nbz">${alone ? `<button class="ghost sm" data-gact="addprov">${WORDS.add}</button>` : look('Checking…', 'Check provider')}</div></div>`;
     }
     return card('No replay of this game yet', `Full games often reach Movies a few hours after the final. ${still ? `Rapt looks every hour until ${day}.` : 'Look again when one may have arrived.'}`,
       `${canReplay(g0) ? `<button class="ghost sm" data-gact="pickch">${ic('live')}Pick the channel</button>` : ''}${look('Looking…', 'Look again')}<button class="ghost sm" data-gact="choose">${ic('search')}Choose a video</button>${rv}`,
@@ -121,8 +123,8 @@ function gameHtml() {
   const acts = [];
   if (behind && g.state !== 'pre') { acts.push(['resume', `${ic('play')}Resume`, 1]); acts.push(liveByClock(g0) ? ['golive', 'Back to live'] : ['tipoff', 'From tip-off']); }
   else {
-    if (g.state === 'in' || (g.state === 'pre' && g.date - Date.now() < 3 * 3600e3)) acts.push(['live', `${ic('play')}${g.state === 'pre' ? 'Watch pre-game' : 'Watch live'}`, 1]);
-    if (g.state === 'in') acts.push(['tipoff', 'From tip-off']);
+    if (g.state === 'in' || (g.state === 'pre' && g.date - Date.now() < 3 * 3600e3)) acts.push(noProvider() ? ['addprov', WORDS.addWatch, 0] : ['live', `${ic('play')}${g.state === 'pre' ? 'Watch pre-game' : 'Watch live'}`, 1]);
+    if (g.state === 'in' && !noProvider()) acts.push(['tipoff', 'From tip-off']);
     if (g.state === 'post' && !hid && best) acts.push(['again', `${ic('play')}Watch again`, 1]);
     else if (g.state === 'post' && !hid && canReplay(g0)) acts.push(['tipoff', `${ic('play')}From tip-off`, 1]);
   }
@@ -200,6 +202,7 @@ export const gamePage = {
       if (!a) return;
       const act = a.dataset.gact;
       if (act === 'team') return push('team', { abbr: a.dataset.abbr });
+      if (act === 'addprov') return emit('add-provider');
       if (act === 'live') playGame(g);
       if (act === 'tipoff' || act === 'again') watchFromTipoff(g);
       if (act === 'highlights') highlights(g);

@@ -2,7 +2,9 @@
 import { $, sleep, ic, remote } from './util.js';
 import { S, on, emit, settings, store } from './state.js';
 import { setBase, move, focus, entryOf, inLayer, topLayer } from './focus.js';
-import { closeTop, overlayKey, toast } from './ui.js';
+import { closeTop, confirmMenu, overlayKey, toast } from './ui.js';
+import { initial } from './username.js';
+import { noProvider, WORDS } from './noprov.js';
 import { register, go, pop, nav, current, screenDef, screenEl, focusTab, setBar, barHidden, refresh } from './router.js';
 import { staleGuides } from './guide.js';
 import { native } from './native.js';
@@ -162,18 +164,20 @@ on('session', () => {
   S.offline = false; clearTimeout(offlineT);
   setBar({ offline: false });
   if (!S.acc) return;
-  const n = acct.displayName() || S.acc.name || '';   // (signed in to airglow: the account's initial)
-  setBar({ avatar: (n.match(/\p{L}/u)?.[0] || '').toUpperCase() });
+  setBar({ avatar: initial() });   // (your username's first letter, never the provider's: username.js)
   startNba();
 });
-on('signed-out', (msg) => go('first', { error: msg }));
+on('signed-out', (e) => go('first', { provider: true, error: e.text, acc: e.acc }));   // (the provider refused its login: that login again, with why)
 // airglow accounts: signed out here or from elsewhere (design/ui-v1/accounts-v1 3.5). A provider that came with the
 // account leaves with it; then the first screen comes back with the one-time line.
 on('acct-out', (r) => { if (!S.acc) go('first', { error: r?.line || '' }); else if (r?.line) toast(r.line, 6000); });
 on('acct-provider-gone', () => { store.del('active'); endSession(); go('first', { provider: true }); });
 // (account/flow.js: a provider added or changed on another device is open here now)
 on('provider-switched', (a) => { go('home'); toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
-on('acct', () => { if (S.acc) { const n = acct.displayName() || S.acc.name || ''; setBar({ avatar: (n.match(/\p{L}/u)?.[0] || '').toUpperCase() }); } });
+for (const e of ['acct', 'username', 'acct-data']) on(e, () => { if (S.acc) setBar({ avatar: initial() }); });
+// Play or Watch without a provider (player.js)
+on('need-provider', () => confirmMenu({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.addTv, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
+on('add-provider', () => go('first', { add: true, from: nav.tab }));
 setBusy(() => watching());
 // Offline: a slim bar that stays while the provider can't be reached (a toast went by unseen under the launch),
 // and a quiet retry every 30 s; when it answers again the bar goes and the guide is asked again.
@@ -203,7 +207,7 @@ async function start() {
   if (resume()) {
     // Home's first look needs the channel list (last channel, On now); the saved copy loads inside the launch.
     await Promise.race([ensure('live').catch(() => null), sleep(700)]);
-    go('home');
+    if (S.acc && !current()) go('home');   // (refused meanwhile: the provider's login is already up, with why)
   } else go('first');
   // drawn: the launch can go in to it, whichever screen came first: Home, the first-run screen, or Home behind a play
   // the page took over again (Home doesn't draw while something plays)
@@ -215,6 +219,6 @@ start();
 // Lets the CI emulator test drive the app. Only present in test builds.
 if (window.TUNER_TEST) {
   window.__tunerTest = {
-    go, back, state: () => ({ tv: true, bridge: !!native, screen: current(), focus: document.activeElement?.dataset?.tab || document.activeElement?.className || '', acc: !!S.acc, games: nba.today.length, watching: watching() }),
+    go, back, state: () => ({ tv: true, bridge: !!native, screen: current(), focus: document.activeElement?.dataset?.tab || document.activeElement?.className || '', acc: !!S.acc && !noProvider(), games: nba.today.length, watching: watching() }),
   };
 }

@@ -1,6 +1,7 @@
 // The NBA tab's Games section (SPEC 1.1): your team's current or next game as the broadcast-graphic hero (whatever day is
 // picked), the day chips under it (◀▶ change day), then that day's games as a 3-up grid ordered live, upcoming, final.
 // Under the shield nothing here gives a score away (counts included). Hold OK on a card: its teams' pages.
+import { noProvider } from '../noprov.js';
 import { esc, ic, dot, setHtml, hm } from '../util.js';
 import { on } from '../state.js';
 import { ensure } from '../catalog.js';
@@ -103,7 +104,9 @@ function heroAct(act, b) {
   if (!g) return;
   if (act === 'highlights' || (act === 'primary' && highlightsLead(g))) return highlightsFrom(b, g);
   if (replayAct(g, b?.closest('[data-row-kind]')?.dataset.rowKind, act)) return;
+  if (act === 'addprov') return emit('add-provider');
   if (act === 'primary') {
+    if (noProvider() && g.state !== 'post') return push('game', { id: g.id });
     const ch = bestChannel(g);
     if (g.state === 'post' || (g.state === 'pre' && (g.date - Date.now() > 3 * 3600e3 || !ch))) return push('game', { id: g.id });   // (the hero's "Game page")
     return playGame(g);

@@ -47,7 +47,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   const shot = async (n) => { await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${which}-${n}.png` }); };
   await p.goto(`http://127.0.0.1:8777/${which}.html`);
   if (which === 'tv') await require('./tv/signin.js')({ p, key: async (k, n = 1) => { for (let i = 0; i < n; i++) { await p.keyboard.press(k); await p.waitForTimeout(150); } } });
-  else { await p.click('[data-act="noacct"]'); await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo'); await p.click('#siGo'); }
+  else { await p.evaluate(() => localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }))); await p.click('[data-act="noacct"]'); await p.click('[data-act="hubtv"]'); await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo'); await p.click('#siGo'); }
   await until(() => ev(() => window.__tunerTest?.state().acc));
   // Bulls at Bucks, final; its date is moved to last night so the list is asked (YouTube's data is kept 30 days)
   const G = '401909848', LIVE = '401909850';

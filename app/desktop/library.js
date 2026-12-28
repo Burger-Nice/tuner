@@ -2,6 +2,9 @@
 // the add-ons' catalogs), the moods or what is on (browse.js, design/ui-v1/browse/SPEC.md), then the grid, read page by
 // page (shelves.js Pager). Saved titles are the Saved page's.
 // The library is the add-ons', never the provider's VOD (the owner's rule).
+import { cardArt } from '../tv/js/startart.js';
+import { WORDS } from '../tv/js/noprov.js';
+import { filmsSheet } from './starter.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
 import * as SH from '../tv/js/shelves.js';
 import * as B from '../tv/js/browse.js';
@@ -39,7 +42,7 @@ const LISTS = 6;   // the lists shown as words; the rest under More
 function draw() {
   if (!el) return;
   const name = seg === 'movie' ? 'Movies' : 'Series';
-  if (!anyStreamAddon()) { el.innerHTML = `<div class="lb-top"><h1>${name}</h1></div><div class="state"><b>Add where your films and series come from</b><p>Rapt reads them from your Stremio add-ons. Add one and this page fills up.</p><button class="pill noicon" data-act="addons">Open Add-ons</button></div>`; return; }
+  if (!anyStreamAddon()) { el.innerHTML = `<div class="lb-top"><h1>${name}</h1></div><div class="state st-live"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p><p class="st-paid">${WORDS.films[2]}</p><button class="pill noicon" data-act="bring">${WORDS.setFilms}</button></div>`; return; }
   const sh = shelfNow(), lists = shelfList(seg), n = B.count(view.f);
   const first = lists.slice(0, LISTS), rest = lists.slice(LISTS), out = rest.find((s) => s.key === sh.key);
   const tab = (s) => `<button class="lb-t${s.key === sh.key ? ' sel' : ''}" data-shelf="${esc(s.key)}"${s.key === sh.key ? ' aria-current="true"' : ''}>${esc(s.label)}</button>`;
@@ -105,6 +108,7 @@ export default {
         if (b.dataset.act === 'fopen') return feat && openTitle({ ...feat, kind: feat.kind || seg });
         if (b.dataset.act === 'moods') return menu('', B.picks(seg).map((x) => ({ label: x.label, sub: x.sub, icon: B.isPick(seg, x.key, view.f) ? 'tick' : '', run: () => mood(x.key) })), { at: under(b) });
         if (b.dataset.act === 'lists') return listsMenu(b);
+        if (b.dataset.act === 'bring') return filmsSheet(() => isShown('lib') && (pager ? draw() : setShelf()));
         if (b.dataset.act === 'addons') return push('account', { open: 'addons' });
         if (b.dataset.act === 'retry') return setShelf();
       }

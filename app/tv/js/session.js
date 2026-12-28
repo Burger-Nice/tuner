@@ -1,11 +1,12 @@
 // Accounts and signing in. A signed-in account opens straight away on what the device remembers; the login is checked
 // in the background (a wrong password returns to sign-in, an unreachable server only shows a note).
-import { S, store, startSession, endSession, emit } from './state.js';
+import { S, PERSON, store, settings, saveSettings, startSession, endSession, emit } from './state.js';
 import { resetCatalogs } from './catalog.js';
 import { resetGuides } from './guide.js';
 import { toast } from './ui.js';
 import { wipeCollection } from './account/sync.js';
 import { natural } from './account/rules.js';
+import { NONE, source, carry, noProvider } from './noprov.js';
 
 const { Core } = window;
 const withText = (a) => (a.type === 'm3u' && !a.url ? { ...a, text: store.get('m3u:' + a.id, '') } : { ...a });
@@ -20,7 +21,9 @@ function begin(a, src, info) {
 // Opens the last account at once if it was signed in before. Returns true when a session started.
 export function resume() {
   const a = activeAccount();
+  if (!a && store.get('noProvider', false)) { begin(NONE, source(), {}); return true; }
   if (!a) return false;
+  if (!settings().setupDone) saveSettings({ setupDone: true });   // (had a provider before the setup page came: that page isn't for them)
   const acc = withText(a);
   if (a.type === 'm3u') {
     // A playlist opens on its saved lists; it's only downloaded again when those are refreshed.
@@ -41,11 +44,23 @@ export function resume() {
     if (S.acc?.id !== a.id) return;
     if (/password|account is/i.test(err.message)) {
       // (refused: another provider of the Rapt account may have taken its place)
-      openAnother().then((b) => { if (S.acc?.id !== a.id) return; if (b) emit('provider-switched', b); else { emit('signed-out', err.message); signOut(true); } });
+      openAnother().then((b) => { if (S.acc?.id !== a.id) return; if (b) emit('provider-switched', b); else { signOut(true); emit('signed-out', { text: err.message, acc: a }); } });   // (the session ends first: the screen that opens looks at it)
     }
     else { S.offline = true; emit('offline', err.message); }
   });
   return true;
+}
+
+// Goes on without a TV provider (noprov.js); one can be added any time, and takes over what was saved meanwhile.
+export function useWithoutProvider() {
+  // someone new: no team is theirs until they pick one (kept without a time: it isn't their choice, so an account's wins)
+  if (!S.user && !S.accounts.length && !settings().setupDone && !settings().newHere && !store.get('settingsAt', {}).nbaTeam) {
+    saveSettings({ newHere: true, nbaTeam: 'none' });
+    const { nbaTeam, ...at } = store.get('settingsAt', {}); store.set('settingsAt', at);
+  }
+  store.del('active');
+  store.set('noProvider', true);
+  begin(NONE, source(), {});
 }
 
 // Signs in with a new or saved account; throws a readable error.
@@ -66,6 +81,10 @@ export async function signIn(a, gone) {
   store.set('accounts', S.accounts);
   store.set('active', a.id);
   store.set('info:' + a.id, d);
+  // (what was saved without a provider comes along; in a Rapt account those records move with it, so their deletes are
+  // meant, not held back)
+  if (await carry(a.id, PERSON).catch(() => false) && S.user) { wipeCollection('favs'); wipeCollection('progress'); }
+  store.del('noProvider');
   begin(a, s, d);
   return d;
 }
@@ -83,6 +102,7 @@ export async function openAnother() {
 
 export function signOut(keepAccount = true) {
   store.del('active');
+  store.del('noProvider');
   endSession();
   if (!keepAccount) return;
 }
@@ -105,7 +125,7 @@ export function accountFacts() {
   // (the facts are the provider's last answer: once its end date has passed, or it stops answering, "Active" is old news)
   const ended = !!exp && exp <= Date.now(), silent = S.acc?.type === 'xtream' && !!S.offline;
   return {
-    status: S.acc?.type !== 'xtream' ? 'Playlist' : ended ? 'Ended' : silent ? 'Not answering' : String(u.status || 'Unknown'),
+    status: noProvider() ? 'None' : S.acc?.type !== 'xtream' ? 'Playlist' : ended ? 'Ended' : silent ? 'Not answering' : String(u.status || 'Unknown'),
     active: !ended && !silent && (!u.status || /active/i.test(u.status)),
     exp, days, ended,
     cons: u.max_connections ? `${u.active_cons || 0} of ${u.max_connections} in use` : '',

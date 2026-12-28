@@ -2,6 +2,9 @@
 // add-ons' catalogs), Filters, Surprise me and the moods or what is on (browse.js, design/ui-v1/browse/SPEC.md), the
 // context line and the TV's grid 3 across, read page by page (shelves.js Pager).
 // The library is the add-ons', never the provider's VOD (the owner's rule).
+import { cardArt } from '../tv/js/startart.js';
+import { WORDS } from '../tv/js/noprov.js';
+import { filmsSheet } from './starter.js';
 import { on, favList } from '../tv/js/state.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
 import * as SH from '../tv/js/shelves.js';
@@ -23,13 +26,13 @@ function draw() {
   if (!el) return;
   const segs = [['movie', 'Movies'], ['series', 'Series'], ['saved', 'Saved']].map(([k, l]) => `<button class="${k === seg ? 'sel' : ''}" data-seg="${k}">${l}</button>`).join('');
   const top = `<div class="ph-top"><h1>Library</h1><span class="sp"></span><button class="ib" data-act="search" aria-label="Search">${ic('search')}</button>${avatar()}</div><div class="lb-seg">${segs}</div>`;
-  if (seg !== 'saved' && !anyStreamAddon()) { el.innerHTML = `${top}<div class="state"><b>No add-ons</b><p>Films and series come from your Stremio add-ons. Add one from Stremio.</p><button class="ghost" data-act="addons">Account › Add-ons</button></div>`; return; }
+  if (seg !== 'saved' && !anyStreamAddon()) { el.innerHTML = `${top}<div class="state st-live"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p><p class="st-paid">${WORDS.films[2]}</p><button class="pill noicon" data-act="bring">${WORDS.setFilms}</button></div>`; return; }
   const sh = seg === 'saved' ? null : shelfNow(), n = sh ? B.count(view.f) : 0;
   const chips = sh ? `<div class="chips lb-lists" style="margin-top:14px">${shelfList(seg).map((s) => `<button class="chip${s.key === sh.key ? ' sel' : ''}" data-shelf="${esc(s.key)}">${esc(s.label)}</button>`).join('')}</div>
     ${strip(seg, view.f, `<button class="ghost sm" data-act="filters">${ic('sliders')}Filters${n ? `<span class="cnt">${n}</span>` : ''}</button><button class="ghost sm" data-act="surprise" aria-label="Surprise me">${B.DICE}${n ? '' : 'Surprise me'}</button>`)}` : '';
   const list = items();
-  const ctx = sh ? `<div class="lb-ctx"><b>${esc(B.words({ ...B.blank(), mood: view.f.mood }, seg) || sh.label)}</b><span>${esc(B.countText(pager, view.f, seg))}</span></div>${n > (view.f.mood ? 1 : 0) ? `<div class="lb-say">${esc(B.words({ ...view.f, mood: '' }, seg))}</div>` : ''}` : `<div class="lb-ctx"><b>Saved</b><span>${list.length} title${list.length === 1 ? '' : 's'}</span></div>`;
-  const grid = list.length ? `<div class="lb-grid">${list.map((it, i) => posterCard(it, i)).join('')}</div>` : seg === 'saved' ? '<div class="state"><b>Nothing saved</b><p>Save a film or a series from its page.</p></div>' : pager?.failed ? '<div class="state"><b>This shelf didn\'t load</b><button class="ghost" data-act="retry">Try again</button></div>' : pager?.end ? emptyHtml() : `<div class="lb-grid">${Array.from({ length: 9 }, () => '<div class="poster"><div class="box sk"></div></div>').join('')}</div>`;
+  const ctx = sh ? `<div class="lb-ctx"><b>${esc(B.words({ ...B.blank(), mood: view.f.mood }, seg) || sh.label)}</b><span>${esc(B.countText(pager, view.f, seg))}</span></div>${n > (view.f.mood ? 1 : 0) ? `<div class="lb-say">${esc(B.words({ ...view.f, mood: '' }, seg))}</div>` : ''}` : `<div class="lb-ctx"><b>Saved</b><span>${list.length ? `${list.length} title${list.length === 1 ? '' : 's'}` : ''}</span></div>`;
+  const grid = list.length ? `<div class="lb-grid">${list.map((it, i) => posterCard(it, i)).join('')}</div>` : seg === 'saved' ? `<div class="state st-live">${anyStreamAddon() ? `<span class="ico">${ic('heart')}</span>` : `<div class="st-strip">${cardArt.hubfilms()}</div>`}<b>${WORDS.saved[0]}</b><p>${anyStreamAddon() ? 'Save a film or a series from its page.' : WORDS.saved[1]}</p>${anyStreamAddon() ? '' : `<button class="ghost" data-act="bring">${WORDS.setFilms}</button>`}</div>` : pager?.failed ? '<div class="state"><b>This shelf didn\'t load</b><button class="ghost" data-act="retry">Try again</button></div>' : pager?.end ? emptyHtml() : `<div class="lb-grid">${Array.from({ length: 9 }, () => '<div class="poster"><div class="box sk"></div></div>').join('')}</div>`;
   // what the debrid service is still fetching, above what is saved
   const dl = seg === 'saved' ? DL.waitingFor() : [];
   const dls = dl.length ? `<div class="lb-ctx"><b>Downloading</b><span>to your debrid service</span></div><div class="lb-dl">${dl.map((r, i) => `<button class="lr" data-dl="${i}">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : ic('download')}<span class="col">${esc(r.name)}<small>${esc(DL.lineOf(r))}</small></span></button>`).join('')}</div>` : '';
@@ -72,6 +75,7 @@ export default {
       const b = e.target.closest('[data-act]');
       if (b) {
         if (b.dataset.act === 'account') return push('account');
+        if (b.dataset.act === 'bring') return filmsSheet(() => isShown('lib') && (pager ? draw() : setShelf()));
         if (b.dataset.act === 'addons') return push('account', { open: 'addons' });
         if (b.dataset.act === 'search') return import('./ui.js').then((u) => u.go('search'));
         if (b.dataset.act === 'filters') return filterSheet(seg, view, pager, setFilter);

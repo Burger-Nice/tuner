@@ -52,13 +52,14 @@ window.TUNER_TEST = true;
       if (sessionStorage.getItem(PHASE) === '2') return phase2();
       check('opens on sign in', T().state().screen === 'signin', JSON.stringify(T().state()));
       await shot('signin');
-      check('sign in leads with the Rapt account', !!$('[data-act="noacct"]'));
-      $('[data-act="noacct"]')?.click(); await wait(500);
+      check('starts on the welcome', !!$('[data-act="noacct"]'));
+      localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }));   // (a fan of the Grizzlies: someone new has no team until they pick one)
+      $('[data-act="noacct"]')?.click(); $('[data-act="hubtv"]')?.click(); await wait(500);
       $('#siServer').value = API.replace(/^https?:\/\//, '');
       $('#siUser').value = 'demo';
       $('#siPass').value = 'demo';
       $('#siGo').click();
-      check('sign in reaches the team step', await until(() => $('[data-act="done"]'), 60000), $('.si-err')?.textContent || '');
+      check('sign in returns to the setup page', await until(() => $('[data-act="done"]'), 60000), $('.si-err')?.textContent || '');
       await shot('signin-team');
       const acc = JSON.parse(localStorage.getItem('tuner.accounts') || '[]')[0];
       const pre = `tuner.a:${acc.id}:`;

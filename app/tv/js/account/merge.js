@@ -42,6 +42,7 @@ export async function summary() {
   const local = store.get('accounts', []).filter((a) => !(a.type === 'm3u' && !a.url));
   let saved = 0, addons = 0;
   for (const a of store.get('accounts', [])) { saved += Object.keys(store.get(`a:${a.id}:favs`, {})).length; addons += store.get(`a:${a.id}:addons`, []).length; }
+  saved += Object.keys(store.get('x:favs', {})).length; addons += (store.get('x:addons', []) || []).length;   // (kept without a provider)
   const plays = (await localPlays()).length;
   const providers = local.map((a) => ({ name: a.name, same: nat.has(R.natural(a)) }));
   return {
@@ -96,6 +97,8 @@ export async function firstSync(ask) {
   const acc = await accountView();
   if (choice === 'replace') {
     for (const a of store.get('accounts', [])) for (const k of ['favs', 'favOrder', 'progress']) store.del(`a:${a.id}:${k}`);
+    for (const k of ['favs', 'favOrder', 'progress']) store.del(`x:${k}`);
+    if (S.acc?.type === 'none') { S.favs = {}; S.favOrder = []; S.progress = {}; }
     await mapProviders(acc, false);
   } else {
     await mapProviders(acc, true);
@@ -120,6 +123,13 @@ export async function restore(snap) {
     const favs = { ...(pick(`a:${o.id}:favs`) || {}), ...store.get(`a:${a.id}:favs`, {}) };
     store.set(`a:${a.id}:favs`, favs);
     const p = store.get(`a:${a.id}:progress`, {}); for (const [k, v] of Object.entries(pick(`a:${o.id}:progress`) || {})) p[k] = R.newest(p[k], v); store.set(`a:${a.id}:progress`, p);
+  }
+  { // (and what was kept without a provider)
+    const favs = { ...(pick('x:favs') || {}), ...store.get('x:favs', {}) }, p = store.get('x:progress', {});
+    for (const [k, v] of Object.entries(pick('x:progress') || {})) p[k] = R.newest(p[k], v);
+    if (Object.keys(favs).length) store.set('x:favs', favs);
+    if (Object.keys(p).length) store.set('x:progress', p);
+    if (S.acc?.type === 'none') { S.favs = favs; S.progress = p; }
   }
   await fold(extra);
   emit('acct-data');
