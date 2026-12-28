@@ -41,6 +41,7 @@ android {
         }
     }
     buildFeatures { buildConfig true }
+    packaging { jniLibs { useLegacyPackaging true } }   // (the libraries are packed in the download and unpacked by the TV: Who is that?'s alone are 56 MB)
     androidResources { noCompress 'onnx' }   // (Who is that?: the models are read in place, FaceReader)
     lint {
         // Media3 marks parts of its API as 'unstable'; that's fine for this app.
