@@ -24,7 +24,7 @@ export function quiet() { if (!canQuiet()) return; info = held; brk.waved = fals
 /** Another channel, or the player closes: the sound is back at once. */
 export function drop() { const was = brk.on; brk.reset(); key = ''; bar = null; info = held = null; setGain(0, true); if (was) host?.leave(); }
 
-function out() { info = null; setGain(0); host.leave(); }
+function out(seen = false) { info = null; setGain(0); host.leave(seen); }
 
 function setGain(db, now = false) {
   clearTimeout(fadeT);
@@ -79,7 +79,7 @@ async function once(o, k) {
   if (said === 'lost') bar.reset();
   if (!brk.waved) held = null;
   if (said === 'in') { info = word(plays, s.stop); setGain(DB[breakMode()]); host.enter(); }
-  else if (said) out();
+  else if (said) out(said === 'out');
   else if (brk.on && s.stop && info.name === 'Break') { info = word(plays, s.stop); host.enter(); }   // (ESPN's word came later)
 }
 export const testBreak = () => ({ on: brk.on, known: !!bar?.known, share: bar?.share, looks: bar?.n, info, gain });

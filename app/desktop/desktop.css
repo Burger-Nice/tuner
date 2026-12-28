@@ -1206,12 +1206,21 @@ body.brk { --dock: clamp(400px, 100vw - 620px, 60vw); }   /* (what the controls'
 .pv-breakway p { margin: 0; font: 500 15px/24px var(--a-font-text); color: var(--a-text-2); overflow: hidden; text-overflow: ellipsis; }
 .pv-break em { white-space: nowrap; }
 .pv-break .w { padding-left: 8px; border-left: 3px solid var(--te); color: var(--a-text-1); }
-.pv-break .cmp { width: calc(100% - 16px); margin-top: 12px; }
-.pv-break .cmp > div { position: relative; display: flex; justify-content: space-between; height: 38px; font: 500 16px/30px var(--a-font-text); color: var(--a-text-2); }
-.pv-break .cmp > div::after { content: ''; position: absolute; left: 0; right: 0; bottom: 5px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--x) calc(var(--s) - 2px), transparent calc(var(--s) - 2px) calc(var(--s) + 2px), var(--y) calc(var(--s) + 2px)); }
-.pv-break .cmp b { font: 700 18px/30px var(--a-font-text); color: var(--a-text-1); min-width: 64px; }
-.pv-break .cmp b:last-child { text-align: right; }
-.pv-break .cmp b.lo { color: var(--a-text-2); font-weight: 500; }
+/* the teams compared: each bar grows from the middle on its own scale (a percentage to 100, fouls to the bonus) */
+.pv-break .cmp { width: calc(100% - 16px); margin-top: 16px; }
+.pv-break .cmp > div { display: grid; grid-template-columns: 1fr auto 1fr; font: 500 18px/34px var(--a-font-text); color: var(--a-text-2); margin-bottom: 12px; }
+.pv-break .cmp b { font: 700 22px/34px var(--a-font-text); color: var(--a-text-1); }
+.pv-break .cmp b:nth-of-type(2) { grid-column: 3; text-align: right; }
+.pv-break .cmp .h { margin: 0; }
+.pv-break .cmp .h b { font: 700 15px/20px var(--a-font-text); color: var(--a-text-2); }
+.pv-break b.lo { color: var(--a-text-2) !important; font-weight: 500 !important; }
+.pv-break .cmp > div { position: relative; padding-bottom: 6px; }
+.pv-break .cmp i { position: absolute; bottom: 0; height: 6px; width: calc(50% - 2px); border-radius: 3px; left: 0; background: linear-gradient(270deg, var(--x) var(--s), var(--a-surface-2) var(--s)); }
+.pv-break .cmp i:last-child { left: auto; right: 0; background: linear-gradient(90deg, var(--y) var(--s), var(--a-surface-2) var(--s)); }
+.pv-break .cmp3 { display: grid; grid-template-columns: 1fr 72px 72px; width: calc(100% - 16px); margin-top: 8px; font: 500 16px/26px var(--a-font-text); color: var(--a-text-2); }
+.pv-break .cmp3 > :not(span) { text-align: right; }
+.pv-break .cmp3 u { font: 700 14px/20px var(--a-font-text); color: var(--a-text-2); }
+.pv-break .cmp3 b { font: 700 16px/26px var(--a-font-text); color: var(--a-text-1); }
 .pv-hint.say { font-size: 15px; color: var(--a-text-1); }
 .pv-break1 { top: calc(var(--ph) + 24px); display: flex; align-items: baseline; gap: 18px; white-space: nowrap; overflow: hidden; }
 .pv-break1 { visibility: var(--bk1, hidden); }
@@ -1219,7 +1228,7 @@ body.brk { --dock: clamp(400px, 100vw - 620px, 60vw); }   /* (what the controls'
 .pv-break1 span { font: 600 16px/28px var(--a-font-text); }
 /* the panel in a break: the score is the biggest thing on the screen, both teams where there's room, whole lines of plays */
 body.brk .gp-plate { justify-content: center; gap: 16px; }
-body.brk .gp-plate .hf { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 16px; }
+body.brk .gp-plate .hf { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 10px 16px 14px; border-radius: 16px; box-shadow: inset 0 -4px 0 var(--te); }
 body.brk .gp-plate .hf .sc { color: inherit; }
 body.brk .gp-plate .hf .sc:last-child { margin-left: auto; }
 body.brk .gp-plate .hf .sc:first-child { margin-right: auto; }
@@ -1230,14 +1239,14 @@ body.brk .gp-box { font-size: 15px; }
 body.brk .gp-box th { font-size: 14px; letter-spacing: .03em; color: var(--a-text-2); }
 body.brk .gp-box td:first-child { max-width: 170px; font-weight: 600; }
 body.brk .gp-box td.b { font-weight: 750; }
-body.brk .gp-box td.z { color: var(--a-text-3); font-weight: 500; }
+body.brk .gp-box td.z { color: var(--a-text-2); font-weight: 500; }
+body.brk .gp-play .c { color: var(--a-text-2); }
 body.brk .gp-box tr.top td { background: var(--a-surface-2); }
 body.brk .gp-box tr.top td:first-child { border-radius: 8px 0 0 8px; }
 body.brk .gp-box tr.top td:last-child { border-radius: 0 8px 8px 0; }
 body.brk .gp-box tr.bench td { border-top: 2px solid var(--a-border-strong); }
 body.brk .gp-plate .ab { font: 700 22px/1 var(--a-font-display); }
 body.brk .gp-box tr.sub td { color: var(--a-text-2); }
-body.brk .gp-box tr.sub td.z { color: var(--a-text-3); }
 body.brk .gp-box tr.top td { color: var(--a-text-1); }
 body.brk .gp-play { grid-template-columns: 74px 54px minmax(0, 1fr) auto; }
 body.brk .gp-play .tm { flex: none; width: 46px; padding-left: 8px; border-left: 3px solid var(--te, transparent); font-weight: 700; color: var(--a-text-2); }
@@ -1249,8 +1258,8 @@ body.brk .gp-play { width: 100%; font-size: 15px; line-height: 20px; }
 @media (max-width: 1599px) { body.brk .gp-both { gap: 20px; } body.brk .gp-both .gp-box { font-size: 14px; } body.brk .gp-plate .sc { font-size: 56px; line-height: 52px; } }
 body.brk .gp-both .gp-h { margin: 4px 0 2px; font: 700 18px/24px var(--a-font-display); letter-spacing: 0; text-transform: none; color: var(--a-text-1); padding-left: 10px; border-left: 4px solid var(--te); }
 @media (min-height: 840px) { body.brk .gp-box td { padding: 9px 4px; } }
-.gp-all { align-self: flex-start; margin-top: 8px; }
-@media (min-height: 1000px) { body.brk .gp-box { font-size: 18px; } body.brk .gp-box th { font-size: 15px; } body.brk .gp-box td { padding: 12px 4px; } body.brk .gp-play { font-size: 16px; padding: 9px 0; } body.brk .gp-tabs .chip { font-size: 15px; height: 34px; } .pv-break .rn { font-size: 46px; line-height: 58px; } .pv-break .rn small { font-size: 21px; } .pv-break em { font-size: 21px; line-height: 28px; gap: 24px; } .pv-break .cmp > div { height: 44px; font-size: 18px; line-height: 35px; } .pv-break .cmp b { font-size: 21px; line-height: 35px; } .pv-break em, .pv-break p { font-size: 18px; } }
+.gp-all { margin-left: auto; }
+@media (min-height: 1000px) { body.brk .gp-box { font-size: 18px; } body.brk .gp-box th { font-size: 15px; } body.brk .gp-box td { padding: 12px 4px; } body.brk .gp-play { font-size: 16px; padding: 9px 0; } body.brk .gp-tabs .chip { font-size: 15px; height: 34px; } .pv-break .rn { font-size: 46px; line-height: 58px; } .pv-break .rn small { font-size: 21px; } .pv-break em { font-size: 21px; line-height: 28px; gap: 24px; }  .pv-break em, .pv-break p { font-size: 18px; } }
 .pv-say { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; background: rgba(30,27,40,.92); font: 700 17px/22px var(--a-font-display); }
 .pv-banner { position: absolute; left: 48px; top: 24px; display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 18px; background: rgba(30,27,40,.92); border: 1px solid var(--a-border); max-width: 760px; }
 .pv-layer.up .pv-banner { display: none; }
