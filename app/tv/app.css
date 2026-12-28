@@ -304,6 +304,7 @@ input.field[readonly]{caret-color:transparent}
 ol.sf-steps{padding-left:28px;font-size:18px;line-height:26px}
 ol.sf-steps li{color:var(--a-text-2);margin-bottom:12px}
 ol.sf-steps li.on{font-size:21px;line-height:29px}
+.ad-wait .sf-now{font-size:18px;line-height:23px}
 .sf-say{color:var(--a-text-2);font-size:19px;line-height:27px}
 .sf-say .sf-ask{font-size:22px;line-height:30px}
 .sf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
