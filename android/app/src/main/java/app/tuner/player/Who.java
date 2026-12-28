@@ -150,11 +150,6 @@ final class Who {
     private JSONObject namedAt(String key) { for (int i = 0; key != null && i < named.length(); i++) if (key.equals(named.optJSONObject(i).optString("key"))) return named.optJSONObject(i); return null; }
     /** The name in the focus is a guess still to be asked for. */
     boolean pickedHidden() { JSONObject o = namedAt(pickedKey()); return o != null && hidden(o); }
-    /** Who the name in the focus plays can be asked for (▲). */
-    boolean pickedPart() { JSONObject o = namedAt(pickedKey()); return o != null && !hidden(o) && !o.optString("role").isEmpty(); }
-    /** Who they play is shown: the same key puts it away again. */
-    boolean pickedShown() { return parts.contains(pickedKey()); }
-    void showPart() { if (pickedPart()) { turn(pickedKey()); draw(); a.hintsChanged(); } }
     private void turn(String key) { if (!parts.remove(key)) parts.add(key); }
     private void guess(String key) { guesses.add(key); fill(); draw(); a.hintsChanged(); }
 
@@ -334,7 +329,7 @@ final class Who {
             if (f == null || f[0] + f[2] / 2 < left) continue;   // (behind the list)
             boolean full = !list || named.optJSONObject(i).optString("key").equals(lit());   // (beside the list the focused one is larger)
             View t = tag(named.optJSONObject(i), parts, full ? 17 : 15, !list, someLit && !full);
-            int th = Ui.dp(!parts ? 30 : (part(named.optJSONObject(i)).isEmpty() || hidden(named.optJSONObject(i))) && !(a.whoFocus() && i == picked && (pickedPart() || pickedHidden())) ? full ? 36 : 30 : full ? 46 : 42);   // (one line or two)
+            int th = Ui.dp(!parts ? 30 : (part(named.optJSONObject(i)).isEmpty() || hidden(named.optJSONObject(i))) && !(a.whoFocus() && i == picked && pickedHidden()) ? full ? 36 : 30 : full ? 46 : 42);   // (one line or two)
             t.measure(View.MeasureSpec.makeMeasureSpec(Ui.dp(list ? 230 : 250), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(th, View.MeasureSpec.EXACTLY));
             int tw = t.getMeasuredWidth(), cx = f[0] + f[2] / 2, y1 = f[1] + f[3];
             int mid = Math.max(left, Math.min(right - tw, cx - tw / 2)), side = Math.max(top, Math.min(bottom - th, f[1] + f[3] / 2 - th / 2));
@@ -450,7 +445,7 @@ final class Who {
         n.setGravity(Gravity.CENTER);
         l.addView(n);
         if (parts && !hid && !part(o).isEmpty()) { TextView p = Ui.line(a, part(o), 14, light ? 0xFF3A3548 : back ? QUIET : Ui.T2, Ui.inter500); p.setGravity(Gravity.CENTER); l.addView(p); }
-        else if (parts && ring && (hid || pickedPart())) { TextView p = Ui.line(a, hid ? "Show a guess" : "▲ Show character", 14, 0xFF3A3548, Ui.inter500); p.setGravity(Gravity.CENTER); l.addView(p); }   // (where he looks, not only in the keys' line)
+        else if (parts && ring && hid) { TextView p = Ui.line(a, "Show a guess", 14, 0xFF3A3548, Ui.inter500); p.setGravity(Gravity.CENTER); l.addView(p); }   // (where he looks, not only in the keys' line)
         View all = l;
         if (arrow && !hid) {
             LinearLayout h = new LinearLayout(a);

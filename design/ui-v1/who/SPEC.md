@@ -162,6 +162,7 @@ Independent reviewer, out of 10, 25 Dec 2026:
 | Thirtieth | | **8.5** | |
 | Thirty-first | 8.2 | | |
 | Thirty-second | 8.3 | | |
+| Thirty-third | 8.2 | | |
 
 After the Windows release (0.4.301) the owner said the list took a while to close. W opened another list on top of the one
 that was up, and each needed its own Esc. Now the key that opens one of the player's menus closes it, another menu takes its
@@ -265,6 +266,9 @@ end so the names stay in line, the keys said in every paused state, a line where
 The thirty-second (TV) led to: Back from the list always on "Who is that?", names that stay put when a button's label would have moved
 them (the keys' line says what the button does), the buttons gone while a name is picked, and "Show full cast"
 in line with the names. Left: ▲ on the picture and ▶ in the list for a character (each is the free key there).
+
+The thirty-third (TV) found ▲ on a name in the picture one press past the way up to it, so a character could be given away by accident:
+who they play is now asked for in the list only (▶ on the row), as on Windows, and the picked name keeps its place and size.
 
 **Windows first (26 Dec):** the owner chose to release Windows now and the TV once it reaches 8.5. The TV's part is left out of its app: built
 only with `-PwhoTv` (the build workflow's `who` input, for the emulator test), which also brings the library and the models.

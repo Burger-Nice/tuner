@@ -449,7 +449,7 @@ window.TUNER_TEST = true;
           await press(['DPAD_UP'], 'who-closeup');
           who({ do: 'names', look: f?.look, done: true, list: [some[0], some[1], { ...some[0], key: 'c', name: 'Cleo Marsh', role: 'Ines' }, { ...some[0], key: 'd', name: 'Greta Solberg-Hansen', role: 'The woman in the lighthouse' }].map((x, i) => ({ ...x, box: [0.26 + i * 0.12, 0.36 + (i % 2) * 0.03, 0.08, 0.19] })) });
           await press(['DPAD_RIGHT'], 'who-group');
-          await press(['DPAD_UP'], 'who-group-part', 600);   // (who they play, by the name itself)
+          await press(['DPAD_UP'], 'who-group-up', 600);   // (▲ on a name does nothing: who they play is asked for in the list only)
           await press(['DPAD_DOWN'], 'who-group-seek', 500);
           await press(['MEDIA_PLAY'], 'who-playing');
           got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);

@@ -1374,10 +1374,7 @@ public class PlayerActivity extends AppCompatActivity {
     /** The names on the picture take the focus, from the buttons under them. */
     int whoNames() { return who == null ? 0 : who.names(); }
     void whoPick(int d) { who.pick(d); }
-    boolean whoPickedPart() { return who != null && who.pickedPart(); }
-    boolean whoPickedShown() { return who != null && who.pickedShown(); }
     String whoItem() { return cur == null ? "" : cur.id; }
-    void whoShowPart() { if (who != null) who.showPart(); }
     boolean whoPickedHidden() { return who != null && who.pickedHidden(); }
     void whoOpenPicked() { who.openPicked(); }
     void whoLost() { if (vod != null) vod.focusWho(); }
