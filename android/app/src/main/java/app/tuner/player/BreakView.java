@@ -494,10 +494,12 @@ final class BreakView {
     /** A picture from the web in its place, and what stood there until it came. */
     private ImageView face(String url, int px, View until) {
         ImageView v = new ImageView(c) {
-            @Override public void setImageBitmap(Bitmap b) { super.setImageBitmap(b); if (b != null && until != null) until.setVisibility(View.INVISIBLE); }
+            @Override public void setImageBitmap(Bitmap b) { if (b != null) b.setHasMipMap(true); super.setImageBitmap(b); if (b != null && until != null) until.setVisibility(View.INVISIBLE); }
         };
         v.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        if (!url.isEmpty()) Images.load(url, v, Ui.dp(px / 2));
+        // (a crest is kept once, big enough for the card's, apart from the small ones the other panels keep by its plain address)
+        boolean mark = until == null || px < 200;
+        if (!url.isEmpty()) Images.load(mark ? url + "#card" : url, v, Ui.dp(mark ? 190 : 160));
         return v;
     }
     private View round(String photo, String name) {
