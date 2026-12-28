@@ -41,6 +41,7 @@ module.exports = async (ctx) => {
   check('films found and TMDB fails: a line over them, with Try again', /Couldn’t look up actors and directors\. ?Try again/.test(await right()), (await right()).slice(0, 260));
   await ev(() => document.querySelector('.s-note').focus()); await shot('failed-line'); await key('Enter', 1, 2200); check('Try again works: on to the results, not the keyboard', await ev(() => !document.querySelector('.s-note') && !!document.activeElement.closest('.s-list')));
   await put('the captain'); check('by another name, when nobody has that one', /^All .*Ida Holt/.test(await right()) && /Captain/i.test(await ev(() => document.querySelector('.sfield').innerText)), (await right()).slice(0, 160));
+  await put('lamb'); await shot('surname'); check('a known surname that is a film too: the film, then them', /Top result ?Lamb.*Actors and directors.*Petra Lamb/i.test(await right()), (await right()).slice(0, 160));
   await put('heat'); await shot('title'); check('a title by that very name comes first', /Top result ?Heat ?Movie.*Heath Rowe/i.test(await right()), (await right()).slice(0, 200));
   await ev(async () => (await import('/tv/js/tmdb.js')).clearKey()); await put('ida holt'); await shot('nokey-all');
   check('no TMDB key: All says what it takes, with a button', /free key from TMDB/.test(await right()) && await ev(() => !!document.querySelector('[data-act="addkey"]')), (await right()).slice(0, 200));

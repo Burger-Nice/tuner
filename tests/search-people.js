@@ -27,7 +27,7 @@ async function rules(p) {
       out: names('tom h', [R(1, 'Tom Hanks', 9), R(1, 'Tom Hanks', 9), R(2, 'Tom Ha', 1, [], { profile_path: null }), R(3, 'Tom Hx', 5, [], { adult: true }), R(4, 'Somebody Else', 99, [kf('Y', 10)])]),
       alias: names('the rock', [R(5, 'Dwayne Johnson', 80, [kf('Jumanji', 9000)]), R(6, 'Rocky Nobody', 80, [kf('Z', 9000)])]) + names('tom h', [R(1, 'Tom Hanks', 9), R(2, 'Famous Other', 80)]),
       one: names('zendaya', [R(5, 'Famous Other', 80)]),
-      place: [F.place('ida h', [P('Ida Holt')], ['Heat']), F.place('heat', [P('Heather G')], ['Heat', 'Heathers']), F.place('tom', [P('Tom Hanks')], ['Tom and Jerry']), F.place('tom', [P('Tom Nobody', 3)], ['Tom and Jerry']), F.place('tom hanks', [P('Tom Hanks')], ['Tom Hanks: a film']), F.place('fox', [P('Megan Fox')], ['Fox News']), F.place('x', [], []), F.place('ed wood', [P('Ed Wood')], ['Ed Wood']), F.place('ed wood', [P('Ed Wood', 3)], ['Ed Wood'])].join(),
+      place: [F.place('ida h', [P('Ida Holt')], ['Heat']), F.place('heat', [P('Heather G')], ['Heat', 'Heathers']), F.place('tom', [P('Tom Hanks')], ['Tom and Jerry']), F.place('tom', [P('Tom Nobody', 3)], ['Tom and Jerry']), F.place('tom hanks', [P('Tom Hanks')], ['Tom Hanks: a film']), F.place('fox', [P('Megan Fox')], ['Fox News']), F.place('cage', [P('Nicolas Cage')], ['Cage', 'Birdcage']), F.place('cage', [P('Tom Cage', 3)], ['Cage']), F.place('x', [], []), F.place('ed wood', [P('Ed Wood')], ['Ed Wood']), F.place('ed wood', [P('Ed Wood', 3)], ['Ed Wood'])].join(),
       near: [['leonardo dicapro', 'Leonardo DiCaprio'], ['schwarznegger', 'Arnold Schwarzenegger'], ['jhonny depp', 'Johnny Depp'], ['mat damon', 'Matt Damon'], ['scarlet johanson', 'Scarlett Johansson']].filter(([q, n]) => !F.near(q, n)).map((x) => x.join('/')).join(),
       far: [['the long night', 'Night Shyamalan'], ['tom hanks', 'Tom Hardy'], ['', 'Tom']].filter(([q, n]) => F.near(q, n)).map((x) => x.join('/')).join(),
       instead: ['leonardo dicapro', 'schwarznegger', 'tom hnaks', 'zzz'].map((q) => F.instead(q).join('+')).join(),
@@ -41,7 +41,7 @@ async function rules(p) {
   check('the whole name typed goes before a better known one', r.whole === 'Chris Evan,Chris Evans', r.whole);
   check('left out: twice the same, nothing to tell them by, adult, another name', r.out === 'Tom Hanks', r.out);
   check('by another name: one famous one, if nobody has it', r.alias === 'Dwayne JohnsonTom Hanks' && !r.one, `${r.alias} ${r.one}`);
-  check('where they stand', r.place === 'first,last,mid,last,first,mid,,mid,last', r.place);
+  check('where they stand', r.place === 'first,last,mid,last,first,mid,mid,last,,mid,last', r.place);
   check('without a key: those the titles name', r.titles === 'Ida Holt/Actor/A,B Ida Lind/Director/B', r.titles); check('nothing in, nothing out', r.bad === 0);
 }
 async function run(b, app) {
@@ -114,6 +114,7 @@ async function run(b, app) {
   }
   await type('glacier'); if (app === 'desktop') { await ev((s) => [...document.querySelectorAll(`${s} [data-t]`)].at(-1).focus(), S); const id = await ev(() => document.activeElement.dataset.id); await ev(async () => (await import('/tv/js/state.js')).emit('nba')); check('two films of one name: the keyboard stays on the same one', await ev(() => document.activeElement.dataset.id) === id, id); }
   await type('heat'); await shot('last'); check('a film by that very name: the top result, before the ended game', /^Top result \| Games \| Actors/.test(await heads()) && await ev((s) => /^Heat/.test(document.querySelector(`${s} .sr-top b`).textContent), S), await heads());
+  await type('lamb'); await shot('surname'); check('a known surname that is a film too: the film, then them', /^Top result \| Actors/.test(await heads()) && /^Petra Lamb/.test((await faces())[0]), `${await heads()} ${await faces()}`);
   await type('qx', 1200); check('two letters: no "Nothing found", nothing was looked up yet', /few more letters/.test(await ev((s) => document.querySelector(`${s} .sr-res`).innerText, S)));
   await press(`${S} .sr-x`); check('the cross empties the field', await ev(() => document.querySelector('#sr-q').value === '' && document.activeElement.id === 'sr-q'));
   await type('ida lindqvits'); await shot('misspelt'); check('misspelt: Did you mean', /^Did you mean/.test(await heads()) && /^Ida Lindqvist/.test((await faces())[0]), `${await heads()} ${await faces()}`);

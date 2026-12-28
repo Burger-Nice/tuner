@@ -120,7 +120,7 @@ function drawRes() {
   // One line over the films while the people are on their way, always as high: who they are when they come late, or why nobody does
   if (ti && !at && ppl.asking) looked = q.trim();
   const slot = (h, act) => `<${act ? `button data-act="${act}"` : 'div'} class="sr-slot">${h}</${act ? 'button' : 'div'}>`;
-  const line = who || !(ti || gs.length || ch || best) ? '' : stand.at === 'late' && faces.length ? slot(`${faceOf(faces[0])}<b class="ellipsis">${esc(faces[0].name)}</b><small>${esc(faces.length > 1 ? `and ${faces.length - 1} more` : faces[0].job || '')}</small>${ic('chevD')}`, 'late')
+  const line = who || !(ti || gs.length || ch || best) ? '' : stand.at === 'late' && faces.length ? slot(`${faceOf(faces[0])}<b class="ellipsis">${esc(faces[0].name)}</b><small>${esc(faces.length > 1 ? `and ${faces.length - 1} more people` : faces[0].job || '')}</small>${ic('chevD')}`, 'late')
     : note ? slot(`<span>${note[0]}</span>${ppl.asking ? '' : `<button class="ghost sm" data-act="${ppl.failed ? 'askppl' : 'addkey'}">${note[1]}</button>`}`)
     : ti && ppl.asking ? slot('<span class="spin"></span><span>Looking for actors and directors…</span>')
     : ti && looked === q.trim() && !faces.length && ppl.doneAt - seen.at > 1000 ? slot('<span>No actors or directors by that name.</span>') : '';
@@ -153,7 +153,7 @@ export default {
     root.querySelector('#sr-q').addEventListener('input', (e) => { q = e.target.value; enter = 0; askAddons(); people.ask(q); drawRes(); });
     root.querySelector('#sr-q').addEventListener('keydown', (e) => {
       if (e.isComposing) return;
-      if (e.key === 'ArrowDown') { const x = root.querySelector(`.sr-res :is(${HIT})`) || root.querySelector('.sr-res button'); if (x) { e.preventDefault(); enter = 0; document.documentElement.classList.add('kb'); x.focus(); } }
+      if (e.key === 'ArrowDown') { const x = root.querySelector(`.sr-res :is(button.sr-slot, ${HIT})`) || root.querySelector('.sr-res button'); if (x) { e.preventDefault(); enter = 0; document.documentElement.classList.add('kb'); x.focus(); } }
       if (e.key !== 'Enter') return;
       if (!PC) return e.target.blur();   // (the phone's Search key: the keyboard goes, the results stay)
       if (q.trim()) { enter = Date.now() + 2500; setTimeout(() => { if (enter) openFirst(); }, 2550); openFirst(); }
@@ -161,7 +161,7 @@ export default {
     root.querySelector('.sr-x').addEventListener('mousedown', (e) => e.preventDefault());   // (the field keeps the caret, the phone its keyboard)
     root.querySelector('.sr-x').addEventListener('click', () => { const i = root.querySelector('#sr-q'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); });
     root.querySelector('#sr-q').addEventListener('blur', () => { enter = 0; });
-    root.addEventListener('mouseover', (e) => { const x = e.target.closest?.('.sr-who .pp b'); if (x && !x.title && x.scrollWidth > x.clientWidth) x.title = x.textContent; });
+    root.addEventListener('mouseover', (e) => { const x = e.target.closest?.('.sr-who .pp :is(b, small)'); if (x && !x.title && x.scrollWidth > x.clientWidth) x.title = x.textContent; });
     root.addEventListener('click', (e) => {
       const ms = e.target.closest('[data-act]')?.dataset.act;
       if (ms === 'films') return filmsSheet(drawRes);

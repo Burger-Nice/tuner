@@ -80,7 +80,8 @@ export function place(q, list, names) {
   const p = list[0], f = fold(q);
   if (!p) return '';
   if (p.near) return names.some((n) => matches(q, n)) ? 'last' : 'mid';   // (only a guess: never over what has the name)
-  if (names.some((n) => fold(n) === f)) return twoWords(q) && fold(p.name) === f && !(p.votes < KNOWN) ? 'mid' : 'last';   // (a film by someone's whole name: the film, then them, then the rest)
+  // (a film called exactly that: then those known by that very name, "ed wood" or "cage", before the other films; "heat" isn't Heather)
+  if (names.some((n) => fold(n) === f)) return ` ${fold(p.name)} `.includes(` ${f} `) && !(p.votes < KNOWN) ? 'mid' : 'last';
   if (twoWords(q) && fold(p.name) === f) return 'first';
   if (!p.alias && !names.some((n) => matches(q, n))) return 'first';
   return p.tmdb && p.votes < KNOWN ? 'last' : 'mid';
