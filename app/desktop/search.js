@@ -48,21 +48,21 @@ function askAddons() {
 function missing() {
   if (!noProvider()) return '';
   const films = anyStreamAddon();
-  return `<div class="state sr-miss"><b>${films ? 'Channels need an IPTV provider' : WORDS.searchNone[0]}</b><p>${films ? 'Teams, films and series are here already.' : WORDS.searchText}</p><div class="st-btns">${films ? '' : `<button class="ghost" data-act="films">${WORDS.setFilms}</button>`}<button class="ghost" data-act="addprov">${WORDS.add}</button></div></div>${q.trim() ? '' : teamGrid()}`;
+  return `<div class="state sr-miss"><b>${films ? 'Channels need an IPTV provider' : WORDS.searchNone[0]}</b><p>${films ? 'Teams, movies and series are here already.' : WORDS.searchText}</p><div class="st-btns">${films ? '' : `<button class="ghost" data-act="films">${WORDS.setFilms}</button>`}<button class="ghost" data-act="addprov">${WORDS.add}</button></div></div>${q.trim() ? '' : teamGrid()}`;
 }
 // Actors and directors: when it is them he means, the best known as the top result with the others under it; else a few as rows,
 // more as a row of faces. Where they stand is settled once for each search, when the films have answered too (or haven't for a
 // second), so they never move under his finger; while he types on they stay put. Those who come when he has been looking at films
 // for a second don't push them down: a button beside the films' heading says they are here.
 const faceOf = (p) => `<span class="sr-ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ''}</span>`;
-const sub = (m) => `${m.type === 'series' ? 'Series' : 'Film'}${m.year || m.releaseInfo ? ` · ${esc(m.releaseInfo || m.year)}` : ''}`;
+const sub = (m) => `${m.type === 'series' ? 'Series' : 'Movie'}${m.year || m.releaseInfo ? ` · ${esc(m.releaseInfo || m.year)}` : ''}`;
 const filmOf = (m, at) => `<button class="sr-row" data-id="${esc(m.id)}" ${at}><span class="tile" style="width:40px;height:60px;border-radius:6px">${m.poster ? `<img src="${esc(m.poster)}" alt="" style="object-fit:cover;padding:0" loading="lazy">` : ''}</span><span class="col"><b>${esc(m.name)}</b><small>${sub(m)}</small></span></button>`;
 // Nothing typed: what is popular, so that there is something to pick
 let pop = null;
 function popular() {
   if (noProvider() && !anyStreamAddon()) return '';
   if (!pop) { pop = []; cinemeta('movie', 'top').then((l) => { pop = l.filter((x) => x.poster).slice(0, 20); if (!q.trim() && pop.length) drawRes(); }).catch(() => { pop = null; }); }
-  return pop?.length ? `<div class="row sr-pop"><div class="sec-h">Popular films</div><div class="cards">${pop.map((x, i) => posterCard(x, i).replace(/<span class="hv">.*<\/span><\/span>(?=<\/div>)/, '')).join('')}</div></div>` : '';
+  return pop?.length ? `<div class="row sr-pop"><div class="sec-h">Popular movies</div><div class="cards">${pop.map((x, i) => posterCard(x, i).replace(/<span class="hv">.*<\/span><\/span>(?=<\/div>)/, '')).join('')}</div></div>` : '';
 }
 function recent() {
   const l = opened();
@@ -79,11 +79,12 @@ function whoRow(ppl, names) {
     if (!ppl.again && stand.at !== 'last' && seen.q === s && Date.now() - seen.at > 1000) stand.at = 'late';
   }
   if (stand.at === 'late') return '';
-  const top = stand.at === 'first', from = top ? 1 : 0, rest = faces.slice(from), role = (p) => [p.job, p.known[0]].filter(Boolean).join('\n');
+  const top = stand.at === 'first', one = !top && faces.length === 1 && faces[0].near && !names.length, from = top || one ? 1 : 0,   // (one: a misspelt name, one person it may be, nothing else found)
+     rest = faces.slice(from), role = (p) => [p.job, p.known[0]].filter(Boolean).join('\n');
   // (more than a few: a row of faces on Windows, the first three on the phone; all of them as rows once he asks)
   const few = rest.length <= 3, open = !few && all === s, fits = PC && (innerWidth - 80) / 200 >= rest.length;
   const more = few || open || !PC ? `<div class="sr-g">${(few || open ? rest : rest.slice(0, 3)).map((p, i) => rowOf(p, i + from)).join('')}</div>${open && rest.length > (PC ? 18 : 8) ? '<div class="sr-less"><button class="ghost sm" data-act="all">Show fewer</button></div>' : ''}` : `<div class="cards pp-row">${rest.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i + from)).join('')}</div>`;
-  return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${rest.length ? `<div class="sec-h">${F.title(faces, top)}${few ? '' : `<small>${rest.length}</small><span class="sp"></span>${fits ? '' : `<button class="more" data-act="all">${open ? 'Show fewer' : 'See all'}</button>`}`}</div>${more}` : ''}</div>`;
+  return `<div class="row dt-who sr-who">${top || one ? `<div class="sec-h">${one ? F.title(faces) : 'Top result'}</div>${rowOf(faces[0], 0, true)}` : ''}${rest.length ? `<div class="sec-h">${F.title(faces, top)}${few ? '' : `<small>${rest.length}</small><span class="sp"></span>${fits ? '' : `<button class="more" data-act="all">${open ? 'Show fewer' : 'See all'}</button>`}`}</div>${more}` : ''}</div>`;
 }
 // Nothing at all: what kept people from being looked up when that may be why, else the spelling
 function nothing(ppl) {
@@ -100,7 +101,7 @@ function drawRes() {
     if (x) box.querySelector('.sr-who .cards, .sr-pop .cards')?.scrollTo({ left: x, behavior: 'instant' });
     if (had) ([...box.querySelectorAll('button')].find((b) => idOf(b) === had) || (/^(askppl|addkey|late)$/.test(had) && box.querySelector(HIT)) || el.querySelector('#sr-q')).focus({ preventScroll: true });
   };
-  if (!q.trim()) { box.innerHTML = (recent() + popular() + missing()) || '<div class="note">A film, a series, an actor or director, a team, or a channel by name or number.</div>'; return kept(); }
+  if (!q.trim()) { box.innerHTML = (recent() + popular() + missing()) || '<div class="note">A movie, a series, an actor or director, a team, or a channel by name or number.</div>'; return kept(); }
   const r = searchAll(q, 40);
   chans = r.live.slice(0, 12);
   const n = q.trim().toLowerCase();
@@ -121,7 +122,7 @@ function drawRes() {
     ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div><div class="sr-g">${ch}</div></div>` : ''}
     ${at === 'mid' ? who : ''}
     ${note && !who && (gs.length || ch || ti || best) ? `<div class="note sr-note">${note[0]}${ppl.asking ? '' : `<button class="ghost sm" data-act="${ppl.failed ? 'askppl' : 'addkey'}">${note[1]}</button>`}</div>` : ''}
-    ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Films and series${tell}</div><div class="sr-g">${ti}</div>${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
+    ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Movies and series${tell}</div><div class="sr-g">${ti}</div>${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
     ${at === 'last' ? who : ''}
     ${!gs.length && !ch && !ti && !best && !at && !ads?.asking && !faces.length && (wait || (ppl.asking && !ppl.failed)) ? '<div class="note">Looking…</div>' : ''}
     ${!gs.length && !ch && !ti && !best && !faces.length && !wait && (!ppl.asking || ppl.failed) ? nothing(ppl) : ''}`;
@@ -142,7 +143,7 @@ export default {
   name: 'search', tab: true,
   mount(root) {
     el = root;
-    root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="${noProvider() ? (anyStreamAddon() ? 'Teams, films, actors' : WORDS.searchNone[1]) : 'Films, series, actors, channels'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"><span class="sr-x" role="button" aria-label="Clear">${ic('close')}</span></div><div class="sr-res"></div>`;
+    root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="${noProvider() ? (anyStreamAddon() ? 'Teams, movies, actors' : WORDS.searchNone[1]) : 'Movies, series, actors, channels'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"><span class="sr-x" role="button" aria-label="Clear">${ic('close')}</span></div><div class="sr-res"></div>`;
     root.querySelector('#sr-q').addEventListener('input', (e) => { q = e.target.value; enter = 0; askAddons(); people.ask(q); drawRes(); });
     root.querySelector('#sr-q').addEventListener('keydown', (e) => {
       if (e.isComposing) return;

@@ -37,7 +37,7 @@ channels, on the three apps and in Windows' Ctrl K; picking one opens their page
 - Every word typed has to begin a word of the name, in any order, without accents (þ, ð, æ, ø too: "olafur" finds Ólafur). Someone
   found by another name ("the rock") only when nobody has the name itself, and then one famous one, from two words on. Those with neither a photo nor a title are left out.
 - Nobody called that: misspelt, maybe. The first and last word typed and the first five letters of the longest are asked for instead, and known people whose
-  name is a letter off (two in a long word) stand under "Did you mean", three at most, never over something that has the name.
+  name is a letter off (two in a long word) stand under "Did you mean", three at most, never over something that has the name. One person and nothing else found: the large card (Windows, iPhone).
 - The best known first. TMDB's own order isn't ("russell c" [gives Russell Crowe 17th](https://www.themoviedb.org/talk/61cacd30a284eb004237fab9)).
   The whole name typed out goes before that. Under each name the job and what they are known for, which tells two of one name apart.
 - Where they stand (`place`): first, when nothing else has the name or it is typed out whole; else over the lists of films; last when a title is

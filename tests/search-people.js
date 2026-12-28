@@ -87,7 +87,7 @@ async function run(b, app) {
     await ev(async () => (await import('/tv/js/state.js')).emit('nba')); await shot('keys'); check('a redraw leaves the keyboard there', await on() === 'Ida Lindqvist'); await p.keyboard.press('ArrowDown'); check('Down again: the next one', /^Ida/.test(await on()) && await on() !== 'Ida Lindqvist', await on()); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); check('Up: back in the field', await on() === 'sr-q', await on());
   }
   await type('lin'); await shot('many'); const f = await faces(), h = await heads();
-  check('a name in titles too: people over the films', f.length > (app === 'phone' ? 2 : 5) && h.indexOf('Actors') < h.indexOf('Films'), `${h} :: ${f.length}`);
+  check('a name in titles too: people over the films', f.length > (app === 'phone' ? 2 : 5) && h.indexOf('Actors') < h.indexOf('Movies'), `${h} :: ${f.length}`);
   check('nothing wider than the window', await ev(() => document.documentElement.scrollWidth <= innerWidth));
   if (await p.$(`${S} [data-act="all"]`)) { await press(`${S} [data-act="all"]`); await shot('all'); if (app === 'desktop') check('See all keeps the keyboard on it', await ev(() => document.activeElement.dataset.act) === 'all'); check('See all: everybody as rows', await ev((s) => document.querySelectorAll(`${s} .sr-who .sr-row`).length > 5 && !document.querySelector(`${s} .sr-who .cards`), S)); await press(`${S} [data-act="all"]`); } else check('See all', false);
   if (app === 'desktop') {
@@ -110,6 +110,7 @@ async function run(b, app) {
   await type('qx', 1200); check('two letters: no "Nothing found", nothing was looked up yet', /few more letters/.test(await ev((s) => document.querySelector(`${s} .sr-res`).innerText, S)));
   await press(`${S} .sr-x`); check('the cross empties the field', await ev(() => document.querySelector('#sr-q').value === '' && document.activeElement.id === 'sr-q'));
   await type('ida lindqvits'); await shot('misspelt'); check('misspelt: Did you mean', /^Did you mean/.test(await heads()) && /^Ida Lindqvist/.test((await faces())[0]), `${await heads()} ${await faces()}`);
+  check("misspelt: the one it may be is a large card", (await p.locator(".sr-row.sr-top").count()) === 1);
   await type('zzzz'); await shot('nobody'); check('nobody and nothing: said', /Nothing found/.test(await heads()));
   await p.route('**/search/person**', (r) => r.fulfill({ status: 500, body: '' })); await type('line'); await shot('failed-films'); await p.unroute('**/search/person**');
   check('films found and TMDB fails: a line, with Try again', await ev((s) => !!document.querySelector(`${s} .sr-note [data-act="askppl"]`) && document.querySelectorAll(`${s} .sr-row`).length > 2, S));
