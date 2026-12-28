@@ -461,14 +461,14 @@ export async function whoQuery() {
 // A page opened from the player (a person, from the cast) closes it; Back there plays on from the same place. holdFilm():
 // before it closes -> the title for the page's button, or ''.
 let held = null;
-export function holdFilm() {
+export function holdFilm(who = '') {
   const it = playingVod(), c = ctx.cur;
-  held = it ? { it, items: c.items, entry: c.index ? null : c.entry, t: 0 } : null;
+  held = it ? { it, items: c.items, entry: c.index ? null : c.entry, t: 0, who } : null;
   return it ? (it.kind === 'episode' ? it.seriesName || it.name : it._title || it.name) || '' : '';
 }
 export function resumeFilm() {
   const h = held; held = null;
-  if (h) playVod(h.it, { queue: h.items, entry: { ...(h.entry || h.it._entry || {}), startAt: Math.max(0, h.t - 2) } });
+  if (h) playVod(h.it, { queue: h.items, entry: { ...(h.entry || h.it._entry || {}), ...(whoTv() || native?.platform === 'windows' ? { startAt: h.t, held: true, who: h.who } : { startAt: Math.max(0, h.t - 2) }) } });   // (paused as he left it, with the names; the iPhone has none, and plays on)
 }
 who.wire({ cmd, query: whoQuery, hold: holdFilm, leave: (then) => { if (ctx.cur) { ctx.cur.after = then; native?.player.stop(); } } });
 const whoTv = () => native?.platform !== 'windows' && !!native?.info?.()?.who;   // (Windows has its own: desktop/who.js)

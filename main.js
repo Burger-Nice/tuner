@@ -553,7 +553,7 @@ function installHeaderRewrite() {
     delete h.Origin;
     delete h.Referer;
     // (the custom User-Agent is for the provider; error reports never carry it)
-    if (userAgent && !/^https:\/\/[^/]*\.(sentry\.io|wikidata\.org|wikimedia\.org|tvmaze\.com)\/|^http:\/\/127\.0\.0\.1:8791\//.test(d.url)) h['User-Agent'] = userAgent;
+    if (userAgent && !/^https:\/\/[^/]*\.(sentry\.io|wikidata\.org|wikipedia\.org|wikimedia\.org|tvmaze\.com)\/|^http:\/\/127\.0\.0\.1:8791\//.test(d.url)) h['User-Agent'] = userAgent;
     cb({ requestHeaders: h });
   });
 }

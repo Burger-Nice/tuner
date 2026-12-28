@@ -1,6 +1,6 @@
 # Rapt (was airglow): next round
 
-**26 Dec 2026: Who is that?, on Windows first (0.4.301; the owner: "the cast thing works").** Next: W closes the list again (it stacked another; `player.js` `oneMenu`). The TV's part waits for 8.5 (built only with `-PwhoTv`; what is left: `who/SPEC.md` 7). The owner picked it from the ideas: pause a film or an episode and see who is
+**26 Dec 2026: Who is that?, on Windows first (0.4.301; the owner: "the cast thing works").** Next: W closes the list again (it stacked another; `player.js` `oneMenu`). On the TV since 28 Dec 2026 (the owner chose it at 8.3; built with `-PwhoTv`, which CI always passes; what is left: `who/SPEC.md` 7). The owner picked it from the ideas: pause a film or an episode and see who is
 on screen (`design/ui-v1/who/SPEC.md`, how often it is right in section 5). The iPhone's part (the cast under the paused picture) is
 built but off (`CAST_HERE` in `phone/player.js`; the tests turn it on): the owner wants it released once it reaches 8.5. Not tried on the real TV (it may refuse to share an HDR picture; then only the cast shows).
 

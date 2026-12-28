@@ -103,6 +103,9 @@ public class PlayerActivity extends AppCompatActivity {
         boolean artDark;
         int num;
         long start;
+        boolean held;      // starts paused, on the very picture it was left at (Back from somebody's page), with their name (who) in the focus
+        long startMs;
+        String who;
         // a film's or an episode's copy (design/ui-v1/addons/PORT-NATIVE.md 1): its own request headers (an add-on's
         // proxy headers: they can hold a debrid key, so never logged or shown), a MIME hint, where it comes from, its
         // identity, the next copies as identities, the binge group, the IMDb key and the runtime (seconds)
@@ -129,6 +132,9 @@ public class PlayerActivity extends AppCompatActivity {
             }
             e.num = o.optInt("num", 0);
             e.start = (long) o.optDouble("startAt", 0);
+            e.held = o.optBoolean("held");
+            e.startMs = Math.round(1000 * o.optDouble("startAt", 0));
+            e.who = str(o, "who");
             e.mime = str(o, "mime");
             e.source = str(o, "source");
             e.sourceKind = str(o, "sourceKind");
@@ -500,6 +506,7 @@ public class PlayerActivity extends AppCompatActivity {
             }
             @Override public void onRenderedFirstFrame() {
                 vodWaits = 0;
+                if (held) { held = false; if (!player.getPlayWhenReady()) who.returned(cur.who); }
                 if (ho != null) ho.firstFrame();
                 if (guardLive) { guardLive = false; liveGuardUntil = SystemClock.uptimeMillis() + 800; }
                 long shown = SystemClock.uptimeMillis() - zapAt;
@@ -568,7 +575,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (subs != null) subs.itemChanged(index);   // (the app sends the next episode's subtitles)
                 if (skips != null && reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) skips.itemStarted(cur, index, ended || (wd > 0 && wp >= wd * 0.8));
                 vod.setItem(cur, index < ring.size() - 1);
-                if (who != null) who.gone();
+                if (who != null) who.fresh();
                 view.setResizeMode(resizeMode(pictureFor(cur)));
                 vod.show();
                 TunerPlayerPlugin.emit(event("track"));
@@ -598,9 +605,12 @@ public class PlayerActivity extends AppCompatActivity {
             Reports.playFact("what", live ? "live" : cur.addon() ? "addon" : "vod");
             Reports.playFact("resumed", !live && cur.start > 30);
             { String low = cur.url.toLowerCase(java.util.Locale.ROOT); Reports.playFact("container", low.contains(".m3u8") ? "m3u8" : low.endsWith(".ts") || low.contains("/mpegts") ? "ts" : low.contains(".mp4") ? "mp4" : low.contains(".mkv") ? "mkv" : "other"); }
-            player.setMediaSources(sources(ring), index, cur.start > 30 ? cur.start * 1000 : 0);
+            held = cur.held && who != null;
+            cur.held = false;
+            player.setMediaSources(sources(ring), index, held ? cur.startMs : cur.start > 30 ? cur.start * 1000 : 0);
             player.prepare();
-            player.play();
+            if (held) resumeAfterStop = false;   // (onStart plays on otherwise)
+            else player.play();
             vod.setItem(cur, index < ring.size() - 1);
             vod.show();
             TunerPlayerPlugin.emit(event("track"));
@@ -1066,7 +1076,7 @@ public class PlayerActivity extends AppCompatActivity {
             h = act.isEmpty() ? new String[][] { { "◀", "Details" }, { "Back", "Hide" }, { "▲ ▼", "Zap" } }
                     : new String[][] { { "OK", actLabel }, { "◀", "Details" }, { "Back", "Hide" }, { "▲ ▼", "Zap" } };
         else if (tl != null && tlActive() && tl.visible()) h = hintsOn ? tl.hints() : null;
-        else if (!live && vod != null && vod.visible()) h = hintsOn || whoNames() > 0 ? vod.hints() : null;   // (names in the picture: that they can be picked is always said)
+        else if (!live && vod != null && vod.visible()) h = hintsOn || who != null && player != null && !player.getPlayWhenReady() ? vod.hints() : null;   // (paused: that the names and the cast are there to be picked is always said)
         else if (live && banner.getVisibility() == View.VISIBLE && hintsOn) {
             h = new String[][] { { "OK", "Channels" }, { "◀", "Options" }, { "▶", gameLinked ? "Game" : liveGames.length() > 0 ? "Live games" : "Info" }, { "▲ ▼", "Zap" }, { "Hold OK", "Last" } };
             // a kept channel, on a remote with ⏯: Pause leads (catch-up 6.8); without it, ◀ Options has Rewind and pause
@@ -1320,16 +1330,22 @@ public class PlayerActivity extends AppCompatActivity {
     boolean panelOpen() { return open != null; }
     void whoAlpha(float f) { if (who != null) who.alpha(f); }
     /** Back from the cast: the paused picture with its controls and names. */
-    void closeWho(boolean button) { closeOverlay(); if (vod != null) { vod.show(); if (button) vod.focusWho(); } }
+    void closeWho() { closeOverlay(); if (vod != null) { vod.show(); vod.focusWho(); } }
     void subtitles(boolean on) { if (view.getSubtitleView() != null) view.getSubtitleView().setVisibility(on ? View.VISIBLE : View.INVISIBLE); }
-    void openWho() { if (who != null) who.open(true); }
+    void openWho() { if (who != null) who.open(); }
     /** The whole picture beside the cast while that is up (left: where the list ends, px), so that nobody in it is behind the
      *  list; 0: the picture fills the screen again. */
     void whoSide(int left) {
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
-        int end = left > 0 ? Ui.dp(48) : 0;
+        int end = left > 0 ? Ui.dp(48) : 0, top = 0, low = left > 0 ? Ui.dp(44) : 0;
         if (lp.leftMargin == left && lp.rightMargin == end) return;
-        lp.setMargins(left, 0, end, 0);
+        androidx.media3.common.VideoSize s = player == null ? null : player.getVideoSize();
+        View all = (View) view.getParent();
+        if (left > 0 && s != null && s.width > 0 && s.height > 0 && all != null && all.getHeight() > 0) {   // (its top is the list's)
+            top = Ui.dp(27);
+            low = Math.max(low, all.getHeight() - top - Math.round((all.getWidth() - left - end) / (s.width * s.pixelWidthHeightRatio / s.height)));
+        }
+        lp.setMargins(left, top, end, low);
         view.setLayoutParams(lp);
     }
     /** The names are up: the picture is what he looks at now, so it isn't dimmed. */
@@ -1341,16 +1357,31 @@ public class PlayerActivity extends AppCompatActivity {
     /** Another moment to look at, from the cast (nobody was found in this one). */
     void whoSeek(long ms) {
         if (player == null) return;
-        long d = player.getDuration(), to = Math.max(0, player.getCurrentPosition() + ms);
-        player.seekTo(d != C.TIME_UNSET && d > 0 ? Math.min(d - 1000, to) : to);
+        player.seekTo(whoNear(ms));
         recordSeek();
     }
+    /** The moment that far from this one, inside the film. */
+    long whoNear(long ms) {
+        if (player == null) return 0;
+        long d = player.getDuration(), to = player.getCurrentPosition() + ms;
+        return Math.max(0, d != C.TIME_UNSET && d > 0 ? Math.min(d - 1000, to) : to);
+    }
+    long whoAt() { return player == null ? -1 : player.getCurrentPosition(); }
+    /** Back to where he paused, after another moment was looked at. */
+    void whoGo(long ms) { if (player == null) return; player.seekTo(ms); recordSeek(); }
+    String whoTime() { return player == null ? "" : Timeline.clock(player.getCurrentPosition()); }
     void whoDraw() { if (who != null) who.draw(); }
     /** The names on the picture take the focus, from the buttons under them. */
     int whoNames() { return who == null ? 0 : who.names(); }
     void whoPick(int d) { who.pick(d); }
+    String whoItem() { return cur == null ? "" : cur.id; }
+    boolean whoPickedHidden() { return who != null && who.pickedHidden(); }
     void whoOpenPicked() { who.openPicked(); }
     void whoLost() { if (vod != null) vod.focusWho(); }
+    /** Back from their page: the focus on their name, unless he has pressed something meanwhile. */
+    void whoOnto() { if (vod != null) vod.ontoNames(); }
+    void whoTouched() { if (who != null) who.touched(); }
+    private boolean held;   // starting paused (Entry.held), until its picture is there
     boolean whoFocus() { return vod != null && vod.onNames(); }
     boolean isOpen(Overlay o) { return o != null && open == o; }
     void cardGone(Card c) { if (rp != null) rp.cardClosed(c); if (ho != null) ho.cardClosed(c); }
@@ -1585,7 +1616,7 @@ public class PlayerActivity extends AppCompatActivity {
                 : disabled(row("Subtitles", live ? "No subtitles on this channel" : "No subtitles in this file", null, "cc", null)));
         items.add(audioTracks > 1 ? row("Audio", null, audioValue(), "audio", () -> openAudio(true))
                 : disabled(row("Audio", audioTracks == 1 ? audioValue() : "One audio track", null, "audio", null)));
-        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, and names" : "Names") + " the actors in the picture", null, "user", () -> who.open(false)));
+        if (!live && who != null) items.add(row("Who is that?", (player.getPlayWhenReady() ? "Pauses, and names" : "Names") + " the actors in the picture", null, "user", () -> who.open()));
         items.add(row("Picture size", live ? "This channel" : "This title", PICTURE_NAMES[pictureIndex(pictureFor(cur))], "pic", this::openPicture2));
         items.add(row("Quality", qualityDetails(player.getVideoFormat()), qualityName(player.getVideoFormat()), "quality", () -> openQuality(true)));
         if (!items.contains(conn)) items.add(conn);
@@ -4081,6 +4112,11 @@ public class PlayerActivity extends AppCompatActivity {
             widest = Math.min(widest + Ui.dp(7), w * 0.9f);
             if (w / 2f + widest / 2f >= left) f = Math.min(0.5f, (h - (top - Ui.dp(8))) / (float) h);
         }
+        // (an MP4's own subtitles come with a place of their own, which the padding doesn't move: the whole view steps up)
+        float up = 0;
+        if (left >= 0 && h > 0 && (subs == null || subs.on == null)) for (androidx.media3.common.text.Cue c : player.getCurrentCues().cues)
+            if (c.lineType == androidx.media3.common.text.Cue.LINE_TYPE_FRACTION && c.line > 0.6f && c.line <= 1) up = Math.min(up, top - Ui.dp(8) - (c.line * h + (c.lineAnchor == androidx.media3.common.text.Cue.ANCHOR_TYPE_END ? 0 : Ui.dp(38))));
+        if (view.getSubtitleView() != null) view.getSubtitleView().setTranslationY(up);
         if (f == liftNow) return;
         liftNow = f;
         if (view.getSubtitleView() != null) view.getSubtitleView().setBottomPaddingFraction(f);

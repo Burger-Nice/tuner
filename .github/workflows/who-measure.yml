@@ -2,10 +2,25 @@ name: Who is that, measured
 # How often "Who is that?" names the right actor (tests/who/measure.js), on real pictures from Wikimedia Commons and TVmaze.
 on:
   workflow_dispatch:
+    inputs:
+      cover:
+        description: 'Only who is missing from the casts and why (tests/who/cover.js)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
+  cover:
+    if: inputs.cover
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: node tests/who/cover.js
   measure:
+    if: ${{ !inputs.cover }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy: { fail-fast: false, matrix: { part: [casts, trailers] } }

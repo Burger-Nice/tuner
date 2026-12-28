@@ -10,7 +10,7 @@ fs.mkdirSync(out, { recursive: true });
 const CAST = [['Q1', 'Ada Holm', 'Captain Reyes', 0], ['Q2', 'Bo Lind', 'The Doctor', 1], ['Q3', 'Cleo Marsh', 'Ines', 2], ['Q4', 'Dov Aster', '', null]];
 const bind = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v).map(([k, v]) => [k, { value: v }]));
 const wikidata = { results: { bindings: CAST.map(([q, name, role, n], i) => bind({ p: `http://www.wikidata.org/entity/${q}`, name, role, nm: `nm000000${i + 1}`, ord: String(i + 1), img: n == null ? '' : `http://commons.wikimedia.org/wiki/Special:FilePath/P${n}.jpg` })) } };
-const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'https://static.tvmaze.com/P0.jpg' } }, character: { name: 'Carmen', image: null } }], guests: [{ person: { id: 2, name: 'Bo Lind', image: { original: 'https://static.tvmaze.com/P1.jpg' } }, character: { name: 'A surprise', image: null } }] };
+const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'https://static.tvmaze.com/P0.jpg' } }, character: { name: 'Carmen', image: null } }], guests: [{ person: { id: 2, name: 'Bo Lind', image: { original: 'https://static.tvmaze.com/P1.jpg' } }, character: { name: 'A surprise', image: null } }], often: [{ person: { id: 3, name: 'Cleo Marsh', image: { original: 'https://static.tvmaze.com/P2.jpg' } }, character: { name: 'Ines', image: null } }] };
 
 (async () => {
   const b = await chromium.launch({ args: ['--disable-web-security', '--autoplay-policy=no-user-gesture-required'], ...(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {}) });
@@ -24,7 +24,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
   const { execFileSync } = require('child_process');
   const jpg = (red, w = 200, h = 260) => execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `color=c=0x${red.toString(16).padStart(2, '0')}4060:s=${w}x${h}`, '-frames:v', '1', '-f', 'mjpeg', '-']);
   const photos = [0, 1, 2].map((n) => jpg(20 + 40 * n));
-  await ctx.route(/wikidata\.org|wikimedia\.org|tvmaze\.com/, (r) => {
+  await ctx.route(/wikidata\.org|wikipedia\.org|wikimedia\.org|tvmaze\.com/, (r) => {
     const u = r.request().url(); asked.push(u);
     if (down) return r.abort();
     const ph = /P(\d)\.jpg/.exec(u);
@@ -34,6 +34,8 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     if (/lookup\/shows/.test(u)) return J(r, { id: 7 });
     if (/shows\/7\/cast/.test(u)) return J(r, TV.cast);
     if (/episodebynumber/.test(u)) return J(r, { id: 70 });
+    if (/shows\/7\/seasons/.test(u)) return J(r, [{ id: 9, number: 1 }]);
+    if (/seasons\/9\/episodes/.test(u)) return J(r, [1, 2, 3].map((n) => ({ number: n, _embedded: { guestcast: n === 2 ? TV.guests : TV.often } })));   // (Cleo is in the others, and not listed in this one)
     if (/guestcast/.test(u)) return J(r, TV.guests);
     return J(r, []);
   });
@@ -63,7 +65,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     window.__look = []; window.__scene = [];
     if (window.tuner) window.tuner.faces = {
       ready: async () => window.__noengine !== true,
-      frame: async () => { window.__look.push('frame'); const c = new OffscreenCanvas(1920, 1080); c.getContext('2d').fillRect(0, 0, 1920, 1080); return new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg' })).arrayBuffer()); },
+      frame: async () => { window.__look.push('frame'); const c = new OffscreenCanvas(1920, 1080), g = c.getContext('2d'); g.fillStyle = '#26303c'; g.fillRect(0, 0, 1920, 1080); for (const [, x, y, h] of window.__scene) { const w = h * 0.8, m = x + w / 2; g.fillStyle = '#5b4a6b'; g.beginPath(); g.ellipse(m, y + h * 1.7, w, h * 0.75, 0, 0, 7); g.fill(); g.fillStyle = '#c99b7c'; g.beginPath(); g.ellipse(m, y + h / 2, w / 2, h / 2, 0, 0, 7); g.fill(); g.fillStyle = '#2a1d18'; g.beginPath(); g.ellipse(m, y + h * 0.16, w * 0.52, h * 0.25, 0, 0, 7); g.fill(); } return new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg' })).arrayBuffer()); },
       look: async (pic) => {
         if (pic.width > 1000) return window.__scene.map(([n, x, y, h, k]) => ({ x, y, w: h * 0.8, h, score: 0.9, vec: vec(n, k) }));
         window.__look.push('photo');
@@ -77,6 +79,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
   const film = { id: 'tt9000001', kind: 'movie', name: 'The Long Night', _title: 'The Long Night' };
   const episode = { id: 'tt9000020:1:2', kind: 'episode', season: 1, ep: 2, name: 'Hands', seriesName: 'The Bear', imdbSeries: 'tt9000020' };
   const M = `${H}/addon-media/k/nl.mp4`;
+  film.url = M;
   const start = async (it, session) => {
     await ev(async ([x, url]) => {
       const { ctx } = await import(new URL('tv/js/player.js', location.href).href);
@@ -100,14 +103,30 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await pause(true);
     ok('both get their names', await wait(() => document.querySelectorAll('.who-tag').length === 2), JSON.stringify(await tags()));
     let l = await tags();
-    ok('the sure one plainly, with the part', l[0]?.t === 'Ada Holm Captain Reyes' && !l[0].maybe, l[0]?.t);
-    ok('the doubtful one says possibly', /^Possibly Bo Lind/.test(l[1]?.t || '') && l[1].maybe, l[1]?.t);
+    ok('the sure one by name, and not who they play', l[0]?.t === 'Ada Holm' && !l[0].maybe, l[0]?.t);
+    ok('the doubtful one is not named by itself', l[1]?.t === 'Show a guess' && l[1].maybe, l[1]?.t);
     ok('each by its own face', l[0].x < 500 && l[1].x > 1000, JSON.stringify(l.map((x) => Math.round(x.x))));
     ok('TMDB is never asked', !asked.some((u) => /themoviedb|tmdb\.org/.test(new URL(u).host)));
     ok('only the title\'s id is sent', asked.filter((u) => /sparql/.test(u)).every((u) => decodeURIComponent(u).includes('"tt9000001"') && !/Long.?Night/.test(u)));
     await shot('paused');
     await p.click('[data-act="who"]');
-    ok('the sheet: who is in the picture first', await wait(() => /In this picture[\s\S]*Ada Holm[\s\S]*Possibly Bo Lind[\s\S]*Rest of the cast[\s\S]*Cleo Marsh[\s\S]*Dov Aster/.test(document.querySelector('.sheet .body')?.innerText || '')));
+    const says = () => ev(() => document.querySelector('.sheet .body')?.innerText || '');
+    ok('the sheet: only who is in the picture', await wait(() => /In this picture[\s\S]*Ada Holm[\s\S]*Not sure who this is[\s\S]*Show full cast/.test(document.querySelector('.sheet .body')?.innerText || '')) && !/Bo Lind|Cleo|Dov|Captain|Doctor|Ines/.test(await ev(() => document.querySelector('.sheet').innerHTML)), await says());
+    ok('the face it asks about is the picture\'s own', await wait(() => /^data:image/.test(document.querySelector('.who-row.hid .shot')?.src || '')));
+    await p.waitForTimeout(400); await shot('sheet-first');
+    ok('a face without a name is marked beside the list', (await ev(() => document.querySelectorAll('.who-q').length)) === 1);
+    await p.click('.who-try [data-act="t10"]');
+    ok('another moment nearby is offered, and the way back', await wait(() => /^Return to 0:0/.test(document.querySelector('[data-act="tback"]')?.innerText || '') && document.querySelectorAll('.who-tag').length === 2), await says());
+    await p.waitForTimeout(400); await shot('sheet-moved');
+    await p.click('[data-act="tback"]');
+    ok('back where it was paused', await wait(() => !document.querySelector('[data-act="tback"]') && document.querySelectorAll('.who-tag').length === 2));
+    await p.click('.who-on .who-part');
+    ok('Show character: that one\'s only', await wait(() => /Captain Reyes/.test(document.querySelector('.sheet .body').innerText)) && !/Doctor|Ines/.test(await says()));
+    ok('and by the name in the picture', (await tags()).some((t) => /Ada Holm Captain Reyes/.test(t.t)), JSON.stringify(await tags()));
+    await p.click('.who-row.hid .who-cover');
+    ok('Show a guess: possibly', await wait(() => /Possibly Bo Lind/.test(document.querySelector('.who-on').innerText)) && !/Doctor/.test(await says()) && (await tags()).some((t) => t.t === 'Possibly Bo Lind'));
+    await p.click('[data-act="fullcast"]');
+    ok('the full cast when asked for, without their parts', await wait(() => /Rest of the cast[\s\S]*Cleo Marsh[\s\S]*Dov Aster/.test(document.querySelector('.sheet .body').innerText)) && !/Ines/.test(await says()), await says());
     ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.sheet [data-act="credits"]')?.click(); return /Mia Fotograf, CC BY-SA 4\.0\s+Photo of Ada Holm/.test(document.querySelector('.sheet .body')?.innerText || ''); }));
     ok('a face\'s photo is cropped to it', await wait(() => /px/.test(document.querySelector('.who-ph img[data-face]')?.style.width || '')));
     ok('the names stay clear of the sheet', (await tags()).every((t) => t.x < p.viewportSize().width - 440));
@@ -160,9 +179,14 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await ev(() => { window.__scene = [[0, 900, 300, 200, 0.8]]; });
     await p.keyboard.press('ArrowRight'); await wait(() => /Ada Holm/.test(document.querySelector('.who-tag')?.innerText || ''));
     await p.keyboard.press('w');
-    ok('the sheet doesn\'t give the guests away', await wait(() => /Show this episode's guests/.test(document.querySelector('.sheet .body')?.innerText || '')) && !(await ev(() => /Bo Lind|surprise/.test(document.querySelector('.sheet .body').innerText))));
+    ok('the sheet doesn\'t give the guests away', await wait(() => { document.querySelector('.sheet [data-act="fullcast"]')?.click(); return /Show this episode's guests/.test(document.querySelector('.sheet .body')?.innerText || ''); }) && !(await ev(() => /Bo Lind|surprise/.test(document.querySelector('.sheet .body').innerText))));
     await p.click('[data-act="guests"]');
     ok('they come when asked for', await wait(() => /Bo Lind/.test(document.querySelector('.sheet .body')?.innerText || '')));
+    ok('somebody the site lists only in other episodes isn\'t among them', !/Cleo/.test(await ev(() => document.querySelector('.sheet .body').innerText)));
+    await p.keyboard.press('Escape');
+    await ev(() => { window.__scene = [[2, 900, 300, 200, 0.8]]; });
+    await p.keyboard.press('ArrowRight');
+    ok('but their face gets its name', await wait(() => /Cleo Marsh/.test(document.querySelector('.who-tag')?.innerText || '')));
     await p.keyboard.press('Escape');
     await ev(() => window.TUNER_NATIVE.player.stop()); await p.waitForTimeout(500);
     // a name opens the person's page
@@ -172,9 +196,12 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await p.click('.who-tag');
     ok('a name opens the person\'s page', await wait(() => /Ada Holm/.test([...document.querySelectorAll('.pn-h h1')].find((e) => e.offsetParent)?.innerText || '')));
     await shot('person');
+    ok('and doesn\'t say who they play', !(await ev(() => /Captain Reyes/.test(document.body.innerText))));
     ok('it offers the way back to the film', await ev(() => /Back to The Long Night/.test([...document.querySelectorAll('.pn-film')].find((e) => e.offsetParent)?.innerText || '')));
     await p.keyboard.press('Escape');
-    ok('Back plays the film on', await wait(async () => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); return ctx.cur?.items?.[0]?.id === 'tt9000001' && window.__stub.inst.size === 1 && !document.querySelector('.pn-film')?.offsetParent; }));
+    ok('Back opens the film again', await wait(async () => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); return ctx.cur?.items?.[0]?.id === 'tt9000001' && window.__stub.inst.size === 1 && !document.querySelector('.pn-film')?.offsetParent; }));
+    await ev(() => { const id = [...window.__stub.inst.keys()][0]; for (const [name, value] of [['width', 1920], ['height', 1080]]) window.__stub.event(id, { type: 'prop', name, value }); });
+    ok('paused where it was, with the names', await wait(() => /Ada Holm/.test(document.querySelector('.who-tag')?.innerText || '') && [...window.__stub.inst.values()][0].pause));
     await ev(() => window.TUNER_NATIVE.player.stop()); await p.waitForTimeout(500);
     // nobody can be asked
     down = true;
@@ -186,7 +213,7 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await p.keyboard.press('Escape');
     down = false;
     await p.keyboard.press('w');
-    ok('and gets it the next time', await wait(() => /Ada Holm/.test(document.querySelector('.sheet .body')?.innerText || ''), 12000));
+    ok('and gets it the next time', await wait(() => { document.querySelector('.sheet [data-act="fullcast"]')?.click(); return /Ada Holm/.test(document.querySelector('.sheet .body')?.innerText || ''); }, 12000));
     await p.keyboard.press('Escape');
     await ev(() => window.TUNER_NATIVE.player.stop()); await p.waitForTimeout(300);
     // turned off
@@ -198,8 +225,10 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     const text = () => ev(() => document.querySelector('.sheet .body')?.innerText || '');
     await start(film);
     const open = async () => { await ev(async () => { document.querySelector('#ph-player [data-act="options"]')?.click(); }); await p.waitForTimeout(400); await p.locator('.sheet').getByText('Who is in it').first().tap(); };
+    await ev(() => document.querySelector('#ph-player video')?.pause()); await p.waitForTimeout(400);
+    ok('paused: the cast only once asked for', !(await ev(() => document.querySelector('#ph-player .pv-cast'))));
     await open();
-    ok('the cast, from the player\'s options: under the player, all of it', await wait(() => /Ada Holm[\s\S]*Captain Reyes[\s\S]*Dov Aster/.test(document.querySelector('#ph-player .pv-cast')?.innerText || '') && document.querySelector('#ph-player .pv-cast').getBoundingClientRect().bottom <= innerHeight && !document.querySelector('.who-row')), await text());
+    ok('the cast, from the player\'s options: under the player, all of it', await wait(() => /Ada Holm\s+Character[\s\S]*Dov Aster/.test(document.querySelector('#ph-player .pv-cast')?.innerText || '') && document.querySelector('#ph-player .pv-cast').getBoundingClientRect().bottom <= innerHeight && !document.querySelector('.who-row')), await text());
     ok('the photographer is credited', await wait(() => { if (!document.querySelector('.who-cr')) document.querySelector('.pv-cast [data-act="credits"]')?.click(); return /Mia Fotograf, CC BY-SA 4\.0\s+Photo of Ada Holm/.test(document.querySelector('.pv-cast')?.innerText || ''); }));
     ok('photos show', await wait(() => [...document.querySelectorAll('.pv-cast .ph img')].filter((i) => i.complete && i.naturalWidth).length === 3));
     await shot('sheet');
@@ -207,7 +236,10 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await shot('paused');
     const was = p.viewportSize();
     await p.setViewportSize({ width: was.height, height: was.width }); await wait(() => !!document.querySelector('#ph-player .pv-act[data-act="cast"]')); await ev(() => document.querySelector('#ph-player .pv-act[data-act="cast"]').click()); await wait(() => !!document.querySelector('.who-row'));
-    await p.locator('.who-row').first().tap();
+    await p.locator('.who-part').first().tap();
+    ok('who they play, when asked', await wait(() => /Captain Reyes/.test(document.querySelector('.sheet').innerText)) && !/Doctor/.test(await text()));
+    await shot('part');
+    await p.locator('.who-row .who-cover').first().tap();
     ok('a name opens the person\'s page', await wait(() => /Ada Holm/.test([...document.querySelectorAll('.pn-h h1')].find((e) => e.offsetParent)?.innerText || '')) && !(await ev(() => !document.getElementById('ph-player').hidden)));
     await shot('person');
     await ev(() => [...document.querySelectorAll('.pn-film')].find((e) => e.offsetParent)?.click());
@@ -244,18 +276,18 @@ const TV = { cast: [{ person: { id: 1, name: 'Ada Holm', image: { original: 'htt
     await ev(() => window.__native({ type: 'need', what: 'cast' }));
     ok('the cast for the panel', await wait(() => window.__cmds.filter((x) => x.do === 'cast').pop()?.people?.length === 4), JSON.stringify(await said('cast')));
     ok('and the photographers', await wait(() => /Mia Fotograf, CC BY-SA 4\.0/.test(window.__cmds.filter((x) => x.do === 'cast').pop()?.people?.[0]?.by || '')));
-    ok('with where it is from', /Wikidata.*Wikimedia Commons/.test((await said('cast')).pop().credit));
+    ok('with where it is from', /Wikidata.*Commons/.test((await said('cast')).pop().credit));
     await ev(() => window.__native({ type: 'who-person', key: 'Q1' }));
     ok('someone in the panel: the player closes, then their page', await wait(() => window.__stops === 1 && /Ada Holm/.test(document.querySelector('.s-person, [data-screen="person"], #person')?.innerText || document.body.innerText)));
     await shot('person');
     for (let i = 0; i < 8 && !(await ev(() => window.__play)); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(700); }   // (the first key ends the start-up's picture)
-    ok('Back plays the film on from there', await wait(() => window.__play?.entries?.[0]?.id === 'movie:tt9000001' && window.__play.entries[0].startAt === 3), JSON.stringify(await ev(() => window.__play?.entries?.[0] || null)));
+    ok('Back opens the film where it was left, paused', await wait(() => window.__play?.entries?.[0]?.id === 'movie:tt9000001' && window.__play.entries[0].startAt === 5 && window.__play.entries[0].held && window.__play.entries[0].who === 'Q1'), JSON.stringify(await ev(() => window.__play?.entries?.[0] || null)));
     // the photos are read ahead, once, after a minute and a half
     await ev(async (it) => { const { ctx } = await import(new URL('tv/js/player.js', location.href).href); ctx.cur = { kind: 'vod', items: [it], index: 0, session: 6 }; window.__cmds.length = 0; }, episode);
-    await ev(() => { window.__native({ type: 'progress', index: 0, t: 0, d: 1500 }); window.__native({ type: 'progress', index: 0, t: 60, d: 1500 }); });
+    await ev(() => { for (let t = 0; t <= 60; t += 10) window.__native({ type: 'progress', index: 0, t, d: 1500 }); window.__native({ type: 'progress', index: 0, t: 900, d: 1500 }); });
     await p.waitForTimeout(300);
-    ok('a minute in: nothing yet', !(await said('photo')).length);
-    await ev(() => { window.__native({ type: 'progress', index: 0, t: 95, d: 1500 }); });
+    ok('a minute in, and a jump ahead: nothing yet', !(await said('photo')).length);
+    await ev(() => { for (let t = 910; t <= 930; t += 10) window.__native({ type: 'progress', index: 0, t, d: 1500 }); });
     ok('then the photos, and the engine is let go', await wait(() => window.__cmds.some((c) => c.do === 'photo') && window.__cmds.some((c) => c.do === 'rest')), JSON.stringify(await ev(() => window.__cmds)));
     await ev(() => window.__native({ type: 'need', what: 'cast' }));
     ok('a guest is marked as one', await wait(() => window.__cmds.filter((x) => x.do === 'cast').pop()?.people?.find((x) => x.name === 'Bo Lind')?.guest === true));
