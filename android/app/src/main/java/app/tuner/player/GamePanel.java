@@ -240,21 +240,21 @@ final class GamePanel extends Overlay {
         left.addView(right);
         box.addView(left, new LinearLayout.LayoutParams(-1, -2));
     }
-    /** Under each team's score: "Timeouts 6 · Q3 fouls 3" (the ones left, as the broadcasts say it). */
+    /** Under each team's score: "Timeouts left 6 · Q3 fouls 3" (the ones left, as the broadcasts say it). */
     private TextView counts(Context c, String side) {
         JSONArray ts = d.optJSONArray("teamStats");
         String now = a.breaks.clock(d.optString("clock")), in = now.matches("(Q\\d|\\d?OT)\\b.*") ? now.split(" ")[0] : "";   // (the team stats count the whole game's)
         android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
-        for (String[] k : new String[][] { { "timeoutsLeft", "Timeouts " }, { "teamFouls", (in.isEmpty() ? "Fouls " : in + " fouls ") } }) for (int i = 0; ts != null && i < ts.length(); i++) {
+        for (String[] k : new String[][] { { "timeoutsLeft", "Timeouts left " }, { "teamFouls", (in.isEmpty() ? "Fouls " : in + " fouls ") } }) for (int i = 0; ts != null && i < ts.length(); i++) {
             JSONObject x = ts.optJSONObject(i);
             if (x == null || !k[0].equals(x.optString("key")) || x.optString(side).isEmpty()) continue;
-            if (b.length() > 0) b.append("  ·  ");
+            if (b.length() > 0) b.append(" · ");
             b.append(k[1]);
             int from = b.length();
             b.append(x.optString(side));
             b.setSpan(new android.text.style.ForegroundColorSpan(Ui.T1), from, b.length(), 0);
         }
-        TextView t = Ui.text(c, "", 15, Ui.T2, Ui.inter600);
+        TextView t = Ui.text(c, "", 14, Ui.T2, Ui.inter600);
         t.setText(b);
         Ui.tabular(t);
         return t;
@@ -279,9 +279,9 @@ final class GamePanel extends Overlay {
             @Override public void setImageBitmap(android.graphics.Bitmap b) { super.setImageBitmap(b); if (b != null) { setVisibility(View.VISIBLE); ab.setTextSize(14); } }
         };
         crest.setVisibility(View.GONE);
-        who.addView(crest, new LinearLayout.LayoutParams(Ui.dp(42), Ui.dp(42)));
+        who.addView(crest, new LinearLayout.LayoutParams(Ui.dp(36), Ui.dp(36)));
         who.addView(ab, new LinearLayout.LayoutParams(-2, -2));
-        if (t != null && !t.optString("logo").isEmpty()) Images.load(t.optString("logo"), crest, Ui.dp(42));
+        if (t != null && !t.optString("logo").isEmpty()) Images.load(t.optString("logo"), crest, Ui.dp(36));
         h.addView(left ? who : s);
         h.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
         h.addView(left ? s : who);
@@ -667,7 +667,7 @@ final class GamePanel extends Overlay {
         return freeThrows(out);
     }
     private static final java.util.regex.Pattern FREE = java.util.regex.Pattern.compile("(.+) (makes|misses) free throw (\\d) of (\\d)");
-    /** A trip to the line told once, when it is all there: "Stephen Curry makes 2 of 2 free throws" (the newest play first). */
+    /** A trip to the line told once, when it is all there: "Stephen Curry 2 of 2 free throws" (the newest play first). */
     static JSONArray freeThrows(JSONArray ps) {
         JSONArray out = new JSONArray();
         for (int i = 0; i < ps.length(); i++) {
@@ -682,7 +682,7 @@ final class GamePanel extends Overlay {
                 if ("makes".equals(k.group(2))) { made++; if (score.isEmpty()) score = q.optString("score"); }
             }
             if (of < 2 || n < of) { out.put(p); continue; }
-            try { out.put(new JSONObject(p.toString()).put("text", m.group(1) + " makes " + made + " of " + of + " free throws").put("scoring", made > 0).put("score", score)); } catch (org.json.JSONException e) { out.put(p); }
+            try { out.put(new JSONObject(p.toString()).put("text", m.group(1) + " " + made + " of " + of + " free throws").put("scoring", made > 0).put("score", score)); } catch (org.json.JSONException e) { out.put(p); }
             i += n - 1;
         }
         return out;
