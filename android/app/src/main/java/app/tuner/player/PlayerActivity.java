@@ -1080,7 +1080,7 @@ public class PlayerActivity extends AppCompatActivity {
             hint.removeAllViews();
             for (String[] k : h) {
                 hint.addView(Ui.kbd(this, k[0]), gapped(new LinearLayout.LayoutParams(-2, Ui.dp(22)), 7));
-                TextView t = Ui.text(this, k[1], 14, Ui.T2, Ui.inter500);
+                TextView t = Ui.text(this, k[1], 14, k.length > 2 ? Ui.T1 : Ui.T2, k.length > 2 ? Ui.inter650 : Ui.inter500);   // (a third word: the one that matters)
                 hint.addView(t, gapped(new LinearLayout.LayoutParams(-2, Ui.dp(22)), 22));
                 t.setGravity(Gravity.CENTER_VERTICAL);
             }

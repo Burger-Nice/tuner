@@ -60,7 +60,7 @@ final class BreakMode {
     void mode(String m) {
         mode = "quiet".equals(m) || "silent".equals(m) ? m : "off";
         if ("off".equals(mode)) { drop(); key = ""; bar = null; main.removeCallbacks(tick); }
-        else { if (brk.on) sound(level(), 300); start(); }
+        else { if (brk.on) { sound(level(), 300); if (chip != null && chip.getVisibility() == View.VISIBLE) sayQuiet(); } start(); }
     }
     void start() { main.removeCallbacks(tick); if (!"off".equals(mode)) main.post(tick); }
     void stop() { main.removeCallbacks(tick); drop(); }
@@ -96,7 +96,8 @@ final class BreakMode {
     }
     /** The clock when play stopped, or the one the panel has. */
     String clock(String now) { return why != null && BreakWatch.name(why).endsWith("imeout") ? why.label() : now; }
-    private void hideNote() { if (note != null) note.setVisibility(View.GONE); noteNow = ""; }
+    private final Runnable quietly = this::sayQuiet;
+    private void hideNote() { main.removeCallbacks(quietly); if (note != null) note.setVisibility(View.GONE); if (chip != null) chip.setVisibility(View.GONE); noteNow = ""; }
 
     private final Runnable tick = this::tick;
     private void tick() {
@@ -185,6 +186,8 @@ final class BreakMode {
         move(true, false);
         write();
         note.setVisibility(View.VISIBLE);
+        main.removeCallbacks(quietly);
+        main.postDelayed(quietly, 380);   // (once the picture stands still)
     }
     private void out(boolean now) {
         sound(1, now ? 0 : 300);
@@ -195,8 +198,8 @@ final class BreakMode {
         move(false, now);
     }
 
-    // ---------- the picture's place: whole, or 500 dp wide beside the panel (their tops in line) ----------
-    private static final int X = 48, Y = 27, BW = 500, BH = 281;
+    // ---------- the picture's place: whole, or 464 dp wide beside the panel (their tops in line) ----------
+    private static final int X = 48, Y = 27, BW = 464, BH = 261;
     private float at;   // 0 whole, 1 small
     private long movedAt;
     private float from, to;
@@ -266,19 +269,21 @@ final class BreakMode {
         noteNow = all;
         note.removeAllViews();
         int[] c = shown ? tellApart(aw, hm) : null;
-        note.addView(high(Ui.line(a, name, 26, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-1, Ui.dp(32)));
+        note.addView(high(Ui.line(a, name, 28, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-1, Ui.dp(36)));
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*?\\d–\\d+) (.*)$").matcher(run);
         if (m.matches()) {   // ("This quarter  Grizzlies 17–14": first what it counts, so it isn't taken for the game's score)
             LinearLayout l = row();
             TextView when = Ui.line(a, m.group(2).substring(0, 1).toUpperCase(java.util.Locale.ROOT) + m.group(2).substring(1), 16, Ui.T2, Ui.inter600);
             when.setPadding(0, 0, Ui.dp(10), 0);
             l.addView(when);
-            l.addView(Ui.line(a, m.group(1), 21, Ui.T1, Ui.outfit700));
-            note.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(26)));
+            l.addView(Ui.line(a, m.group(1), 22, Ui.T1, Ui.outfit700));
+            note.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(30)));
         }
         if (!who.isEmpty()) {
             LinearLayout l = row();
+            int room = 44;   // (letters: a third name only where it fits)
             for (String[] w : who) {
+                if ((room -= w[0].length() + w[1].length() + 6) < 0) break;
                 View bar = new View(a);
                 bar.setBackgroundColor(w[2] != null && w[2].equals(aw.optString("abbr")) ? c[0] : c[1]);
                 LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(Ui.dp(3), Ui.dp(18));
@@ -289,22 +294,50 @@ final class BreakMode {
                 l.addView(t);
                 l.addView(n);
             }
-            note.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(25)));
+            note.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(26)));
         }
         if (lead != null) {
             String A = aw.optString("abbr"), H = hm.optString("abbr");
             int by = lead.now();
             LinearLayout l = row();
             l.addView(Ui.line(a, "The lead  ", 15, Ui.T2, Ui.inter600));
-            l.addView(Ui.line(a, by == 0 ? "level" : (by > 0 ? A : H) + " by " + Math.abs(by), 15, Ui.T1, Ui.inter700), new LinearLayout.LayoutParams(0, -2, 1));
-            l.addView(Ui.line(a, "Biggest  ", 15, Ui.T2, Ui.inter600));
-            l.addView(Ui.line(a, A + " " + lead.away + "   " + H + " " + lead.home, 15, Ui.T1, Ui.inter700));
+            l.addView(by == 0 ? Ui.line(a, "level", 15, Ui.T1, Ui.inter700) : inked(by > 0 ? A : H, " by " + Math.abs(by), by > 0 ? c[0] : c[1]), new LinearLayout.LayoutParams(0, -2, 1));
+            l.addView(Ui.line(a, "Biggest lead  ", 15, Ui.T2, Ui.inter600));
+            l.addView(inked(A, " " + lead.away + "   ", c[0]));
+            l.addView(inked(H, " " + lead.home, c[1]));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(22));
-            lp.topMargin = Ui.dp(2);
+            lp.topMargin = Ui.dp(16);
             note.addView(l, lp);
-            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(50)));
+            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(54)));
         }
     }
+    /** A team's letters in the colour its side of the graph has, then the rest. */
+    private TextView inked(String abbr, String rest, int color) {
+        android.text.SpannableString s = new android.text.SpannableString(abbr + rest);
+        s.setSpan(new android.text.style.ForegroundColorSpan(color), 0, abbr.length(), 0);
+        TextView t = Ui.line(a, "", 15, Ui.T1, Ui.inter700);
+        t.setText(s);
+        return t;
+    }
+    /** On the picture's foot: why it is quiet, and that nothing has to be done. */
+    private void sayQuiet() {
+        if (chip == null) {
+            chip = row();
+            chip.setPadding(Ui.dp(10), 0, Ui.dp(13), 0);
+            chip.setBackground(Ui.round(0xE6100E18, 999));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, Ui.dp(32), Gravity.TOP | Gravity.LEFT);
+            lp.setMargins(Ui.dp(X + 10), Ui.dp(Y + BH - 42), 0, 0);
+            ((FrameLayout) picture.getParent()).addView(chip, ((FrameLayout) picture.getParent()).indexOfChild(note) + 1, lp);
+        }
+        chip.removeAllViews();
+        boolean silent = "silent".equals(mode);
+        chip.addView(Ui.iconView(a, silent ? "mute" : "audio", Ui.T1, 18));
+        TextView t = Ui.line(a, (silent ? "Ads silent" : "Ads quiet") + "  ·  the game comes back by itself", 15, Ui.T1, Ui.inter600);
+        t.setPadding(Ui.dp(8), 0, 0, 0);
+        chip.addView(t);
+        chip.setVisibility(View.VISIBLE);
+    }
+    private LinearLayout chip;
     private LinearLayout row() { LinearLayout l = new LinearLayout(a); l.setGravity(Gravity.CENTER_VERTICAL); l.setBaselineAligned(true); return l; }
     private static TextView high(TextView t) { t.setGravity(Gravity.CENTER_VERTICAL); return t; }
     /** The lead from the tip-off to now: the away team above the line, the home team below, the quarters marked. */
@@ -327,7 +360,7 @@ final class BreakMode {
                 p.setColor(d > 0 ? up : down);
                 cv.drawRect(x0, Math.min(y, zero), x1, Math.max(y, zero), p);
             }
-            p.setColor(0x80FFFFFF);
+            p.setColor(0xC0FFFFFF);
             cv.drawRect(0, zero, w, zero + Math.max(1, Ui.dp(.5f)), p);
             p.setColor(0x40FFFFFF);
             for (int n = 1; BreakWatch.endOf(n) < l.end - 30; n++) { float x = BreakWatch.endOf(n) / end * w; cv.drawRect(x, 0, x + Math.max(1, Ui.dp(.5f)), h, p); }
