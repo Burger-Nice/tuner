@@ -28,7 +28,7 @@ h1:focus{outline:none}
 input[aria-invalid=true]{border-color:#FF8F8F}
 #p.wait{border-color:var(--line)}
 input[aria-invalid=true]:focus{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--t1)}
-.tick{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--grad);margin:12px 0 18px}
+.tick{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--grad);margin:12px 0 18px}
 .err:empty{display:none}
 .err{color:#FF8F8F;font-size:15px;margin:-4px 0 10px}
 input::placeholder{color:var(--line);opacity:1}
@@ -87,8 +87,9 @@ input::placeholder{color:var(--line);opacity:1}
 
 <section id="lit" hidden>
   <div class="tick" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14101F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-  <h1 tabindex="-1">Connected</h1>
-  <p>Now look at the wall behind the TV. The lights turn your team’s colours. Then answer on the TV with the remote.</p>
+  <p class="pn">Connected</p>
+  <h1 tabindex="-1">Look at the wall behind the TV</h1>
+  <p>The lights should turn your team’s two colours, one after the other. Then answer on the TV with the remote.</p>
   <p>Missed it? Choose <b>Show again</b> on the TV.</p>
   <p class="pn">You can close this page.</p>
 </section>
