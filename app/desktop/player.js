@@ -878,7 +878,8 @@ function placeLayer() {
   if (!l || !st) return;
   const band = pv().querySelector('.pv-band')?.getBoundingClientRect();
   const h = layout.docked && band ? band.bottom - st.y : st.h;
-  Object.assign(l.style, { left: `${st.x}px`, top: `${st.y}px`, width: `${st.w}px`, height: `${h}px`, '--ph': `${st.h}px` });
+  Object.assign(l.style, { left: `${st.x}px`, top: `${st.y}px`, width: `${st.w}px`, height: `${h}px` });
+  l.style.setProperty('--ph', `${st.h}px`);
 }
 function drawTrack() {
   const l = floatRoot('main').querySelector('.pv-layer');

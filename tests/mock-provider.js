@@ -219,8 +219,8 @@ http.createServer((req, res) => {
   }
   if (u.pathname === '/player_api.php') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(api(u.searchParams, +req.headers['x-mock-now'] || Date.now()))); }
   if (u.pathname === '/espn/scoreboard') return sendFile(req, res, path.join(ESPN, `scoreboard${u.searchParams.get('dates') ? '-' + u.searchParams.get('dates') : ''}.json`), 'application/json');
-  // Break mode's tests: /_break?on=1 has every channel play the clip with a break in it, &stop=1 has ESPN say timeout from now
-  if (u.pathname === '/_break') { brk = u.searchParams.get('on') === '1' ? { stop: u.searchParams.get('stop') === '1' ? Date.now() - 60000 : 0 } : null; res.writeHead(200, { 'Access-Control-Allow-Origin': '*' }); return res.end('{}'); }
+  // Break mode's tests: /_break?on=1 has every channel play the clip with a break in it, &stop=1 has ESPN say timeout (&ago= so many seconds back)
+  if (u.pathname === '/_break') { brk = u.searchParams.get('on') === '1' ? { stop: u.searchParams.get('stop') === '1' ? Date.now() - 1000 * (+u.searchParams.get('ago') || 60) : 0 } : null; res.writeHead(200, { 'Access-Control-Allow-Origin': '*' }); return res.end('{}'); }
   if (u.pathname === '/espn/summary') {
     // the plays as if happening now (the newest 75 s ago), so Sync score has clocks to match
     const f = path.join(ESPN, `summary-${u.searchParams.get('event')}.json`);
