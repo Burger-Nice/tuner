@@ -46,7 +46,7 @@ module.exports = async ({ p, shot, key, log }) => {
   await ev(() => { window.__dark = 1; }); await key('ArrowLeft'); await key('Enter'); await p.waitForTimeout(400);
   ok('Flash again that fails says so, and stays on the button', await ev(() => document.querySelector('.ad-full').textContent.includes('didn’t flash') && document.activeElement.dataset.act === 'again'));
   await ev(() => { window.__dark = 0; }); await key('Enter'); await p.waitForTimeout(400); await shot('phone-still-dark');
-  ok('still dark: the edge glow is offered', await ev(() => document.querySelector('.ad-full').textContent.includes('Still dark?') && !!document.querySelector('.ad-full [data-act="glow"]')));
+  ok('still dark: the edge glow is offered', await ev(() => document.querySelector('.ad-full').textContent.includes('no flash') && !!document.querySelector('.ad-full [data-act="glow"]')));
   await key('ArrowRight', 2);
   await key('Enter'); await p.waitForTimeout(500);
   ok('Done: the choice is on, the page closed', (await val()) === 'Ambilight' && await ev(() => window.__page === null && !document.querySelector('.ov') && window.__asked.at(-1).what === 'flash'));
