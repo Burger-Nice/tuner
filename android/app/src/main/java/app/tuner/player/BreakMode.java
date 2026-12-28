@@ -289,13 +289,13 @@ final class BreakMode {
         wp.topMargin = Ui.dp(7);
         note.addView(back, wp);
         // what each side scored since the stop before, then the biggest leads over the graph of the lead: two rows alike
-        if (r != null && r[0] + r[1] > 0) both(r[2] == 1 ? "So far" : r[2] == 2 ? "This quarter" : "Since the last timeout", aw, r[0], hm, r[1], c, 15);
+        if (r != null && r[0] + r[1] > 0) both(r[2] == 1 ? "So far" : r[2] == 2 ? "This quarter" : "Since the last timeout", aw, r[0], hm, r[1], c, 22);
         if (lead != null) {
             String A = aw.optString("abbr"), H = hm.optString("abbr");
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, Ui.dp(24));
             tp.topMargin = Ui.dp(5);
-            note.addView(high(Ui.line(a, "Lead by quarter", 16, Ui.T2, Ui.inter600)), tp);
-            note.addView(new Graph(a, lead, c[0], c[1], lead.now() > 0 ? A : H, A, H), new LinearLayout.LayoutParams(-1, Ui.dp(107)));
+            note.addView(high(Ui.line(a, "Lead through the game", 16, Ui.T2, Ui.inter600)), tp);
+            note.addView(new Graph(a, lead, c[0], c[1], lead.now() > 0 ? A : H, A, H), new LinearLayout.LayoutParams(-1, Ui.dp(100)));
         }
     }
     /** A row for the two teams: what it is, then each one's letters in its colour of the graph and its number. */
@@ -349,9 +349,9 @@ final class BreakMode {
             cv.drawRect(0, zero, across ? w : full, zero + Math.max(1, Ui.dp(.5f)), p);
             if (across) cv.drawRect(until, zero, full, zero + Math.max(1, Ui.dp(.5f)), p);
             p.setColor(0x40FFFFFF);
-            for (int n = 1; BreakWatch.endOf(n) < whole; n++) {   // (a quarter's line stops under the words beside now, never runs through them)
+            for (int n = 1; BreakWatch.endOf(n) < whole; n++) {   // (the quarters as marks along the foot, out of the words' way)
                 float x = BreakWatch.endOf(n) / end * w, x1 = x + Math.max(1, Ui.dp(.5f));
-                cv.drawRect(x, ahead.isEmpty() || x < w || x > until ? 0 : by + Ui.dp(6), x1, h, p);
+                cv.drawRect(x, h - Ui.dp(7), x1, h, p);
             }
             cv.restore();
             p.setColor(Ui.T1);   // (now)
@@ -376,7 +376,11 @@ final class BreakMode {
                 cv.drawText(says, x, y, p);
             }
             p.setColor(Ui.T2); p.setTypeface(Ui.inter600);
-            for (int n = 0; BreakWatch.endOf(n) < whole && BreakWatch.endOf(n) / end * w < full - Ui.dp(20); n++) cv.drawText(n < 4 ? "Q" + (n + 1) : n < 5 ? "OT" : (n - 3) + "OT", BreakWatch.endOf(n) / end * w, getHeight() - Ui.dp(2), p);
+            for (int n = 0; BreakWatch.endOf(n) < whole; n++) {   // (each under the middle of its quarter)
+                String q = n < 4 ? "Q" + (n + 1) : n < 5 ? "OT" : (n - 3) + "OT";
+                float x0 = BreakWatch.endOf(n) / end * w, x1 = Math.min(full, BreakWatch.endOf(n + 1) / end * w), wide = p.measureText(q);
+                if (x1 - x0 > wide) cv.drawText(q, (x0 + x1 - wide) / 2, getHeight() - Ui.dp(2), p);
+            }
         }
     }
     /** One colour each that can be told apart on the dark, bright enough for a thin line (as app/desktop/player.js). */
