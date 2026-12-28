@@ -93,7 +93,8 @@ export class Bar {
 // ---------- ESPN's side: plays in game order, { text, at (ms), period, away, home } ----------
 const STOP = /timeout|^end of|end of the .*(quarter|half|overtime|period)/i;
 const NOTHING = /enters the game|challenge|review|delay of game|ejected/i;   // (typed in while the clock stands)
-const isStop = (p) => STOP.test(p.text) && !NOTHING.test(p.text);
+const ended = (p) => p.period >= 4 && /^end/i.test(p.text) && p.away != null && +p.away !== +p.home;   // (the final buzzer: no play comes after it)
+const isStop = (p) => STOP.test(p.text) && !NOTHING.test(p.text) && !ended(p);
 
 /**
  * Has the game stopped at the moment on the picture? { stop, next }: the stop that covers it, or the first play after the
@@ -165,7 +166,7 @@ export const SLACK = { synced: 15000, guess: 75000 };
 /** When to go quiet and when to come back. Times are a clock in ms that only runs forward. */
 export class Break {
   constructor() { this.reset(); }
-  reset() { this.on = false; this.waved = false; this.goneAt = null; this.blindAt = null; this.since = 0; }
+  reset() { this.on = false; this.waved = false; this.goneAt = null; this.blindAt = null; this.since = 0; this.last = 0; }
   /** He took the game back himself: not again until the bar has been seen. */
   wave() { this.on = false; this.waved = true; }
   /**
@@ -174,6 +175,8 @@ export class Break {
    * resumed: ESPN has had the game going again for a while.
    */
   step(now, { seen, stopped, synced, resumed }) {
+    if (now - this.last > 5000) this.goneAt = null;   // (no looks for a while, as when paused: how long the bar has been gone isn't known)
+    this.last = now;
     if (seen === true) { const was = this.on; this.reset(); return was ? 'out' : ''; }
     if (this.on) {
       if (seen === null) { this.blindAt ??= now; if (now - this.blindAt > 20000) { this.wave(); return 'lost'; } } else this.blindAt = null;

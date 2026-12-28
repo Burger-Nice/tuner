@@ -616,6 +616,7 @@ final class GamePanel extends Overlay {
                 if (foot == 2) { foot = 0; a.closeOverlay(); a.fromTipoff(); return true; }
                 if ("sync".equals(liveTab())) { a.openSync(); return true; }
                 if (pageCount() > 1) { page++; refresh(); return true; }   // More stats
+                if (brk()) return true;   // (it came by itself: only Back sends it away)
                 a.closeOverlay();
                 return true;
         }

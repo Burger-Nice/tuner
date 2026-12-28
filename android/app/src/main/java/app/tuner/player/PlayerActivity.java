@@ -2607,6 +2607,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_ESCAPE) { if (!repeat) back(); return; }
         if (open != null) {
             okInPlayer = false;
+            if (live && breaks.mine(open) && breakPasses(code)) { liveKey(code, repeat); return; }
             if (!open.key(code, repeat) && (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) togglePlay();
             if (open != null) hintsChanged();
             return;
@@ -2655,6 +2656,11 @@ public class PlayerActivity extends AppCompatActivity {
         if (!live && open == null && vod != null) vod.up(code);
     }
 
+    /** In a break the stats came by themselves: the channel keys, the digits, Options and subtitles are still his. */
+    private static boolean breakPasses(int code) {
+        return code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9 || code == KeyEvent.KEYCODE_CHANNEL_UP || code == KeyEvent.KEYCODE_CHANNEL_DOWN
+                || code == KeyEvent.KEYCODE_PAGE_UP || code == KeyEvent.KEYCODE_PAGE_DOWN || code == KeyEvent.KEYCODE_LAST_CHANNEL || code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_CAPTIONS;
+    }
     private void liveKey(int code, boolean repeat) {
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_UP: zap(upNext ? 1 : -1, repeat); return;

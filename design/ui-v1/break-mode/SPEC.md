@@ -6,10 +6,14 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 
 ## What he sees
 - **Account > NBA > Break mode**, and the player's Options on a game: Off (at first), Quiet (the ads play softly), Silent. This device only.
-- In a break: the picture is small at the top left (TV 500 of 960, Windows 800 px at 1920), the game panel has the rest, and under the picture stand
-  the kind of break (Timeout, End of Q1, Halftime, Break), the points since the last stop and who scored them, and that the ads
-  play softly or not at all. On Windows the panel shows a fan's columns in a break (FG, 3PT, PF, +/-) and no substitutions. With the scores hidden the points aren't shown.
-- The way back by hand: Back on the TV, G or "Full picture and sound" on Windows. Then nothing more until the bar has been seen again.
+- In a break: the picture is small at the top left (TV 500 of 960, Windows 800 px at 1600 and wider). Under it: the stop's name big ("Warriors
+  timeout"), what each side scored since the last one ("This quarter Grizzlies 17–14") and who scored it, and a graph of the lead from the tip-off with
+  the biggest leads. Never "+3": it was read as the lead.
+- Beside it the game panel: the score on two plates in the teams' colours with the stop's clock between, timeouts left and fouls under each, bigger and
+  fewer rows (starters first, then the bench), the most points on the team's colour. Windows has both teams side by side from 1320 px, All players, and the
+  latest baskets. With the scores hidden none of the points are shown.
+- The way back by hand: Back on the TV, G or "Full picture and sound" on Windows. Then nothing more until the bar has been seen again; ▶ on the TV and G on
+  Windows quiet the same ads once more. On the TV CH+/−, the digits, Options and subtitles work over the stats.
 - Opening the channels or Options in the ads keeps them quiet; the stats return after it. Another channel or closing:
   his sound is back at once. The mini player stays quiet until the break ends.
 - A panel he had open himself stays open when the game is back.
@@ -21,7 +25,8 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
   synced channel, 8 s on one that isn't. Without ESPN it takes 40 s, because replays hide the bar too.
 - Back the first time the bar is seen. If ESPN says play went on and the bar isn't back, or nothing can be told for 20 s, the game comes back
   anyway and the bar is learned again. 25 minutes is the most a break can last.
-- The looks stay in memory, one at a time, and are never kept or sent.
+- The final buzzer and what follows it are never a break.
+- The looks are never kept or sent. On the TV they stay in memory; on Windows mpv writes each to the temp folder and it is deleted once read.
 
 ## As built
 - Rules: `app/tv/js/breakwatch.js` and `BreakWatch.java`, the same; change both. The setting and words: `app/tv/js/breakmode.js`.
@@ -33,12 +38,13 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 ## Not known until a real game
 - The thresholds (`ON`, `OFF`, 30 looks) are proven on made-up broadcasts only: no real footage could be reached from the build machine. A
   broadcaster whose bar shows during the ads, or whose bar moves between play and breaks, would need them changed.
+- Whether a look a second makes a 4K channel stutter on a real PC.
 - Dolby sound sent to a receiver as it is can't be turned down by the app; the picture still shrinks.
 - Tuning in during the ads does nothing until some play has been seen on that channel.
 
 ## Tests
 `tests/breakwatch-test.js` and `BreakWatchTest` (one made-up broadcast, both sides), `tests/desktop/break-mode.js <outdir>` (the page), and on CI the
-emulator and the real mpv with `break.ts` (55 s of game, 35 s of ads, 20 s of game; the fake provider's `/_break`).
+emulator (`tests=break`, `tests/android-break-boot.js`) and the real mpv with `break.ts` (55 s of game, 35 s of ads, 20 s of game; the fake provider's `/_break`).
 
 ## Research
 - [SportsWitch](https://github.com/joconr/SportsWitch) (Chrome, 2026) listens for ads about once a second and fills the break with scores: the

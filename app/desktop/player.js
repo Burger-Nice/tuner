@@ -629,9 +629,10 @@ let breakAll = false;    // (its box score with every player)
 let breakDock = false;   // the panel is up for the break, not because he opened it
 breaks.start({
   now: () => (P?.mode === 'live' && mid ? { mid, chId: chNow()?.id, gameId: P.game?.id, going: !!P.playing && !M?.pause && !M?.buffering && !P.err && !P.recon && !document.hidden } : null),
-  enter() { if (!P) return; if (!layout.mini) document.body.classList.add('brk'); if (!layout.docked && !layout.mini) { showDock(true); breakDock = true; } else { place(); drawDock(); } draw(); },
+  enter: () => breakIn(),
   leave(seen) { if (seen && P && !layout.mini) say('The game is back', 1800, 'hi'); const mine = breakDock; breakDock = false; document.body.classList.remove('brk'); if (!P) return; if (mine && layout.docked && !layout.mini) showDock(false); else { place(); drawDock(); } draw(); },
 });
+function breakIn() { if (!P) return; if (!layout.mini) document.body.classList.add('brk'); if (!layout.docked && !layout.mini) { showDock(true); breakDock = true; } else { place(); drawDock(); } draw(); }
 function breakBack() { breaks.wave(); say('Full picture and sound until the next break', 3500, 'hi'); }
 function dock(on = !layout.docked) {
   if (on && !layout.docked && breaks.canQuiet()) { breaks.quiet(); return; }
@@ -1163,7 +1164,7 @@ function options(at) {
   ];
   menu('Options', rows, { at: at && at.x ? at : null });
 }
-export function breakMenu() { radio('Break mode', BREAKS, breakMode(), (v) => { saveSettings({ breakMode: v }); if (P) say(v === 'off' ? 'Break mode is off' : 'Break mode starts with the next ads, after about a minute of play', 4000, 'hi'); }, { sub: 'In the ads, the picture shrinks beside the stats' }); }
+export function breakMenu() { radio('Break mode', BREAKS, breakMode(), (v) => { saveSettings({ breakMode: v }); breaks.level(); if (P && (v === 'off' || !breaks.active())) say(v === 'off' ? 'Break mode is off' : 'Break mode starts with the next ads, after about a minute of play', 4000, 'hi'); }, { sub: 'In the ads, the picture shrinks beside the stats' }); }
 function connLine() {
   const u = P.src?.url || '';
   let h = ''; try { h = new URL(u).host; } catch { /* none */ }
@@ -1520,6 +1521,7 @@ export async function fromMini() {
   await T.host.moveTo(mid, 'main');
   enterTheater();
   T.mini.close();
+  if (breaks.active()) breakIn();
 }
 export function toggleMini() { if (layout.mini) fromMini(); else if (P) toMini(); }
 export function toggleTop() { if (!layout.mini) return; P.top = P.top === false; T.mini.top(P.top); say(P.top ? 'Always on top' : 'Not on top'); }

@@ -18,6 +18,8 @@ export function start(h) { host = h; clearTimeout(t); t = setTimeout(tick, 1000)
 
 /** The picture is his again (he hid the panel, or chose Back to the game): no break until the game has been seen. */
 export function wave() { if (!brk.on) return; held = info; brk.wave(); out(); }
+/** Quiet or silent, chosen in the middle of the ads. */
+export function level() { if (brk.on) setGain(DB[breakMode()] ?? 0); }
 /** He took the game back and the ads are still on: they can be quiet again. */
 export const canQuiet = () => !!held && brk.waved;
 export function quiet() { if (!canQuiet()) return; info = held; brk.waved = false; brk.on = true; brk.since = performance.now(); brk.blindAt = null; held = null; setGain(DB[breakMode()] ?? 0); host.enter(); }
@@ -67,13 +69,13 @@ async function tick() {
 const word = (plays, stop) => ({ name: stopName(stop), clock: stop?.clock && stopName(stop).endsWith('imeout') ? `Q${stop.period} ${stop.clock}`.replace(/^Q([5-9])/, (_, n) => `${n > 5 ? n - 4 : ''}OT`) : '', run: runBefore(plays, stop), who: scorersBefore(plays, stop), lead: leadBefore(plays, stop) });
 async function once(o, k) {
   const g = gameById(o.gameId), on = g?.state === 'in';
-  if (!on && !brk.on) return;
+  if (!on) { if (brk.on) out(); brk.reset(); held = null; return; }   // (the game is over: what follows it is not a break)
   const pic = await look(o.mid);
   if (key !== k || !host.now()?.going || breakMode() === 'off') return;   // (zapped, paused or turned off meanwhile)
   const synced = delayKnown(o.chId), slack = synced ? SLACK.synced : SLACK.guess;
   const at = Date.now() - (delayFor(o.chId) + (watch.lag || 0)) * 1000;
   const plays = summaryOf(o.gameId)?.all || [], s = stopAt(plays, at, slack);
-  const seen = pic ? bar.look(pic, on && !s.stop) : null;
+  const seen = pic ? bar.look(pic, !s.stop) : null;
   if (!bar.known) return;
   const said = brk.step(performance.now(), { seen, stopped: !!s.stop, synced, resumed: resumedAt(s, at, slack) });
   if (said === 'lost') bar.reset();

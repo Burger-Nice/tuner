@@ -124,6 +124,12 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   check('paused: no looks', await ev(() => window.__looks) - n0 <= 1, await ev(() => window.__looks) - n0);
   await p.keyboard.press(' '); await p.waitForTimeout(1500);
   await air('ad'); check('and a break after the pause', await onBreak(), await st());
+  await ev(async () => { (await import('/tv/js/state.js')).saveSettings({ breakMode: 'silent' }); (await import('/desktop/breaks.js')).level(); });
+  check('Silent chosen in the ads: silent at once', await until(async () => (await st()).gain === -96, 2500), await st());
+  await p.keyboard.press('p'); await until(async () => (await st()).mini); await p.waitForTimeout(400);
+  await p.keyboard.press('p'); s = await until(async () => { const x = await st(); return !x.mini && x.docked && x.brk.on ? x : null; }, 4000);
+  check('back from the mini player in the ads: the stats are there', !!s && await ev(() => document.body.classList.contains('brk')), await st());
+  await ev(async () => (await import('/tv/js/state.js')).saveSettings({ breakMode: 'quiet' }));
   await p.keyboard.press('PageDown'); await p.waitForTimeout(1200);
   s = await st();
   check('another channel in the ads: the sound and size are back', !s.brk.on && s.gain === 0 && !s.docked, s);

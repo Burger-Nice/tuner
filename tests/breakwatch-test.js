@@ -58,6 +58,10 @@ const path = require('path');
   const S = SLACK.synced;
   ok('a timeout is a stop', stopName(stopAt(plays, at('2026-10-24T02:27:15Z', 60), S).stop).endsWith(' timeout'), stopName(stopAt(plays, at('2026-10-24T02:27:15Z', 60), S).stop));
   ok('halftime is a stop, all of it', stopName(stopAt(plays, at('2026-10-24T03:23:58Z', 600), S).stop) === 'Halftime');
+  { const end = { text: 'End of the 4th Quarter', at: 1e12, period: 4, away: 101, home: 99 };
+    ok('the final buzzer is no break, the one before overtime is', !stopAt([end], 1e12 + 5000, S).stop && !!stopAt([{ ...end, home: 101 }], 1e12 + 5000, S).stop);
+    const k = new Break(), gone = { seen: false, stopped: false, synced: true }; k.step(1000, gone); k.step(2000, gone);
+    ok('a pause in the looks: the wait starts over', k.step(90000, gone) === ''); }
   ok('the end of the first quarter', stopName(stopAt(plays, at('2026-10-24T02:44:15Z', 60), S).stop) === 'End of Q1');
   let live = 0, stops = 0; for (let t = plays[0].at; t < at('2026-10-24T03:23:00Z'); t += 5000) (stopAt(plays, t, S).stop ? stops++ : live++);
   ok('most of the half is play', live > stops * 1.5, `${live} : ${stops}`);

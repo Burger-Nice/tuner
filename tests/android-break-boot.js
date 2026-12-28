@@ -71,12 +71,13 @@ window.TUNER_TEST = true;
         await shot('player-break-over');
         // the clip starts over: in its next ads, Back is the way back to the game, and it stays back
         const again = await ask((b) => b.small, 100000);
-        await press(['BACK'], 'player-break-waved', 1500);
+        await brk(`on=1&stop=1&ago=${GM.delayFor(ch.id) + 5}`);   // (the fake game's plays move on with the clock: the timeout again)
+        await press(['BACK'], 'player-break-waved');
         const waved = await ask(() => true, 3000);
         check('break mode: Back takes the game back, still in the player', again?.small && waved && !waved.small && waved.volume === 1 && state()?.watching, { b: JSON.stringify(waved) });
-        await wait(4000);
+        await wait(1500);
         check('break mode: and the rest of that break is left alone', !(await ask(() => true, 3000))?.small);
-        await press(['RIGHT'], 'player-break-again', 1500);
+        await press(['RIGHT'], 'player-break-again');
         check('break mode: the panel key quiets the ads again', !!(await ask((b) => b.small && b.volume <= 0.11, 4000))?.small);
         PL.playerCommand('break-mode', 'off');
         await brk('on=0');

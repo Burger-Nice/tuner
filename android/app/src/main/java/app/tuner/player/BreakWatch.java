@@ -104,7 +104,9 @@ final class BreakWatch {
     // ---------- ESPN's side ----------
     private static final Pattern STOP = Pattern.compile("timeout|^end of|end of the .*(quarter|half|overtime|period)", Pattern.CASE_INSENSITIVE);
     private static final Pattern NOTHING = Pattern.compile("enters the game|challenge|review|delay of game|ejected", Pattern.CASE_INSENSITIVE);   // (typed in while the clock stands)
-    private static boolean isStop(Espn.Play p) { return STOP.matcher(p.text).find() && !NOTHING.matcher(p.text).find(); }
+    private static boolean isStop(Espn.Play p) { return STOP.matcher(p.text).find() && !NOTHING.matcher(p.text).find() && !ended(p); }
+    /** The final buzzer: no play comes after it. */
+    private static boolean ended(Espn.Play p) { return p.period >= 4 && p.text.regionMatches(true, 0, "end", 0, 3) && !p.away.isEmpty() && !p.away.equals(p.home); }
 
     static final long SYNCED = 15000, GUESS = 75000;   // how unsure the moment on the picture is
 
@@ -218,7 +220,7 @@ final class BreakWatch {
         static final int NONE = 0, IN = 1, OUT = 2, LOST = 3;
         boolean on;
         private boolean waved;
-        private long goneAt = -1, blindAt = -1, since;
+        private long goneAt = -1, blindAt = -1, since, last;
 
         void reset() { on = false; waved = false; goneAt = -1; blindAt = -1; since = 0; }
         /** He took the game back himself: not again until the bar has been seen. */
@@ -231,6 +233,8 @@ final class BreakWatch {
          * had the game going again for a while.
          */
         int step(long now, int seen, boolean stopped, boolean synced, boolean resumed) {
+            if (now - last > 5000) goneAt = -1;   // (no looks for a while, as when paused: how long the bar has been gone isn't known)
+            last = now;
             if (seen == THERE) { boolean was = on; reset(); return was ? OUT : NONE; }
             if (on) {
                 if (seen == UNKNOWN) { if (blindAt < 0) blindAt = now; if (now - blindAt > 20000) { wave(); return LOST; } } else blindAt = -1;

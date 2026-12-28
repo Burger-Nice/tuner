@@ -54,6 +54,8 @@ final class BreakMode {
 
     String mode() { return mode; }
     boolean on() { return brk.on; }
+    /** The stats that came by themselves: the channel keys and Options still work over them. */
+    boolean mine(Overlay o) { return brk.on && o != null && o == panel; }
     void mode(String m) {
         mode = "quiet".equals(m) || "silent".equals(m) ? m : "off";
         if ("off".equals(mode)) { drop(); key = ""; bar = null; main.removeCallbacks(tick); }
@@ -151,6 +153,7 @@ final class BreakMode {
     private void seen(String k, BreakWatch.Bar b, int seen) {
         if (!k.equals(key) || "off".equals(mode) || !a.breakReady()) return;   // (zapped, paused or turned off meanwhile)
         if (!said && looks == 30 && refused + dark >= 28) { said = true; a.showText("Break mode can't work here: this TV keeps the channel's picture to itself", 6000); state("blind"); }
+        if (!a.breakLive()) { drop(); return; }   // (the game is over: what follows it is not a break)
         if (!b.known()) return;
         BreakWatch.At at = a.breakAt();
         int r = brk.step(SystemClock.elapsedRealtime(), seen, at.stop != null, a.breakSynced(), at.resumed(a.breakMoment(), a.breakSlack()));
@@ -239,7 +242,7 @@ final class BreakMode {
             note = new LinearLayout(a);
             note.setOrientation(LinearLayout.VERTICAL);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.dp(BW), -2, Gravity.TOP | Gravity.LEFT);
-            lp.setMargins(Ui.dp(X), Ui.dp(Y + BH + 10), 0, 0);
+            lp.setMargins(Ui.dp(X), Ui.dp(Y + BH + 8), 0, 0);
             ((FrameLayout) picture.getParent()).addView(note, ((FrameLayout) picture.getParent()).indexOfChild(picture) + 1, lp);
         }
         Espn.Play now = a.breakAt().stop;
@@ -267,7 +270,7 @@ final class BreakMode {
             when.setPadding(0, 0, Ui.dp(10), 0);
             l.addView(when);
             l.addView(Ui.line(a, m.group(1), 21, Ui.T1, Ui.outfit700));
-            note.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(28)));
+            note.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(26)));
         }
         if (!who.isEmpty()) {
             LinearLayout l = row();
@@ -282,7 +285,7 @@ final class BreakMode {
                 l.addView(t);
                 l.addView(n);
             }
-            note.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(26)));
+            note.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(25)));
         }
         if (lead != null) {
             String A = aw.optString("abbr"), H = hm.optString("abbr");
@@ -293,9 +296,9 @@ final class BreakMode {
             l.addView(Ui.line(a, "Biggest  ", 15, Ui.T2, Ui.inter600));
             l.addView(Ui.line(a, A + " " + lead.away + "   " + H + " " + lead.home, 15, Ui.T1, Ui.inter700));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(22));
-            lp.topMargin = Ui.dp(4);
+            lp.topMargin = Ui.dp(2);
             note.addView(l, lp);
-            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(58)));
+            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(50)));
         }
     }
     private LinearLayout row() { LinearLayout l = new LinearLayout(a); l.setGravity(Gravity.CENTER_VERTICAL); l.setBaselineAligned(true); return l; }
