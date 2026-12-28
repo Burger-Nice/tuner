@@ -10,10 +10,12 @@ let bad = 0;
 const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${name.padEnd(70)} ${ok ? '' : JSON.stringify(detail)}`); };
 (async () => {
   const b = await chromium.launch({ args: ['--disable-web-security'], ...(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {}) });
-  const ctx = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: +process.env.DPR || 1 });
+  const ctx = await b.newContext({ viewport: { width: +(process.env.SIZE || '1600x900').split('x')[0], height: +(process.env.SIZE || '1600x900').split('x')[1] }, deviceScaleFactor: +process.env.DPR || 1 });
   const p = await ctx.newPage(), errs = [];
   p.setDefaultTimeout(8000);
   p.on('pageerror', (e) => errs.push(e.message.slice(0, 300)));
+  const art = path.join(__dirname, '../../design/ui-v1/home-final/art');
+  await p.route(/a\.espncdn\.com.*\/(mem|gs)\.png/i, (r) => { const f = path.join(art, `${/(mem|gs)\.png/i.exec(r.request().url())[1].toLowerCase()}.png`); return fs.existsSync(f) ? r.fulfill({ path: f, headers: { 'access-control-allow-origin': '*' } }) : r.continue(); });
   await p.addInitScript({ path: path.join(__dirname, 'stub.js') });
   await p.addInitScript((H) => {
     window.TUNER_TEST = 1;

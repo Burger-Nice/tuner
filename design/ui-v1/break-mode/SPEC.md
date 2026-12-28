@@ -1,28 +1,50 @@
 # Break mode
 
-**Paused on 25 Dec 2026, until the owner has run Clock test on his TV during a live game.** Only `app/tv/js/breakwatch.js`
-is written. It has never been run or tested, and nothing uses it. The rest of this page is the plan.
+When the ads start in a live NBA game the sound goes down and the game shrinks beside the stats; both come back when play does.
+TV and Windows. Not on the iPhone: the app can't see its own picture there. The owner's pick of 25 Dec 2026, built 28 Dec after his TV's
+Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 
-When the ads start in a live game, the sound fades and the game shrinks beside the stats. It grows back when play resumes.
+## What he sees
+- **Account > NBA > Break mode**, and the player's Options on a game: Off (at first), Quiet (the ads play softly), Silent. This device only.
+- In a break: the picture is small at the top left (TV 500 of 960, Windows 54%), the game panel has the rest, and under the picture stand
+  the kind of break (Timeout, End of Q1, Halftime, Break), the points since the last stop, and that the sound is down until the
+  game is back. With the scores hidden the points aren't shown.
+- The way back by hand: Back on the TV, G or "Back to the game" on Windows. Then nothing more until the bar has been seen again.
+- Opening the channels or Options in the ads keeps them quiet; the stats return after it. Another channel or closing:
+  his sound is back at once. The mini player stays quiet until the break ends.
+- A panel he had open himself stays open when the game is back.
 
 ## How a break is found
-- Not by reading the clock: one look took about 3.7 s to read on the emulator. `Bar` learns the broadcaster's score bar as the
-  one wide thing whose edges stay put while the picture moves, from a 320x180 look about once a second. No words are read.
-- ESPN has to agree (a timeout or the end of a quarter near the moment on the picture): then 3 s without the bar is a break on
-  a synced channel, 8 s on one that isn't. Without ESPN it takes 40 s, because replays hide the bar too.
-- Back the moment the bar is seen. Any key that closes the panel also ends it, until the bar has been seen again.
-- If ESPN says play went on and the bar isn't back, the game comes back anyway and the bar is learned again.
+- No words are read. `Bar` learns the broadcaster's score bar as the one wide thing whose edges stay put while the picture moves, from a
+  320x180 look about once a second (twice in a break). About half a minute of play; three channels are remembered.
+- ESPN has to agree (a timeout or the end of a period near the moment on the picture): then 3 s without the bar is a break on a
+  synced channel, 8 s on one that isn't. Without ESPN it takes 40 s, because replays hide the bar too.
+- Back the first time the bar is seen. If ESPN says play went on and the bar isn't back, or nothing can be told for 20 s, the game comes back
+  anyway and the bar is learned again. 25 minutes is the most a break can last.
+- The looks stay in memory, one at a time, and are never kept or sent.
 
-## To build
-- TV: `BreakWatch.java` (the same rules), looks through `PixelCopy` (as `ClockTest`), the picture beside `GamePanel`, the sound
-  down with `player.setVolume`. If the TV refuses or gives a black picture, this can't work there: Clock test tells.
-- Windows: looks through mpv's `screenshot-to-file ... video`, the docked game panel, and mpv's `volume-gain`, so his own volume
-  setting isn't touched. Not checked against the real mpv.
-- iPhone: no, the app can't see its own picture there.
-- A setting (off, quiet, silent), off at first, as with the score lights. The run since the last timeout in the panel.
+## As built
+- Rules: `app/tv/js/breakwatch.js` and `BreakWatch.java`, the same; change both. The setting and words: `app/tv/js/breakmode.js`.
+- TV: `BreakMode.java` (looks with `PixelCopy` on its own thread, the picture's layout, `player.setVolume`, the note). ESPN is read every 8 s while
+  it is on. A TV that refuses its picture is told so once, after 30 looks.
+- Windows: `app/desktop/breaks.js` (looks with `faces.frame`, mpv's `volume-gain` at -20 or -96 dB so his own volume stays put), the docked
+  panel at 46% (`body.brk`), the note in the player's layer.
 
-## To test
-- `tests/breakwatch-test.js` and `BreakWatchTest` on one made-up broadcast, then the players. The thresholds are guesses until
-  they meet a real broadcast.
-- The emulator's "the clock is read off the picture" check failed on 25 Dec (run 51753753588): the reader gave no answer in
-  15 s, 0 of 8 looks read, while all 8 pictures came. Probably a slow first read; more time for the first look is untried.
+## Not known until a real game
+- The thresholds (`ON`, `OFF`, 30 looks) are proven on made-up broadcasts only: no real footage could be reached from the build machine. A
+  broadcaster whose bar shows during the ads, or whose bar moves between play and breaks, would need them changed.
+- Dolby sound sent to a receiver as it is can't be turned down by the app; the picture still shrinks.
+- Tuning in during the ads does nothing until some play has been seen on that channel.
+
+## Tests
+`tests/breakwatch-test.js` and `BreakWatchTest` (one made-up broadcast, both sides), `tests/desktop/break-mode.js <outdir>` (the page), and on CI the
+emulator and the real mpv with `break.ts` (55 s of game, 35 s of ads, 20 s of game; the fake provider's `/_break`).
+
+## Research
+- [SportsWitch](https://github.com/joconr/SportsWitch) (Chrome, 2026) listens for ads about once a second and fills the break with scores: the
+  closest thing there is, and where "stats instead of the ads" is proven. It has to learn ads from their sound; here the picture and ESPN do it.
+- [Channels DVR's commercial detection on live sport](https://community.getchannels.com/t/commercial-detection-for-in-process-recordings-catch-up-to-live-broadcast-especially-useful-for-live-sports-events/28276?page=6):
+  testers switched it off because wrong marks cost them play. So: two signs that agree before going quiet, one look to come back.
+- [NBA rule 5](https://official.nba.com/rule-no-5-scoring-and-timing): timeouts of 1:15 to 3:15, halftime 15:00; the 25 minute limit is well past them.
+- PixelCopy ([Android](https://developer.android.com/reference/android/view/PixelCopy)) and mpv's `volume-gain` ([manual](https://mpv.io/manual/master/)).
+- A departure: ad finders usually learn the broadcaster's logo; the score bar is used here because it is what a game has and its ads don't.
