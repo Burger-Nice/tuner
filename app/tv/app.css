@@ -319,9 +319,8 @@ ol.sf-steps li.on{font-size:21px;line-height:29px}
 .sf-tv{left:654px;top:112px;width:220px;height:126px;box-sizing:border-box;border-radius:10px;border:4px solid var(--a-text-3);background:var(--a-bg-0);box-shadow:-34px 0 60px -6px var(--one),34px 0 60px -6px var(--two),0 -14px 50px -8px var(--one),0 14px 50px -8px var(--two)}
 .sf-gone{margin-top:4px;padding-left:32px;font:500 18px/26px var(--a-font-text);color:var(--a-text-2)}
 .sf-gone b{color:var(--a-text-1);font-weight:650}
-.sf-qr.typed .qrbox{opacity:.4}
-.sf-qr.typed .sf-at,.sf-qr.typed .sf-at b{color:var(--a-text-3)}
-.sf-qr.typed .sf-c b{font:700 32px/36px var(--a-font-display);vertical-align:-4px}
+.sf-code{left:616px;top:112px;width:296px;height:150px;box-sizing:border-box;padding:18px 0;border-radius:20px;background:var(--a-surface-1);text-align:center;font:500 16px/22px var(--a-font-text);color:var(--a-text-2)}
+.sf-code b{display:block;font:700 56px/68px var(--a-font-display);color:var(--a-text-1)}
 ol.sf-steps li.on,ol.sf-steps li.on b{color:var(--a-text-1)}
 .sf-edge{--sf:#fff;position:fixed;inset:0;z-index:90;pointer-events:none;opacity:0;background:linear-gradient(180deg,var(--sf),transparent) top/100% 77px no-repeat,linear-gradient(0deg,var(--sf),transparent) bottom/100% 77px no-repeat,linear-gradient(90deg,var(--sf),transparent) left/77px 100% no-repeat,linear-gradient(270deg,var(--sf),transparent) right/77px 100% no-repeat}
 .state.big.cu-state.hl-lead{padding:24px 24px 20px}

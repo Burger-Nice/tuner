@@ -12,7 +12,7 @@ module.exports = async ({ p, shot, key, log }) => {
       platform: 'android', ready: Promise.resolve(info), info: () => info, version: async () => 'test',
       updates: { status: () => ({ state: 'current' }), check() {}, install() {}, onStatus() {} },
       player: { play: no, stop: no, command: no, onEvent() {} }, reports: no, onBack() {}, onResume() {}, exit() {}, lastCause: no, lastPlay: no,
-      lights: async (o) => { window.__asked.push(o); const s = o.what === 'find' ? window.__tv : 'ok'; return { state: s, text: s === 'none' ? 'This TV doesn’t answer about its lights' : '' }; },
+      lights: async (o) => { window.__asked.push(o); const s = o.what === 'find' ? window.__tv : window.__dark ? 'refused' : 'ok'; return { state: s, text: s === 'none' ? 'This TV doesn’t answer about its lights' : '' }; },
       phone: { start: async (o) => { window.__page = o; if (window.__noNet) throw Object.assign(new Error('no'), { code: 'network' }); return { address: '192.168.1.23:8790' }; }, stop: async () => { window.__page = null; }, network: async () => { window.__net = 1; return true; }, onEvent: async (f) => { window.__tell = f; return { remove() {} }; } },
     };
   });
@@ -34,20 +34,24 @@ module.exports = async ({ p, shot, key, log }) => {
   await tell('here'); await shot('phone-here'); ok('the phone is here', (await line()) === 'Waiting for your tap');
   await tell('asked'); await shot('phone-asked'); ok('the numbers are up', (await line()) === 'Waiting for the four numbers');
   await key('Enter'); await p.waitForTimeout(400); await shot('phone-stop');
-  ok('an OK while the numbers are up asks first', (await val()) !== 'Glow at the edge' && await ev(() => !!document.querySelector('.ov [data-act="yes"]') && !!document.querySelector('.ad-full')));
+  ok('an OK while the numbers are up asks first', (await val()) !== 'Edge glow' && await ev(() => !!document.querySelector('.ov [data-act="yes"]') && !!document.querySelector('.ad-full')));
   await key('Escape'); await p.waitForTimeout(300); await key('Escape'); await p.waitForTimeout(400); await shot('phone-back');
   ok('Back asks first too', (await ev(() => document.querySelector('.ov [data-act="yes"]')?.textContent)) === 'Stop' && await ev(() => !!document.querySelector('.ad-full')));
   await key('Enter'); await p.waitForTimeout(300); ok('Keep connecting keeps the setup', (await line()) === 'Waiting for the four numbers' && !(await ev(() => document.querySelector('.ov [data-act="yes"]'))));
   await key('Enter'); await p.waitForTimeout(400);   // (asked again: connecting meanwhile closes the question too)
   await tell('paired'); await p.waitForTimeout(500);
   await shot('phone-connected');
+  ok('says the lights flashed once they have', (await ev(() => document.querySelector('.ad-full').textContent)).includes('just flashed three times'));
   ok('connected: says so, and flashed', (await line()) === 'Ambilight is on' && await ev(() => window.__asked.at(-1).what === 'flash'));
+  await ev(() => { window.__dark = 1; }); await key('ArrowLeft'); await key('Enter'); await p.waitForTimeout(400);
+  ok('Flash again that fails says so, and stays on the button', await ev(() => document.querySelector('.ad-full').textContent.includes('didn’t flash') && document.activeElement.dataset.act === 'again'));
+  await ev(() => { window.__dark = 0; }); await key('ArrowRight');
   await key('Enter'); await p.waitForTimeout(500);
   ok('Done: the choice is on, the page closed', (await val()) === 'Ambilight' && await ev(() => window.__page === null && !document.querySelector('.ov') && window.__asked.at(-1).what === 'flash'));
   ok('in Memphis’ colours', await ev(async () => { const { teamPalette } = await import('./tv/js/util.js'), c = teamPalette('MEM'), l = window.__asked.at(-1); return l.one === c.p && l.two === '#F5B112'; }));
   await p.waitForTimeout(500); await shot('on');
   await pick('edge'); await key('Enter'); await p.waitForTimeout(600);
-  ok('the glow', (await val()) === 'Glow at the edge' && await ev(() => !!document.querySelector('.sf-edge')));
+  ok('the glow', (await val()) === 'Edge glow' && await ev(() => !!document.querySelector('.sf-edge')));
   await p.waitForTimeout(1500);
   ok('the glow goes again', await ev(() => !document.querySelector('.sf-edge')));
   await pick('lights'); await key('Enter'); await p.waitForTimeout(500); await tell('asked');
@@ -69,15 +73,15 @@ module.exports = async ({ p, shot, key, log }) => {
   await tell('paired'); await p.waitForTimeout(400); await key('Enter'); await p.waitForTimeout(400);
   await ev(() => { window.__tv = 'pair'; window.__noNet = true; });
   await pick('lights'); await key('Enter'); await p.waitForTimeout(600); await shot('phone-no-network');
-  ok('no home network: says so', (await line()) === 'The glow works without connecting');
+  ok('no home network: says so', (await line()) === 'Ambilight isn’t connected');
   await key('Enter'); await p.waitForTimeout(200); ok('the TV’s network settings', await ev(() => window.__net === 1));
   await ev(() => { window.__noNet = false; dispatchEvent(new Event('focus')); }); await p.waitForTimeout(500);
   ok('coming back opens it once the TV is back on the network', (await line()) === 'Waiting for your phone' && await ev(() => !!document.querySelector('.qrbox svg')));
   await key('Enter'); await p.waitForTimeout(500); await key('ArrowRight'); await key('Enter'); await p.waitForTimeout(500);
-  ok('the glow from the phone sheet', (await val()) === 'Glow at the edge' && !(await ev(() => document.querySelector('.ad-full'))));
+  ok('the glow from the phone sheet', (await val()) === 'Edge glow' && !(await ev(() => document.querySelector('.ad-full'))));
   await ev(() => { window.__tv = 'none'; });
   await pick('lights'); await key('Enter'); await p.waitForTimeout(700); await shot('no-lights');
-  ok('no lights: the glow is offered, the choice unchanged', !!(await ev(() => document.querySelector('.ov [data-act="yes"]'))) && (await val()) === 'Glow at the edge');
+  ok('no lights: the glow is offered, the choice unchanged', !!(await ev(() => document.querySelector('.ov [data-act="yes"]'))) && (await val()) === 'Edge glow');
 
   // ---------- the phone's page ----------
   const html = fs.readFileSync(path.join(__dirname, '../../android/app/src/main/res/raw/phone_page.html'), 'utf8');

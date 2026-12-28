@@ -6,7 +6,7 @@ flash itself hasn't been seen there yet (section 5).
 
 ## 1. What it does
 
-- Account > NBA > **When your team scores**: Off (the start), **Ambilight**, or **Glow at the edge**. **Try the flash** below
+- Account > NBA > **When your team scores**: Off (the start), **Ambilight**, or **Edge glow**. **Try the flash** below
   it plays a three-pointer at once, with no game needed.
 - One pulse for each point (1, 2 or 3), in the team's two colours in turn, 0.5 s each. Two pulses a second is under the
   three a second that can harm people with photosensitive epilepsy (WCAG 2.3.1).

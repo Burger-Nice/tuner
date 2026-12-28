@@ -43,7 +43,7 @@ input::placeholder{color:var(--line);opacity:1}
 
 <section id="code" hidden>
   <h1>Type the page code</h1>
-  <p>Your TV shows its 6 digits under the QR code.</p>
+  <p>Your TV shows its 6 digits.</p>
   <input id="c" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="––– –––" aria-label="The code on your TV" aria-describedby="ce">
   <div class="err" id="ce" role="alert"></div>
   <button id="cb">Next</button>
@@ -86,7 +86,7 @@ input::placeholder{color:var(--line);opacity:1}
 <section id="lit" hidden>
   <div class="tick" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14101F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <h1 tabindex="-1">Connected</h1>
-  <p>The lights behind your TV just flashed three times. You normally do this only once.</p>
+  <p>The lights behind your TV should flash three times. You normally do this only once.</p>
   <p class="pn">Didn’t see it? Choose Flash again on the TV.</p>
   <p class="pn">You can close this page.</p>
 </section>
@@ -171,8 +171,8 @@ input::placeholder{color:var(--line);opacity:1}
       busy('');
       if (j.ok) { show('lit'); return; }
       $('p').value = ''; bad('p', j.state === 'pin'); $('p').focus();
-      $('pe').textContent = j.state === 'pin' ? 'Those didn’t match. Type them again.' : j.state ? 'Those numbers have ended. Get new ones.' : why(j);
-      $('pn').className = j.state && j.state !== 'pin' ? '' : 'two'; $('pt').textContent = 'Check the numbers on your TV.';
+      $('pe').textContent = j.state === 'pin' ? 'Those didn’t match. Check the TV and type them again.' : j.state ? 'Those numbers have ended. Get new ones.' : why(j);
+      $('pn').className = j.state && j.state !== 'pin' ? '' : 'two'; $('pt').textContent = 'They’re on your TV, for a short while.';
     });
   }
   $('p').oninput = function () { bad('p', false); if (!waiting && /^\d{4}$/.test($('p').value)) pin(); };
