@@ -145,31 +145,32 @@ const word = (rgb) => {
 // what the wall should do, in words: "turn blue, then gold"
 const turning = () => {
   const c = colours(), one = word(lamp(c.one)), two = word(lamp(c.two)), t = one === two ? 'your team’s colours' : `${one}, then ${two}`;
-  return { turn: `turn ${t}`, turned: `turned ${t}`, names: one === two ? ['1', '2'] : [one, two].map((n) => n[0].toUpperCase() + n.slice(1)) };
+  return { turn: `turn ${t}`, names: one === two ? ['1', '2'] : [one, two].map((n) => n[0].toUpperCase() + n.slice(1)) };
 };
 async function lightsSheet(draw, fresh = false) {
   const { full } = await import('./screens/addons.js');
-  const c = colours(), { turn, turned, names } = turning();
+  const c = colours(), { turn, names } = turning();
   // (way and slow are kept, here and in the native side, only once they were seen: a sheet closed halfway changes nothing)
   const seen = () => Number.isInteger(settings().lightsWay);
-  let at = '', way = 0, open = true, said = '', count = 0, skip = null, busy = false, more = false, failed = 0, first = fresh, keeping = false, slow = !!settings().lightsSlow, slowed = false;
+  let at = '', way = 0, open = true, said = '', count = 0, skip = null, busy = false, more = false, failed = 0, first = fresh, lost3 = 0, keeping = false, slow = !!settings().lightsSlow, slowed = false;
   const facts = [], MISSED = 'The colours showed, but not as flashes';
   const ov = full('<div class="abs t-head" role="status" style="left:48px;top:64px"></div><div data-step></div>', { onClose: () => { open = false; draw(); } });
   const step = ov.el.querySelector('[data-step]');
+  const WILL = { again: 'Will show again', flash: 'Will flash again' };
   const NAMES = `<em>${names[0]}</em><em>${names[1]}</em>`, DOTS = '<u></u><u></u><u></u>';
   const head = ov.el.querySelector('.t-head');   // (one heading for all the steps, so a screen reader says each new one)
-  const btn = (act, l) => `<span class="btn2 sm fx" role="button" tabindex="-1" data-act="${act}">${l}</span>`;
+  const btn = (act, l) => `<span class="btn2 fx" role="button" tabindex="-1" data-act="${act}">${l}</span>`;
   // The drawing shows no colours while the real lights are asked about: Ambilight follows the picture, so a glow drawn here
   // could tint the wall by itself. It says the colour's name, or lights a dot for each flash.
   // counting: OK starts at once. While the lights run, OK asks for them once more
-  const soon = (what) => (count ? { l: 'Get ready', acts: btn('now', 'Start now'), f: 'now', tv: `<b class="sf-n">${count}</b>` } : { l: 'Watch the wall', acts: btn(what, more ? 'Will repeat' : 'Repeat after this'), f: what, tv: what === 'again' ? NAMES : DOTS, glow: what === 'again' ? 'slow' : slow ? 'three slower' : 'three' });
+  const soon = (what) => (count ? { l: 'Get ready', acts: btn('now', 'Start now'), f: 'now', tv: `<b class="sf-n">${count}</b>` } : { l: 'Watch the wall', acts: btn(what, more ? WILL[what] : what === 'again' ? 'Show again' : 'Flash again'), f: what, tv: what === 'again' ? NAMES : DOTS, glow: what === 'again' ? 'slow' : slow ? 'three slower' : 'three' });
   const SHOW = {
-    show: () => ({ h: way ? 'Trying another way' : 'Look at the wall behind the TV', q: `${way ? 'Look at the wall. It' : 'The lights'} should ${turn}`, b: 'Slowly, one after the other, then back to normal.', s: `Try ${way + 1} of ${WAYS}`, ...soon('again') }),
-    ask: () => ({ h: 'Did the wall change colour?', q: `It should have ${turned}`, b: 'Only one colour, or different ones? Choose No.', l: 'Not sure? Choose Show again', s: `Try ${way + 1} of ${WAYS}`, f: 'again', tv: NAMES, acts: btn('again', 'Show again') + btn('yes', 'Yes, it did') + btn('no', 'No, it didn’t') }),
-    watch: () => ({ h: slowed ? 'Now slower flashes' : 'Now a three-pointer’s flash', q: 'Look at the wall behind the TV', b: slowed ? 'Some lights miss the quick ones. These last a second each.' : slow ? 'Three flashes, one a second.' : 'Three quick flashes, one for each point.', s: slow ? 'Slower flash test' : 'Flash test', ...soon('flash') }),
-    saw: () => ({ h: 'Did you see three flashes on the wall?', q: slow ? 'They lasted a second each' : 'They were quick, one for each point', b: slow ? '' : 'Choose No and Rapt tries slower ones.', l: 'Not sure? Choose Flash again', s: slow ? 'Slower flash test' : 'Flash test', f: 'flash', tv: DOTS, acts: btn('flash', 'Flash again') + btn('ok3', 'Yes, I did') + btn('dark', 'No, I didn’t') }),
-    works: () => ({ h: 'The lights work', q: 'One step left: Sync score', b: 'In a game, press ◀ and choose Sync score. Do it once on each channel, and scores flash from then on.', l: 'Score flashes use Ambilight', s: 'Change it in Account, NBA', f: 'ok', tv: '<i></i><i></i>', glow: 'both', acts: btn('ok', 'Done') }),
-    dark: () => ({ h: said === MISSED ? 'The flashes didn’t show' : said ? 'The TV’s lights didn’t answer' : 'The lights didn’t change', q: said ? esc(said) : 'Rapt tried every way it knows', b: said === MISSED ? 'The edge glow flashes around the picture instead. Or try the lights again from the start.' : 'Check that Ambilight is on in the TV’s own settings, then try again. The edge glow works without the lights.', l: 'Scores won’t flash until the lights work', s: 'You won’t need the code again', f: said === MISSED ? 'glow' : 'retry', tv: '<b>!</b>', acts: btn('retry', 'Try again') + btn('glow', 'Use edge glow') + btn('ok', 'Close') }),
+    show: () => ({ h: way ? 'Trying another way' : 'Look at the wall behind the TV', q: `${way ? 'Look at the wall. It' : 'The lights'} should ${turn}`, b: 'Slowly, one after the other, then back to normal.', s: way ? `Way ${way + 1} of ${WAYS}` : 'Your team’s colours', ...soon('again') }),
+    ask: () => ({ h: `Did the wall ${turn}?`, q: 'Yes means you saw both, one after the other', b: 'Only one of them, or something else? Choose No.', l: 'Not sure? Choose Show again', s: way ? `Way ${way + 1} of ${WAYS}` : 'Your team’s colours', f: 'again', tv: NAMES, acts: btn('again', 'Show again') + btn('yes', 'Yes, it did') + btn('no', 'No, it didn’t') }),
+    watch: () => ({ h: slowed ? 'Now slower flashes' : 'Now a three-pointer’s flash', q: 'Look at the wall behind the TV', b: slowed ? 'These last a second each.' : slow ? 'Three flashes, a second each.' : 'Three quick flashes, one for each point.', s: slow ? 'Slower flash test' : 'Flash test', ...soon('flash') }),
+    saw: () => ({ h: 'Did you see three flashes on the wall?', q: slow ? 'They lasted a second each' : 'They were quick, one for each point', b: slow ? '' : 'Didn’t see them? Rapt can try slower ones.', l: 'Not sure? Choose Flash again', s: slow ? 'Slower flash test' : 'Flash test', f: 'flash', tv: DOTS, acts: btn('flash', 'Flash again') + btn('ok3', 'Yes, I did') + btn('dark', 'No, I didn’t') }),
+    works: () => ({ h: 'The lights work. Now sync the score', q: 'In a game, press ◀ and choose Sync score', b: 'Do it once on each channel. Scores flash from then on.', l: 'Score flashes use Ambilight', s: 'Change it in Account, NBA', f: 'ok', tv: '<i></i><i></i>', glow: 'both', acts: btn('ok', 'Got it') }),
+    dark: () => ({ h: said === MISSED ? 'The flashes didn’t show' : said ? 'The TV’s lights didn’t answer' : 'The lights didn’t change', q: said ? esc(said) : 'Is Ambilight on in the TV’s own settings?', b: said === MISSED ? 'The edge glow flashes around the picture instead. Or try the lights again from the start.' : `${said ? 'Check that Ambilight is on in the TV’s own settings' : 'Rapt tried every way it knows. Check the setting'}, then try again. The edge glow works without the lights.`, l: 'Scores won’t flash until the lights work', s: 'You won’t need the code again', f: said === MISSED || lost3 > 1 ? 'glow' : 'retry', tv: '<b>!</b>', acts: btn('retry', 'Try again') + btn('glow', 'Use edge glow') + btn('ok', 'Close') }),
   };
   const show = (to) => {
     if (!open) return;
@@ -210,7 +211,7 @@ async function lightsSheet(draw, fresh = false) {
     if (r.state !== 'ok') return next();   // (this way was refused: nothing to ask about)
     show('ask');
   };
-  const next = () => { if (++way < WAYS) return go(); way = WAYS - 1; saveSettings(UNSEEN); dark(); };
+  const next = () => { if (++way < WAYS) return go(); way = WAYS - 1; lost3++; saveSettings(UNSEEN); dark(); };
   const dark = () => { for (const f of facts) if (f) problem('lights-dark', f, { key: String(f.way) }); facts.length = 0; show('dark'); };
   const flash = async () => {
     said = '';
@@ -231,7 +232,7 @@ async function lightsSheet(draw, fresh = false) {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (keeping && act !== 'ok') return;   // (an answer is being kept: a second press of it must not count as another)
     if (act === 'now') { count = 1; skip?.(); }
-    else if (busy && (act === 'again' || act === 'flash')) { more = true; step.querySelector('.fx').textContent = 'Will repeat'; }   // (the lights go on as they are)
+    else if (busy && (act === 'again' || act === 'flash')) { more = true; step.querySelector('.fx').textContent = WILL[act]; }   // (the lights go on as they are)
     else if (act === 'ok3') { if (!seen()) keep(false); show('works'); }
     else if (act === 'yes') keep();
     else if (act === 'no') next();

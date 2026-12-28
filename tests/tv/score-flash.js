@@ -43,7 +43,7 @@ module.exports = async ({ p, shot, key, log }) => {
   await key('Enter'); await p.waitForTimeout(300); ok('Keep connecting keeps the setup', (await line()) === 'Waiting for the four numbers' && !(await ev(() => document.querySelector('.ov [data-act="yes"]'))));
   await glow(); await p.waitForTimeout(400);   // (asked again: connecting meanwhile closes the question too)
   await tell('paired'); await p.waitForTimeout(200);
-  const until = (t) => p.waitForFunction((x) => (document.querySelector('.ad-full')?.textContent || '').includes(x), t, { timeout: 12000 }).catch(() => {}), Q = 'Did the wall change colour?';
+  const until = (t) => p.waitForFunction((x) => (document.querySelector('.ad-full')?.textContent || '').includes(x), t, { timeout: 12000 }).catch(() => {}), Q = 'Did the wall turn';
   const act = (a) => ev((x) => document.activeElement.dataset.act === x, a), has = (t) => ev((x) => (document.querySelector('.ad-full')?.textContent || '').includes(x), t), press = async (a) => { await ev((x) => document.querySelector(`.ad-full [data-act="${x}"]`).focus(), a); await key('Enter'); await p.waitForTimeout(400); };
   const showed = () => ev(() => window.__asked.filter((x) => x.what === 'show').map((x) => x.way).join());
   await shot('lights-count');
@@ -51,13 +51,13 @@ module.exports = async ({ p, shot, key, log }) => {
   await key('Enter'); await p.waitForTimeout(250); await shot('lights-showing'); await until(Q); await p.waitForTimeout(200); await shot('lights-ask');
   ok('then asks whether the lights changed; an OK by habit shows them again', (await showed()) === '0' && (await act('again')));
   const start = async () => { await until('Get ready'); await key('Enter'); await p.waitForTimeout(250); };
-  await press('again'); await start(); await key('Enter'); await p.waitForTimeout(100); ok('an OK while they show asks for them once more', await has('Will repeat')); await start(); await until(Q); ok('Show again shows the same way', (await showed()) === '0,0,0');
-  await ev(() => { window.__refuse = 1; }); await press('no'); await until('Try 3 of 3'); await start(); await until(Q);
-  ok('No: the next way; one the TV refuses is passed over without a question', (await showed()) === '0,0,0,1,2' && await has('Try 3 of 3'));
+  await press('again'); await start(); await key('Enter'); await p.waitForTimeout(100); ok('an OK while they show asks for them once more', await has('Will show again')); await start(); await until(Q); ok('Show again shows the same way', (await showed()) === '0,0,0');
+  await ev(() => { window.__refuse = 1; }); await press('no'); await until('Way 3 of 3'); await start(); await until(Q);
+  ok('No: the next way; one the TV refuses is passed over without a question', (await showed()) === '0,0,0,1,2' && await has('Way 3 of 3'));
   await press('no'); await shot('lights-dark');
   ok('none of the ways: what to do, Try again in focus, the glow offered', (await has('The lights didn’t change')) && (await act('retry')) && await ev(() => !!document.querySelector('.ad-full [data-act="glow"]')));
   await press('ok'); ok('closed there: Account says it isn’t working yet', (await val()) === 'Ambilight, not working yet');
-  await ev(() => { window.__refuse = -1; document.querySelector('[data-act="flashtry"]').click(); }); await until('Try 1 of 3'); await start(); await until(Q); await press('no'); await until('Try 2 of 3'); await start(); await until(Q);
+  await ev(() => { window.__refuse = -1; document.querySelector('[data-act="flashtry"]').click(); }); await until('Get ready'); await start(); await until(Q); await press('no'); await until('Way 2 of 3'); await start(); await until(Q);
   await press('yes'); await start(); await shot('lights-flashing'); await until('Did you see three'); await shot('lights-saw');
   const last = (n) => ev((i) => window.__asked.at(i), n);
   ok('Yes: that way is kept, and a real three-pointer follows', (await act('flash')) && (await last(-2)).what === 'keep' && (await last(-2)).way === 1 && !(await last(-2)).slow && (await last(-1)).what === 'flash');
