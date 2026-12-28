@@ -43,7 +43,7 @@ input::placeholder{color:var(--line);opacity:1}
 
 <section id="code" hidden>
   <h1>Type the page code</h1>
-  <p>Your TV shows its 6 digits.</p>
+  <p>Your TV shows its six numbers.</p>
   <input id="c" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="––– –––" aria-label="The code on your TV" aria-describedby="ce">
   <div class="err" id="ce" role="alert"></div>
   <button id="cb">Next</button>
@@ -75,11 +75,11 @@ input::placeholder{color:var(--line);opacity:1}
 </section>
 
 <section id="pin" hidden>
-  <h1>Type the four numbers here</h1>
+  <h1 id="ph">Type the four numbers here</h1>
   <p id="pw"><span id="pt"></span><br><b>Pressing Back on the remote cancels them.</b></p>
   <input id="p" class="pin" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="The four numbers on your TV" aria-describedby="pw pe">
   <div class="err" id="pe" role="alert"></div>
-  <div id="pm"><p class="pn">Numbers gone from the TV?</p>
+  <div id="pm"><p class="pn">The fourth one sends them. Gone from the TV?</p>
   <button class="two" id="pn">Get new numbers</button></div>
 </section>
 
@@ -110,14 +110,14 @@ input::placeholder{color:var(--line);opacity:1}
     var gone = new AbortController(), t = setTimeout(function () { gone.abort(); }, 20000);   // (a slow TV can take 12 s to say no)
     return fetch(path, { signal: gone.signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); })
-      .catch(function () { return { status: 0, error: 'The TV didn’t answer. Is the screen still open on the TV?' }; })
+      .catch(function () { return { status: 0, error: 'The TV didn’t answer. Check that this screen is still open on the TV, and that your phone is on the same Wi-Fi.' }; })
       .then(function (j) { clearTimeout(t); return j; });
   }
   function bad(id, on) { $(id).setAttribute('aria-invalid', on ? 'true' : 'false'); }
   $('cb').onclick = function () {
     if ($('cb').disabled) return;
     var v = $('c').value.replace(/\s/g, '');
-    if (!/^\d{6}$/.test(v)) { $('ce').textContent = 'The code has 6 digits.'; bad('c', true); return; }
+    if (!/^\d{6}$/.test(v)) { $('ce').textContent = 'The code has six numbers.'; bad('c', true); return; }
     $('cb').disabled = true;
     post('/code', { code: v }).then(function (j) {
       $('cb').disabled = false;
@@ -143,21 +143,20 @@ input::placeholder{color:var(--line);opacity:1}
   $('u').onkeydown = function (e) { if (e.key === 'Enter') $('ub').onclick(); };
   // the lights: ask the TV for its numbers, then send them while they are still on its screen
   // (no state: this page's own words, or a closed screen's)
-  function why(j) { return j.state === 'none' ? 'The TV didn’t answer. Check that Rapt is open there and your phone is on the same Wi-Fi.' : j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }
-  var fails = 0;
+  function why(j) { return j.state === 'none' ? 'The TV’s lights didn’t answer. Try again, or pick Use the edge glow on the TV.' : j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }
   var waiting = false;
   var slow = 0;
   function busy(text) { clearTimeout(slow); waiting = !!text; $('p').className = text === 'Connecting…' ? 'pin wait' : 'pin'; $('pe').setAttribute('role', waiting ? 'status' : 'alert');
     if (waiting) slow = setTimeout(function () { $('pe').textContent = 'Still trying. Leave the TV as it is.'; }, 5000);
-    $('pm').hidden = waiting; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text; $('pt').textContent = text === 'Asking the TV…' ? 'Your TV is getting them ready.' : 'They’re on your TV now, for a short while.'; $('pn').className = 'two'; }
+    $('pm').hidden = waiting; $('pw').hidden = text === 'Connecting…'; $('ph').textContent = text === 'Connecting…' ? 'Connecting to your TV' : 'Type the four numbers here'; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text; $('pt').textContent = text === 'Asking the TV…' ? 'Your TV is getting them ready.' : 'They’re on your TV now.'; $('pn').className = 'two'; }
   // (the number field is up and focused within the tap itself: an iPhone opens its keyboard only then)
   function ask() {
     if (waiting) return;
     bad('p', false); $('p').value = ''; show('pin'); busy('Asking the TV…');
     post('/' + token + '/pair', {}).then(function (j) {
       busy('');
-      if (j.ok) { fails = 0; if ($('p').value.length === 4) pin(); return; }
-      show('lights'); $('le').textContent = why(j) + (++fails > 1 ? ' Or pick Use the edge glow on the TV.' : '');
+      if (j.ok) { if ($('p').value.length === 4) pin(); return; }
+      show('lights'); $('le').textContent = why(j);
     });
   }
   $('lb').onclick = $('pn').onclick = function () { $('le').textContent = ''; ask(); };
@@ -172,7 +171,7 @@ input::placeholder{color:var(--line);opacity:1}
       if (j.ok) { show('lit'); return; }
       $('p').value = ''; bad('p', j.state === 'pin'); $('p').focus();
       $('pe').textContent = j.state === 'pin' ? 'Those didn’t match. Check the TV and type them again.' : j.state ? 'Those numbers have ended. Get new ones.' : why(j);
-      $('pn').className = j.state && j.state !== 'pin' ? '' : 'two'; $('pt').textContent = 'They’re on your TV, for a short while.';
+      $('pn').className = j.state && j.state !== 'pin' ? '' : 'two'; $('pt').textContent = 'They’re on your TV.';
     });
   }
   $('p').oninput = function () { bad('p', false); if (!waiting && /^\d{4}$/.test($('p').value)) pin(); };
