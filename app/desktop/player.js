@@ -627,8 +627,8 @@ export function fullscreen(on = !layout.fs) { layout.fs = on; T?.win?.fullscreen
 let breakDock = false;   // the panel is up for the break, not because he opened it
 breaks.start({
   now: () => (P?.mode === 'live' && mid ? { mid, chId: chNow()?.id, gameId: P.game?.id, going: !!P.playing && !M?.pause && !M?.buffering && !P.err && !P.recon && !document.hidden } : null),
-  enter() { if (!P) return; if (!layout.docked && !layout.mini) { showDock(true); breakDock = true; } draw(); },
-  leave() { const mine = breakDock; breakDock = false; if (!P) return; if (mine && layout.docked && !layout.mini) showDock(false); draw(); },
+  enter() { if (!P) return; if (!layout.mini) document.body.classList.add('brk'); if (!layout.docked && !layout.mini) { showDock(true); breakDock = true; } else place(); draw(); },
+  leave() { const mine = breakDock; breakDock = false; document.body.classList.remove('brk'); if (!P) return; if (mine && layout.docked && !layout.mini) showDock(false); else place(); draw(); },
 });
 function dock(on = !layout.docked) {
   if (breaks.active() && !on) { showDock(false); breaks.wave(); return; }
@@ -845,7 +845,7 @@ function breakHtml() {
   const b = breaks.about();
   if (!b || layout.mini) return '';
   const g = P.game, r = !g || g.hidden ? null : b.run;
-  return `<div class="pv-break"><div class="col"><b>${esc(b.name)}</b>${r ? `<span class="rn">${r.start ? 'So far' : 'Since the last stop'}<i>${esc(g.away.abbr)}</i>${r.away}<i>${esc(g.home.abbr)}</i>${r.home}</span>` : ''}<small>${breakMode() === 'silent' ? 'The sound is off' : 'The sound is down'} until the game is back. Press <kbd>G</kbd> to bring it back now.</small></div></div>`;
+  return `<div class="pv-break"><b>${esc(b.name)}</b>${r ? `<div class="rn"><small>${r.start ? 'So far' : 'Since the last stop'}</small><span>${esc(g.away.abbr)} ${r.away} <i>–</i> ${r.home} ${esc(g.home.abbr)}</span></div>` : ''}<p>${breakMode() === 'silent' ? 'The sound is off' : 'The sound is down'} until the game is back. Press <kbd>G</kbd> to bring it back now.</p></div>`;
 }
 let lastHtml = '';
 // (Up next is the layer's own, not the controls': it shows while they are hidden, and stays where it is when they come)
@@ -880,6 +880,7 @@ function placeLayer() {
   const h = layout.docked && band ? band.bottom - st.y : st.h;
   Object.assign(l.style, { left: `${st.x}px`, top: `${st.y}px`, width: `${st.w}px`, height: `${h}px` });
   l.style.setProperty('--ph', `${st.h}px`);
+  l.style.setProperty('--bk', h - st.h >= 370 ? 'visible' : 'hidden');   // (what a break says has room above the controls)
 }
 function drawTrack() {
   const l = floatRoot('main').querySelector('.pv-layer');
@@ -1442,7 +1443,7 @@ export async function toMini() {
   if (P !== me || !mid) { if (!P) T.mini.close(); return; }   // (it closed meanwhile)
   miniSize = { width: b.width, height: b.height };
   layout.mini = true;
-  breakDock = false;
+  breakDock = false; document.body.classList.remove('brk');
   if (layout.fs) { T.win.fullscreen(false); layout.fs = false; }
   await hostInMini();
   exitTheater();

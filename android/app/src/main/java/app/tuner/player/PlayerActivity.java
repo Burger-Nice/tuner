@@ -1611,14 +1611,14 @@ public class PlayerActivity extends AppCompatActivity {
                 showText("Score on picture: " + (bugOn() ? "On" : "Off"), 1800);
             }));
             if (gameLinked) items.add(row("Break mode", "Quiet ads, the game small beside the stats", "off".equals(breaks.mode()) ? "Off" : "silent".equals(breaks.mode()) ? "Silent" : "Quiet", "score", () -> {
-                String m = "off".equals(breaks.mode()) ? "quiet" : "quiet".equals(breaks.mode()) ? "silent" : "off";
+                String bm = "off".equals(breaks.mode()) ? "quiet" : "quiet".equals(breaks.mode()) ? "silent" : "off";
                 JSObject ev = event("setting");   // the same choice as Account > NBA > Break mode
                 ev.put("key", "breakMode");
-                ev.put("value", m);
+                ev.put("value", bm);
                 TunerPlayerPlugin.emit(ev);
                 closeOverlay();
-                breaks.mode(m);
-                showText("off".equals(m) ? "Break mode: Off" : "Break mode: " + ("silent".equals(m) ? "Silent" : "Quiet") + ". It learns the score bar during the first minute of play", 4000);
+                breaks.mode(bm);
+                showText("off".equals(bm) ? "Break mode: Off" : "Break mode: " + ("silent".equals(bm) ? "Silent" : "Quiet") + ". It learns the score bar during the first minute of play", 4000);
             }));
             if (gameLinked) items.add(row("Clock test", "Can Rapt read the clock on the picture?", null, "clock", () -> { closeOverlay(); clockTest(30); }));
         } else {
