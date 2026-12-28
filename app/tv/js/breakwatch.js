@@ -126,15 +126,15 @@ export function scorersBefore(plays, stop) {
     if (p.away == null || p.home == null) continue;
     const n = +p.away + +p.home - total, who = p.scoring && /^(.+?) makes /.exec(p.text || '')?.[1];
     total = +p.away + +p.home;
-    if (who && n > 0) { const x = run.find((y) => y.who === who); if (x) x.points += n; else run.push({ who, points: n }); }
+    if (who && n > 0) { const x = run.find((y) => y.who === who); if (x) x.points += n; else run.push({ who, points: n, team: p.team || '' }); }
   }
-  return stop ? run.sort((a, b) => b.points - a.points).slice(0, 3).map((x) => ({ name: x.who.replace(/^(\S)\S*\s+/, '$1. '), points: x.points })) : [];
+  return stop ? run.sort((a, b) => b.points - a.points).slice(0, 3).map((x) => ({ name: x.who.replace(/^(\S)\S*\s+/, '$1. '), points: x.points, team: x.team })) : [];
 }
 /** The run in words: "Grizzlies 17–14 since the last timeout". '' when nobody scored. */
 export function runText(r, away, home) {
   if (!r || !(r.away + r.home)) return '';
   const n = `${Math.max(r.away, r.home)}–${Math.min(r.away, r.home)}`;
-  return `${r.away === r.home ? n : `${r.away > r.home ? away : home} ${n}`} ${r.start ? 'so far' : r.was === 'timeout' ? 'since the last timeout' : 'since the quarter began'}`;
+  return `${r.away === r.home ? n : `${r.away > r.home ? away : home} ${n}`} ${r.start ? 'so far' : r.was === 'timeout' ? 'since the last timeout' : 'this quarter'}`;
 }
 /** What kind of break it is: "Warriors timeout", "Halftime". */
 export function stopName(p) {

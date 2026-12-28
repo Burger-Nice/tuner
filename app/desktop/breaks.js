@@ -8,7 +8,7 @@ import { gameById, summaryOf, delayFor, delayKnown, watch } from '../tv/js/games
 const T = window.tuner || null;
 const DB = { quiet: -20, silent: -96 };
 let host = null;             // the player's side: now() -> { mid, chId, gameId, going } or null; enter(), leave()
-let brk = new Break(), bar = null, key = '', t = 0, busy = false, gain = 0, fadeT = 0, info = null, gainMid = '';
+let brk = new Break(), bar = null, key = '', t = 0, busy = false, gain = 0, fadeT = 0, info = null, held = null, gainMid = '';
 const bars = new Map();      // the score bars learned: a few channels, so zapping back doesn't start over
 
 export const active = () => brk.on;
@@ -17,9 +17,12 @@ export const about = () => (brk.on ? info : null);
 export function start(h) { host = h; clearTimeout(t); t = setTimeout(tick, 1000); }
 
 /** The picture is his again (he hid the panel, or chose Back to the game): no break until the game has been seen. */
-export function wave() { if (!brk.on) return; brk.wave(); out(); }
+export function wave() { if (!brk.on) return; held = info; brk.wave(); out(); }
+/** He took the game back and the ads are still on: they can be quiet again. */
+export const canQuiet = () => !!held && brk.waved;
+export function quiet() { if (!canQuiet()) return; info = held; brk.waved = false; brk.on = true; brk.since = performance.now(); brk.blindAt = null; held = null; setGain(DB[breakMode()] ?? 0); host.enter(); }
 /** Another channel, or the player closes: the sound is back at once. */
-export function drop() { const was = brk.on; brk.reset(); key = ''; bar = null; info = null; setGain(0, true); if (was) host?.leave(); }
+export function drop() { const was = brk.on; brk.reset(); key = ''; bar = null; info = held = null; setGain(0, true); if (was) host?.leave(); }
 
 function out() { info = null; setGain(0); host.leave(); }
 
@@ -74,6 +77,7 @@ async function once(o, k) {
   if (!bar.known) return;
   const said = brk.step(performance.now(), { seen, stopped: !!s.stop, synced, resumed: resumedAt(s, at, slack) });
   if (said === 'lost') bar.reset();
+  if (!brk.waved) held = null;
   if (said === 'in') { info = word(plays, s.stop); setGain(DB[breakMode()]); host.enter(); }
   else if (said) out();
   else if (brk.on && s.stop && info.name === 'Break') { info = word(plays, s.stop); host.enter(); }   // (ESPN's word came later)

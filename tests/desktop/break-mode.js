@@ -109,6 +109,9 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   await shot('by-hand');
   await p.waitForTimeout(6000);
   check('and it stays back for the rest of this break', !(await st()).brk.on, await st());
+  await p.keyboard.press('g');
+  check('G again: the ads quiet once more', await onBreak(3000), await st());
+  await p.keyboard.press('g'); await isBack();
   await air('game'); await p.waitForTimeout(2500); await air('ad');
   check('the next break is found again', await onBreak(), await st());
   // his own panel stays when he had it open; pause; the mini player; another channel; closing

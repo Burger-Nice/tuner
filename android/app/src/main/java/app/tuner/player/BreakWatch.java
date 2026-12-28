@@ -170,7 +170,7 @@ final class BreakWatch {
     static String runText(int[] r, String away, String home) {
         if (r == null || r[0] + r[1] == 0) return "";
         String n = Math.max(r[0], r[1]) + "–" + Math.min(r[0], r[1]);
-        return (r[0] == r[1] ? n : (r[0] > r[1] ? away : home) + " " + n) + (r[2] == 1 ? " so far" : r[2] == 2 ? " since the quarter began" : " since the last timeout");
+        return (r[0] == r[1] ? n : (r[0] > r[1] ? away : home) + " " + n) + (r[2] == 1 ? " so far" : r[2] == 2 ? " this quarter" : " since the last timeout");
     }
     /** What kind of break it is: "Warriors timeout", "Halftime". */
     static String name(Espn.Play p) {

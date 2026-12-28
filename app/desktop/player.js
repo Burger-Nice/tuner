@@ -625,14 +625,16 @@ onPointerMove((ev) => { if (!P) return; if (ev.win === 'mini') return miniHover(
 document.addEventListener('mousemove', () => { if (P && !layout.mini) showUi(); }, { passive: true });
 export function fullscreen(on = !layout.fs) { layout.fs = on; T?.win?.fullscreen(on); document.body.classList.toggle('fs', on); setTimeout(place, 80); }
 // Break mode (breaks.js): the ads quiet, the picture docked beside the stats, and back when the game is
+let breakAll = false;    // (its box score with every player)
 let breakDock = false;   // the panel is up for the break, not because he opened it
 breaks.start({
   now: () => (P?.mode === 'live' && mid ? { mid, chId: chNow()?.id, gameId: P.game?.id, going: !!P.playing && !M?.pause && !M?.buffering && !P.err && !P.recon && !document.hidden } : null),
   enter() { if (!P) return; if (!layout.mini) document.body.classList.add('brk'); if (!layout.docked && !layout.mini) { showDock(true); breakDock = true; } else { place(); drawDock(); } draw(); },
   leave() { const mine = breakDock; breakDock = false; document.body.classList.remove('brk'); if (!P) return; if (mine && layout.docked && !layout.mini) showDock(false); else { place(); drawDock(); } draw(); },
 });
-function breakBack() { breaks.wave(); say('Full picture. The next break is quiet again', 3500); }
+function breakBack() { breaks.wave(); say('Full picture and sound until the next break', 3500); }
 function dock(on = !layout.docked) {
+  if (on && !layout.docked && breaks.canQuiet()) { breaks.quiet(); return; }
   if (breaks.active() && !on) { showDock(false); breakBack(); return; }
   showDock(on);
 }
@@ -749,11 +751,12 @@ function hintLine() {
   const H = {
     episode: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · P Mini player · C Subtitles · W Cast · ? All shortcuts',
     film: 'Space Pause · ← → 10 s · ↑ ↓ Volume · F Full screen · C Subtitles · W Cast · ? All shortcuts',
-    game: `Space Pause · End Back to live · ${breaks.active() ? '' : 'G Game panel · '}P Mini player · PgUp PgDn Feeds · ? All shortcuts`,
+    game: `Space Pause · End Back to live · ${breaks.active() ? '' : breaks.canQuiet() ? 'G Quiet the ads · ' : 'G Game panel · '}P Mini player · PgUp PgDn Feeds · ? All shortcuts`,
     live: 'PgUp PgDn Zap · 0–9 Channel · L Channels · F Full screen · P Mini player · ? All shortcuts',
     replay: 'Space Pause · ← → 1 min · End Back to live · G Game panel · ? All shortcuts',
   };
   // one line: what is said on the buttons too goes first
+  if (breaks.active()) return `<div class="pv-hint say">${adsWord()} until the game is back</div>`;
   const keep = H[k].split(' · '), room = (floatRoot('main').querySelector('.pv-bottom')?.offsetWidth || innerWidth - 96) / 7;
   for (const x of [/^F /, /^P /, /^↑/, /^C /]) if (keep.join(' · ').length > room) { const i = keep.findIndex((s) => x.test(s)); if (i > 0) keep.splice(i, 1); }
   return `<div class="pv-hint">${esc(keep.join(' · ').replace('Space Pause', M?.pause ? 'Space Play' : 'Space Pause'))}</div>`;
@@ -779,7 +782,8 @@ function buttonsHtml() {
   if (breaks.active()) acts.unshift(`<button class="pv-act on" data-act="breakback">Full picture and sound<span class="k">G</span></button>`);
   if (hasNext()) acts.push(`<button class="pv-act" data-act="next" data-tip="${esc(tip('Next episode', 'p-next'))}">Next episode ${ic('chevR')}</button>`);
   if (P.mode === 'vod' && !P.R && P.entries.length > 1) acts.push(`<button class="pv-act" data-act="eps" data-tip="${esc(tip('Episodes', 'p-eps'))}">${ic('list')}Episodes</button>`);
-  if (game && !breaks.active()) acts.push(`<button class="pv-act${layout.docked ? ' sel' : ''}" data-act="panel" data-tip="${esc(tip(layout.docked ? 'Hide the panel' : 'Game panel', 'p-panel'))}">${ic('panel')}Game panel</button>`);
+  const quiet = !layout.docked && breaks.canQuiet();
+  if (game && !breaks.active()) acts.push(`<button class="pv-act${layout.docked ? ' sel' : ''}" data-act="panel" data-tip="${esc(tip(layout.docked ? 'Hide the panel' : quiet ? 'Quiet the ads' : 'Game panel', 'p-panel'))}">${ic(quiet ? 'mute' : 'panel')}${quiet ? 'Quiet the ads<span class="k">G</span>' : 'Game panel'}</button>`);
   const vol = Math.round(M?.volume ?? 100);
   const small = breaks.active() && layout.docked && innerWidth < 1600;   // (a break on a small screen: the stats get the room, the rest is in Options and on the keys)
   const right = [
@@ -846,21 +850,24 @@ function upnextHtml() {
 }
 // what a break says, under the picture: why it's quiet, the run since the last stop, and the way back
 const underPicture = () => { const st = stageRect(), band = pv().querySelector('.pv-band')?.getBoundingClientRect(); return st && band && layout.docked ? band.bottom - st.y - st.h : 0; };
+const adsWord = () => (breakMode() === 'silent' ? 'The ads are silent' : 'The ads play softly');
 function breakHtml() {
   const b = breaks.about();
   if (!b || layout.mini) return '';
-  const g = P.game, shown = g && !g.hidden, run = shown ? runText(b.run, g.away.name, g.home.name) : '', ads = breakMode() === 'silent' ? 'The ads are silent' : 'The ads play softly';
+  const g = P.game, shown = g && !g.hidden, run = shown ? runText(b.run, g.away.name, g.home.name) : '', tell = shown ? tellApart(g) : {};
   const title = `<b class="${run ? 'over' : ''}">${esc(b.name)}</b>`;
   // the teams side by side, as many lines as there is room for above the controls, up or not (so nothing jumps when they
   // come); no room for three: one line of words
-  const big = innerHeight >= 1000, rows = Math.max(0, Math.floor((underPicture() - 162 - (big ? 190 : 166)) / (big ? 35 : 31)));
+  const big = innerHeight >= 1000, rows = Math.max(0, Math.floor((underPicture() - 162 - (big ? 160 : 140)) / (big ? 44 : 38)));
   const all = shown ? BREAK_TEAM.map((k) => (g.teamStats || []).find((t) => t.key === k)).filter(Boolean) : [], team = rows >= 3 ? all.slice(0, rows) : [];
-  const say = team.length ? '' : all.slice(0, 2).map((t) => `<s>${esc(t.label.replace(' this quarter', ''))} <u>${esc(g.away.abbr)} ${esc(t.away)}, ${esc(g.home.abbr)} ${esc(t.home)}</u></s>`).join('');
-  const side = (t, x, y) => `<td${+t[x] < +t[y] === !/ouls|urnovers/.test(t.key) && +t[x] !== +t[y] ? ' class="lo"' : ''}>${esc(t[x])}</td>`;
+  const say = team.length ? '' : [all.slice(0, 2), underPicture() - 162 >= 205 ? all.slice(2, 4) : []].filter((l) => l.length).map((l) => `<em>${l.map((t) => `<s>${esc(t.label.replace(' this quarter', ''))} <u>${esc(g.away.abbr)} ${esc(t.away)}, ${esc(g.home.abbr)} ${esc(t.home)}</u></s>`).join('')}</em>`).join('');
+  // (each line has the two teams' shares as a bar in their colours)
+  const lo = (t, x, y) => (+t[x] !== +t[y] && +t[x] < +t[y] === !/ouls|urnovers/.test(t.key) ? ' class="lo"' : ''), pc = (t) => (/Pct$/.test(t.key) ? '%' : '');
+  const share = (t) => { const x = parseFloat(t.away) || 0, y = parseFloat(t.home) || 0; return x + y ? Math.round((x / (x + y)) * 1000) / 10 : 50; };
   const [, who, since] = /^(.*?\d–\d+) (.*)$/.exec(run) || [];
-  return `<div class="pv-break">${title}${run ? `<div class="rn">${esc(who)}<small>${esc(since)}</small></div>${b.who?.length ? `<em>${b.who.map((w) => `<s>${esc(w.name)} <u>${w.points}</u></s>`).join('')}</em>` : ''}` : ''}${say ? `<em>${say}</em>` : ''}${team.length ? `<table><tr class="h"><td>${esc(g.away.abbr)}</td><th></th><td>${esc(g.home.abbr)}</td></tr>${team.map((t) => `<tr>${side(t, 'away', 'home')}<th>${esc(t.label)}</th>${side(t, 'home', 'away')}</tr>`).join('')}</table>` : ''}</div>
+  return `<div class="pv-break">${title}${run ? `<div class="rn">${esc(who)}<small>${esc(since)}</small></div>${b.who?.length ? `<em><s>Points ${/last timeout/.test(since) ? 'since then' : esc(since)}</s>${b.who.map((w) => `<s class="w" style="--te:${tell[w.team] || 'transparent'}">${esc(w.name)} <u>${w.points}</u></s>`).join('')}</em>` : ''}` : ''}${say}${team.length ? `<div class="cmp">${team.map((t) => `<div style="--s:${share(t)}%;--x:${tell[g.away.abbr]};--y:${tell[g.home.abbr]}"><b${lo(t, 'away', 'home')}>${esc(t.away)}${pc(t)}</b><span>${esc(t.label.replace('Field goal %', 'Field goals made').replace('3-point %', '3-pointers made'))}</span><b${lo(t, 'home', 'away')}>${esc(t.home)}${pc(t)}</b></div>`).join('')}</div>` : ''}</div>
     <div class="pv-break1">${title}${run ? `<span>${esc(run)}</span>` : ''}</div>
-    <div class="pv-breakway"><kbd>G</kbd><b>Full picture and sound</b><p>${ads} until the game is back</p></div>`;
+    <div class="pv-breakway"><kbd>G</kbd><b>Full picture and sound</b><p>${adsWord()} until the game is back</p></div>`;
 }
 let lastHtml = '';
 // (Up next is the layer's own, not the controls': it shows while they are hidden, and stays where it is when they come)
@@ -1152,7 +1159,7 @@ function options(at) {
   ];
   menu('Options', rows, { at: at && at.x ? at : null });
 }
-export function breakMenu() { radio('Break mode', BREAKS, breakMode(), (v) => { saveSettings({ breakMode: v }); if (P) say(v === 'off' ? 'Break mode is off' : 'Break mode is on. Ready after about a minute of play', 4000); }); }
+export function breakMenu() { radio('Break mode', BREAKS, breakMode(), (v) => { saveSettings({ breakMode: v }); if (P) say(v === 'off' ? 'Break mode is off' : 'Break mode is on. It learns the channel first, about a minute of play', 5000); }); }
 function connLine() {
   const u = P.src?.url || '';
   let h = ''; try { h = new URL(u).host; } catch { /* none */ }
@@ -1412,17 +1419,20 @@ export function panelHtml(g, { tab = dockTab, team = dockTeam, header = true } =
     : `<div class="gp-plate">${crest(g.away)}<b class="sc">${esc(g.score?.[0] ?? '–')}</b><div class="mid"><small>${esc(g.clock || '')}${g.delay ? ` · as aired · ${g.delay} s behind` : ''}</small></div><b class="sc">${esc(g.score?.[1] ?? '–')}</b>${crest(g.home)}</div>`;
   const tabs = [['box', 'Box score'], ['plays', 'Plays'], ['quarters', 'Quarters'], ['feeds', 'Feeds']].map(([k, l]) => `<button class="chip${tab === k ? ' sel' : ''}" data-gtab="${k}">${l}</button>`).join('');
   let body = '';
-  const latest = () => { const few = brk && innerHeight < 840, l = brk ? breakPlays(g.plays || []).filter((p) => !few || p.scoring) : g.plays || []; return l.length ? `<div class="gp-h">Latest ${few ? 'baskets' : 'plays'}</div><div class="gp-latest">${playsHtml(l.slice(0, 8), tell)}</div>` : ''; };
+  const latest = () => { const few = brk && innerHeight < 840, l = brk ? breakPlays(g.plays || []).filter((p) => !few || p.scoring) : g.plays || []; return l.length ? `<div class="gp-h">Latest ${few ? 'baskets' : 'plays'}</div><div class="gp-latest">${playsHtml(l.slice(0, brk ? 6 : 8), tell)}</div>` : ''; };
   // (in a break: the top scorer stands out, the bench is set apart, a 0 steps back)
   const top = (b) => { const i = b.cols.indexOf('PTS') + 1; return i ? Math.max(...b.rows.map((r) => +r[i] || 0)) : 0; };
+  // in a break the five starters and the four who have played most off the bench, the rest a click away
+  const some = (b) => { if (!brk || breakAll || !b?.rows || b.rows.length < 11 || b.starters !== 5) return b; const m = b.cols.indexOf('MIN') + 1, sub = b.rows.slice(5).sort((x, y) => (parseInt(y[m], 10) || 0) - (parseInt(x[m], 10) || 0)).slice(0, 4); return { ...b, rows: b.rows.filter((x, i) => i < 5 || sub.includes(x)) }; };
+  const more = () => (brk && ['away', 'home'].some((k) => some(g.box?.[k]) !== g.box?.[k] || (breakAll && g.box?.[k]?.rows.length > 10)) ? `<button class="ghost sm gp-all" data-act="gall">${breakAll ? 'Fewer players' : 'All players'}</button>` : '');
   const table = (b, at) => (b?.rows?.length ? `<table class="gp-box"><thead><tr><th>Player</th>${at.map((i) => `<th>${esc(b.cols[i])}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r, n) => `<tr${brk ? ` class="${n >= b.starters ? 'sub ' : ''}${n === b.starters ? 'bench ' : ''}${top(b) && +r[b.cols.indexOf('PTS') + 1] === top(b) ? 'top' : ''}"` : ''}><td>${esc(r[0])}</td>${at.map((i) => `<td${brk ? ` class="${b.cols[i] === 'PTS' ? 'b' : ''}${ZERO.test(r[i + 1]) ? ' z' : ''}"` : ''}>${esc(r[i + 1])}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<div class="gp-note">${g.loading ? 'Loading the box score…' : 'No box score yet'}</div>`);
   const pick = (b, cols) => (b ? cols.map((c) => b.cols.indexOf(c)).filter((i) => i >= 0) : []);
-  if (tab === 'box' && both && !g.hidden) body = `<div class="gp-both">${['away', 'home'].map((k) => `<div><div class="gp-h" style="--te:${tell[g[k].abbr]}">${esc(g[k].name)}</div>${table(g.box?.[k], pick(g.box?.[k], innerWidth >= 1800 ? BREAK_COLS : BREAK_COLS2))}</div>`).join('')}</div>${latest()}`;
+  if (tab === 'box' && both && !g.hidden) body = `<div class="gp-both">${['away', 'home'].map((k) => `<div><div class="gp-h" style="--te:${tell[g[k].abbr]}">${esc(g[k].name)}</div>${table(some(g.box?.[k]), pick(g.box?.[k], innerWidth >= 1800 ? BREAK_COLS : BREAK_COLS2))}</div>`).join('')}</div>${more()}${latest()}`;
   else if (tab === 'box') {
     if (g.hidden) body = '<div class="gp-note">The box score comes after the final buzzer · Reveal is in ⋯</div>';
     else {
       const b = g.box?.[team];
-      body = `<div class="chips gp-team"><button class="chip${team === 'away' ? ' sel' : ''}" data-gteam="away">${esc(g.away.name)}</button><button class="chip${team === 'home' ? ' sel' : ''}" data-gteam="home">${esc(g.home.name)}</button></div>${table(b, brk ? pick(b, BREAK_COLS) : (b?.cols || []).slice(0, 6).map((c, i) => i))}`;
+      body = `<div class="chips gp-team"><button class="chip${team === 'away' ? ' sel' : ''}" data-gteam="away">${esc(g.away.name)}</button><button class="chip${team === 'home' ? ' sel' : ''}" data-gteam="home">${esc(g.home.name)}</button></div>${table(some(b), brk ? pick(b, BREAK_COLS) : (b?.cols || []).slice(0, 6).map((c, i) => i))}${more()}`;
     }
     if (!g.hidden) body += latest();
   } else if (tab === 'plays') body = g.hidden ? '<div class="gp-note">Plays are hidden by the spoiler shield</div>' : playsHtml(g.plays || []);
@@ -1462,6 +1472,7 @@ function dockClick(e) {
   const ch = e.target.closest('[data-chap]'); if (ch) { seekTo(Math.max(0, +ch.dataset.chap / 1000 - 10)); return; }
   const f = e.target.closest('[data-feed]'); if (f) { const i = P.ring?.findIndex((c) => c.id === f.dataset.feed); if (i >= 0) tune(i); else emitEvent({ type: 'pick', session: P.s, id: f.dataset.feed, from: 'feed' }); return; }
   const b = e.target.closest('[data-act]');
+  if (b?.dataset.act === 'gall') { breakAll = !breakAll; drawDock(); return; }
   if (b?.dataset.act === 'gclose') dock(false);
   if (b?.dataset.act === 'gmore') menu('Game panel', [{ label: 'Reveal the score', sub: 'Ctrl Shift R', icon: 'eye', run: reveal }, { label: 'Sync', icon: 'tipoff', run: syncMenu }]);
   if (b?.dataset.act === 'tipoff') emitEvent({ type: 'tipoff', session: P.s });
