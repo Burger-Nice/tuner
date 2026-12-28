@@ -41,8 +41,8 @@ module.exports = async ({ p, shot, key, log }) => {
   await key('Enter'); await p.waitForTimeout(400);   // (asked again: connecting meanwhile closes the question too)
   await tell('paired'); await p.waitForTimeout(500);
   await shot('phone-connected');
-  ok('says the lights flashed once they have', (await ev(() => document.querySelector('.ad-full').textContent)).includes('just flashed three times'));
-  ok('connected: says so, and flashed', (await line()) === 'Ambilight is on' && await ev(() => window.__asked.at(-1).what === 'flash'));
+  ok('says the lights flashed once they have', (await ev(() => document.querySelector('.ad-full').textContent)).includes('flash three times?'));
+  ok('connected: says so, and flashed', (await line()) === 'Score flashes are on' && await ev(() => window.__asked.at(-1).what === 'flash'));
   await ev(() => { window.__dark = 1; }); await key('ArrowLeft'); await key('Enter'); await p.waitForTimeout(400);
   ok('Flash again that fails says so, and stays on the button', await ev(() => document.querySelector('.ad-full').textContent.includes('didn’t flash') && document.activeElement.dataset.act === 'again'));
   await ev(() => { window.__dark = 0; }); await key('ArrowRight');

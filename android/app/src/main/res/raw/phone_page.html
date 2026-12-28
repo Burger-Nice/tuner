@@ -12,12 +12,13 @@ main{max-width:420px;margin:0 auto;padding:20px 18px 32px}
 .bar span{padding-left:12px;border-left:1px solid var(--line)}
 h1{margin:0 0 8px;font:700 24px/30px system-ui,sans-serif}
 p{margin:0 0 14px;color:var(--t2);font-size:16px;line-height:23px}
+.gone{margin:26px 0 8px;color:var(--t2)}
 p b{color:var(--t1);font-weight:650}
 .pn{color:var(--t3);font-size:15px;line-height:21px;margin-top:6px}
 input{display:block;width:100%;height:48px;border-radius:10px;border:2px solid var(--line);background:var(--s1);color:var(--t1);padding:0 12px;font:500 16px system-ui,sans-serif;margin-bottom:12px}
 input:focus{outline:none;border-color:var(--pink)}
 input.code{font-size:24px;letter-spacing:.3em;text-align:center}
-input.pin{height:72px;padding:0 0 0 calc(50% - 84px - .5ch);font:700 32px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:calc(56px - 1ch);background:repeating-linear-gradient(90deg,transparent 0 6px,var(--line) 6px 50px,transparent 50px 56px) 50% calc(100% - 12px)/224px 3px no-repeat var(--s1)}
+input.pin{height:72px;padding:0 0 0 calc(50% - 84px - .5ch);font:700 32px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:calc(56px - 1ch);position:relative;background:linear-gradient(var(--pink),var(--pink)) var(--at,calc(50% - 84px)) calc(100% - 12px)/44px 3px no-repeat,repeating-linear-gradient(90deg,transparent 0 6px,var(--line) 6px 50px,transparent 50px 56px) 50% calc(100% - 12px)/224px 3px no-repeat var(--s1)}
 button{display:block;width:100%;height:48px;border-radius:999px;border:0;background:var(--grad);color:var(--ink);font:700 17px system-ui,sans-serif;margin-bottom:12px}
 button.two{background:none;border:2px solid var(--line);color:var(--t1)}
 button:disabled{opacity:.5}
@@ -69,9 +70,9 @@ input::placeholder{color:var(--line);opacity:1}
 <section id="lights" hidden>
   <h1 tabindex="-1">Connect Ambilight</h1>
   <p>Your TV will show four numbers to type here.<br><b>Pressing Back on the remote cancels them.</b></p>
-  <button id="lb">Show the numbers on the TV</button>
   <div class="err" id="le" role="alert"></div>
-  <p class="pn">Works only on your home network.</p>
+  <button id="lb">Show the numbers on the TV</button>
+  <p class="pn" id="lh">Works only on your home network.</p>
 </section>
 
 <section id="pin" hidden>
@@ -79,16 +80,16 @@ input::placeholder{color:var(--line);opacity:1}
   <p id="pw"><span id="pt"></span><br><b>Pressing Back on the remote cancels them.</b></p>
   <input id="p" class="pin" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="The four numbers on your TV" aria-describedby="pw pe">
   <div class="err" id="pe" role="alert"></div>
-  <div id="pm"><p class="pn">The fourth one sends them. Gone from the TV?</p>
+  <div id="pm"><p class="pn">Sends by itself after the fourth number.</p>
+  <p class="pn gone">Numbers gone from the TV?</p>
   <button class="two" id="pn">Get new numbers</button></div>
 </section>
 
 <section id="lit" hidden>
   <div class="tick" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14101F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <h1 tabindex="-1">Connected</h1>
-  <p>The lights behind your TV should flash three times. You normally do this only once.</p>
-  <p class="pn">Didn’t see it? Choose Flash again on the TV.</p>
-  <p class="pn">You can close this page.</p>
+  <p>You can close this page. You normally do this only once.</p>
+  <p class="pn">The lights behind your TV should flash three times. If they don’t, choose Flash again on the TV.</p>
 </section>
 </main>
 <script>
@@ -122,7 +123,7 @@ input::placeholder{color:var(--line);opacity:1}
     post('/code', { code: v }).then(function (j) {
       $('cb').disabled = false;
       if (j.token) { token = j.token; history.replaceState(null, '', '/' + token); show(first); return; }
-      $('ce').textContent = (j.error || 'That code isn’t right.') + (j.left ? ' ' + j.left + ' tries left.' : '');
+      $('ce').textContent = (j.error || 'That code isn’t right.') + (j.left ? ' ' + j.left + (j.left === 1 ? ' try left.' : ' tries left.') : '');
       if (j.status === 423) { $('c').value = ''; $('ce').textContent = 'Too many wrong codes. Your TV shows a new one: type it here.'; }
       bad('c', true); $('c').focus();
     });
@@ -143,20 +144,20 @@ input::placeholder{color:var(--line);opacity:1}
   $('u').onkeydown = function (e) { if (e.key === 'Enter') $('ub').onclick(); };
   // the lights: ask the TV for its numbers, then send them while they are still on its screen
   // (no state: this page's own words, or a closed screen's)
-  function why(j) { return j.state === 'none' ? 'The TV’s lights didn’t answer. Try again, or pick Use the edge glow on the TV.' : j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }
-  var waiting = false;
+  function why(j) { return j.state === 'none' ? 'The TV’s lights didn’t answer. Try again, or use the edge glow on the TV.' : j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }
+  var waiting = false, fails = 0;
   var slow = 0;
   function busy(text) { clearTimeout(slow); waiting = !!text; $('p').className = text === 'Connecting…' ? 'pin wait' : 'pin'; $('pe').setAttribute('role', waiting ? 'status' : 'alert');
     if (waiting) slow = setTimeout(function () { $('pe').textContent = 'Still trying. Leave the TV as it is.'; }, 5000);
-    $('pm').hidden = waiting; $('pw').hidden = text === 'Connecting…'; $('ph').textContent = text === 'Connecting…' ? 'Connecting to your TV' : 'Type the four numbers here'; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text; $('pt').textContent = text === 'Asking the TV…' ? 'Your TV is getting them ready.' : 'They’re on your TV now.'; $('pn').className = 'two'; }
+    $('pm').hidden = waiting; $('ph').textContent = text === 'Connecting…' ? 'Checking the numbers' : 'Type the four numbers here'; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text; $('pt').textContent = text === 'Asking the TV…' ? 'Your TV is getting them ready.' : text === 'Connecting…' ? 'This takes a few seconds.' : 'They’re on your TV now.'; $('pn').className = 'two'; }
   // (the number field is up and focused within the tap itself: an iPhone opens its keyboard only then)
   function ask() {
     if (waiting) return;
-    bad('p', false); $('p').value = ''; show('pin'); busy('Asking the TV…');
+    bad('p', false); $('p').value = ''; place(); show('pin'); busy('Asking the TV…');
     post('/' + token + '/pair', {}).then(function (j) {
       busy('');
       if (j.ok) { if ($('p').value.length === 4) pin(); return; }
-      show('lights'); $('le').textContent = why(j);
+      show('lights'); $('lb').textContent = 'Try again'; $('lh').hidden = true; $('le').textContent = why(j) + (++fails > 1 && j.state ? ' Still nothing? Unplug the TV for a minute first.' : '');
     });
   }
   $('lb').onclick = $('pn').onclick = function () { $('le').textContent = ''; ask(); };
@@ -169,12 +170,13 @@ input::placeholder{color:var(--line);opacity:1}
     post('/' + token + '/pin', { pin: v }).then(function (j) {
       busy('');
       if (j.ok) { show('lit'); return; }
-      $('p').value = ''; bad('p', j.state === 'pin'); $('p').focus();
+      $('p').value = ''; place(); bad('p', j.state === 'pin'); $('p').focus();
       $('pe').textContent = j.state === 'pin' ? 'Those didn’t match. Check the TV and type them again.' : j.state ? 'Those numbers have ended. Get new ones.' : why(j);
       $('pn').className = j.state && j.state !== 'pin' ? '' : 'two'; $('pt').textContent = 'They’re on your TV.';
     });
   }
-  $('p').oninput = function () { bad('p', false); if (!waiting && /^\d{4}$/.test($('p').value)) pin(); };
+  function place() { var n = $('p').value.length; $('p').style.setProperty('--at', n > 3 ? '-99px' : 'calc(50% - 84px + ' + n * 56 + 'px)'); }
+  $('p').oninput = function () { bad('p', false); place(); if (!waiting && /^\d{4}$/.test($('p').value)) pin(); };
   $('p').onkeydown = function (e) { if (e.key === 'Enter') pin(); };
   $('again').onclick = function () { show('send'); };
   show(token ? first : 'code');
