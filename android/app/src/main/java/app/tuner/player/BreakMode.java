@@ -388,7 +388,7 @@ final class BreakMode {
 
     void state(String what) {   // (the emulator test reads it)
         JSObject e = a.event("break-state");
-        e.put("state", what); e.put("looks", looks); e.put("refused", refused); e.put("dark", dark); e.put("known", bar != null && bar.known());
+        e.put("state", what); e.put("mode", mode); e.put("looks", looks); e.put("refused", refused); e.put("dark", dark); e.put("known", bar != null && bar.known());
         e.put("share", bar == null ? -1 : bar.share); e.put("small", at > 0); e.put("volume", vol);
         BreakWatch.At now = a.breakAt();
         e.put("held", held); e.put("stopped", now.stop != null); e.put("resumed", now.resumed(a.breakMoment(), a.breakSlack())); e.put("live", a.breakLive()); e.put("panel", panel != null);

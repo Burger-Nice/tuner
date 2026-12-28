@@ -59,9 +59,9 @@ window.TUNER_TEST = true;
         const said = []; let last = null;   // (every word from the player, also the ones between two questions)
         Object.defineProperty(window, '__break', { configurable: true, get: () => last, set: (v) => { last = v; if (v && v.state !== 'asked') said.push(v); } });
         await brk('on=1');
+        (await import('./tv/js/state.js')).saveSettings({ breakMode: 'quiet' });   // (as turned on in Account; a command would be lost while the player is still opening)
         await PL.playLive(ch, CA.catalog.live.items, 'All channels', { game: g.id });
         await until(() => state()?.watching, 10000);
-        PL.playerCommand('break-mode', 'quiet');
         const known = await ask((b) => b.known, 60000);
         check('break mode: the score bar is learned from the picture', known?.known && !known.small && known.volume === 1, { b: JSON.stringify(known) });
         await brk(`on=1&stop=1&ago=${GM.delayFor(ch.id) + 5}`);
