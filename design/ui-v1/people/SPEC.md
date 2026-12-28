@@ -39,11 +39,12 @@ channels, on the three apps and in Windows' Ctrl K; picking one opens their page
 - The best known first. TMDB's own order isn't ("russell c" [gives Russell Crowe 17th](https://www.themoviedb.org/talk/61cacd30a284eb004237fab9)).
   The whole name typed out goes before that. Under each name the job and what they are known for, which tells two of one name apart.
 - Where they stand (`place`): first, when nothing else has the name or it is typed out whole; else over the lists of films; last when a title is
-  called exactly that ("heat"), or nobody known has the name.
+  called exactly that ("heat"), or nobody known has the name. A film by someone's whole name ("ed wood"): the film, them, then the rest.
 - When it is them he means, the best known is the top result (TV, Windows, iPhone), the others under it. Else a few stand as rows and more as
   a title page's row of faces (Windows, iPhone) or behind a People chip that has them all (TV, where the name is also offered over the keyboard).
 - On Windows and iPhone the place is settled once per search, when the films have answered or after a second. People who come when the films
-  have stood there for a second push nothing down: until then the films' heading says "Looking for actors…", then a button there shows them.
+  have stood there for a second push nothing down: until then the films' heading says "Looking for actors…", then a button there with their name shows them.
+  On the TV the People chip turns while they are looked up; when he is already down in the results they only fill the chip's number.
 - Ctrl K has the same order, three rows a group. The films wait up to 0.9 s for the people; people who come later go under them, so Enter
   never opens another row than the one he saw. Titles with the typed words in their name go before those an add-on found some other way.
 - More than three beside others: faces in a row, with See all for the whole list as rows (Windows, iPhone; All N people on the TV).

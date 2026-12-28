@@ -924,7 +924,7 @@ body[data-screen="signin"] #dk-tbar { background: none; box-shadow: none; }
 .sr-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--a-pink); }
 .sr-res { margin: 0 var(--gx); }
 .sr-sec { margin-top: 26px; }
-.sr-sec .sec-h { font: 700 20px/26px var(--a-font-display); margin-bottom: 10px; }
+.sr-sec .sec-h { font: 700 20px/26px var(--a-font-display); margin-bottom: 12px; }
 .sr-sec .nb-grid { margin: 0; }
 .sr-row { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 760px; padding: 8px 10px; border-radius: 12px; text-align: left; }
 .sr-row:hover { background: var(--a-surface-1); }
@@ -2030,12 +2030,13 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .sr-res .sec-h .more { font: 600 14px/1 var(--a-font-text); color: var(--a-text-2); padding: 8px 12px; margin: -4px -12px -4px 0; border-radius: 999px; } .sr-sec .sec-h small { font: 500 14px/20px var(--a-font-text); color: var(--a-text-3); } .sr-less { margin-top: 10px; } .sr-res .state > p:last-child { margin-bottom: 0; }
 .sr-res .sec-h .more:hover { background: var(--a-surface-2); color: var(--a-text-1); }
 html.kb .sr-field input:focus-visible { box-shadow: none !important; }   /* (the field itself is lit) */
-.sr-row.sr-top.sr-film .tile { width: 70px !important; height: 104px !important; } .sr-row.sr-top.sr-film { padding: 14px 20px 14px 16px; }
+.sr-row.sr-top.sr-film .tile { width: 70px !important; height: 104px !important; }
 .sr-field input::-webkit-search-cancel-button { display: none; }
 .sr-x { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: -4px; border-radius: 50%; color: var(--a-text-2); cursor: pointer; } .sr-x svg { width: 18px; height: 18px; color: inherit; } .sr-x::after { content: ""; position: absolute; inset: -8px; } #sr-q:placeholder-shown ~ .sr-x { display: none; }
 .sr-note { color: var(--a-text-2); text-wrap: balance; }
 .sr-x:hover { background: var(--a-surface-3); color: var(--a-text-1); }
-.sr-res .sec-h .more.sr-late { margin: -4px 0; background: var(--a-surface-2); color: var(--a-text-1); }
+.sr-late .sr-ph { width: 24px; height: 24px; margin: 0; } .sr-late .sr-ph i { font-size: 10px; }
+.sr-res .sec-h .more.sr-late { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 4px; margin: -4px 0; background: var(--a-surface-2); color: var(--a-text-1); }
 .pal-sep { height: 1px; margin: 8px 14px; background: var(--a-border); }
 .pal-foot .off { opacity: .35; }
 .pal-r .who { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--a-surface-3); }

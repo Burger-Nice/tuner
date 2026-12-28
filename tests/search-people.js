@@ -27,7 +27,7 @@ async function rules(p) {
       out: names('tom h', [R(1, 'Tom Hanks', 9), R(1, 'Tom Hanks', 9), R(2, 'Tom Ha', 1, [], { profile_path: null }), R(3, 'Tom Hx', 5, [], { adult: true }), R(4, 'Somebody Else', 99, [kf('Y', 10)])]),
       alias: names('the rock', [R(5, 'Dwayne Johnson', 80, [kf('Jumanji', 9000)]), R(6, 'Rocky Nobody', 80, [kf('Z', 9000)])]) + names('tom h', [R(1, 'Tom Hanks', 9), R(2, 'Famous Other', 80)]),
       one: names('zendaya', [R(5, 'Famous Other', 80)]),
-      place: [F.place('ida h', [P('Ida Holt')], ['Heat']), F.place('heat', [P('Heather G')], ['Heat', 'Heathers']), F.place('tom', [P('Tom Hanks')], ['Tom and Jerry']), F.place('tom', [P('Tom Nobody', 3)], ['Tom and Jerry']), F.place('tom hanks', [P('Tom Hanks')], ['Tom Hanks: a film']), F.place('fox', [P('Megan Fox')], ['Fox News']), F.place('x', [], [])].join(),
+      place: [F.place('ida h', [P('Ida Holt')], ['Heat']), F.place('heat', [P('Heather G')], ['Heat', 'Heathers']), F.place('tom', [P('Tom Hanks')], ['Tom and Jerry']), F.place('tom', [P('Tom Nobody', 3)], ['Tom and Jerry']), F.place('tom hanks', [P('Tom Hanks')], ['Tom Hanks: a film']), F.place('fox', [P('Megan Fox')], ['Fox News']), F.place('x', [], []), F.place('ed wood', [P('Ed Wood')], ['Ed Wood']), F.place('ed wood', [P('Ed Wood', 3)], ['Ed Wood'])].join(),
       titles: F.fromTitles('ida', [{ name: 'A', cast: ['Ida Holt', 'Bo'] }, { name: 'B', cast: ['Ida Holt'], director: ['Ida Lind'] }]).map((x) => `${x.name}/${x.job}/${x.known}`).join(' '),
       bad: F.rank('tom', undefined).length + F.fromTitles('tom', undefined).length + F.fromTitles('tom', [{ name: 'A' }]).length,
     };
@@ -37,7 +37,7 @@ async function rules(p) {
   check('the whole name typed goes before a better known one', r.whole === 'Chris Evan,Chris Evans', r.whole);
   check('left out: twice the same, nothing to tell them by, adult, another name', r.out === 'Tom Hanks', r.out);
   check('by another name: one famous one, if nobody has it', r.alias === 'Dwayne JohnsonTom Hanks' && !r.one, `${r.alias} ${r.one}`);
-  check('where they stand', r.place === 'first,last,mid,last,first,mid,', r.place);
+  check('where they stand', r.place === 'first,last,mid,last,first,mid,,mid,last', r.place);
   check('without a key: those the titles name', r.titles === 'Ida Holt/Actor/A,B Ida Lind/Director/B', r.titles); check('nothing in, nothing out', r.bad === 0);
 }
 async function run(b, app) {
@@ -83,11 +83,13 @@ async function run(b, app) {
     await ev(async () => (await import('/tv/js/state.js')).emit('nba')); await shot('keys'); check('a redraw leaves the keyboard there', await on() === 'Ida Lindqvist'); await p.keyboard.press('ArrowDown'); check('Down again: the next one', /^Ida/.test(await on()) && await on() !== 'Ida Lindqvist', await on()); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); check('Up: back in the field', await on() === 'sr-q', await on());
   }
   await type('lin'); await shot('many'); const f = await faces(), h = await heads();
-  check('a name in titles too: a row over the films', f.length > 5 && h.indexOf('Actors') < h.indexOf('Films'), `${h} :: ${f.length}`);
+  check('a name in titles too: people over the films', f.length > (app === 'phone' ? 2 : 5) && h.indexOf('Actors') < h.indexOf('Films'), `${h} :: ${f.length}`);
   check('nothing wider than the window', await ev(() => document.documentElement.scrollWidth <= innerWidth));
   if (await p.$(`${S} [data-act="all"]`)) { await press(`${S} [data-act="all"]`); await shot('all'); if (app === 'desktop') check('See all keeps the keyboard on it', await ev(() => document.activeElement.dataset.act) === 'all'); check('See all: everybody as rows', await ev((s) => document.querySelectorAll(`${s} .sr-who .sr-row`).length > 5 && !document.querySelector(`${s} .sr-who .cards`), S)); await press(`${S} [data-act="all"]`); } else check('See all', false);
+  if (app === 'desktop') {
   await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollTo({ left: 90, behavior: 'instant' }), S); await ev(async () => (await import('/tv/js/state.js')).emit('nba')); await p.waitForTimeout(300);
-  check('a redraw leaves the row where he moved it', app === 'desktop' || await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollLeft, S) === 90);
+  check('a redraw leaves the row where he moved it', await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollLeft, S) === 90);
+  }
   if (app === 'desktop') {   // (the mouse: an arrow where there is more)
     await p.setViewportSize({ width: 1000, height: 800 }); await p.hover(`${S} .sr-who .pp`); await p.waitForTimeout(300);
     const at0 = await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollLeft, S); await p.click(`${S} .sr-who .ra.r`); await p.waitForTimeout(700);
@@ -96,7 +98,7 @@ async function run(b, app) {
   // slow answers: once the row stands it doesn't move
   await fetch(`${H}/_tmdb/slow?ms=900`); await p.fill('#sr-q', 'hol'); const top1 = () => ev((s) => { const r = document.querySelector(`${s} .sr-res [data-t]`); return r ? Math.round(r.getBoundingClientRect().top) : 0; }, S);
   await wait((s) => document.querySelector(`${s} .sr-res [data-t]`), S); const y0 = await top1(); check('films first, the people still on their way: said beside the heading', /Looking for actors/.test(await heads()), await heads());
-  await wait((s) => document.querySelector(`${s} [data-act="late"]`), S); await fetch(`${H}/_tmdb/reset`); await p.waitForTimeout(400); await shot('late'); check('people who come late push nothing down: a button', await top1() === y0 && /Show /.test(await heads()), `${y0} ${await top1()} ${await heads()}`);
+  await wait((s) => document.querySelector(`${s} [data-act="late"]`), S); await fetch(`${H}/_tmdb/reset`); await p.waitForTimeout(400); await shot('late'); check('people who come late push nothing down: a button', await top1() === y0 && /more|actors and directors|Ho/.test(await heads()), `${y0} ${await top1()} ${await heads()}`);
   await press(`${S} [data-act="late"]`); await p.waitForTimeout(300); check('… which shows them', (await faces()).length > 0 && /Actors and directors|Top result/.test(await heads()), await heads());
   await ui('push', 'account'); await p.waitForTimeout(300); await ui('back'); await p.waitForTimeout(500); await type(''); await ev((s) => document.querySelector(`${s} .sr-pop .cards`).scrollTo({ left: 200, behavior: 'instant' }), S); await ev(async () => (await import('/tv/js/state.js')).emit('nba')); await p.waitForTimeout(200); check('the popular row stays where he moved it', await ev((s) => document.querySelector(`${s} .sr-pop .cards`).scrollLeft, S) === 200);
   await type('glacier'); if (app === 'desktop') { await ev((s) => [...document.querySelectorAll(`${s} [data-t]`)].at(-1).focus(), S); const id = await ev(() => document.activeElement.dataset.id); await ev(async () => (await import('/tv/js/state.js')).emit('nba')); check('two films of one name: the keyboard stays on the same one', await ev(() => document.activeElement.dataset.id) === id, id); }

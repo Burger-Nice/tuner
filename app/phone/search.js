@@ -79,10 +79,10 @@ function whoRow(ppl, names) {
     if (!ppl.again && stand.at !== 'last' && seen.q === s && Date.now() - seen.at > 1000) stand.at = 'late';
   }
   if (stand.at === 'late') return '';
-  const top = stand.at === 'first', from = top ? 1 : 0, rest = faces.slice(from), role = (p) => [!PC && p.job === 'Actor' && p.known[0] ? '' : p.job, p.known[0]].filter(Boolean).join('\n');   // (on the phone an actor's title has both lines)
-  // (more than a few: a row of faces, or all of them as rows once he asks)
+  const top = stand.at === 'first', from = top ? 1 : 0, rest = faces.slice(from), role = (p) => [p.job, p.known[0]].filter(Boolean).join('\n');
+  // (more than a few: a row of faces on Windows, the first three on the phone; all of them as rows once he asks)
   const few = rest.length <= 3, open = !few && all === s, fits = PC && (innerWidth - 80) / 200 >= rest.length;
-  const more = few || open ? `<div class="sr-g">${rest.map((p, i) => rowOf(p, i + from)).join('')}</div>${open && rest.length > 8 ? '<div class="sr-less"><button class="ghost sm" data-act="all">Show fewer</button></div>' : ''}` : `<div class="cards pp-row">${rest.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i + from)).join('')}</div>`;
+  const more = few || open || !PC ? `<div class="sr-g">${(few || open ? rest : rest.slice(0, 3)).map((p, i) => rowOf(p, i + from)).join('')}</div>${open && rest.length > (PC ? 18 : 8) ? '<div class="sr-less"><button class="ghost sm" data-act="all">Show fewer</button></div>' : ''}` : `<div class="cards pp-row">${rest.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i + from)).join('')}</div>`;
   return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${rest.length ? `<div class="sec-h">${top ? 'More actors and directors' : 'Actors and directors'}${few ? '' : `<small>${rest.length}</small><span class="sp"></span>${fits ? '' : `<button class="more" data-act="all">${open ? 'Show fewer' : 'See all'}</button>`}`}</div>${more}` : ''}</div>`;
 }
 // Nothing at all: what kept people from being looked up when that may be why, else the spelling
@@ -116,7 +116,7 @@ function drawRes() {
   const ti = titles.map((m, i) => (i === ti0 ? '' : filmOf(m, `data-t="${i}"`))).join('');
   const games = gs.length ? `<div class="sr-sec"><div class="sec-h">Games</div><div class="nb-grid">${gs.map((g) => gameCard(g)).join('')}</div></div>` : '';
   if (ti && seen.q !== q.trim()) seen = { q: q.trim(), at: Date.now() };
-  const tell = stand.at === 'late' && faces.length ? `<button class="more sr-late" data-act="late">Show ${faces.length === 1 ? esc(faces[0].name) : `${faces.length} people`}</button>` : ti && ppl.asking && !ppl.failed && !faces.length ? '<small>Looking for actors…</small>' : '';
+  const tell = stand.at === 'late' && faces.length ? `<span class="sp"></span><button class="more sr-late" data-act="late">${faceOf(faces[0])}<span class="ellipsis">${esc(F.summary(faces, stand.to === 'first'))}</span></button>` : ti && ppl.asking && !ppl.failed && !faces.length ? '<span class="sp"></span><small>Looking for actors…</small>' : '';
   box.innerHTML = `${live ? '' : best}${at === 'first' ? who : ''}${games}${live ? best : ''}
     ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div><div class="sr-g">${ch}</div></div>` : ''}
     ${at === 'mid' ? who : ''}

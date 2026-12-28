@@ -30,7 +30,7 @@ let el, q = '', keptAt = 0, res = null;
 // tab that opened it scoped (Back from the keyboard returns there)
 let scope = 'all', from = null;
 const SCOPES = [['all', 'All'], ['movie', 'Movies'], ['series', 'Series'], ['who', 'People'], ['live', 'Channels']];
-const PH = { get all() { return !noProvider() ? 'Films, series, actors, channels' : anyStreamAddon() ? 'Search teams, films, actors' : WORDS.searchNone[1]; }, movie: 'Search movies', series: 'Search series', who: 'Search actors, directors', live: 'Search channels' };
+const PH = { get all() { return !noProvider() ? 'Movies, series, actors, channels' : anyStreamAddon() ? 'Search teams, films, actors' : WORDS.searchNone[1]; }, movie: 'Search movies', series: 'Search series', who: 'Search actors, directors', live: 'Search channels' };
 // From add-ons (design/ui-v1/addons/SPEC.md 6): every enabled catalog with a search extra, after 3 letters and a 600 ms
 // pause, one request each. { q, asks: [{ a, c, state: 'asking' | 'done' | 'failed', metas }], items }
 let ads = null, adT = 0;
@@ -114,14 +114,14 @@ function results() {
   const many = (k) => (n[k] >= 100 ? '99+' : String(n[k]));
   // the chips: what the results show (◀ ▶ on them; Down goes into the list)
   const askedAll = !ppl.asking && !F.trouble(ppl);   // (a count only of people that were looked up)
-  const chips = `<div class="chips s-scope" data-row data-exit>${SCOPES.map(([k, l]) => `<span class="chip fx${k === scope ? ' sel' : n[k] === 0 ? ' nil' : ''}" tabindex="-1" data-scope="${k}">${l}${k === 'all' || (k === 'who' && !n.who && !askedAll) ? '' : `<small>${many(k)}</small>`}</span>`).join('')}</div>`;
+  const chips = `<div class="chips s-scope" data-row data-exit>${SCOPES.map(([k, l]) => `<span class="chip fx${k === scope ? ' sel' : n[k] === 0 && (k !== 'who' || askedAll) ? ' nil' : ''}" tabindex="-1" data-scope="${k}">${l}${k === 'who' && ppl.asking && !n.who ? SPIN : k === 'all' || (k === 'who' && !n.who && !askedAll) ? '' : `<small>${many(k)}</small>`}</span>`).join('')}</div>`;
   // (no poster: the title's initials on a lighter tile, never an empty gap)
   const noArt = (t, px) => `<div class="art" style="background:var(--a-surface-3);display:grid;place-items:center;color:var(--a-text-2);font:700 ${px}px/1 var(--a-font-display)">${esc(initials(t.name || ''))}</div>`;
   const mini = (t) => `<div class="mini2" style="height:40px;width:28px">${t.poster ? `<div class="art"><img src="${esc(sized(t.poster, 92))}" alt=""></div>` : noArt(t, 11)}</div>`;
   const titleRow = (t) => `<div class="rrow fx" tabindex="-1" data-res="t:${t.kind}:${t.id}">${mini(t)}<div class="grow" style="min-width:0"><div class="t-sub ellipsis">${esc(t.name)}</div><div class="t-cap">${t.kind === 'movie' ? 'Movie' : 'Series'}${t.year ? dot + esc(t.year) : ''}${t._genres?.[0] ? dot + esc(t._genres[0]) : ''}</div></div></div>`;
   const progRow = ({ ch, p }) => `<div class="rrow fx" tabindex="-1" data-res="c:${ch.id}">${logo(ch.logo, chName(ch), 'sm')}<div class="grow" style="min-width:0"><div class="t-sub ellipsis">${esc(programmeView(ch, p).title)}</div><div class="t-cap ellipsis">${esc(chName(ch))}${dot}${hm(p.start)} to ${hm(p.end)}</div></div></div>`;
   const chRow = (ch) => `<div class="rrow fx" tabindex="-1" data-res="c:${ch.id}">${logo(ch.logo, chName(ch), 'sm')}<div class="grow" style="min-width:0"><div class="t-sub ellipsis">${esc(chName(ch))}</div><div class="t-cap">Channel ${ch.num}</div></div></div>`;
-  const moreRow = (k, label) => `<div class="rrow fx s-more" tabindex="-1" data-scope="${k}"><span class="grow t-sub">${label}</span>${ic('chevR')}</div>`;
+  const moreRow = (k, label, seen) => `<div class="rrow fx s-more" tabindex="-1" data-scope="${k}"${seen ? ` data-seen="${seen}"` : ''}><span class="grow t-sub">${label}</span>${ic('chevR')}</div>`;
   const head = (t, top = 14) => `<div class="t-label" style="margin:${top}px 0 8px">${t}</div>`;
   const waiting = (scope === 'live' ? [] : scope === 'all' ? ['movie', 'series'] : [scope]).filter((k) => !catalog[k]);
   const none = (what) => waiting.length ? `<div class="state" style="margin-top:34px;width:340px"><div class="ico">${waiting.some((k) => bigLoad.failed[k]) ? ic('wifiOff') : SPIN}</div><b>${waiting.some((k) => bigLoad.failed[k]) ? `${waiting.length > 1 ? 'Movies and series' : waiting[0] === 'movie' ? 'Movies' : 'Series'} didn’t load` : `Looking through ${waiting.length > 1 ? 'movies and series' : waiting[0] === 'movie' ? 'movies' : 'series'}…`}</b><p>${waiting.some((k) => bigLoad.failed[k]) ? 'The provider didn’t answer. Search again in a moment.' : 'Results show as soon as the list is here.'}</p></div>`
@@ -129,7 +129,7 @@ function results() {
     : `<div class="state" style="margin-top:34px"><div class="ico">${ic('search')}</div><b style="overflow-wrap:anywhere">No ${what} for “${esc(q.length > 24 ? q.slice(0, 23) + '…' : q)}”</b><p>Check the spelling, or try fewer letters.</p><div data-row class="s-none" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">${scope !== 'all' ? '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="clear">Clear</span></div></div>`;
   // people that couldn't be looked up: why, and what helps
   const noPeople = () => {
-    const [b, t, btn] = F.why(q.trim(), ppl, scope === 'all'), tr = btn && F.trouble(ppl);
+    const [b, t0, btn] = F.why(q.trim(), ppl, scope === 'all'), tr = btn && F.trouble(ppl), t = t0.replace('No films', 'No movies');   // (the TV's word)
     return `<div class="state s-why" style="margin-top:34px;width:340px"><div class="ico">${ppl.asking ? SPIN : ic(tr ? 'user' : 'search')}</div><b style="overflow-wrap:anywhere">${esc(b)}</b><p>${esc(t)}</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${btn ? `<span class="btn sm fx" tabindex="-1" data-act="${tr === 'failed' ? 'askppl' : 'addkey'}">${btn}</span>` : ''}${scope === 'who' && n.movie + n.series + n.live ? '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>' : '<span class="btn2 sm fx" tabindex="-1" data-act="clear">Clear</span>'}</div></div>`;
   };
   const start = chips + '<div data-col class="s-list">';
@@ -155,6 +155,8 @@ function results() {
   const names = [...res.movie, ...res.series, ...(ads?.items || [])].map((t) => t.name).concat(res.live.map(chName), onTv.map((o) => o.p.title));
   if (stand.q !== q) stand = { q, at: '', done: false };
   const adsOut = q.trim().length >= 3 && AD.searchCatalogs().length && (ads?.q !== q.trim() || ads.asks.some((x) => x.state === 'asking'));
+  // (he is already down in the results: nothing is put over them, the chip has the number)
+  if (!stand.done && ppl.list.length && !ppl.asking && !ppl.again && document.activeElement?.closest?.('.s-list')) stand = { q, at: '', done: true };
   if (!stand.done && ppl.list.length && !ppl.asking && (!adsOut || Date.now() > late)) stand = { q, at: F.place(q, ppl.list, names), done: !waiting.length };
   const at = stand.at, star = at === 'first' ? ppl.list[0] : null;   // (it is them he means: they are the top result)
   const top = star ? null : res.movie[0] || res.series[0] || null;
@@ -162,7 +164,7 @@ function results() {
   // (called exactly what he typed, and nothing from the provider: an add-on's title is the top result)
   const adTop = !star && !top ? (ads?.items || []).find((m) => F.fold(m.name) === F.fold(q)) : null;
   const note = F.note(q, ppl, names), act = F.trouble(ppl) === 'failed' ? 'askppl' : 'addkey';
-  const rest = at ? ppl.list.filter((p) => p !== star) : [], few = rest.length <= 3 ? 3 : 2, who = () => (rest.length ? head(star ? 'More actors and directors' : 'Actors and directors', at === 'last' && adb ? 22 : html === start ? 4 : 14) + rest.slice(0, few).map(personRow).join('') + (rest.length > few ? moreRow('who', `All ${ppl.list.length} people`) : '')
+  const rest = at ? ppl.list.filter((p) => p !== star) : [], few = rest.length <= 3 ? 3 : 2, who = () => (rest.length ? head(star ? 'More actors and directors' : 'Actors and directors', at === 'last' && adb ? 22 : html === start ? 4 : 14) + rest.slice(0, few).map(personRow).join('') + (rest.length > few ? moreRow('who', `All ${ppl.list.length} people`, few + (star ? 1 : 0)) : '')
     : note ? `<div class="rrow fx s-more s-note" tabindex="-1" data-act="${act}" style="margin-top:14px"><span class="grow t-cap ellipsis">${note[0]}</span><span class="btn2 sm">${note[1]}</span></div>` : '');
   if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb && ((ppl.asking && !ppl.failed) || (q.trim().length >= 3 && ads?.q !== q.trim() && AD.searchCatalogs().length))) return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${SPIN}</div><b>Looking…</b></div>`;
   if (star) html += `${head('Top result', 4)}<div class="rrow fx" tabindex="-1" data-res="${esc(pid(star))}" style="height:84px">${faceOf(star, true)}<div class="grow" style="min-width:0"><div class="t-sub ellipsis" style="font-size:18px;line-height:24px">${esc(star.name)}</div><div class="t-cap ellipsis">${known(star, 34)}</div></div><span class="btn sm">Open</span></div>`;
@@ -179,12 +181,10 @@ function results() {
     html += chans.filter((c) => !onTv.some((o) => o.ch === c)).slice(0, 2).map(chRow).join('');
   }
   if (!top && !onTv.length && !chans.length && !adb && ppl.list.length && !at) return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${SPIN}</div><b>Looking…</b></div>`;
-  const low = note && (top || adTop);   // (what he typed was found: the line doesn't stand in the way)
-  if ((at !== 'last' || note) && !low) html += who();
+  if (at !== 'last' || note) html += who();
   const mv = res.movie.filter((t) => t !== top), sr = res.series.filter((t) => t !== top);
   if (mv.length) html += head('Movies') + mv.slice(0, 5).map(titleRow).join('') + (res.movie.length > 6 ? moreRow('movie', `All ${many('movie')} movies`) : '');
   if (sr.length) html += head('Series') + sr.slice(0, 3).map(titleRow).join('') + (res.series.length > 4 ? moreRow('series', `All ${many('series')} series`) : '');
-  if (low) html += who();
   return html + adb + (at === 'last' && !note ? who() : '') + '</div>';
 }
 function suggestions() {
@@ -274,14 +274,14 @@ function openRes(v) {
   else openDetail(t);
 }
 
-// a chip (or "All 64 movies"): the list for it, focus on its chip
-function setScope(k) {
+// a chip (or "All 64 movies"): the list for it, focus on its chip; from "All 11 people", on the first of those he hasn't seen
+function setScope(k, seen = 0) {
   if (!SCOPES.some(([x]) => x === k)) return;
   scope = k;
   fromNote = false;
   draw();
   el.querySelector('[data-right] .s-in').style.transform = '';
-  focus(el.querySelector(`[data-right] [data-scope="${k}"].chip`));
+  focus((seen && el.querySelectorAll('.s-list .rrow')[seen]) || el.querySelector(`[data-right] [data-scope="${k}"].chip`));
 }
 const KB = `<div class="kb" data-grid data-cols="6" data-exit>${KEYS.map((k) => `<span class="key fx" tabindex="-1" data-key="${k}">${k}</span>`).join('')}</div>
     <div class="kbrow" data-row data-exit><span class="key wide fx" tabindex="-1" data-key=" ">Space</span><span class="key wide fx" tabindex="-1" data-key="del">Delete</span><span class="key wide fx" tabindex="-1" data-key="clr">Clear</span></div>`;
@@ -299,7 +299,7 @@ export default {
       const r = e.target.closest('[data-recent]'); if (r) { q = r.dataset.recent; askAddons(); people.ask(q); draw(); return; }
       const w = e.target.closest('[data-rwho]'); if (w) { const p = store.get(recentKey, []).find((x) => x.name && String(x.tmdb || x.name) === w.dataset.rwho); if (p) { openPerson(p); remember(p); } return; }
       const sc = e.target.closest('[data-scope]');
-      if (sc) { setScope(sc.dataset.scope); return; }
+      if (sc) { setScope(sc.dataset.scope, +sc.dataset.seen || 0); return; }
       const x = e.target.closest('[data-res]'); if (x) return openRes(x.dataset.res);
       const p = e.target.closest('.pc'); if (p) { const t = trending()[+String(p.dataset.i).replace('tr', '')]; if (t) openDetail(t); return; }
       if (e.target.closest('[data-act="addons"]')) return addWays(() => { if (current() === 'search') draw(); });

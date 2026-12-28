@@ -50,7 +50,7 @@ export function fromTitles(q, titles) {
 export function place(q, list, names) {
   const p = list[0], f = fold(q);
   if (!p) return '';
-  if (names.some((n) => fold(n) === f)) return 'last';
+  if (names.some((n) => fold(n) === f)) return twoWords(q) && fold(p.name) === f && !(p.votes < KNOWN) ? 'mid' : 'last';   // (a film by someone's whole name: the film, then them, then the rest)
   if (twoWords(q) && fold(p.name) === f) return 'first';
   if (!p.alias && !names.some((n) => matches(q, n))) return 'first';
   return p.tmdb && p.votes < KNOWN ? 'last' : 'mid';
@@ -61,6 +61,8 @@ export const byName = (q, l) => [...l.filter((m) => matches(q, m.name)), ...l.fi
 export const titles = (p, room = 99) => p.known.filter((_, i) => !i || p.known.slice(0, i + 1).join(', ').length <= room).join(', ');
 /** "Actor · Heat, The Departed" */
 export const line = (p, room) => [p.job, titles(p, room)].filter(Boolean).join(' · ');
+/** The people in a few words, for where there is only one line: "Ida Holt and 3 more" when one stands out, else how many */
+export const summary = (l, one) => (l.length === 1 ? l[0].name : one ? `${l[0].name} and ${l.length - 1} more` : `${l.length} actors and directors`);
 export const toPerson = (p) => ({ tmdb: p.tmdb, name: p.name, photo: p.photo });
 async function ask(q) {
   const page = (n) => TM.get('/search/person', { query: q, include_adult: false, language: 'en-US', page: n }, { ttl: DAY });
