@@ -246,7 +246,7 @@ final class BreakMode {
             note = new LinearLayout(a);
             note.setOrientation(LinearLayout.VERTICAL);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.dp(BW), -2, Gravity.TOP | Gravity.LEFT);
-            lp.setMargins(Ui.dp(X), Ui.dp(Y + BH + 8), 0, 0);
+            lp.setMargins(Ui.dp(X), Ui.dp(Y + BH + 6), 0, 0);
             ((FrameLayout) picture.getParent()).addView(note, ((FrameLayout) picture.getParent()).indexOfChild(picture) + 1, lp);
         }
         Espn.Play now = a.breakAt().stop;
@@ -266,21 +266,16 @@ final class BreakMode {
         noteNow = all;
         note.removeAllViews();
         int[] c = shown ? tellApart(aw, hm) : null;
-        // the stop's name, and at the end of its line why it is quiet and that nothing has to be done
-        LinearLayout first = row();
-        first.addView(high(Ui.line(a, name, name.length() > 18 ? 23 : 28, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(0, -1, 1));
-        LinearLayout quiet = new LinearLayout(a), on = row();
-        quiet.setOrientation(LinearLayout.VERTICAL);
-        quiet.setGravity(Gravity.END);
+        // the stop's name, and under it why it is quiet and that nothing has to be done
+        note.addView(high(Ui.line(a, name, name.length() > 26 ? 23 : 28, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-1, Ui.dp(35)));
+        LinearLayout quiet = row();
         boolean silent = "silent".equals(mode);
-        on.addView(Ui.iconView(a, silent ? "mute" : "audioDown", Ui.T1, 17));
-        TextView why = Ui.line(a, silent ? "Sound off for the ads" : "Sound down for the ads", 14, Ui.T1, Ui.inter600);
-        why.setPadding(Ui.dp(6), 0, 0, 0);
-        on.addView(why);
-        quiet.addView(on, new LinearLayout.LayoutParams(-2, Ui.dp(19)));
-        quiet.addView(Ui.line(a, "The game returns by itself", 14, Ui.T2, Ui.inter500), new LinearLayout.LayoutParams(-2, Ui.dp(19)));
-        first.addView(quiet);
-        note.addView(first, new LinearLayout.LayoutParams(-1, Ui.dp(38)));
+        quiet.addView(Ui.iconView(a, silent ? "mute" : "audioDown", Ui.T1, 19));
+        TextView why = Ui.line(a, silent ? "Sound off for the ads" : "Sound down for the ads", 15, Ui.T1, Ui.inter600);
+        why.setPadding(Ui.dp(7), 0, 0, 0);
+        quiet.addView(why);
+        quiet.addView(Ui.line(a, "  ·  The game returns by itself", 15, Ui.T2, Ui.inter500));
+        note.addView(quiet, new LinearLayout.LayoutParams(-1, Ui.dp(21)));
         // what each side scored since the stop before, and who scored it: each under its own heading
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*?\\d–\\d+) (.*)$").matcher(run);
         if (m.matches()) {
@@ -288,7 +283,7 @@ final class BreakMode {
             left.setOrientation(LinearLayout.VERTICAL);
             right.setOrientation(LinearLayout.VERTICAL);
             left.addView(Ui.line(a, m.group(2).substring(0, 1).toUpperCase(java.util.Locale.ROOT) + m.group(2).substring(1), 14, Ui.T2, Ui.inter600), new LinearLayout.LayoutParams(-2, Ui.dp(19)));
-            left.addView(high(Ui.line(a, m.group(1), 22, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-2, Ui.dp(29)));
+            left.addView(high(Ui.line(a, m.group(1), 20, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-2, Ui.dp(26)));
             int room = 28;   // (letters: a third name only where it fits)
             for (String[] w : who) {
                 String last = w[0].replaceFirst("^\\S\\. ", "");
@@ -304,28 +299,25 @@ final class BreakMode {
                 names.addView(n);
             }
             right.addView(Ui.line(a, "Top scorers " + (m.group(2).startsWith("since") ? "since then" : m.group(2)), 14, Ui.T2, Ui.inter600), new LinearLayout.LayoutParams(-2, Ui.dp(19)));
-            right.addView(names, new LinearLayout.LayoutParams(-2, Ui.dp(29)));
+            right.addView(names, new LinearLayout.LayoutParams(-2, Ui.dp(26)));
             l.addView(left);
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
             rp.setMarginStart(Ui.dp(26));
             if (names.getChildCount() > 0) l.addView(right, rp);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(48));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(45));
             lp.topMargin = Ui.dp(10);
             note.addView(l, lp);
         }
         if (lead != null) {
             String A = aw.optString("abbr"), H = hm.optString("abbr");
-            int by = lead.now();
             LinearLayout l = row();
-            l.addView(Ui.line(a, "The lead  ", 15, Ui.T2, Ui.inter600));
-            l.addView(by == 0 ? Ui.line(a, "level", 15, Ui.T1, Ui.inter700) : inked(by > 0 ? A : H, " by " + Math.abs(by), by > 0 ? c[0] : c[1]), new LinearLayout.LayoutParams(0, -2, 1));
-            l.addView(Ui.line(a, "Biggest lead  ", 15, Ui.T2, Ui.inter600));
+            l.addView(Ui.line(a, "Biggest lead   ", 14, Ui.T2, Ui.inter600));
             l.addView(inked(A, " " + lead.away + "   ", c[0]));
             l.addView(inked(H, " " + lead.home, c[1]));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(22));
-            lp.topMargin = Ui.dp(12);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(21));
+            lp.topMargin = Ui.dp(8);
             note.addView(l, lp);
-            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(61)));
+            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(62)));
         }
     }
     /** A team's letters in the colour its side of the graph has, then the rest. */
@@ -344,13 +336,13 @@ final class BreakMode {
         private final BreakWatch.Lead l; private final int up, down;
         Graph(android.content.Context c, BreakWatch.Lead l, int up, int down) { super(c); this.l = l; this.up = up; this.down = down; }
         @Override protected void onDraw(android.graphics.Canvas cv) {
-            float w = getWidth(), h = getHeight() - Ui.dp(17), top = Math.max(l.away, 4) * 1.1f, all = top + Math.max(l.home, 4) * 1.1f, zero = h * top / all, end = Math.max(1, l.end);
+            float full = getWidth(), w = full - Ui.dp(12), h = getHeight() - Ui.dp(17), top = Math.max(l.away, 4) * 1.1f, all = top + Math.max(l.home, 4) * 1.1f, zero = h * top / all, end = Math.max(1, l.end);
             android.graphics.Path clip = new android.graphics.Path();
-            clip.addRoundRect(0, 0, w, h, Ui.dp(6), Ui.dp(6), android.graphics.Path.Direction.CW);
+            clip.addRoundRect(0, 0, full, h, Ui.dp(6), Ui.dp(6), android.graphics.Path.Direction.CW);
             cv.save();
             cv.clipPath(clip);
             p.setColor(0x10FFFFFF);
-            cv.drawRect(0, 0, w, h, p);
+            cv.drawRect(0, 0, full, h, p);
             for (int i = 0; i < l.pts.size(); i++) {
                 int d = l.pts.get(i)[1];
                 float x0 = l.pts.get(i)[0] / end * w, x1 = i + 1 < l.pts.size() ? l.pts.get(i + 1)[0] / end * w : w, y = h * (top - d) / all;
@@ -361,12 +353,12 @@ final class BreakMode {
             }
             p.setAntiAlias(true);
             p.setColor(0xC0FFFFFF);
-            cv.drawRect(0, zero, w, zero + Math.max(1, Ui.dp(.5f)), p);
+            cv.drawRect(0, zero, full, zero + Math.max(1, Ui.dp(.5f)), p);
             p.setColor(0x40FFFFFF);
             for (int n = 1; BreakWatch.endOf(n) < l.end - 30; n++) { float x = BreakWatch.endOf(n) / end * w; cv.drawRect(x, 0, x + Math.max(1, Ui.dp(.5f)), h, p); }
             cv.restore();
             p.setColor(Ui.T1);   // (now)
-            cv.drawCircle(w - Ui.dp(4), h * (top - l.now()) / all, Ui.dp(4), p);
+            cv.drawCircle(w, h * (top - l.now()) / all, Ui.dp(4), p);
             p.setColor(Ui.T2); p.setTypeface(Ui.inter600); p.setTextSize(Ui.dp(14));
             for (int n = 0; BreakWatch.endOf(n) < l.end - 120; n++) cv.drawText(n < 4 ? "Q" + (n + 1) : n < 5 ? "OT" : (n - 3) + "OT", BreakWatch.endOf(n) / end * w, getHeight() - Ui.dp(2), p);
         }
