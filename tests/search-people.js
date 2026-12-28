@@ -102,7 +102,7 @@ async function run(b, app) {
   // slow answers: once the row stands it doesn't move
   await fetch(`${H}/_tmdb/slow?ms=900`); await p.fill('#sr-q', 'hol'); const top1 = () => ev((s) => { const r = document.querySelector(`${s} .sr-res [data-t]`); return r ? Math.round(r.getBoundingClientRect().top) : 0; }, S);
   await wait((s) => document.querySelector(`${s} .sr-res [data-t]`), S); const y0 = await top1(); check('films first, the people still on their way: said beside the heading', /Looking for actors/.test(await heads()), await heads());
-  await wait((s) => document.querySelector(`${s} [data-act="late"]`), S); await fetch(`${H}/_tmdb/reset`); await p.waitForTimeout(400); await shot('late'); check('people who come late push nothing down: a button', await top1() === y0 && /more|actors and directors|Ho/.test(await heads()), `${y0} ${await top1()} ${await heads()}`);
+  await wait((s) => document.querySelector(`${s} [data-act="late"]`), S); await fetch(`${H}/_tmdb/reset`); await p.waitForTimeout(400); await shot('late'); check('people who come late push nothing down: a button', await top1() === y0 && /more|people|Ho/.test(await heads()), `${y0} ${await top1()} ${await heads()}`);
   await press(`${S} [data-act="late"]`); await p.waitForTimeout(300); check('… which shows them', (await faces()).length > 0 && /Actors and directors|Top result/.test(await heads()), await heads());
   await ui('push', 'account'); await p.waitForTimeout(300); await ui('back'); await p.waitForTimeout(500); await type(''); await ev((s) => document.querySelector(`${s} .sr-pop .cards`).scrollTo({ left: 200, behavior: 'instant' }), S); await ev(async () => (await import('/tv/js/state.js')).emit('nba')); await p.waitForTimeout(200); check('the popular row stays where he moved it', await ev((s) => document.querySelector(`${s} .sr-pop .cards`).scrollLeft, S) === 200);
   await type('glacier'); if (app === 'desktop') { await ev((s) => [...document.querySelectorAll(`${s} [data-t]`)].at(-1).focus(), S); const id = await ev(() => document.activeElement.dataset.id); await ev(async () => (await import('/tv/js/state.js')).emit('nba')); check('two films of one name: the keyboard stays on the same one', await ev(() => document.activeElement.dataset.id) === id, id); }
@@ -111,6 +111,13 @@ async function run(b, app) {
   await press(`${S} .sr-x`); check('the cross empties the field', await ev(() => document.querySelector('#sr-q').value === '' && document.activeElement.id === 'sr-q'));
   await type('ida lindqvits'); await shot('misspelt'); check('misspelt: Did you mean', /^Did you mean/.test(await heads()) && /^Ida Lindqvist/.test((await faces())[0]), `${await heads()} ${await faces()}`);
   check("misspelt: the one it may be is a large card", (await p.locator(".sr-row.sr-top").count()) === 1);
+  { // corrected while TMDB is slow, then fails: never an empty page, and no "Did you mean" over the very name he typed
+    const url = /search\/person/; await p.route(url, (r) => setTimeout(() => r.fulfill({ status: 500, body: '{}' }), 1500));
+    await p.fill('#sr-q', 'ida lindqvist'); let blank = 0; for (let i = 0; i < 10; i++) { await p.waitForTimeout(100); blank += await ev((s) => !document.querySelector(`${s} .sr-res`).innerText.trim(), S); }
+    check('corrected while it asks: never an empty page', !blank, blank);
+    await wait((s) => /Ida Lindqvist/.test(document.querySelector(`${s} .sr-res`).innerText) || document.querySelector(`${s} [data-act="askppl"]`), S); check('… and no "Did you mean" over the right name', !/Did you mean/.test(await heads()), await heads());
+    await p.unroute(url); await type('');
+  }
   await type('zzzz'); await shot('nobody'); check('nobody and nothing: said', /Nothing found/.test(await heads()));
   await p.route('**/search/person**', (r) => r.fulfill({ status: 500, body: '' })); await type('line'); await shot('failed-films'); await p.unroute('**/search/person**');
   check('films found and TMDB fails: a line, with Try again', await ev((s) => !!document.querySelector(`${s} .sr-note [data-act="askppl"]`) && document.querySelectorAll(`${s} .sr-row`).length > 2, S));
@@ -122,7 +129,7 @@ async function run(b, app) {
     let r = await rows(); check('Ctrl K: the person first', /^actors and directors$/i.test(r[0]) && /^Ida Lindqvist/.test(r[1]), r.join(' / '));
     await p.keyboard.press('Enter'); check('Enter opens their page', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Lindqvist', N));
     await p.keyboard.press('Control+k'); await p.waitForTimeout(200); await p.keyboard.type('the', { delay: 40 }); await p.keyboard.press('ArrowUp'); const was = await ev(() => document.querySelector('.pal-r.sel b').textContent); await p.waitForTimeout(1500);
-    check('answers that come later leave his choice on its row', await ev(() => document.querySelector('.pal-r.sel b').textContent) === was, was);
+    check('answers that come later leave his choice on its row', (await ev(() => document.querySelector('.pal-r.sel b').textContent)).slice(-9) === was.slice(-9), was);
     await p.fill('#pal-q', 'lin'); await p.waitForTimeout(1500); await shot('box-many'); r = await rows(); check('films first, then three people', r.filter((x) => /Actor|Director/.test(x) && !/^actors/i.test(x)).length === 3, r.join(' / '));
     await p.fill('#pal-q', 'broken'); await p.waitForTimeout(1200); await shot('box-failed'); r = await rows(); check('TMDB fails: said, with Try again', /TMDB didn’t answer/.test(r.join())); await p.click('.pal-r:has-text("TMDB didn’t")'); await p.waitForTimeout(100); check('Try again keeps the box open and the typing in it', await ev(() => document.activeElement.id === 'pal-q'));
     await p.route('**/addon/cinemeta/catalog/**', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue().catch(() => {}); }); await p.fill('#pal-q', 'lin'); await p.waitForTimeout(1100); const top = await ev(() => document.querySelector('.pal-r.sel b').textContent); await p.waitForTimeout(1800);

@@ -91,7 +91,7 @@ function nothing(ppl) {
   if (F.fold(q).length < F.MIN && /\D/.test(q.trim())) return `<div class="note">Type a few more letters.</div>${missing()}`;   // (films and people are looked up from three)
   const why = F.trouble(ppl), bare = noProvider() && !anyStreamAddon();
   if (F.fold(q).length >= F.MIN && (why === 'failed' || (why === 'key' && !bare))) { const [b, t, btn] = F.why(q.trim(), ppl, true); return `<div class="state"><b>${esc(b)}</b><p>${esc(t)}</p><div class="st-btns"><button class="pill noicon" data-act="${why === 'failed' ? 'askppl' : 'addkey'}">${btn}</button></div></div>${missing()}`; }
-  return `<div class="state"><b>Nothing found for “${esc(F.short(q.trim()))}”</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}`;
+  return `<div class="state"><b>Nothing found for “${esc(F.short(q.trim()))}”</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}${PC ? '' : popular()}`;
 }
 function drawRes() {
   const box = el?.querySelector('.sr-res');
@@ -117,14 +117,14 @@ function drawRes() {
   const ti = titles.map((m, i) => (i === ti0 ? '' : filmOf(m, `data-t="${i}"`))).join('');
   const games = gs.length ? `<div class="sr-sec"><div class="sec-h">Games</div><div class="nb-grid">${gs.map((g) => gameCard(g)).join('')}</div></div>` : '';
   if (ti && seen.q !== q.trim()) seen = { q: q.trim(), at: Date.now() };
-  const tell = stand.at === 'late' && faces.length ? `${PC ? '' : '<span class="sp"></span>'}<button class="more sr-late" data-act="late">${faceOf(faces[0])}<span class="ellipsis">${esc(F.summary(faces, stand.to === 'first'))}</span></button>` : ti && ppl.asking && !ppl.failed && !faces.length ? `${PC ? '' : '<span class="sp"></span>'}<small>Looking for actors…</small>` : '';
+  const tell = stand.at === 'late' && faces.length ? `${PC ? '' : '<span class="sp"></span>'}<button class="more sr-late" data-act="late">${faceOf(faces[0])}<span class="ellipsis">${esc(PC || faces.length === 1 ? F.summary(faces) : `${faces.length} people`)}</span>${ic('chevD')}</button>` : ti && ppl.asking && !ppl.failed && !faces.length ? `${PC ? '' : '<span class="sp"></span>'}<small>Looking for actors…</small>` : '';
   box.innerHTML = `${live ? '' : best}${at === 'first' ? who : ''}${games}${live ? best : ''}
     ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div><div class="sr-g">${ch}</div></div>` : ''}
     ${at === 'mid' ? who : ''}
     ${note && !who && (gs.length || ch || ti || best) ? `<div class="note sr-note">${note[0]}${ppl.asking ? '' : `<button class="ghost sm" data-act="${ppl.failed ? 'askppl' : 'addkey'}">${note[1]}</button>`}</div>` : ''}
     ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Movies and series${tell}</div><div class="sr-g">${ti}</div>${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
     ${at === 'last' ? who : ''}
-    ${!gs.length && !ch && !ti && !best && !at && !ads?.asking && !faces.length && (wait || (ppl.asking && !ppl.failed)) ? '<div class="note">Looking…</div>' : ''}
+    ${!gs.length && !ch && !ti && !best && !at && !ads?.asking && (wait || (ppl.asking && !ppl.failed)) ? '<div class="note">Looking…</div>' : ''}
     ${!gs.length && !ch && !ti && !best && !faces.length && !wait && (!ppl.asking || ppl.failed) ? nothing(ppl) : ''}`;
   kept();
   if (enter) openFirst();

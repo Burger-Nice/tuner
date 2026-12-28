@@ -45,7 +45,7 @@ channels, on the three apps and in Windows' Ctrl K; picking one opens their page
 - When it is them he means, the best known is the top result (TV, Windows, iPhone), the others under it. Else a few stand as rows and more as
   a title page's row of faces (Windows), as three rows and See all (iPhone) or behind a People chip that has them all (TV, where the name is also offered over the keyboard).
 - On Windows and iPhone the place is settled once per search, when the films have answered or after a second. People who come when the films
-  have stood there for a second push nothing down: until then the films' heading says "Looking for actors…", then a button there with their name shows them.
+  have stood there for a second push nothing down: until then the films' heading says "Looking for actors…", then a button there with the best known one's name ("12 people" on the iPhone, where a name doesn't fit) shows them.
   On the TV the People chip turns while they are looked up; when he is already down in the results they only fill the chip's number.
 - Ctrl K has the same order, three rows a group. The films wait up to 0.9 s for the people; people who come later go under them, so Enter
   never opens another row than the one he saw. Titles with the typed words in their name go before those an add-on found some other way.

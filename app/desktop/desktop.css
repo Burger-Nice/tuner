@@ -2035,7 +2035,7 @@ html.kb .sr-field input:focus-visible { box-shadow: none !important; }   /* (the
 .sr-x { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: -4px; border-radius: 50%; color: var(--a-text-2); cursor: pointer; } .sr-x svg { width: 18px; height: 18px; color: inherit; } .sr-x::after { content: ""; position: absolute; inset: -8px; } #sr-q:placeholder-shown ~ .sr-x { display: none; }
 .sr-note { color: var(--a-text-2); text-wrap: balance; }
 .sr-x:hover { background: var(--a-surface-3); color: var(--a-text-1); }
-.sr-late .sr-ph { width: 24px; height: 24px; margin: 0; } .sr-late .sr-ph i { font-size: 10px; }
+.sr-late .sr-ph { width: 24px; height: 24px; margin: 0; } .sr-late .sr-ph i { font-size: 10px; } .sr-late > svg { width: 14px; height: 14px; margin-left: -2px; }
 .sr-res .sec-h .more.sr-late { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 4px; margin: -4px 0; background: var(--a-surface-2); color: var(--a-text-1); }
 .pal-sep { height: 1px; margin: 8px 14px; background: var(--a-border); }
 .pal-foot .off { opacity: .35; }
