@@ -59,6 +59,15 @@ final class Lights {
             Secret.set(c, "lights", a.save());
         });
     }
+    /** The colours, held long, in one way of asking (Ambilight.WAYS): Account asks whether the wall showed them. */
+    static void show(Context c, int way, int one, int two, Told t) {
+        if (!flashing.compareAndSet(false, true)) { t.told("busy", ""); return; }
+        go((s, x) -> { flashing.set(false); t.told(s, x); }, () -> { Ambilight a = kept(c); try { a.show(way, one, two, Thread::sleep); } finally { facts = a.facts.toString(); } });
+    }
+    /** The way that was seen on the wall: the games use it. */
+    static void keep(Context c, int way, boolean slow, Told t) { go(t, () -> { Ambilight a = kept(c); a.way = Math.max(0, Math.min(Ambilight.WAYS - 1, way)); a.slow = slow; Secret.set(c, "lights", a.save()); }); }
+    /** What the TV answered to the last show(), as JSON. */
+    static volatile String facts = "{}";
     static void flash(Context c, int points, int one, int two, Told t) {
         if (!flashing.compareAndSet(false, true)) { t.told("busy", ""); return; }   // (one is still on: two baskets in two seconds are one flash)
         go((s, x) -> { flashing.set(false); t.told(s, x); }, () -> {

@@ -4,6 +4,7 @@ import { esc, teamPalette } from './util.js';
 import { settings, saveSettings } from './state.js';
 import { native } from './native.js';
 import { favTeam } from './games.js';
+import { problem } from './reports.js';
 import { radioMenu, confirmMenu, toast, focus, SPIN } from './ui.js';
 
 export const flashMode = () => { const m = settings().scoreFlash; return m === 'lights' || m === 'edge' ? m : 'off'; };
@@ -23,7 +24,7 @@ export function flashMenu(draw) {
   onPick: (v) => { if (v === 'lights') setUp(draw); else { saveSettings({ scoreFlash: v }); draw(); if (v === 'edge') tryFlash(); } } });
 }
 
-const on = (draw) => { saveSettings({ scoreFlash: 'lights', lightsPaired: true }); draw(); tryFlash(); };
+const on = (draw) => { saveSettings({ scoreFlash: 'lights', lightsPaired: true }); draw(); lightsSheet(draw); };
 const glow = (draw) => { saveSettings({ scoreFlash: 'edge' }); draw(); tryFlash(); };
 const ask = (what, o = {}) => native.lights({ what, ...o }).catch(() => ({ state: 'refused', text: 'The lights didn’t work' }));
 const hush = () => { const t = document.getElementById('toast'); if (t) t.hidden = true; };   // (what comes next says it)
@@ -34,7 +35,7 @@ async function setUp(draw, again = false) {
   toast('Looking for the TV’s lights…', 8000);
   const r = await ask('find');
   settingUp = false;
-  if (r.state === 'ok') return on(draw);
+  if (r.state === 'ok') { hush(); return on(draw); }
   if (r.state === 'pair') { hush(); saveSettings({ lightsPaired: false }); return phoneSheet(draw); }
   hush();
   confirmMenu({ title: 'Couldn’t reach the TV’s lights', text: again ? 'Unplug the TV for a minute, then try once more. Some Philips TVs don’t let apps in. The edge glow works on any TV.' : 'Check that Ambilight is on in the TV’s settings, then try again. The edge glow works on any TV, around the picture.', yes: flashMode() === 'edge' ? 'Keep the edge glow' : 'Use the edge glow', alt: flashMode() === 'edge' ? '' : 'Not now', no: 'Try again', onYes: () => glow(draw), onAlt: () => {}, onNo: () => setUp(draw, true), risky: true });
@@ -50,13 +51,12 @@ async function phoneSheet(draw) {
   const token = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join('');
   const code = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
   const start = () => native.phone.start({ token, code: c, port: 8790, kind: 'lights' });
-  let c = code(), addr = '', note = '', fresh = false, noNet = false, lit = 'now', dark = 0, at = 'wait', off = null, open = true, sure = null;
+  let c = code(), addr = '', note = '', fresh = false, noNet = false, at = 'wait', off = null, open = true, sure = null;
   const LINE = {
     wait: ['Waiting for your phone', 'This closes in 10 minutes, or when you go back'],
     page: ['Waiting for the page code', 'Your phone asks for it'],
     visit: ['Waiting for your tap', 'This closes in 10 minutes'],
     asked: ['Waiting for the four numbers', 'Rapt moves on when they’re in'],
-    done: ['Almost ready', 'Sync the score once on each game channel'],
     fail: ['Ambilight isn’t connected', ''],
   };
   // (the button in focus while the TV waits: an OK pressed by habit shows help, and stops nothing)
@@ -66,7 +66,7 @@ async function phoneSheet(draw) {
     visit: 'Can’t see the button on your phone? Reload the page there.',
     asked: 'No numbers came up at all? Unplug the TV for a minute, then start again.',
   };
-  const ov = full('<div data-step></div>', { onClose: () => { open = false; off?.remove?.(); clearTimeout(t60); clearTimeout(t10); if (at === 'done') draw(); removeEventListener('focus', look); document.removeEventListener('visibilitychange', look); native.phone.stop(); }, onBack: () => { if (at === 'wait' || at === 'fail' || at === 'done') return false; stop('Stop', () => { if (open) ov.close(); }, undefined, at === 'asked' ? 'If the numbers are gone, keep connecting and tap Get new numbers on your phone.' : undefined); return true; } });
+  const ov = full('<div data-step></div>', { onClose: () => { open = false; off?.remove?.(); clearTimeout(t60); clearTimeout(t10); removeEventListener('focus', look); document.removeEventListener('visibilitychange', look); native.phone.stop(); }, onBack: () => { if (at === 'wait' || at === 'fail') return false; stop('Stop', () => { if (open) ov.close(); }, undefined, at === 'asked' ? 'If the numbers are gone, keep connecting and tap Get new numbers on your phone.' : undefined); return true; } });
   const step = ov.el.querySelector('[data-step]');
   let drawn = '';
   const show = () => {
@@ -75,19 +75,18 @@ async function phoneSheet(draw) {
     if (asking && drawn === at) return;   // (nothing moved on: the question stays, over what is there)
     if (asking) sure.close();
     drawn = at;
-    const now = { wait: 0, page: 0, visit: 1, asked: 2, done: 3 }[at], li = (n, t) => `<li class="${n === now ? 'on' : n < now ? 'did' : ''}">${t}</li>`;
+    const now = { wait: 0, page: 0, visit: 1, asked: 2 }[at], li = (n, t) => `<li class="${n === now ? 'on' : n < now ? 'did' : ''}">${t}</li>`;
     const url = addr ? `http://${addr}/${token}` : '';
-    step.innerHTML = `<div class="abs t-head" style="left:48px;top:64px">${at === 'fail' ? (noNet ? 'The TV isn’t on a home network' : 'Couldn’t open the phone page') : at === 'done' ? (dark ? 'Connected, but no flash yet' : 'Ambilight connected') : 'Connect Ambilight with your phone'}</div>
-      <div class="abs" style="left:48px;top:118px;width:${at === 'done' ? 470 : 550}px">${at === 'fail' ? `<div class="t-body" style="color:var(--a-text-2)">${noNet ? 'Connect it to Wi-Fi or a cable. Rapt tries again by itself when you return from the settings.' : 'Try again. If it keeps happening, restart the TV.'}<br><br>The edge glow needs no connecting: it flashes around the picture.</div>` : at === 'done' ? `<div class="t-body" style="color:var(--a-text-2)">${lit === 'now' ? 'Flashing the lights behind the TV now…' : lit === 'ok' ? '<b class="sf-ask">' + (dark ? 'No flash behind the TV?' : 'Did the lights behind the TV flash three times?') + '</b>' + (dark ? 'Turn Ambilight on in the TV’s own settings, then flash again. Or use the edge glow, around the picture.' : 'That’s a three-pointer: one flash for each point.<b class="sf-ask sf-next">Next, in a game: press ◀, then Sync score</b>Do it once on each channel. Flashes start after that, in time with the picture.') : `But the lights didn’t flash: ${esc(lit)}.`}</div>` : `<ol class="ad-steps sf-steps">${li(0, now > 0 ? 'Phone connected.' : at === 'page' ? 'Type the page code on your phone.' : 'Scan the QR code with your phone, on home Wi-Fi.')}${li(1, now > 1 ? 'Numbers requested.' : `On the phone, tap <b>Show the numbers on the TV</b>.${now === 1 ? '<div class="sf-gone">Four numbers appear. <b>Don’t press Back:</b> it cancels them.</div>' : ''}`)}${li(2, 'Type the TV’s four numbers on the phone.')}</ol>`}${at === 'asked' ? '<div class="sf-gone"><b>Don’t press Back:</b> it cancels the numbers.<br>Gone already? Tap <b>Get new numbers</b> on the phone.</div>' : ''}${note ? `<div class="sf-note">${esc(note)}</div>` : ''}</div>
-      ${at === 'fail' ? '' : at === 'done' ? `<div class="abs sf-tv${dark && lit !== 'now' ? ' off' : ''}" style="--one:${colours().one};--two:${colours().two}"></div>` : now > 0 ? phone(at === 'asked') : at === 'page' ? `<div class="abs sf-code"><span>Page code</span><b>${c.slice(0, 3)} ${c.slice(3)}</b><span class="a">for ${esc(addr)}</span></div>` : `<div class="abs sf-qr" style="left:616px;top:64px;width:296px;text-align:center"><div class="qrbox">${url ? qrSvg(url, 200) : '<div style="width:200px;height:200px"></div>'}</div>${url ? `<div class="sf-by"><span class="sf-at">Or open on your phone<br><b>${esc(addr)}</b></span><span class="sf-c">with page code <b>${c.slice(0, 3)} ${c.slice(3)}</b></span></div>` : ''}</div>`}
-      <div class="card ad-wait sf-wait" data-row>${at === 'fail' || at === 'done' ? '' : fresh ? `<span class="sf-bang">!</span>` : SPIN}<div class="grow"><b>${fresh ? 'Too many tries: type the new page code' : dark ? 'Ambilight may be off' : LINE[at][0]}</b>${LINE[at][1] ? `<div class="sf-sub">${dark ? 'The code is saved: nothing to type again' : fresh ? 'The old code no longer works' : LINE[at][1]}</div>` : ''}</div>${at === 'fail' ? `${noNet && native.phone.network ? '<span class="btn2 sm fx" tabindex="-1" data-act="net">Network settings</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="retry">Try again</span>` : ''}${at === 'done' ? `${dark || lit !== 'ok' ? '<span class="btn2 sm fx" tabindex="-1" data-act="again">Flash again</span>' : '<span class="btn2 sm fx" tabindex="-1" data-act="no">No, they didn’t</span>'}${dark ? '<span class="btn2 sm fx" tabindex="-1" data-act="glow">Use edge glow</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="ok">${lit === 'ok' && !dark ? 'Yes, they did' : 'Done'}</span>` : `${at === 'fail' ? '' : '<span class="btn2 sm fx" tabindex="-1" data-act="help">Need help?</span>'}<span class="btn2 sm fx" tabindex="-1" data-act="glow">${at === 'fail' ? 'Use edge glow' : 'Use edge glow instead'}</span>`}</div>`;
-    focus(step.querySelector('[data-act="ok"]') || step.querySelector('[data-act="net"]') || step.querySelector('[data-act="retry"]') || step.querySelector('[data-act="help"]'));
+    step.innerHTML = `<div class="abs t-head" style="left:48px;top:64px">${at === 'fail' ? (noNet ? 'The TV isn’t on a home network' : 'Couldn’t open the phone page') : 'Connect Ambilight with your phone'}</div>
+      <div class="abs" style="left:48px;top:118px;width:550px">${at === 'fail' ? `<div class="t-body" style="color:var(--a-text-2)">${noNet ? 'Connect it to Wi-Fi or a cable. Rapt tries again by itself when you return from the settings.' : 'Try again. If it keeps happening, restart the TV.'}<br><br>The edge glow needs no connecting: it flashes around the picture.</div>` : `<ol class="ad-steps sf-steps">${li(0, now > 0 ? 'Phone connected.' : at === 'page' ? 'Type the page code on your phone.' : 'Scan the QR code with your phone, on home Wi-Fi.')}${li(1, now > 1 ? 'Numbers requested.' : `On the phone, tap <b>Show the numbers on the TV</b>.${now === 1 ? '<div class="sf-gone">Four numbers appear. <b>Don’t press Back:</b> it cancels them.</div>' : ''}`)}${li(2, 'Type the TV’s four numbers on the phone.')}</ol>`}${at === 'asked' ? '<div class="sf-gone"><b>Don’t press Back:</b> it cancels the numbers.<br>Gone already? Tap <b>Get new numbers</b> on the phone.</div>' : ''}${note ? `<div class="sf-note">${esc(note)}</div>` : ''}</div>
+      ${at === 'fail' ? '' : now > 0 ? phone(at === 'asked') : at === 'page' ? `<div class="abs sf-code"><span>Page code</span><b>${c.slice(0, 3)} ${c.slice(3)}</b><span class="a">for ${esc(addr)}</span></div>` : `<div class="abs sf-qr" style="left:616px;top:64px;width:296px;text-align:center"><div class="qrbox">${url ? qrSvg(url, 200) : '<div style="width:200px;height:200px"></div>'}</div>${url ? `<div class="sf-by"><span class="sf-at">Or open on your phone<br><b>${esc(addr)}</b></span><span class="sf-c">with page code <b>${c.slice(0, 3)} ${c.slice(3)}</b></span></div>` : ''}</div>`}
+      <div class="card ad-wait sf-wait" data-row>${at === 'fail' ? '' : fresh ? `<span class="sf-bang">!</span>` : SPIN}<div class="grow"><b>${fresh ? 'Too many tries: type the new page code' : LINE[at][0]}</b>${LINE[at][1] ? `<div class="sf-sub">${fresh ? 'The old code no longer works' : LINE[at][1]}</div>` : ''}</div>${at === 'fail' ? `${noNet && native.phone.network ? '<span class="btn2 sm fx" tabindex="-1" data-act="net">Network settings</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="retry">Try again</span>` : ''}${at === 'fail' ? '' : '<span class="btn2 sm fx" tabindex="-1" data-act="help">Need help?</span>'}<span class="btn2 sm fx" tabindex="-1" data-act="glow">${at === 'fail' ? 'Use edge glow' : 'Use edge glow instead'}</span></div>`;
+    focus(step.querySelector('[data-act="net"]') || step.querySelector('[data-act="retry"]') || step.querySelector('[data-act="help"]'));
   };
-  const late = async () => { if (at === 'done') return ov.close(); if (at !== 'wait' && at !== 'fail' && (await ask('find')).state === 'ok') return done(); if (!open) return; if (sure?.el.isConnected) sure.close(); ov.close(); toast('Setup closed. Pick Ambilight to start again.', 5000); };
-  const done = () => { if (!open || at === 'done') return; at = 'done'; fresh = false; note = ''; clearTimeout(t10); saveSettings({ scoreFlash: 'lights', lightsPaired: true }); show(); flash(); };
-  const flash = async (again) => { const back = () => { if (open && (again || lit !== 'ok')) focus(step.querySelector('[data-act="again"]')); }; lit = 'now'; show(); if (again) back(); const r = await ask('flash', { points: 3, ...colours() }); if (r.state === 'busy') return; lit = r.state === 'ok' ? 'ok' : r.text || 'no answer'; show(); back(); };
+  const late = async () => { if (at !== 'wait' && at !== 'fail' && (await ask('find')).state === 'ok') return done(); if (!open) return; if (sure?.el.isConnected) sure.close(); ov.close(); toast('Setup closed. Pick Ambilight to start again.', 5000); };
+  const done = () => { if (!open) return; saveSettings({ lightsWay: undefined, lightsSlow: undefined }); if (sure?.el.isConnected) sure.close(); ov.close(); on(draw); };
   // (the event can be missed while the TV's box covers the app: ask once more when the app is in front again. `asked` can be missed with it)
-  const look = async () => { if (open && at === 'fail' && !document.hidden) return serve(); if (open && at !== 'wait' && at !== 'done' && !document.hidden && (await ask('find')).state === 'ok') done(); };
+  const look = async () => { if (open && at === 'fail' && !document.hidden) return serve(); if (open && at !== 'wait' && !document.hidden && (await ask('find')).state === 'ok') done(); };
   addEventListener('focus', look); document.addEventListener('visibilitychange', look);
   const t60 = setTimeout(() => { if (at === 'wait') { note = HELP.wait; show(); } }, 60000);
   let t10 = 0;
@@ -99,13 +98,10 @@ async function phoneSheet(draw) {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'retry') return serve();
     if (act === 'net') return native.phone.network().then((ok) => { if (!ok) toast('Open the TV’s settings from its Home screen', 5000); });
-    if (act === 'again') { if (lit !== 'now') flash(true); return; }
-    if (act === 'no') { dark = 1; show(); return focus(step.querySelector('[data-act="again"]')); }
     if (act === 'help') { note = HELP[at]; return show(); }
-    if (act === 'ok') return ov.close();
     if (act !== 'glow') return;
-    const swap = () => { if (at === 'done') at = 'fail'; if (open) ov.close(); glow(draw); };
-    if (at === 'fail' || at === 'done') swap(); else stop('Use edge glow', swap, 'Use the edge glow instead?', at === 'asked' ? 'The picture’s edge will flash, not the lights behind the TV. Numbers gone? Keep connecting, and tap Get new numbers on your phone.' : 'This stops connecting Ambilight. The picture’s edge will flash, not the lights behind the TV.');
+    const swap = () => { if (open) ov.close(); glow(draw); };
+    if (at === 'fail') swap(); else stop('Use edge glow', swap, 'Use the edge glow instead?', at === 'asked' ? 'The picture’s edge will flash, not the lights behind the TV. Numbers gone? Keep connecting, and tap Get new numbers on your phone.' : 'This stops connecting Ambilight. The picture’s edge will flash, not the lights behind the TV.');
   });
   const serve = async () => {
     at = 'wait'; show();
@@ -116,7 +112,7 @@ async function phoneSheet(draw) {
   show();
   try {
     const l = await native.phone.onEvent((e) => {
-      if (!open || at === 'done') return;
+      if (!open) return;
       if (e.type === 'paired') return done();
       if (e.type !== 'closed') alive();
       if (e.type === 'visit' || e.type === 'here') { if (at === 'asked') return; at = e.type === 'here' ? 'visit' : 'page'; note = ''; fresh = false; }
@@ -132,12 +128,73 @@ async function phoneSheet(draw) {
   serve();
 }
 
-export async function tryFlash() {
+// Connected: do the lights really change? A Philips TV can answer yes to a way it then ignores, and only someone looking at
+// the wall can tell. So Rapt shows the colours slowly in one way after another (Ambilight.java) and asks, until they were seen.
+const WAYS = 3;
+async function lightsSheet(draw) {
+  const { full } = await import('./screens/addons.js');
+  const seen = () => Number.isInteger(settings().lightsWay);
+  let at = 'show', way = 0, open = true, said = '', busy = false, more = false, slow = !!settings().lightsSlow;
+  const facts = [];
+  const ov = full('<div data-step></div>', { onClose: () => { open = false; draw(); } });
+  const step = ov.el.querySelector('[data-step]');
+  const btn = (act, l) => `<span class="btn2 sm fx" tabindex="-1" data-act="${act}">${l}</span>`;
+  const SHOW = {
+    show: () => ({ h: 'Watch the wall behind the TV', q: 'The lights should turn these two colours', b: 'Slowly, one after the other. Then they go back to following the picture.', l: 'Showing the colours now', s: more ? 'Once more after this' : `Try ${way + 1} of ${WAYS}`, spin: true, on: true, f: 'again', acts: btn('again', 'Show again') }),
+    ask: () => ({ h: 'Did the lights change colour?', q: 'They should have turned these two colours', b: way < WAYS - 1 ? 'If they didn’t, Rapt asks the TV in another way.' : 'This was the last way Rapt knows.', l: `Try ${way + 1} of ${WAYS}`, s: 'Look at the wall, not the screen', on: true, f: 'yes', acts: btn('again', 'Show again') + btn('no', 'No, they didn’t') + btn('yes', 'Yes, they did') }),
+    flash: () => ({ h: 'Ambilight works', q: slow ? 'A three-pointer: three slower flashes' : 'A three-pointer: three quick flashes', b: '<b class="sf-ask sf-next">Next, in a game: press ◀, then Sync score</b>Do it once on each channel. Flashes start after that, in time with the picture.', l: 'Almost ready', s: 'Sync the score once on each game channel', on: true, f: 'ok', acts: btn('dark', 'No flash') + btn('flash', 'Flash again') + btn('ok', 'Done') }),
+    dark: () => ({ h: 'The lights didn’t change', q: said ? `${esc(said)}` : 'Rapt tried every way it knows', b: 'Turn Ambilight on in the TV’s own settings, then try again. Or use the edge glow: it flashes around the picture.', l: 'Ambilight is connected', s: 'The code is saved: nothing to type again', on: false, f: 'retry', acts: btn('retry', 'Try again') + btn('glow', 'Use edge glow') + btn('ok', 'Close') }),
+  };
+  const show = (to) => {
+    if (!open) return;
+    at = to || at;
+    const v = SHOW[at](), c = colours();
+    step.innerHTML = `<div class="abs t-head" style="left:48px;top:64px">${v.h}</div>
+      <div class="abs" style="left:48px;top:118px;width:500px"><div class="t-body" style="color:var(--a-text-2)"><b class="sf-ask">${v.q}</b>${v.b}</div></div>
+      <div class="abs sf-tv${v.on ? '' : ' off'}" style="--one:${c.one};--two:${c.two}"></div>
+      <div class="card ad-wait sf-wait" data-row>${v.spin ? SPIN : ''}<div class="grow"><b>${v.l}</b><div class="sf-sub">${v.s}</div></div>${v.acts}</div>`;
+    focus(step.querySelector(v.f ? `[data-act="${v.f}"]` : '.fx'));
+  };
+  // (the TV forgot the code, or stopped answering: that is another screen's)
+  const lost = (r) => { if (r.state === 'pair') { ov.close(); saveSettings({ lightsPaired: false }); phoneSheet(draw); return true; } return false; };
+  const go = async () => {
+    said = ''; more = false; show('show');
+    let r;
+    while ((r = await ask('show', { way, ...colours() })).state === 'busy' && open) await new Promise((f) => setTimeout(f, 500));   // (a flash before it is still on)
+    if (!open) return;
+    if (r.facts) facts[way] = r.facts;
+    if (lost(r)) return;
+    if (r.state === 'none') { said = r.text; return dark(); }
+    if (r.state !== 'ok') return next();   // (this way was refused: nothing to ask about)
+    if (more) return go();
+    show('ask');
+  };
+  const next = () => { if (++way < WAYS) return go(); way = WAYS - 1; dark(); };
+  const dark = () => { for (const f of facts) if (f) problem('lights-dark', f, { key: String(f.way) }); facts.length = 0; show('dark'); };
+  const flash = async () => { if (busy) return; busy = true; show('flash'); const r = await ask('flash', { points: 3, ...colours() }); busy = false; if (!open || at !== 'flash' || lost(r)) return; if (r.state !== 'ok' && r.state !== 'busy') { said = r.text; return dark(); } };
+  const start = () => { way = 0; facts.length = 0; slow = false; saveSettings({ lightsWay: undefined, lightsSlow: undefined }); go(); };
+  ov.el.addEventListener('click', async (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'yes') { saveSettings({ lightsWay: way }); await ask('keep', { way, slow }); flash(); }
+    else if (act === 'no') next();
+    else if (act === 'again') { if (at === 'ask') go(); else { more = true; show(); } }   // (while they show, an OK by habit only asks for them once more)
+    else if (act === 'flash') flash();
+    else if (act === 'dark') {   // (the slow colours were seen: lamps that fade in miss a quick flash, so slower first, then all of it again)
+      if (busy) return;
+      if (slow) return start();
+      slow = true; way = settings().lightsWay; saveSettings({ lightsSlow: true });
+      await ask('keep', { way, slow }); flash();
+    }
+    else if (act === 'retry') start();
+    else if (act === 'ok') ov.close();
+    else if (act === 'glow') { ov.close(); glow(draw); }
+  });
+  if (seen()) flash(); else go();
+}
+
+export async function tryFlash(draw = () => {}) {
   if (flashMode() === 'edge') return edge(3);
-  const r = await ask('flash', { points: 3, ...colours() });
-  if (r.state === 'ok') toast('That’s a three');
-  else if (r.state === 'pair') toast(`${r.text}. Pick Ambilight again to connect.`, 5000);
-  else if (r.state !== 'busy') toast(r.text, 5000);
+  lightsSheet(draw);
 }
 
 // Glow.java's edge, for the page: the same pulses and colours

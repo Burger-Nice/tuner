@@ -320,7 +320,7 @@ function act(a) {
   else if (a === 'gamenight') radioMenu({ title: 'Game night on Home', value: s.gameNight === 'quiet' ? 'quiet' : 'full', rows: [{ v: 'full', l: 'Full', sub: 'The two teams\' colours' }, { v: 'quiet', l: 'Quiet', sub: 'The right third only' }], onPick: (v) => { saveSettings({ gameNight: v }); draw(); } });
   else if (a === 'bug') { saveSettings({ scoreBug: !s.scoreBug }); flip(!s.scoreBug); draw(); }
   else if (a === 'flash') flashMenu(draw);
-  else if (a === 'flashtry') tryFlash();
+  else if (a === 'flashtry') tryFlash(draw);
   else if (a === 'delays') {
     const ds = store.get(`a:${S.acc?.id}:delays`, {});
     const ids = Object.keys(ds);

@@ -40,6 +40,15 @@ flash itself hasn't been seen there yet (section 5).
 - A flash: read `ambilight/currentconfiguration`; write one colour to `ambilight/cached` and set `ambilight/mode` to
   `manual`; the pulses; then `internal` (follow the picture). Android sets can ignore `internal` and act on a mode they don't
   know, so `internal_invalid` follows when the mode reads back wrong; a style other than FOLLOW_VIDEO is set again.
+- **Three ways to give a colour, and the owner says which one he saw** (28 Dec 2026: connected, and nothing flashed). A Philips
+  set can answer 200 to a way it then ignores, and the maker's protocol has no answer that proves the wall lit up. So after
+  the code, and from Try the flash, Rapt holds each of the team's two colours for 1.8 s and asks "Did the lights change
+  colour?". No: the next way. `Ambilight.java` `play`: 0 colour, then mode `manual`; 1 mode `expert`, the colour before and
+  after it; 2 the TV's own one-colour style (`FOLLOW_COLOR` or `Lounge light`, `MANUAL_HUE`). The one that was seen is kept
+  with the code and the games use it. Colours seen but no quick flash: a second for each point instead of half (`slow`).
+- Lights that are switched off (`ambilight/power`) are switched on for the flash and off again after it.
+- None of the ways seen: one `lights-dark` report for each, with codes and names only (way, style, power, mode, whether the
+  TV says its lamps took the colour).
 - A lamp can't show grey, only a paler light, so the team's colour goes out at full strength in the same hue (`Cheer.lamp`).
 
 ## 4. The glow (`Glow.java`)
@@ -53,6 +62,7 @@ flash itself hasn't been seen there yet (section 5).
 1. ~~Does it answer an app on itself?~~ Yes (28 Dec 2026).
 2. ~~Where does it show the code?~~ Over Rapt, holding the remote; closing it cancels the code. Still open: do the numbers
    stay up while a phone sends them?
+   And which of the three ways does it take (section 3)?
 3. Does Ambilight follow the glow, and fast enough for half-second pulses?
 4. How quickly do the lights take a colour, and do they go back to following the picture?
 5. How far behind his picture is ESPN's play list on his provider?
@@ -66,6 +76,13 @@ flash itself hasn't been seen there yet (section 5).
 - [An Ambilight + Hue app that runs on the TV](https://github.com/johnfromul/Philips-Ambilight-HUE-Android-TV-Google-TV):
   its README pairs the app with the TV over JointSpace and lists the OLED808 and OLED909 as tested. Its technical notes
   couldn't be opened, so the address it uses isn't confirmed. The OLED810 isn't on its list.
+- [ha-philipsjs 3.3.1](https://pypi.org/project/ha-philipsjs/) (read again 28 Dec 2026): some sets take the colours only while
+  already in `expert`, Android sets misreport their mode, and `ambilight/power` is separate from the style.
+- [Home Assistant's light](https://github.com/home-assistant/core/blob/dev/homeassistant/components/philips_js/light.py): a fixed
+  colour goes out as cached + `manual` / `expert`, or as a style with `colorSettings` (way 2's shape).
+- [An owner's report](https://github.com/home-assistant/core/issues/55406): on a 55PUS7101 `expert` lit the lights and `manual` did not.
+- The Ambilight + Hue app's notes, now read: a request whose headers and body came in separate writes got 200 and did
+  nothing on its TV. Checked with OkHttp 2.7.5, which Android's own client is built from: ours go out in one write.
 - Against: [another controller's README](https://github.com/victormantuaneli/philips-ambilight-controller) says 1925 and 1926
   are closed on recent Google TV builds, and goes through adb. That is why there is a second way (section 4).
 
