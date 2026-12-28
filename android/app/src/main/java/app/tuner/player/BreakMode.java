@@ -67,12 +67,18 @@ final class BreakMode {
         brk.reset();
         if (was) out(true);
     }
-    /** The panel closed. In a break that is him taking the game back. */
+    /** The panel closed. In a break that is him taking the game back, unless he opened another in its place (the channels,
+     *  Options): then the picture is whole under it, still quiet, and the stats come back after it. */
     void panelClosed(Overlay o) {
         if (o != panel) return;
         panel = null;
-        if (brk.on) { brk.wave(); out(false); state("waved"); }
+        if (brk.on) main.post(() -> {
+            if (!brk.on || panel != null) return;
+            if (a.panelOpen()) { hideNote(); move(false, false); }
+            else { brk.wave(); out(false); state("waved"); }
+        });
     }
+    private void hideNote() { if (note != null) note.setVisibility(View.GONE); noteNow = ""; }
 
     private final Runnable tick = this::tick;
     private void tick() {
@@ -136,7 +142,7 @@ final class BreakMode {
         if (r == BreakWatch.Break.IN) in();
         else if (r == BreakWatch.Break.OUT) { out(false); state("out"); }
         else if (r == BreakWatch.Break.LOST) { b.reset(); out(false); state("lost"); }
-        else if (brk.on) { shrink(); write(); }   // (ESPN's word can come later than the break; a panel he had open can close)
+        else if (brk.on) { shrink(); if (panel != null) write(); if (vol == volTo) a.volume(vol); }   // (ESPN's word can come later than the break; a panel he had open can close; a reconnect can be a new player)
     }
 
     private float level() { return "silent".equals(mode) ? 0 : 0.1f; }
@@ -156,8 +162,7 @@ final class BreakMode {
     }
     private void out(boolean now) {
         sound(1, now ? 0 : 300);
-        if (note != null) note.setVisibility(View.GONE);
-        noteNow = "";
+        hideNote();
         GamePanel p = panel;
         panel = null;
         if (p != null && a.isOpen(p)) a.closeOverlay();
