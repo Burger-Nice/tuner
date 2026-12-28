@@ -1293,6 +1293,7 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .sr-who .pp small.ld { color: var(--a-text-3); }
 .sr-res .state p { text-wrap: balance; } .sr-note { margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; } .sr-note .ghost { position: relative; flex: none; } .sr-note .ghost::after { content: ""; position: absolute; inset: -5px 0; }
 .sr-res .state .st-btns { margin-top: 18px; }
+.sr-row.sr-top.sr-film .tile { width: 54px !important; height: 80px !important; } .sr-res .sr-pop { margin-top: 22px; }
 .sr-g { padding-top: 6px; } .sr-res .sec-h .more { position: relative; min-height: 24px; } .sr-res .sec-h .more::after { content: ""; position: absolute; inset: -10px -12px; }
 .sr-who .sec-h small { font: var(--ph-cap); color: var(--a-text-3); }
 .sr-ph { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0 -4px 0 0; border-radius: 50%; overflow: hidden; background: var(--a-surface-3); }   /* (the names in one line with the films') */

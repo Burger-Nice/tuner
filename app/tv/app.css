@@ -232,7 +232,7 @@ input.field[readonly]{caret-color:transparent}
 /* Search: the results' box (y 82 to 513) scrolls its list; the scope chips over it */
 .s-box{overflow:hidden}
 .s-in{padding:8px 8px 12px;transition:transform 200ms var(--a-ease)}
-.s-scope{flex-wrap:nowrap;gap:6px;margin-bottom:10px}
+.s-scope{flex-wrap:nowrap;gap:6px;margin-bottom:14px}
 .s-scope .chip{padding:0 10px}
 .s-scope small{margin-left:-2px;font:600 13px/16px var(--a-font-text);color:var(--a-text-3)}
 .s-scope .chip.sel small{color:inherit;opacity:.8}

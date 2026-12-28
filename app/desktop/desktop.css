@@ -2004,14 +2004,14 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .avatar.none > svg { stroke: var(--a-text-2); }
 .st-free { display: inline-block; margin-left: 10px; padding: 0 8px; border-radius: 999px; background: rgba(71,211,148,.16); color: var(--a-ok); font: 700 13px/22px var(--a-font-text); vertical-align: 2px; }
 /* Search: actors and directors (the top result, a few as rows, more as the title page's faces); in Ctrl K a small one */
-.sr-res .sr-who { margin: 26px 0 0; }
-.sr-who .sec-h { font: 700 20px/26px var(--a-font-display); margin: 0 0 12px; padding: 0; }
+.sr-res .sr-who, .sr-res .sr-pop { margin: 26px 0 0; }
+.sr-who .sec-h, .sr-pop .sec-h { font: 700 20px/26px var(--a-font-display); margin: 0 0 12px; padding: 0; }
 .sr-who > * + .sec-h { margin-top: 26px; }
-.sr-who .cards { margin: -6px calc(-1 * var(--gx)) 0; padding: 6px var(--gx); scroll-padding-left: var(--gx); }
+.sr-who .cards, .sr-pop .cards { margin: -6px calc(-1 * var(--gx)) 0; padding: 6px var(--gx); scroll-padding-left: var(--gx); }
 .sr-who .pp { width: 168px; } .sr-who .pp-row { gap: 20px; }
-.sr-who:hover:not(.at-z) .cards { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 130px), transparent calc(100% - 20px)); mask-image: linear-gradient(90deg, #000 calc(100% - 130px), transparent calc(100% - 20px)); }
+.sr-who:hover:not(.at-z) .cards, .sr-pop:hover:not(.at-z) .cards { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 130px), transparent calc(100% - 20px)); mask-image: linear-gradient(90deg, #000 calc(100% - 130px), transparent calc(100% - 20px)); }
 .sr-who .pp small { white-space: pre; } .sr-who .pp small.ld { color: var(--a-text-3); }
-.sr-who .ra.l { left: calc(6px - var(--gx)); } .sr-who .ra.r { right: calc(12px - var(--gx)); }
+.sr-who .ra.l, .sr-pop .ra.l { left: calc(6px - var(--gx)); } .sr-who .ra.r, .sr-pop .ra.r { right: calc(12px - var(--gx)); }
 .sr-sec .sec-h { padding: 0; }
 .sr-row { margin-left: -10px; } .sr-res .note { margin-left: 0; } .sr-note { margin-top: 22px; display: flex; align-items: center; gap: 14px; }
 .sr-who .sec-h small { font: 500 14px/20px var(--a-font-text); color: var(--a-text-3); }
@@ -2029,6 +2029,7 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .sr-res .sec-h { display: flex; align-items: center; gap: 12px; } .sr-res .sec-h .sp { flex: 1; } .sr-rec .sec-h { max-width: none; }
 .sr-res .sec-h .more { font: 600 14px/1 var(--a-font-text); color: var(--a-text-2); padding: 8px 12px; margin: -4px -12px -4px 0; border-radius: 999px; } .sr-res .sec-h .more:hover { background: var(--a-surface-2); color: var(--a-text-1); }
 html.kb .sr-field input:focus-visible { box-shadow: none !important; }   /* (the field itself is lit) */
+.sr-row.sr-top.sr-film .tile { width: 70px !important; height: 104px !important; } .sr-row.sr-top.sr-film { padding: 14px 20px 14px 16px; }
 .pal-foot .off { opacity: .35; }
 .pal-r .who { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--a-surface-3); }
 .pal-r .who i { font: 700 12px/1 var(--a-font-display); font-style: normal; color: var(--a-text-2); }

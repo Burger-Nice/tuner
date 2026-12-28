@@ -48,7 +48,9 @@ channels, on the three apps and in Windows' Ctrl K; picking one opens their page
 - More than three beside others: faces in a row, with See all for the whole list as rows (Windows, iPhone; All N people on the TV).
 - Windows' Search from the keyboard: Down goes into the results, Up from the first comes back to the field, Enter opens the first result
   (once the answers are in, 2.5 s at most). The iPhone's Search key only puts the keyboard away.
-- Nothing typed, on Windows and iPhone: Recent, the last eight people and films opened from Search (this device only, `searchOpened`), and Clear.
+- Nothing typed, on Windows and iPhone: Recent, the last eight people and films opened from Search (this device only, `searchOpened`), and Clear;
+  popular films under it (Cinemeta's). On the TV a person opened from Search stands under Recent by name, and the chip opens their page.
+- A film or series called exactly what is typed is the top result on all three; on Windows and iPhone a game being played goes before it.
 - Without a TMDB key: only those the film search's own answers name; when nothing is found, what a key adds and a button to add it. TMDB not
   answering is said too, with Try again: as a card when nothing else is found, as a line where the people would stand otherwise.
   With films found and no key, the line shows only when nothing found has the name typed.

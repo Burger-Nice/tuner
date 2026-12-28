@@ -124,7 +124,7 @@ export function open(text = '') {
   q = text; sel = 0;
   el = document.createElement('div');
   el.className = 'fl pal-ov';
-  el.innerHTML = `<div class="scrim"></div><div class="pal"><div class="pal-f">${ic('search')}<input id="pal-q" type="text" placeholder="Type a title, an actor, a channel number, a team, a setting" spellcheck="false" autocomplete="off" value="${esc(q)}"><span class="k">Esc</span></div><div class="pal-res"></div><div class="pal-foot"><span><span class="k">↑</span><span class="k">↓</span> Move</span><span><span class="k">Enter</span> Open</span><span class="pal-pn"><span class="k">Shift</span><span class="k">Enter</span> Play now</span><span><span class="k">Esc</span> Close</span><span class="sp"></span><span>Type a channel number to tune</span></div></div>`;
+  el.innerHTML = `<div class="scrim"></div><div class="pal"><div class="pal-f">${ic('search')}<input id="pal-q" type="text" placeholder="Type a title, an actor, a channel number, a team, a setting" spellcheck="false" autocomplete="off" value="${esc(q)}"><span class="k">Esc</span></div><div class="pal-res"></div><div class="pal-foot"><span><span class="k">↑</span><span class="k">↓</span> Move</span><span><span class="k">Enter</span> <span class="pal-v">Open</span></span><span class="pal-pn"><span class="k">Shift</span><span class="k">Enter</span> Play now</span><span><span class="k">Esc</span> Close</span><span class="sp"></span><span>Type a channel number to tune</span></div></div>`;
   floatRoot('main').appendChild(el);
   const inp = el.querySelector('input');
   inp.addEventListener('input', () => type(inp.value));
@@ -149,7 +149,7 @@ function draw() {
   el.querySelector('.pal-res').innerHTML = html || `<div class="pal-none">${q.trim() ? 'Nothing matches. Try part of a name, or a channel number.' : ''}</div>`;
   foot();
 }
-const foot = () => el.querySelector('.pal-pn').classList.toggle('off', !rows[sel]?.play);   // (only what can be played from here)
+const foot = () => { el.querySelector('.pal-pn').classList.toggle('off', !rows[sel]?.play); el.querySelector('.pal-v').textContent = rows[sel]?.verb || 'Open'; };   // (only what can be played from here)
 function mark() { if (el) foot(); el?.querySelectorAll('.pal-r').forEach((b) => b.classList.toggle('sel', +b.dataset.row === sel)); el?.querySelector('.pal-r.sel')?.scrollIntoView({ block: 'nearest' }); }
 function go1(how) {
   const r = rows[sel];

@@ -12,7 +12,8 @@ import { programmeView, videoMask } from '../tv/js/catchup.js';
 import { playLive } from '../tv/js/player.js';
 import * as AD from '../tv/js/addons.js';
 import { ic, esc, go, push, isShown, tileOf, crestImg, cleanCh } from './ui.js';
-import { gameCard } from './cards.js';
+import { gameCard, posterCard } from './cards.js';
+import { cinemeta } from '../tv/js/shelves.js';
 import { openTitle } from './detail.js';
 import { openPerson, personCard } from './person.js';
 import { initials } from '../tv/js/people.js';
@@ -23,7 +24,7 @@ const PC = !!window.tuner;
 // What he opened from here, the latest first, so that he needn't type it again (on this device only)
 const opened = () => store.get(scoped('searchOpened'), []);
 const keep = (x) => store.set(scoped('searchOpened'), [x, ...opened().filter((o) => o.key !== x.key)].slice(0, 8));
-const openWho = (x) => { keep({ who: true, key: `h${x.tmdb || x.name}`, ...F.toPerson(x), job: x.job }); openPerson(F.toPerson(x)); };
+const openWho = (x) => { keep({ who: true, key: `h${x.tmdb || x.name}`, ...F.toPerson(x), job: x.job, known: x.known }); openPerson(F.toPerson(x)); };
 const openFilm = (m) => { keep({ key: m.id, id: m.id, type: m.type, name: m.name, poster: m.poster, year: m.year, releaseInfo: m.releaseInfo }); openTitle({ kind: m.type === 'series' ? 'series' : 'movie', id: m.id, imdb: /^tt/.test(m.id) ? m.id : '', name: m.name, poster: m.poster, year: +m.year || 0 }); };
 const people = F.finder(() => { late = Date.now() + 1000; setTimeout(() => { if (!stand.done) drawRes(); }, 1050); drawRes(); });
 function askAddons() {
@@ -55,9 +56,16 @@ function missing() {
 const faceOf = (p) => `<span class="sr-ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ''}</span>`;
 const sub = (m) => `${m.type === 'series' ? 'Series' : 'Film'}${m.year || m.releaseInfo ? ` · ${esc(m.releaseInfo || m.year)}` : ''}`;
 const filmOf = (m, at) => `<button class="sr-row" ${at}><span class="tile" style="width:40px;height:60px;border-radius:6px">${m.poster ? `<img src="${esc(m.poster)}" alt="" style="object-fit:cover;padding:0" loading="lazy">` : ''}</span><span class="col"><b>${esc(m.name)}</b><small>${sub(m)}</small></span></button>`;
+// Nothing typed: what is popular, so that there is something to pick
+let pop = null;
+function popular() {
+  if (noProvider() && !anyStreamAddon()) return '';
+  if (!pop) { pop = []; cinemeta('movie', 'top').then((l) => { pop = l.filter((x) => x.poster).slice(0, 20); if (!q.trim() && pop.length) drawRes(); }).catch(() => { pop = null; }); }
+  return pop?.length ? `<div class="row sr-pop"><div class="sec-h">Popular films</div><div class="cards">${pop.map((x, i) => posterCard(x, i).replace(/<span class="hv">.*<\/span><\/span>(?=<\/div>)/, '')).join('')}</div></div>` : '';
+}
 function recent() {
   const l = opened();
-  return l.length ? `<div class="sr-sec sr-rec"><div class="sec-h">Recent<span class="sp"></span><button class="more" data-act="clearrec">Clear</button></div><div class="sr-g">${l.map((x, i) => (x.who ? `<button class="sr-row" data-o="${i}">${faceOf(x)}<span class="col"><b>${esc(x.name)}</b><small>${esc(x.job || 'Actor or director')}</small></span></button>` : filmOf(x, `data-o="${i}"`))).join('')}</div></div>` : '';
+  return l.length ? `<div class="sr-sec sr-rec"><div class="sec-h">Recent<span class="sp"></span><button class="more" data-act="clearrec">Clear</button></div><div class="sr-g">${l.map((x, i) => (x.who ? `<button class="sr-row" data-o="${i}">${faceOf(x)}<span class="col"><b>${esc(x.name)}</b><small>${esc(F.line({ job: x.job, known: x.known || [] }, PC ? 40 : 34) || 'Actor or director')}</small></span></button>` : filmOf(x, `data-o="${i}"`))).join('')}</div></div>` : '';
 }
 const rowOf = (p, i, top) => `<button class="sr-row${top ? ' sr-top' : ''}" data-pi="${i}">${faceOf(p)}<span class="col"><b>${esc(p.name)}</b><small>${esc(F.line(p, top ? 99 : PC ? 40 : 34))}</small></span>${top ? ic('chevR') : ''}</button>`;
 function whoRow(ppl, names) {
@@ -81,7 +89,7 @@ function nothing(ppl) {
 function drawRes() {
   const box = el?.querySelector('.sr-res');
   if (!box) return;
-  if (!q.trim()) { box.innerHTML = recent() + missing() || '<div class="note">A film, a series, an actor or director, a team, or a channel by name or number.</div>'; return; }
+  if (!q.trim()) { box.innerHTML = (recent() + popular() + missing()) || '<div class="note">A film, a series, an actor or director, a team, or a channel by name or number.</div>'; return; }
   const r = searchAll(q, 40);
   chans = r.live.slice(0, 12);
   const n = q.trim().toLowerCase();
@@ -90,22 +98,28 @@ function drawRes() {
   const names = [...titles.map((m) => m.name), ...chans.map((c) => cleanCh(c.name)), ...gs.flatMap((g) => [g.home.name, g.away.name])];
   const ppl = people.now(q, ads?.items), who = whoRow(ppl, names), note = ads?.asking || (noProvider() && !anyStreamAddon()) ? null : F.note(q, ppl, names), at = who && stand.at;
   const ch = chans.map((c, i) => { const p = onNow(guideNow(c)); return `<button class="sr-row" data-ch="${i}">${tileOf(c)}<span class="col"><b>${esc(cleanCh(c.name))}</b><small>${c.num ? `${c.num} · ` : ''}${p ? `${esc(programmeView(c, p).title)} · until ${hm(p.end)}` : 'Channel'}</small></span></button>`; }).join('');
-  const ti = titles.map((m, i) => filmOf(m, `data-t="${i}"`)).join('');
-  const f = document.activeElement, had = box.contains(f) && [f.className, f.textContent];   // (the keyboard's place on Windows, kept over a redraw)
+  // (a film called exactly what he typed: the top result, as on the TV; only a game being played goes before it)
+  const ti0 = at === 'first' ? -1 : titles.findIndex((m) => F.fold(m.name) === F.fold(q)), live = gs.some((g) => g.state === 'in');
+  const best = ti0 < 0 ? '' : `<div class="sr-sec"><div class="sec-h">Top result</div>${filmOf(titles[ti0], `data-t="${ti0}"`).replace('class="sr-row"', 'class="sr-row sr-top sr-film"').replace('</button>', `${ic('chevR')}</button>`)}</div>`;
+  const ti = titles.map((m, i) => (i === ti0 ? '' : filmOf(m, `data-t="${i}"`))).join('');
+  const f = document.activeElement, had = box.contains(f) && idOf(f);   // (the keyboard's place on Windows, kept over a redraw)
+  const games = gs.length ? `<div class="sr-sec"><div class="sec-h">Games</div><div class="nb-grid">${gs.map((g) => gameCard(g)).join('')}</div></div>` : '';
   const x = box.querySelector('.sr-who .cards')?.scrollLeft || 0;
-  box.innerHTML = `${at === 'first' ? who : ''}${gs.length ? `<div class="sr-sec"><div class="sec-h">Games</div><div class="nb-grid">${gs.map((g) => gameCard(g)).join('')}</div></div>` : ''}
+  box.innerHTML = `${live ? '' : best}${at === 'first' ? who : ''}${games}${live ? best : ''}
     ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div><div class="sr-g">${ch}</div></div>` : ''}
     ${at === 'mid' ? who : ''}
-    ${note && !who && (gs.length || ch || ti) ? `<div class="note sr-note">${note[0]}${ppl.asking ? '' : `<button class="ghost sm" data-act="${ppl.failed ? 'askppl' : 'addkey'}">${note[1]}</button>`}</div>` : ''}
+    ${note && !who && (gs.length || ch || ti || best) ? `<div class="note sr-note">${note[0]}${ppl.asking ? '' : `<button class="ghost sm" data-act="${ppl.failed ? 'askppl' : 'addkey'}">${note[1]}</button>`}</div>` : ''}
     ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Films and series</div><div class="sr-g">${ti}</div>${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
     ${at === 'last' ? who : ''}
-    ${!gs.length && !ch && !ti && !at && !ads?.asking && ppl.asking && !ppl.failed ? '<div class="note">Looking…</div>' : ''}
-    ${!gs.length && !ch && !ti && !faces.length && !ads?.asking && (!ppl.asking || ppl.failed) ? nothing(ppl) : ''}`;
+    ${!gs.length && !ch && !ti && !best && !at && !ads?.asking && ppl.asking && !ppl.failed ? '<div class="note">Looking…</div>' : ''}
+    ${!gs.length && !ch && !ti && !best && !faces.length && !ads?.asking && (!ppl.asking || ppl.failed) ? nothing(ppl) : ''}`;
   if (x) box.querySelector('.sr-who .cards')?.scrollTo({ left: x, behavior: 'instant' });
-  if (had) ([...box.querySelectorAll('button')].find((b) => b.className === had[0] && b.textContent === had[1]) || el.querySelector('#sr-q')).focus({ preventScroll: true });
+  if (had) ([...box.querySelectorAll('button')].find((b) => idOf(b) === had) || (/^(askppl|addkey)$/.test(had) && box.querySelector(HIT)) || el.querySelector('#sr-q')).focus({ preventScroll: true });
   if (enter) openFirst();
 }
-const HIT = '.sr-row, .pp, .gcard, .st-tgrid button';
+const HIT = '.sr-row, .pp, .gcard, .poster, .st-tgrid button';
+// (a result by what it is: its place in the list, a score or a clock can change)
+const idOf = (b) => b.dataset.act || b.dataset.g || b.dataset.team || Object.keys(b.dataset)[0] + (b.querySelector('b, .cap')?.textContent || '');
 // Enter on Windows opens the first result, once all have answered (the first of a half list may not be the one he means)
 function openFirst() {
   const s = q.trim(), ppl = people.now(q, ads?.items);
@@ -121,7 +135,7 @@ export default {
     root.querySelector('#sr-q').addEventListener('input', (e) => { q = e.target.value; enter = 0; askAddons(); people.ask(q); drawRes(); });
     root.querySelector('#sr-q').addEventListener('keydown', (e) => {
       if (e.isComposing) return;
-      if (e.key === 'ArrowDown') { const x = root.querySelector('.sr-res')?.querySelector(`${HIT}, button`); if (x) { e.preventDefault(); enter = 0; document.documentElement.classList.add('kb'); x.focus(); } }
+      if (e.key === 'ArrowDown') { const x = root.querySelector(`.sr-res :is(${HIT})`) || root.querySelector('.sr-res button'); if (x) { e.preventDefault(); enter = 0; document.documentElement.classList.add('kb'); x.focus(); } }
       if (e.key !== 'Enter') return;
       if (!PC) return e.target.blur();   // (the phone's Search key: the keyboard goes, the results stay)
       if (q.trim()) { enter = Date.now() + 2500; setTimeout(() => { if (enter) openFirst(); }, 2550); openFirst(); }
@@ -146,6 +160,8 @@ export default {
       if (c) { const ch = chans[+c.dataset.ch]; if (ch) playLive(ch, chans, 'All channels'); return; }
       const t = e.target.closest('[data-t]');
       if (t) { const m = titles[+t.dataset.t]; if (m) openFilm(m); return; }
+      const po = e.target.closest('.sr-pop [data-i]');
+      if (po) { const x = pop?.[+po.dataset.i]; if (x) openTitle(x); return; }
       const g = e.target.closest('.gcard[data-g]');
       if (g) push('game', { id: g.dataset.g });
     });

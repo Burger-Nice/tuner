@@ -74,6 +74,8 @@ async function run(b, app) {
   await type('ida holt'); await fetch(`${H}/_tmdb/slow?ms=900`); await p.fill('#sr-q', 'ida hol'); await p.waitForTimeout(600); check('a letter deleted: those who still fit stay while it asks', /^Ida Holt/.test((await faces())[0])); await p.waitForTimeout(1500); await fetch(`${H}/_tmdb/reset`);
   await type('dinner'); await press(`${S} [data-t]`); await p.waitForTimeout(900); await ui('back'); await p.waitForTimeout(500); await type('ava'); await press(`${S} .sr-who [data-pi]`); await p.waitForTimeout(700); await ui('back'); await p.waitForTimeout(500);
   await type(''); await shot('recent'); const rec = await ev((s) => [...document.querySelectorAll(`${s} .sr-rec [data-o] b`)].map((x) => x.textContent).join(), S); check('opened from Search: under Recent, the latest first', rec === 'Ava Lind,Friday Night Dinner,Ida Lindqvist', rec);
+  if (app === 'desktop') { await p.focus('#sr-q'); await p.keyboard.press('ArrowDown'); check('Down with nothing typed: the latest one, not Clear', await ev(() => document.activeElement.querySelector('b')?.textContent) === 'Ava Lind'); }
+  check('popular films under them', await ev((s) => document.querySelectorAll(`${s} .sr-pop .poster`).length > 3, S));
   await press(`${S} .sr-rec [data-o]:last-child`); check('… and a press opens them again', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Lindqvist', N)); await ui('back'); await p.waitForTimeout(400);
   if (app === 'desktop') {
     await p.focus('#sr-q'); await p.fill('#sr-q', 'ida ho'); await p.keyboard.press('Enter'); check('Enter at once: the first result, once they have answered', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Holt', N)); await ui('back'); await p.waitForTimeout(400);
@@ -83,7 +85,7 @@ async function run(b, app) {
   await type('lin'); await shot('many'); const f = await faces(), h = await heads();
   check('a name in titles too: a row over the films', f.length > 5 && h.indexOf('Actors') < h.indexOf('Films'), `${h} :: ${f.length}`);
   check('nothing wider than the window', await ev(() => document.documentElement.scrollWidth <= innerWidth));
-  if (await p.$(`${S} [data-act="all"]`)) { await press(`${S} [data-act="all"]`); await shot('all'); check('See all: everybody as rows', await ev((s) => document.querySelectorAll(`${s} .sr-who .sr-row`).length > 5 && !document.querySelector(`${s} .sr-who .cards`), S)); await press(`${S} [data-act="all"]`); } else check('See all', false);
+  if (await p.$(`${S} [data-act="all"]`)) { await press(`${S} [data-act="all"]`); await shot('all'); if (app === 'desktop') check('See all keeps the keyboard on it', await ev(() => document.activeElement.dataset.act) === 'all'); check('See all: everybody as rows', await ev((s) => document.querySelectorAll(`${s} .sr-who .sr-row`).length > 5 && !document.querySelector(`${s} .sr-who .cards`), S)); await press(`${S} [data-act="all"]`); } else check('See all', false);
   await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollTo({ left: 90, behavior: 'instant' }), S); await ev(async () => (await import('/tv/js/state.js')).emit('nba')); await p.waitForTimeout(300);
   check('a redraw leaves the row where he moved it', app === 'desktop' || await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollLeft, S) === 90);
   if (app === 'desktop') {   // (the mouse: an arrow where there is more)
@@ -95,7 +97,7 @@ async function run(b, app) {
   await fetch(`${H}/_tmdb/slow?ms=700`); await ev((s) => { window.__at = []; new MutationObserver(() => { const l = [...document.querySelectorAll(`${s} .sr-res .sec-h`)].map((x) => x.textContent).join('|'); if (/Actors/.test(l) && window.__at.at(-1) !== l) window.__at.push(l); }).observe(document.querySelector(`${s} .sr-res`), { childList: true, subtree: true }); }, S);
   await type('hol', 3500); await fetch(`${H}/_tmdb/reset`);
   const at = await ev(() => window.__at); check('with slow answers the row, once there, stays in its place', at.length > 0 && new Set(at.filter((x) => /Films/.test(x)).map((x) => x.indexOf('Actors') < x.indexOf('Films'))).size === 1, at.join(' >> '));
-  await type('heat'); await shot('last'); check('a film by that very name: the film first', /Films and series \| Actors/.test(await heads()), await heads());
+  await type('heat'); await shot('last'); check('a film by that very name: the top result, before the ended game', /^Top result \| Games \| Actors/.test(await heads()) && await ev((s) => /^Heat/.test(document.querySelector(`${s} .sr-top b`).textContent), S), await heads());
   await type('zzzz'); await shot('nobody'); check('nobody and nothing: said', /Nothing found/.test(await heads()));
   await p.route('**/search/person**', (r) => r.fulfill({ status: 500, body: '' })); await type('line'); await shot('failed-films'); await p.unroute('**/search/person**');
   check('films found and TMDB fails: a line, with Try again', await ev((s) => !!document.querySelector(`${s} .sr-note [data-act="askppl"]`) && document.querySelectorAll(`${s} .sr-row`).length > 2, S));

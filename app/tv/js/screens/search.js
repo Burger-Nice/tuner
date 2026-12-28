@@ -92,7 +92,7 @@ function results() {
   if (!q.trim()) {
     const recent = store.get(recentKey, []);
     const trend = trending();
-    return `${recent.length ? `<div class="t-label" style="margin-bottom:10px">Recent</div><div class="chips" data-row>${recent.map((r) => `<span class="chip lg fx" tabindex="-1" data-recent="${esc(r)}">${ic('clock')}${esc(r)}</span>`).join('')}</div>` : ''}
+    return `${recent.length ? `<div class="t-label" style="margin-bottom:10px">Recent</div><div class="chips" data-row>${recent.map((r) => (r.name ? `<span class="chip lg fx" tabindex="-1" data-rwho="${esc(r.tmdb || r.name)}">${ic('user')}${esc(r.name)}</span>` : `<span class="chip lg fx" tabindex="-1" data-recent="${esc(r)}">${ic('clock')}${esc(r)}</span>`)).join('')}</div>` : ''}
       ${trend.length ? `<div class="t-label" style="margin:24px 0 10px">Trending</div><div class="rail" style="padding:0;gap:16px;margin:0"><div class="track" data-row style="gap:16px">${trend.map((t, i) => poster(t, 'tr' + i, { sm: true })).join('')}</div></div>` : missing() || '<div class="t-body">Type a movie, series, actor, director, team, channel or programme.</div>'}`;
   }
   res = searchAll(q, 100);
@@ -194,7 +194,7 @@ function suggestions() {
   if (!names.length) return '<div style="height:48px"></div>';
   return `<div class="sugg" data-row data-exit>${names.map((n) => `<span class="chip fx" tabindex="-1" ${them(n) ? `data-res="${esc(pid(them(n)))}">${ic('user')}` : `data-sugg="${esc(n)}">${ic('search')}`}<span class="ellipsis" style="max-width:116px">${esc(n)}</span></span>`).join('')}</div>`;
 }
-let behind = false;
+let behind = false, fromNote = false;   // (fromNote: he went to add a key from the line in the results)
 on('player-closed', () => { if (behind) { behind = false; draw(); } });
 // The field alone: what a typed letter changes at once.
 function drawField() {
@@ -213,7 +213,7 @@ function drawTyped() {
 function draw() {
   if (watching()) { behind = true; return; }   // nothing to see under the TV player; drawn once it closes
   if (!el || el.hidden) return;
-  const right = results();
+  const right = results(), noted = document.activeElement?.matches?.('.s-note') || fromNote;
   drawField();
   setHtml(el.querySelector('[data-sg]'), suggestions());
   setHtml(el.querySelector('[data-right] .s-in'), right);
@@ -228,6 +228,7 @@ function draw() {
       return leaving ? false : undefined;   // (moving inside it is the engine's)
     };
   }
+  if (noted && !el.querySelector('.s-note')) { fromNote = false; const x = el.querySelector('.s-list .fx'); if (x && current() === 'search') focus(x); }   // (Try again worked: on to what it found)
   const nr = el.querySelector('[data-right] .s-none');   // (nor from the No results card's buttons)
   if (nr) nr.navHook = (dir) => (dir === 'down' ? false : undefined);
 }
@@ -246,19 +247,20 @@ function type(k) {
   if (k === 'del') q = q.slice(0, -1);
   else if (k === 'clr') q = '';
   else q = (q + k.toLowerCase()).slice(0, 40);
-  keptAt = Date.now();
+  keptAt = Date.now(); fromNote = false;
   askAddons(); people.ask(q);
   drawTyped();
 }
-function remember() {
-  const t = q.trim(); if (t.length < 2) return;
-  store.set(recentKey, [t, ...store.get(recentKey, []).filter((x) => x !== t)].slice(0, 6));
+// (what he typed; or the person he opened, whose page the chip goes straight to)
+function remember(who) {
+  const t = who || q.trim(), id = (x) => (x.name ? `h:${x.tmdb || x.name}` : x); if (!who && t.length < 2) return;
+  store.set(recentKey, [t, ...store.get(recentKey, []).filter((x) => id(x) !== id(t))].slice(0, 6));
 }
 function openRes(v) {
-  remember();
+  if (!v.startsWith('h:')) remember();
   const [kind, a, ...r] = v.split(':'), b = r.join(':');   // (an add-on's ids can hold a colon: kitsu:…, tmdb:…)
   if (kind === 'c') { const ch = catalog.live?.byId.get(a); if (ch) playLive(ch, ringFor(ch), ringName(ch)); return; }
-  if (kind === 'h') { const id = v.slice(2), p = people.now(q, ads?.items).list.find((x) => String(x.tmdb || x.name) === id); if (p) openPerson(F.toPerson(p)); return; }
+  if (kind === 'h') { const id = v.slice(2), p = people.now(q, ads?.items).list.find((x) => String(x.tmdb || x.name) === id); if (p) { remember(F.toPerson(p)); openPerson(F.toPerson(p)); } return; }
   if (kind === 'a') { const m = ads?.items.find((x) => x.id === b); if (m) openDetail(adTitle(m)); return; }
   const t = catalog[a]?.titleById?.get(b) || catalog[a]?.titles?.find((x) => x.id === b);
   if (!t) return;
@@ -271,6 +273,7 @@ function openRes(v) {
 function setScope(k) {
   if (!SCOPES.some(([x]) => x === k)) return;
   scope = k;
+  fromNote = false;
   draw();
   el.querySelector('[data-right] .s-in').style.transform = '';
   focus(el.querySelector(`[data-right] [data-scope="${k}"].chip`));
@@ -289,6 +292,7 @@ export default {
       const k = e.target.closest('.key[data-key]'); if (k) return type(k.dataset.key);   // (a poster's data-key is its identity, not a letter)
       const s = e.target.closest('[data-sugg]'); if (s) { q = s.dataset.sugg.toLowerCase(); askAddons(); people.ask(q); draw(); focus(el.querySelector('[data-right] .rrow')); return; }
       const r = e.target.closest('[data-recent]'); if (r) { q = r.dataset.recent; askAddons(); people.ask(q); draw(); return; }
+      const w = e.target.closest('[data-rwho]'); if (w) { const p = store.get(recentKey, []).find((x) => x.name && String(x.tmdb || x.name) === w.dataset.rwho); if (p) { openPerson(p); remember(p); } return; }
       const sc = e.target.closest('[data-scope]');
       if (sc) { setScope(sc.dataset.scope); return; }
       const x = e.target.closest('[data-res]'); if (x) return openRes(x.dataset.res);
@@ -296,7 +300,7 @@ export default {
       if (e.target.closest('[data-act="addons"]')) return addWays(() => { if (current() === 'search') draw(); });
       if (e.target.closest('[data-act="addprov"]')) return emit('add-provider');
       if (e.target.closest('[data-act="askppl"]')) { people.ask(q, true); return draw(); }   // (the button stays under the remote and says what happens)
-      if (e.target.closest('[data-act="addkey"]')) return tmdbKeyScreen(() => { if (current() === 'search') draw(); });
+      if (e.target.closest('[data-act="addkey"]')) return fromNote = !!e.target.closest('.s-note'), tmdbKeyScreen(() => { if (current() === 'search') draw(); });
       if (e.target.closest('[data-act="clear"]')) { q = ''; draw(); focus(el.querySelector('[data-key="A"]')); }
     });
     on('catalog', () => { if (current() === 'search') draw(); });

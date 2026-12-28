@@ -236,7 +236,7 @@ function arrows(e) {
   const wide = !!cur.closest('.sr-res');   // (Search: cards of every width under each other, so what stands over it counts, not the middles)
   let best = null, bd = Infinity;
   for (const x of all) {
-    if (x === cur) continue;
+    if (x === cur || (wide && dir === 'u' && !x.closest('#dk-pages'))) continue;   // (up from the results: the field, not the top bar)
     const b = x.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
     const dx = bx - ax, dy = by - ay;
     const ok = dir === 'r' ? b.left >= a.right - 4 : dir === 'l' ? b.right <= a.left + 4 : dir === 'd' ? b.top >= a.bottom - 4 : b.bottom <= a.top + 4;

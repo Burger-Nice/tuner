@@ -18,7 +18,7 @@ module.exports = async (ctx) => {
   await ev(() => document.querySelector('.kb [data-key="F"]').focus()); await key('ArrowRight', 1, 400); if (await ev(() => !!document.activeElement.closest('.s-scope'))) await key('ArrowDown', 1, 300);
   await shot('first-focus'); await key('Enter', 1, 1500);
   check('OK opens their page', await wait(() => document.querySelector('[data-screen="person"]:not([hidden]) [data-ttl]')?.textContent === 'Ida Lindqvist' && document.querySelectorAll('[data-screen="person"] .pc').length > 3)); await shot('person');
-  await key('Escape', 1, 1200); check('Back: Search, on them, the text kept', await ev(() => /Ida Lindqvist/.test(document.activeElement.innerText) && /IDA/.test(document.querySelector('.sfield').innerText)));
+  await key('Escape', 1, 1200); check('Recent keeps the person', await ev(() => JSON.parse(localStorage.getItem('tuner.searchRecent'))[0].name) === 'Ida Lindqvist'); check('Back: Search, on them, the text kept', await ev(() => /Ida Lindqvist/.test(document.activeElement.innerText) && /IDA/.test(document.querySelector('.sfield').innerText)));
   await put('lin'); await shot('mid'); const t = await right();
   check('many with the name: a few, the rest behind All N people', /All \d+ people/.test(t), t.slice(0, 260));
   await ev(() => document.querySelector('.s-more[data-scope="who"]').click()); await p.waitForTimeout(600); await shot('people-chip');
@@ -38,10 +38,12 @@ module.exports = async (ctx) => {
   check('All says it too, with Try again', /no answer|didn’t answer/.test(await right()) && await ev(() => !!document.querySelector('[data-act="askppl"]')));
   await p.route('**/search/person**', (r) => r.fulfill({ status: 500, body: '' })); await put('night'); await shot('failed-films'); await p.unroute('**/search/person**');
   check('films found and TMDB fails: a line over them, with Try again', /Couldn’t look up actors and directors\. ?Try again/.test(await right()), (await right()).slice(0, 260));
+  await ev(() => document.querySelector('.s-note').focus()); await key('Enter', 1, 2200); check('Try again works: on to the results, not the keyboard', await ev(() => !document.querySelector('.s-note') && !!document.activeElement.closest('.s-list')));
   await put('the captain'); check('by another name, when nobody has that one', /^All .*Ida Holt/.test(await right()) && /Captain/i.test(await ev(() => document.querySelector('.sfield').innerText)), (await right()).slice(0, 160));
   await put('heat'); await shot('title'); check('a title by that very name comes first', /Top result ?Heat ?Movie.*Heath Rowe/i.test(await right()), (await right()).slice(0, 200));
   await ev(async () => (await import('/tv/js/tmdb.js')).clearKey()); await put('ida holt'); await shot('nokey-all');
   check('no TMDB key: All says what it takes, with a button', /free key from TMDB/.test(await right()) && await ev(() => !!document.querySelector('[data-act="addkey"]')), (await right()).slice(0, 200));
   await ev(() => document.querySelector('.s-scope [data-scope="who"]').click()); await p.waitForTimeout(400); await shot('nokey'); check('the People chip too', /free key from TMDB/.test(await right()));
   await ev(async () => (await import('/tv/js/tmdb.js')).setKey('test-tmdb-token')); await p.waitForTimeout(1500); check('a key added: they are looked up by themselves', /Ida Holt Actor/.test(await right()), (await right()).slice(0, 160));
+  await ev(() => document.querySelector('[data-screen="search"] .key[data-key="clr"]').click()); await p.waitForTimeout(500); await shot('recent'); await ev(() => document.querySelector('[data-rwho]').click()); await p.waitForTimeout(1500); check('a person under Recent: their page', /Ida Lindqvist/.test(await ev(() => document.querySelector('[data-screen="person"]')?.innerText)));
 };
