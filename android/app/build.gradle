@@ -41,7 +41,6 @@ android {
         }
     }
     buildFeatures { buildConfig true }
-    packaging { jniLibs { useLegacyPackaging true } }   // (the libraries are packed in the download and unpacked by the TV: Who is that?'s alone are 56 MB)
     androidResources { noCompress 'onnx' }   // (Who is that?: the models are read in place, FaceReader)
     lint {
         // Media3 marks parts of its API as 'unstable'; that's fine for this app.
@@ -61,6 +60,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType('release')) { v ->
         v.packaging.jniLibs.excludes.addAll('lib/x86/**', 'lib/x86_64/**')
+        v.packaging.jniLibs.useLegacyPackaging.set(true)   // (packed in the download, unpacked by the TV as it installs: Who is that?'s alone are 56 MB)
     }
 }
 
