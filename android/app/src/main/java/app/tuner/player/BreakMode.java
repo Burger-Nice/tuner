@@ -221,6 +221,7 @@ final class BreakMode {
             lp.setMargins(Math.round(Ui.dp(X) * at), Math.round(Ui.dp(Y) * at), 0, 0);
         }
         picture.setLayoutParams(lp);
+        picture.setForeground(at <= 0 ? null : new android.graphics.drawable.ColorDrawable(Math.round(0x47 * at) << 24));   // (the ads a little darker than the stats; the looks are taken under it)
         if (x < 1) picture.postOnAnimation(moving);
     }
 
@@ -276,6 +277,14 @@ final class BreakMode {
         quiet.addView(why);
         quiet.addView(Ui.line(a, "  ·  The game returns by itself", 15, Ui.T2, Ui.inter500));
         note.addView(quiet, new LinearLayout.LayoutParams(-1, Ui.dp(21)));
+        LinearLayout back = row();
+        back.addView(Ui.kbd(a, "Back"), new LinearLayout.LayoutParams(-2, Ui.dp(24)));
+        TextView whole = Ui.line(a, "Full picture and sound", 15, Ui.T1, Ui.inter650);
+        whole.setPadding(Ui.dp(8), 0, 0, 0);
+        back.addView(whole);
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, Ui.dp(24));
+        wp.topMargin = Ui.dp(7);
+        note.addView(back, wp);
         // what each side scored since the stop before, and who scored it: each under its own heading
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*?\\d–\\d+) (.*)$").matcher(run);
         if (m.matches()) {
@@ -321,9 +330,9 @@ final class BreakMode {
             l.addView(inked(A, " " + lead.away + "   ", c[0]));
             l.addView(inked(H, " " + lead.home, c[1]));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(21));
-            lp.topMargin = Ui.dp(9);
+            lp.topMargin = Ui.dp(8);
             note.addView(l, lp);
-            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(62)));
+            note.addView(new Graph(a, lead, c[0], c[1], lead.now() > 0 ? A : H), new LinearLayout.LayoutParams(-1, Ui.dp(62)));
         }
     }
     /** A team's letters in the colour its side of the graph has, then the rest. */
@@ -340,9 +349,12 @@ final class BreakMode {
     private static final class Graph extends View {
         private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final BreakWatch.Lead l; private final int up, down;
-        Graph(android.content.Context c, BreakWatch.Lead l, int up, int down) { super(c); this.l = l; this.up = up; this.down = down; }
+        private final String ahead;
+        Graph(android.content.Context c, BreakWatch.Lead l, int up, int down, String who) { super(c); this.l = l; this.up = up; this.down = down; ahead = l.now() == 0 ? "" : who + " +" + Math.abs(l.now()); }
+        /** The room to the right of now, for who leads and by how much. */
+        private float now() { p.setTypeface(Ui.inter700); p.setTextSize(Ui.dp(15)); return ahead.isEmpty() ? Ui.dp(12) : p.measureText(ahead) + Ui.dp(16); }
         @Override protected void onDraw(android.graphics.Canvas cv) {
-            float full = getWidth(), w = full - Ui.dp(l.now() == 0 ? 12 : 42), h = getHeight() - Ui.dp(18), top = Math.max(l.away, 4) * 1.1f, all = top + Math.max(l.home, 4) * 1.1f, zero = h * top / all, end = Math.max(1, l.end);
+            float full = getWidth(), w = full - now(), h = getHeight() - Ui.dp(18), top = Math.max(l.away, 4) * 1.1f, all = top + Math.max(l.home, 4) * 1.1f, zero = h * top / all, end = Math.max(1, l.end);
             android.graphics.Path clip = new android.graphics.Path();
             clip.addRoundRect(0, 0, full, h, Ui.dp(6), Ui.dp(6), android.graphics.Path.Direction.CW);
             cv.save();
@@ -367,7 +379,7 @@ final class BreakMode {
             float now = h * (top - l.now()) / all;
             cv.drawCircle(w, now, Ui.dp(4), p);
             p.setTextSize(Ui.dp(15));
-            if (l.now() != 0) { p.setTypeface(Ui.inter700); p.setColor(l.now() > 0 ? up : down); cv.drawText("+" + Math.abs(l.now()), w + Ui.dp(8), Math.max(Ui.dp(15), Math.min(h - Ui.dp(4), now + Ui.dp(5.5f))), p); }
+            if (l.now() != 0) { p.setTypeface(Ui.inter700); p.setColor(l.now() > 0 ? up : down); cv.drawText(ahead, w + Ui.dp(8), Math.max(Ui.dp(15), Math.min(h - Ui.dp(4), now + Ui.dp(5.5f))), p); }
             p.setColor(Ui.T2); p.setTypeface(Ui.inter600);
             for (int n = 0; BreakWatch.endOf(n) < l.end - 120; n++) cv.drawText(n < 4 ? "Q" + (n + 1) : n < 5 ? "OT" : (n - 3) + "OT", BreakWatch.endOf(n) / end * w, getHeight() - Ui.dp(2), p);
         }
