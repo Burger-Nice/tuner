@@ -282,7 +282,7 @@ final class GamePanel extends Overlay {
         };
         crest.setVisibility(View.GONE);
         who.addView(crest, new LinearLayout.LayoutParams(Ui.dp(42), Ui.dp(42)));
-        who.addView(ab);
+        who.addView(ab, new LinearLayout.LayoutParams(-2, -2));
         if (t != null && !t.optString("logo").isEmpty()) Images.load(t.optString("logo"), crest, Ui.dp(42));
         h.addView(left ? who : s);
         h.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
