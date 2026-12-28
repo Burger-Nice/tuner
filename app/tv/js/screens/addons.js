@@ -175,7 +175,7 @@ function ways(first = false) {   // (first: from the setup page or Movies, for s
 }
 
 // A full-screen step (no top bar): Back closes it and returns to what opened it
-function full(html, opts = {}) { return openOverlay(`<div class="ad-full">${html}</div>`, { scrim: false, ...opts }); }
+export function full(html, opts = {}) { return openOverlay(`<div class="ad-full">${html}</div>`, { scrim: false, ...opts }); }
 
 // ---------- new to Stremio (no-provider SPEC 2.2): what to do on another screen, with its sign-up page as a QR code ----------
 function stremioNew() {
@@ -426,7 +426,7 @@ function phoneScreen() {
     // (listening first, and each wait checked: Back during a wait still stops the page and drops the listener)
     const l = await native.phone.onEvent((e) => {
       if (!open) return;
-      if (e.type === 'visit') visited = true;
+      if (e.type === 'visit' || e.type === 'here') visited = true;
       else if (e.type === 'locked') { c = code(); note = 'Too many wrong codes · here\'s a new one'; native.phone.start({ token, code: c, port: 8790 }).catch(() => {}); draw(); }
       else if (e.type === 'sent' && e.url) A.readManifest(e.url).then((r) => { if (!open) return; if (r.ok) confirm(r, 'phone', () => { ov.close(false); closeTop(); }); else toast(notAddon(r), 4000); });
     });

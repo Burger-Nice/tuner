@@ -23,7 +23,7 @@ on('addon-toast', (m) => toast(m, 4000));
 const stack = [];   // open overlays: { el, opener, onClose }
 export const overlayOpen = () => stack.length > 0;
 // html: the overlay markup (a .sheet, .menu or .ctxmenu); actions: { 'data-act value': fn }.
-export function openOverlay(html, { onClick, onClose, focusSel, scrim = true, onKey } = {}) {
+export function openOverlay(html, { onClick, onClose, focusSel, scrim = true, onKey, onBack } = {}) {   // (onBack: true when Back was dealt with, and the overlay stays)
   const host = $('#overlays');
   const el = document.createElement('div');
   el.className = 'ov';
@@ -31,7 +31,7 @@ export function openOverlay(html, { onClick, onClose, focusSel, scrim = true, on
   host.appendChild(el);
   // the control that opened it, and how to find it again if the screen redraws while the sheet is up
   const opener = document.activeElement, scr = opener?.closest?.('[data-screen]');
-  const entry = { el, opener, scr, key: scr ? focusPath(opener, scr) : null, onClose, onKey };
+  const entry = { el, opener, scr, key: scr ? focusPath(opener, scr) : null, onClose, onKey, onBack };
   stack.push(entry);
   sfx.request('open');   // only when a key opened it
   el.addEventListener('click', (e) => { const t = e.target.closest('[data-act]'); if (t && onClick) onClick(t.dataset.act, t, e); });
@@ -53,7 +53,7 @@ function closeOverlay(entry, restore = true) {
 }
 // Back closes the topmost overlay. Returns true if one was closed.
 // Back closing a sheet (a pick that closes a menu is an OK, and sounds like one).
-export function closeTop() { const e = stack[stack.length - 1]; if (!e) return false; sfx.request('close'); closeOverlay(e); return true; }
+export function closeTop() { const e = stack[stack.length - 1]; if (!e) return false; if (e.onBack?.()) return true; sfx.request('close'); closeOverlay(e); return true; }
 export function overlayKey(k, e) { const top = stack[stack.length - 1]; return !!top?.onKey?.(k, e); }
 
 // A menu of radio rows (Sort, version, groups...): rows = [{ v, l, sub, on, dis }]
@@ -99,12 +99,12 @@ export function contextMenu(anchor, rows, { cls = '', title = '', scrim = false 
   return ov;
 }
 
-export function confirmMenu({ title, text, yes, no = 'Cancel', onYes, alt = '', onAlt, yesFirst = false, risky = false }) {   // (alt: a third way; yesFirst: the yes risks nothing, so it leads and has the focus; risky: it can show a score, so it isn't the bright one)
+export function confirmMenu({ title, text, yes, no = 'Cancel', onYes, onNo, alt = '', onAlt, yesFirst = false, risky = false }) {   // (alt: a third way; yesFirst: the yes risks nothing, so it leads and has the focus; risky: it can show a score, so it isn't the bright one)
   const born = Date.now();   // (a double press: its second half isn't an answer)
   const noB = `<span class="btn2 fx" tabindex="-1" data-act="no">${esc(no)}</span>`, yesB = `<span class="${risky ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="yes">${esc(yes)}</span>`, altB = alt ? `<span class="btn2 fx" tabindex="-1" data-act="alt">${esc(alt)}</span>` : '';
   const ov = openOverlay(`<div class="menu" style="left:50%;top:50%;transform:translate(-50%,-50%);width:${alt ? 516 : 420}px"><h3>${esc(title)}</h3>${text ? `<p class="t-body" style="padding:0 8px 12px">${esc(text)}</p>` : ''}<div data-row class="row-flex" style="gap:20px;padding:4px 8px">${yesFirst ? yesB + noB + altB : noB + altB + yesB}</div></div>`, {
     focusSel: yesFirst ? '[data-act="yes"]' : '[data-act="no"]',
-    onClick: (act) => { if (Date.now() - born < 400) return; ov.close(); if (act === 'yes') onYes(); else if (act === 'alt') onAlt(); },
+    onClick: (act) => { if (Date.now() - born < 400) return; ov.close(); if (act === 'yes') onYes(); else if (act === 'alt') onAlt(); else onNo?.(); },
   });
   return ov;
 }
