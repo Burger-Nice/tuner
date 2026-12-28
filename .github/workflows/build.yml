@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tests:
-        description: 'Which device tests to run (the builds always run): both (all three), tv (the Android TV emulator), phone (the iPhone simulator), windows (the Windows desktop), pointer (only its mouse part), hold (a 6-minute watch on the TV emulator) or accounts (none: the Worker only)'
+        description: 'Which device tests to run (the builds always run): both (all three), tv (the Android TV emulator), phone (the iPhone simulator), windows (the Windows desktop), pointer (only its mouse part), hold (a 6-minute watch on the TV emulator), break (its Break mode) or accounts (none: the Worker only)'
         type: choice
-        options: [both, tv, phone, windows, pointer, hold, accounts]
+        options: [both, tv, phone, windows, pointer, hold, break, accounts]
         default: both
       who:
         description: 'Build Who is that? into the TV app (off until its design is there; never in a release)'
@@ -26,7 +26,7 @@ env:
 
 jobs:
   windows:
-    if: inputs.tests != 'hold'
+    if: inputs.tests != 'hold' && inputs.tests != 'break'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -241,7 +241,7 @@ jobs:
         with: { name: test-media, path: tests/media }
 
   ios:
-    if: inputs.tests != 'hold'
+    if: inputs.tests != 'hold' && inputs.tests != 'break'
     runs-on: macos-15-intel   # (GitHub often has no Apple-silicon Mac free: "not acquired by Runner" after 15 minutes)
     needs: test-media
     env:
@@ -400,7 +400,7 @@ jobs:
         with: { name: test-media, path: tests/media }
       - name: Build the test version
         run: |
-          TUNER_TEST=tests/android-${{ inputs.tests == 'hold' && 'hold' || 'test' }}-boot.js TUNER_TEST_API=http://10.0.2.2:8899 TUNER_REPORTS_DSN=http://k@10.0.2.2:8791/1 node scripts/build-web.js tv
+          TUNER_TEST=tests/android-${{ inputs.tests == 'hold' && 'hold' || inputs.tests == 'break' && 'break' || 'test' }}-boot.js TUNER_TEST_API=http://10.0.2.2:8899 TUNER_REPORTS_DSN=http://k@10.0.2.2:8791/1 node scripts/build-web.js tv
           ${{ inputs.who && 'node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must' || '' }}
           npx cap sync android
           cd android && ./gradlew assembleDebug --no-daemon -q -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsDsn=http://k@10.0.2.2:8791/1 -PreportsTest ${{ inputs.who && '-PwhoTv' || '' }}
@@ -452,7 +452,7 @@ jobs:
       # login, its address, stream paths and the planted add-on key; the probe's reports and the forced Java crash must have
       # arrived.
       - name: Check that error reports leak nothing
-        if: inputs.tests != 'hold'
+        if: inputs.tests != 'hold' && inputs.tests != 'break'
         run: |
           curl -s http://127.0.0.1:8791/_got > sentry-got.json || echo '[]' > sentry-got.json
           node -e "

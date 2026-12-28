@@ -229,48 +229,6 @@ window.TUNER_TEST = true;
         for (let k = 0; k < 3 && state()?.watching; k++) await press(['BACK'], 'game-next-closed', 1500);
       } catch (e) { check('a dead channel: the game\'s next one, by itself', false, { error: String(e) }); }
 
-      // Break mode (design/ui-v1/break-mode/SPEC.md): every channel plays a clip with 55 s of game, 35 s of ads and 20 s of
-      // game (tests/make-media.sh); the player learns the score bar, goes quiet and small in the ads, and comes back
-      try {
-        const [GM, CA, PL] = await Promise.all(['games', 'catalog', 'player'].map((m) => import(`./tv/js/${m}.js`)));
-        const ch = CA.catalog.live.byId.get('1000'), g = GM.gameById('401909850'), brk = (q) => fetch(`${API}/_break?${q}`);
-        const ask = async (ok, ms) => {   // (until() takes no promises: its own loop)
-          let b = null;
-          for (const end = Date.now() + ms; Date.now() < end; await wait(400)) {
-            window.__break = null; PL.playerCommand('break-state', '');
-            await until(() => window.__break, 2000);
-            b = window.__break || b;
-            if (b && ok(b)) break;
-          }
-          return b;
-        };
-        await brk('on=1');
-        await PL.playLive(ch, CA.catalog.live.items, 'All channels', { game: g.id });
-        await until(() => state()?.watching, 10000);
-        PL.playerCommand('break-mode', 'quiet');
-        const known = await ask((b) => b.known, 60000);
-        check('break mode: the score bar is learned from the picture', known?.known && !known.small && known.volume === 1, { b: JSON.stringify(known) });
-        await brk(`on=1&stop=1&ago=${GM.delayFor(ch.id) + 5}`);
-        const ads = await ask((b) => b.small && b.volume <= 0.11, 45000);
-        check('break mode: in the ads the sound is down and the game small', ads?.small && ads.volume <= 0.11, { b: JSON.stringify(ads) });
-        await wait(700); await shot('player-break');
-        const back = await ask((b) => !b.small && b.volume === 1, 50000);
-        check('break mode: the game is whole and loud again when it is back', back && !back.small && back.volume === 1 && back.share > 0.5, { b: JSON.stringify(back) });
-        await shot('player-break-over');
-        // the clip starts over: in its next ads, Back is the way back to the game, and it stays back
-        const again = await ask((b) => b.small, 100000);
-        await press(['BACK'], 'player-break-waved', 1500);
-        const waved = await ask(() => true, 3000);
-        check('break mode: Back takes the game back, still in the player', again?.small && waved && !waved.small && waved.volume === 1 && state()?.watching, { b: JSON.stringify(waved) });
-        await wait(4000);
-        check('break mode: and the rest of that break is left alone', !(await ask(() => true, 3000))?.small);
-        await press(['RIGHT'], 'player-break-again', 1500);
-        check('break mode: the panel key quiets the ads again', !!(await ask((b) => b.small && b.volume <= 0.11, 4000))?.small);
-        PL.playerCommand('break-mode', 'off');
-        await brk('on=0');
-        for (let k = 0; k < 3 && state()?.watching; k++) await press(['BACK'], 'player-break-closed', 1500);
-      } catch (e) { check('break mode', false, { error: String(e) }); await fetch(`${API}/_break?on=0`).catch(() => {}); }
-
       // Catch-up (design/ui-v1/catchup): the native player's side. US: ESPN HD keeps 3 days at the fake provider and carries
       // LA Clippers at Los Angeles Lakers, live (ESPN's plays are moved to now), so: live Options and the game panel with
       // Watch from tip-off, live TV paused on the timeline, then the game's replay from tip-off on that channel (the

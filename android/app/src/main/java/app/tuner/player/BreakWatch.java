@@ -141,9 +141,10 @@ final class BreakWatch {
             return a >= 0 && h >= 0 ? new int[] { a, h, from == null ? 1 : was } : null;
         } catch (NumberFormatException e) { return null; }
     }
-    /** Who scored most in that run, up to three: "T. Jerome 7". The names are the plays' own first words. */
-    static List<String> scorersBefore(List<Espn.Play> plays, Espn.Play stop) {
+    /** Who scored most in that run, up to three: { "T. Jerome", "7", "MEM" }. The names are the plays' own first words. */
+    static List<String[]> scorersBefore(List<Espn.Play> plays, Espn.Play stop) {
         java.util.LinkedHashMap<String, Integer> run = new java.util.LinkedHashMap<>();
+        Map<String, String> team = new java.util.HashMap<>();
         boolean next = false;
         int total = 0;
         for (Espn.Play p : plays) {
@@ -156,15 +157,44 @@ final class BreakWatch {
             try { now = Integer.parseInt(p.away) + Integer.parseInt(p.home); } catch (NumberFormatException e) { continue; }
             int n = now - total, i = p.text.indexOf(" makes ");
             total = now;
-            if (p.scoring && i > 0 && n > 0) { String who = p.text.substring(0, i); Integer had = run.get(who); run.put(who, (had == null ? 0 : had) + n); }
+            if (p.scoring && i > 0 && n > 0) { String who = p.text.substring(0, i); Integer had = run.get(who); run.put(who, (had == null ? 0 : had) + n); team.put(who, p.team); }
         }
-        List<String> out = new java.util.ArrayList<>();
+        List<String[]> out = new java.util.ArrayList<>();
         if (stop == null) return out;
         List<Map.Entry<String, Integer>> l = new java.util.ArrayList<>(run.entrySet());
         l.sort((a, b) -> b.getValue() - a.getValue());
-        for (int i = 0; i < Math.min(3, l.size()); i++) out.add(l.get(i).getKey().replaceFirst("^(\\S)\\S*\\s+", "$1. ") + " " + l.get(i).getValue() + " pts");
+        for (int i = 0; i < Math.min(3, l.size()); i++) out.add(new String[] { l.get(i).getKey().replaceFirst("^(\\S)\\S*\\s+", "$1. "), String.valueOf(l.get(i).getValue()), team.get(l.get(i).getKey()) });
         return out;
     }
+    /** The lead through the game until the stop: at second t[i] it became d[i] (away − home). away, home: the biggest leads. */
+    static final class Lead {
+        final List<int[]> pts = new java.util.ArrayList<>();
+        int end, away, home;
+        int now() { return pts.get(pts.size() - 1)[1]; }
+    }
+    static Lead leadBefore(List<Espn.Play> plays, Espn.Play stop) {
+        Lead l = new Lead();
+        l.pts.add(new int[] { 0, 0 });
+        for (Espn.Play p : plays) {
+            int t = second(p);
+            if (t >= 0) l.end = Math.max(l.end, t);
+            if (p == stop) break;
+            if (t < 0 || p.away.isEmpty() || p.home.isEmpty()) continue;
+            int d;
+            try { d = Integer.parseInt(p.away) - Integer.parseInt(p.home); } catch (NumberFormatException e) { continue; }
+            if (d != l.now()) l.pts.add(new int[] { l.end, d });
+            l.away = Math.max(l.away, d); l.home = Math.max(l.home, -d);
+        }
+        return stop != null && l.pts.size() > 1 ? l : null;
+    }
+    /** The end of a period, in seconds of play from the tip-off. */
+    static int endOf(int period) { return period < 5 ? period * 720 : 2880 + (period - 4) * 300; }
+    private static int second(Espn.Play p) {
+        java.util.regex.Matcher m = CLOCK.matcher(p.clock == null ? "" : p.clock);
+        if (p.period <= 0 || !m.matches()) return -1;
+        return (int) Math.round(endOf(p.period) - ((m.group(1) == null ? 0 : Integer.parseInt(m.group(1))) * 60 + Double.parseDouble(m.group(2))));
+    }
+    private static final Pattern CLOCK = Pattern.compile("(?:(\\d+):)?(\\d+(?:\\.\\d+)?)");
     private static final java.util.regex.Pattern WHOSE = java.util.regex.Pattern.compile("^(.+?)\\s+(?:full |short |regular |\\S*20\\S*(?: second| sec\\.?)? )?timeout", java.util.regex.Pattern.CASE_INSENSITIVE);
     /** The run in words: "Grizzlies 17–14 since the last timeout". "" when nobody scored. */
     static String runText(int[] r, String away, String home) {

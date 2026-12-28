@@ -239,7 +239,7 @@ final class BreakMode {
             note = new LinearLayout(a);
             note.setOrientation(LinearLayout.VERTICAL);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.dp(BW), -2, Gravity.TOP | Gravity.LEFT);
-            lp.setMargins(Ui.dp(X), Ui.dp(Y + BH + 14), 0, 0);
+            lp.setMargins(Ui.dp(X), Ui.dp(Y + BH + 10), 0, 0);
             ((FrameLayout) picture.getParent()).addView(note, ((FrameLayout) picture.getParent()).indexOfChild(picture) + 1, lp);
         }
         Espn.Play now = a.breakAt().stop;
@@ -248,87 +248,89 @@ final class BreakMode {
         List<Espn.Play> plays = a.breakPlays();
         JSONObject g = a.game;
         JSONObject aw = g == null ? null : g.optJSONObject("away"), hm = g == null ? null : g.optJSONObject("home");
-        String run = aw == null || hm == null || g.optBoolean("hidden") ? "" : BreakWatch.runText(BreakWatch.runBefore(plays, stop), aw.optString("name"), hm.optString("name"));
-        String who = run.isEmpty() ? "" : String.join("    ", BreakWatch.scorersBefore(plays, stop));
-        String name = BreakWatch.name(stop);
-        JSONArray stats = g == null || g.optBoolean("hidden") ? null : g.optJSONArray("teamStats");
-        String all = name + run + who + stats;
+        boolean shown = aw != null && hm != null && !g.optBoolean("hidden");
+        int[] r = shown ? BreakWatch.runBefore(plays, stop) : null;
+        String run = shown ? BreakWatch.runText(r, aw.optString("name"), hm.optString("name")) : "";
+        List<String[]> who = run.isEmpty() ? new java.util.ArrayList<>() : BreakWatch.scorersBefore(plays, stop);
+        BreakWatch.Lead lead = shown ? BreakWatch.leadBefore(plays, stop) : null;
+        String name = BreakWatch.name(stop), all = name + run + (lead == null ? "" : lead.pts.size() + " " + lead.end);
+        for (String[] w : who) all += w[0] + w[1];
         if (all.equals(noteNow)) return;
         noteNow = all;
         note.removeAllViews();
-        if (run.isEmpty()) note.addView(Ui.line(a, name, 26, Ui.T1, Ui.outfit700));
-        else {
-            note.addView(Ui.line(a, name, 16, Ui.T2, Ui.outfit700));
-            int[] rr = BreakWatch.runBefore(plays, stop);
-            int d = rr[0] - rr[1];
-            LinearLayout top = new LinearLayout(a);
-            top.setPadding(0, Ui.dp(2), 0, 0);
-            top.addView(Ui.line(a, d == 0 ? "All square" : (d > 0 ? aw : hm).optString("name") + " +" + Math.abs(d), 32, Ui.T1, Ui.outfit700));
-            TextView c = Ui.line(a, BreakWatch.runText(rr, "", "").trim(), 17, Ui.T2, Ui.inter600);
-            c.setPadding(Ui.dp(10), 0, 0, 0);
-            top.addView(c);
-            note.addView(top);
+        int[] c = shown ? tellApart(aw, hm) : null;
+        note.addView(high(Ui.line(a, name, 26, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-1, Ui.dp(32)));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*?\\d–\\d+) (.*)$").matcher(run);
+        if (m.matches()) {   // ("This quarter  Grizzlies 17–14": first what it counts, so it isn't taken for the game's score)
+            LinearLayout l = row();
+            TextView when = Ui.line(a, m.group(2).substring(0, 1).toUpperCase(java.util.Locale.ROOT) + m.group(2).substring(1), 16, Ui.T2, Ui.inter600);
+            when.setPadding(0, 0, Ui.dp(10), 0);
+            l.addView(when);
+            l.addView(Ui.line(a, m.group(1), 21, Ui.T1, Ui.outfit700));
+            note.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(28)));
         }
-        if (!who.isEmpty()) { TextView w = Ui.line(a, who, 17, Ui.T1, Ui.inter600); Ui.tabular(w); w.setPadding(0, Ui.dp(4), 0, 0); note.addView(w); }
-        if (stats != null && aw != null && hm != null) compare(stats, aw, hm);
-    }
-    /** The teams side by side: counts as pips, shooting as a bar to 100, growing from the middle in the teams' colours. */
-    private static final String[][] LINES = { { "timeoutsLeft", "7", "Timeouts left" }, { "teamFouls", "5", "Team fouls" }, { "fieldGoalPct", "100", "Field goal %" } };
-    private void compare(JSONArray stats, JSONObject aw, JSONObject hm) {
-        int[] c = tellApart(aw, hm);
-        boolean first = true;
-        for (String[] l : LINES) for (int i = 0; i < stats.length(); i++) {
-            JSONObject x = stats.optJSONObject(i);
-            if (x == null || !l[0].equals(x.optString("key"))) continue;
-            LinearLayout r = new LinearLayout(a);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            int full = Integer.parseInt(l[1]);
-            r.addView(side(first ? aw.optString("abbr") : "", x.optString("away"), false));
-            r.addView(new Meter(a, x.optString("away"), full, c[0], true), new LinearLayout.LayoutParams(0, Ui.dp(6), 1));
-            TextView n = Ui.line(a, l[2], 15, Ui.T2, Ui.inter600);
-            n.setGravity(Gravity.CENTER);
-            r.addView(n, new LinearLayout.LayoutParams(Ui.dp(118), -2));
-            r.addView(new Meter(a, x.optString("home"), full, c[1], false), new LinearLayout.LayoutParams(0, Ui.dp(6), 1));
-            r.addView(side(first ? hm.optString("abbr") : "", x.optString("home"), true));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(26));
-            if (first) lp.topMargin = Ui.dp(8);
-            note.addView(r, lp);
-            first = false;
-        }
-    }
-    private View side(String abbr, String v, boolean right) {
-        LinearLayout l = new LinearLayout(a);
-        l.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = Ui.text(a, abbr, 14, Ui.T2, Ui.inter700), n = Ui.text(a, v, 18, Ui.T1, Ui.inter700);
-        Ui.tabular(n);
-        n.setGravity(Gravity.CENTER);
-        t.setGravity(right ? Gravity.END : Gravity.START);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(Ui.dp(42), -2), np = new LinearLayout.LayoutParams(Ui.dp(36), -2);
-        l.addView(right ? n : t, right ? np : tp);
-        l.addView(right ? t : n, right ? tp : np);
-        return l;
-    }
-    private static final class Meter extends View {
-        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final int full, color; private final boolean left; private float v;
-        Meter(android.content.Context c, String v, int full, int color, boolean left) {
-            super(c);
-            try { this.v = Math.max(0, Math.min(full, Float.parseFloat(v))); } catch (NumberFormatException e) { this.v = 0; }
-            this.full = full; this.color = color; this.left = left;
-        }
-        @Override protected void onDraw(android.graphics.Canvas cv) {
-            float w = getWidth(), h = getHeight(), r = h / 2;
-            if (full > 10) {
-                p.setColor(Ui.S3); cv.drawRoundRect(0, 0, w, h, r, r, p);
-                p.setColor(color); float x = w * v / full; cv.drawRoundRect(left ? w - x : 0, 0, left ? w : x, h, r, r, p);
-                return;
+        if (!who.isEmpty()) {
+            LinearLayout l = row();
+            for (String[] w : who) {
+                View bar = new View(a);
+                bar.setBackgroundColor(w[2] != null && w[2].equals(aw.optString("abbr")) ? c[0] : c[1]);
+                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(Ui.dp(3), Ui.dp(18));
+                bp.setMarginEnd(Ui.dp(7));
+                l.addView(bar, bp);
+                TextView t = Ui.line(a, w[0] + "  ", 16, Ui.T1, Ui.inter500), n = Ui.line(a, w[1] + " pts", 16, Ui.T1, Ui.inter700);
+                n.setPadding(0, 0, Ui.dp(16), 0);
+                l.addView(t);
+                l.addView(n);
             }
-            float gap = Ui.dp(3), one = (w - gap * (full - 1)) / full;
-            for (int i = 0; i < full; i++) { float x = i * (one + gap); if (left) x = w - x - one; p.setColor(i < v ? color : Ui.S3); cv.drawRoundRect(x, 0, x + one, h, r, r, p); }
+            note.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(26)));
+        }
+        if (lead != null) {
+            String A = aw.optString("abbr"), H = hm.optString("abbr");
+            int now = lead.now();
+            LinearLayout l = row();
+            l.addView(Ui.line(a, "The lead  ", 15, Ui.T2, Ui.inter600));
+            l.addView(Ui.line(a, now == 0 ? "level" : (now > 0 ? A : H) + " by " + Math.abs(now), 15, Ui.T1, Ui.inter700), new LinearLayout.LayoutParams(0, -2, 1));
+            l.addView(Ui.line(a, "Biggest  ", 15, Ui.T2, Ui.inter600));
+            l.addView(Ui.line(a, A + " " + lead.away + "   " + H + " " + lead.home, 15, Ui.T1, Ui.inter700));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(22));
+            lp.topMargin = Ui.dp(4);
+            note.addView(l, lp);
+            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(58)));
+        }
+    }
+    private LinearLayout row() { LinearLayout l = new LinearLayout(a); l.setGravity(Gravity.CENTER_VERTICAL); l.setBaselineAligned(true); return l; }
+    private static TextView high(TextView t) { t.setGravity(Gravity.CENTER_VERTICAL); return t; }
+    /** The lead from the tip-off to now: the away team above the line, the home team below, the quarters marked. */
+    private static final class Graph extends View {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final BreakWatch.Lead l; private final int up, down;
+        Graph(android.content.Context c, BreakWatch.Lead l, int up, int down) { super(c); this.l = l; this.up = up; this.down = down; }
+        @Override protected void onDraw(android.graphics.Canvas cv) {
+            float w = getWidth(), h = getHeight() - Ui.dp(17), top = Math.max(l.away, 4), all = top + Math.max(l.home, 4), zero = h * top / all, end = Math.max(1, l.end);
+            android.graphics.Path clip = new android.graphics.Path();
+            clip.addRoundRect(0, 0, w, h, Ui.dp(6), Ui.dp(6), android.graphics.Path.Direction.CW);
+            cv.save();
+            cv.clipPath(clip);
+            p.setColor(0x10FFFFFF);
+            cv.drawRect(0, 0, w, h, p);
+            for (int i = 0; i < l.pts.size(); i++) {
+                int d = l.pts.get(i)[1];
+                float x0 = l.pts.get(i)[0] / end * w, x1 = i + 1 < l.pts.size() ? l.pts.get(i + 1)[0] / end * w : w, y = h * (top - d) / all;
+                if (d == 0) continue;
+                p.setColor(d > 0 ? up : down);
+                cv.drawRect(x0, Math.min(y, zero), x1, Math.max(y, zero), p);
+            }
+            p.setColor(0x80FFFFFF);
+            cv.drawRect(0, zero, w, zero + Math.max(1, Ui.dp(.5f)), p);
+            p.setColor(0x40FFFFFF);
+            for (int n = 1; BreakWatch.endOf(n) < l.end - 30; n++) { float x = BreakWatch.endOf(n) / end * w; cv.drawRect(x, 0, x + Math.max(1, Ui.dp(.5f)), h, p); }
+            cv.restore();
+            p.setColor(Ui.T2); p.setTypeface(Ui.inter600); p.setTextSize(Ui.dp(14));
+            for (int n = 0; BreakWatch.endOf(n) < l.end - 120; n++) cv.drawText(n < 4 ? "Q" + (n + 1) : n < 5 ? "OT" : (n - 3) + "OT", BreakWatch.endOf(n) / end * w, getHeight() - Ui.dp(2), p);
         }
     }
     /** One colour each that can be told apart on the dark, bright enough for a thin line (as app/desktop/player.js). */
-    private static int[] tellApart(JSONObject aw, JSONObject hm) {
+    static int[] tellApart(JSONObject aw, JSONObject hm) {
         int[] best = null;
         double far = -1;
         for (String i : new String[] { "p", "a" }) for (String j : new String[] { "p", "a" }) {

@@ -82,6 +82,6 @@ public class BreakWatchTest {
         assertEquals("Halftime", BreakWatch.name(BreakWatch.stopAt(ps, T + 900000, s).stop));
         assertArrayEquals(new int[] { 10, 8, 1 }, BreakWatch.runBefore(ps, to));
         assertArrayEquals(new int[] { 0, 3, 0 }, BreakWatch.runBefore(ps, ps.get(5)));
-        assertEquals(Arrays.asList("Bane 3 pts"), BreakWatch.scorersBefore(ps, ps.get(5)).subList(0, 1));
+        assertEquals("Bane 3", BreakWatch.scorersBefore(ps, ps.get(5)).get(0)[0] + " " + BreakWatch.scorersBefore(ps, ps.get(5)).get(0)[1]);
     }
 }
