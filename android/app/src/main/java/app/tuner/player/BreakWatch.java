@@ -143,31 +143,6 @@ final class BreakWatch {
             return a >= 0 && h >= 0 ? new int[] { a, h, from == null ? 1 : was } : null;
         } catch (NumberFormatException e) { return null; }
     }
-    /** Who scored most in that run, up to three: { "T. Jerome", "7", "MEM" }. The names are the plays' own first words. */
-    static List<String[]> scorersBefore(List<Espn.Play> plays, Espn.Play stop) {
-        java.util.LinkedHashMap<String, Integer> run = new java.util.LinkedHashMap<>();
-        Map<String, String> team = new java.util.HashMap<>();
-        boolean next = false;
-        int total = 0;
-        for (Espn.Play p : plays) {
-            if (p == stop) break;
-            boolean scored = !p.away.isEmpty() && !p.home.isEmpty();
-            if (isStop(p)) next = true;
-            else if (next && scored) { run.clear(); next = false; }
-            if (!scored) continue;
-            int now;
-            try { now = Integer.parseInt(p.away) + Integer.parseInt(p.home); } catch (NumberFormatException e) { continue; }
-            int n = now - total, i = p.text.indexOf(" makes ");
-            total = now;
-            if (p.scoring && i > 0 && n > 0) { String who = p.text.substring(0, i); Integer had = run.get(who); run.put(who, (had == null ? 0 : had) + n); team.put(who, p.team); }
-        }
-        List<String[]> out = new java.util.ArrayList<>();
-        if (stop == null) return out;
-        List<Map.Entry<String, Integer>> l = new java.util.ArrayList<>(run.entrySet());
-        l.sort((a, b) -> b.getValue() - a.getValue());
-        for (int i = 0; i < Math.min(3, l.size()); i++) out.add(new String[] { l.get(i).getKey().replaceFirst("^(\\S)\\S*\\s+", "$1. "), String.valueOf(l.get(i).getValue()), team.get(l.get(i).getKey()) });
-        return out;
-    }
     /** The lead through the game until the stop: at second t[i] it became d[i] (away − home). away, home: the biggest leads. */
     static final class Lead {
         final List<int[]> pts = new java.util.ArrayList<>();
