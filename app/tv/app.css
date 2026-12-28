@@ -304,7 +304,9 @@ input.field[readonly]{caret-color:transparent}
 ol.sf-steps{padding-left:28px;font-size:18px;line-height:26px}
 ol.sf-steps li{color:var(--a-text-2);margin-bottom:12px}
 ol.sf-steps li.on{font-size:21px;line-height:29px}
-.ad-full [role=status]~[data-step] .sf-wait{top:328px}
+.sf-say{color:var(--a-text-2);font-size:19px;line-height:27px}
+.sf-say .sf-ask{font-size:24px;line-height:32px}
+.sf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .sf-wait .btn2+.btn2{margin-left:6px}
 .sf-bang{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#FF8F8F;color:#14101F;font:800 17px/24px var(--a-font-text)}
 .sf-steps li b{color:inherit}
@@ -319,16 +321,18 @@ ol.sf-steps li.on{font-size:21px;line-height:29px}
 .sf-phone .t.in{fill:var(--a-text-1);stroke:none}
 .sf-phone .b{stroke:var(--a-pink);stroke-width:22}
 .sf-ask{display:block;margin-bottom:8px;font:600 21px/29px var(--a-font-text);color:var(--a-text-1)}
-.sf-sub{font:500 15px/20px var(--a-font-text);color:var(--a-text-2)}
-.sf-tv{left:654px;top:156px;width:220px;height:126px;box-sizing:border-box;border-radius:10px;border:4px solid var(--a-text-3);background:var(--a-bg-0)}
+.sf-sub{font:500 17px/22px var(--a-font-text);color:var(--a-text-2)}
+.sf-tv{left:624px;top:104px;width:264px;height:150px;box-sizing:border-box;border-radius:10px;border:4px solid var(--a-text-3);background:var(--a-bg-0)}
 .sf-tv b{position:absolute;inset:0;display:grid;place-items:center;font:700 72px/1 var(--a-font-display);color:var(--a-text-1)}
 .sf-tv i{position:absolute;inset:-4px;border-radius:10px}
-.sf-tv em{position:absolute;inset:0;display:grid;place-items:center;opacity:0;font:700 34px/1 var(--a-font-display);color:var(--a-text-1)}
-.sf-tv u{position:absolute;left:46px;top:47px;width:24px;height:24px;border-radius:50%;background:var(--a-text-1);opacity:.25}
-.sf-tv u+u{left:94px}
-.sf-tv u+u+u{left:142px}
-.sf-tv.both i{opacity:.8;box-shadow:-26px 0 56px 4px var(--one)}
-.sf-tv.both i+i{box-shadow:26px 0 56px 4px var(--two)}
+.sf-tv em{position:absolute;inset:0;display:grid;place-items:center;opacity:0;font:700 40px/1 var(--a-font-display);color:var(--a-text-1)}
+.sf-tv:not(.slow) em{opacity:.7;font-size:30px;inset:0 50% 0 0}
+.sf-tv:not(.slow) em+em{inset:0 0 0 50%}
+.sf-tv u{position:absolute;left:64px;top:59px;width:24px;height:24px;border-radius:50%;background:var(--a-text-1);opacity:.25}
+.sf-tv u+u{left:116px}
+.sf-tv u+u+u{left:168px}
+.sf-tv.both i{background:linear-gradient(90deg,var(--one) 38%,var(--two) 62%);filter:blur(26px);opacity:.85}
+.sf-tv.both i+i{box-sizing:border-box;border:4px solid var(--a-text-3);background:var(--a-bg-0);filter:none;opacity:1}
 /* (as the lights do it: each colour 1.8 s; or blue, gold, blue in half a second or a second each) */
 .sf-tv.slow em{animation:sf-pulse 1.8s linear 1 both}
 .sf-tv.slow em+em{animation-delay:1.8s}

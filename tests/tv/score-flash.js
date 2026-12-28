@@ -51,7 +51,7 @@ module.exports = async ({ p, shot, key, log }) => {
   await key('Enter'); await p.waitForTimeout(250); await shot('lights-showing'); await until(Q); await p.waitForTimeout(200); await shot('lights-ask');
   ok('then asks whether the lights changed; an OK by habit shows them again', (await showed()) === '0' && (await act('again')));
   const start = async () => { await until('Get ready'); await key('Enter'); await p.waitForTimeout(250); };
-  await press('again'); await start(); await key('Enter'); await p.waitForTimeout(100); ok('an OK while they show asks for them once more', await has('Once more after this')); await start(); await until(Q); ok('Show again shows the same way', (await showed()) === '0,0,0');
+  await press('again'); await start(); await key('Enter'); await p.waitForTimeout(100); ok('an OK while they show asks for them once more', await has('Will repeat')); await start(); await until(Q); ok('Show again shows the same way', (await showed()) === '0,0,0');
   await ev(() => { window.__refuse = 1; }); await press('no'); await until('Try 3 of 3'); await start(); await until(Q);
   ok('No: the next way; one the TV refuses is passed over without a question', (await showed()) === '0,0,0,1,2' && await has('Try 3 of 3'));
   await press('no'); await shot('lights-dark');
