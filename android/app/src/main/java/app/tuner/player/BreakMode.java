@@ -195,8 +195,8 @@ final class BreakMode {
         move(false, now);
     }
 
-    // ---------- the picture's place: whole, or 464 dp wide beside the panel (their tops in line) ----------
-    private static final int X = 48, Y = 27, BW = 464, BH = 261;
+    // ---------- the picture's place: whole, or 432 dp wide beside the panel (their tops in line) ----------
+    private static final int X = 48, Y = 27, BW = 432, BH = 243;
     private float at;   // 0 whole, 1 small
     private long movedAt;
     private float from, to;
@@ -289,7 +289,7 @@ final class BreakMode {
             right.setOrientation(LinearLayout.VERTICAL);
             left.addView(Ui.line(a, m.group(2).substring(0, 1).toUpperCase(java.util.Locale.ROOT) + m.group(2).substring(1), 14, Ui.T2, Ui.inter600), new LinearLayout.LayoutParams(-2, Ui.dp(19)));
             left.addView(high(Ui.line(a, m.group(1), 22, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-2, Ui.dp(29)));
-            int room = 30;   // (letters: a third name only where it fits)
+            int room = 28;   // (letters: a third name only where it fits)
             for (String[] w : who) {
                 String last = w[0].replaceFirst("^\\S\\. ", "");
                 if ((room -= last.length() + w[1].length() + 2) < 0) break;
@@ -310,7 +310,7 @@ final class BreakMode {
             rp.setMarginStart(Ui.dp(26));
             if (names.getChildCount() > 0) l.addView(right, rp);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(48));
-            lp.topMargin = Ui.dp(3);
+            lp.topMargin = Ui.dp(10);
             note.addView(l, lp);
         }
         if (lead != null) {
@@ -325,7 +325,7 @@ final class BreakMode {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(22));
             lp.topMargin = Ui.dp(12);
             note.addView(l, lp);
-            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(62)));
+            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(61)));
         }
     }
     /** A team's letters in the colour its side of the graph has, then the rest. */
@@ -355,9 +355,11 @@ final class BreakMode {
                 int d = l.pts.get(i)[1];
                 float x0 = l.pts.get(i)[0] / end * w, x1 = i + 1 < l.pts.size() ? l.pts.get(i + 1)[0] / end * w : w, y = h * (top - d) / all;
                 if (d == 0) continue;
+                p.setAntiAlias(false);   // (no seams between one lead and the next)
                 p.setColor(d > 0 ? up : down);
                 cv.drawRect(x0, Math.min(y, zero), x1, Math.max(y, zero), p);
             }
+            p.setAntiAlias(true);
             p.setColor(0xC0FFFFFF);
             cv.drawRect(0, zero, w, zero + Math.max(1, Ui.dp(.5f)), p);
             p.setColor(0x40FFFFFF);

@@ -46,7 +46,7 @@ final class GamePanel extends Overlay {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(Ui.panelBg());
         box.setPadding(Ui.dp(10), Ui.dp(12), Ui.dp(10), Ui.dp(12));
-        box.setLayoutParams(side(false, a.breaks.on() && !replay() ? 376 : 340));
+        box.setLayoutParams(side(false, a.breaks.on() && !replay() ? 408 : 340));
         root = box;
         refresh();
     }
@@ -85,7 +85,7 @@ final class GamePanel extends Overlay {
 
     @Override void refresh() {
         d = a.game;
-        box.setMinimumHeight(brk() ? Ui.dp(MAX_H) : 0);   // (in a break it stands still from tab to tab)
+        box.setMinimumHeight(brk() ? Ui.dp(482) : 0);   // (in a break it stands still from tab to tab)
         if (tab >= tabs()) tab = 0;
         if (replay()) { refreshReplay(); return; }
         box.removeAllViews();
@@ -228,17 +228,19 @@ final class GamePanel extends Overlay {
         left.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), 0);
         left.addView(counts(c, "away"));
         left.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
-        left.addView(counts(c, "home"));
-        box.addView(left, new LinearLayout.LayoutParams(-1, Ui.dp(30)));
+        TextView right = counts(c, "home");
+        right.setGravity(Gravity.END);
+        left.addView(right);
+        box.addView(left, new LinearLayout.LayoutParams(-1, -2));
     }
-    /** Under each team's score: "6 timeouts left · 3 fouls". */
+    /** Under each team's score: "6 timeouts left", "3 fouls this quarter". */
     private TextView counts(Context c, String side) {
         JSONArray ts = d.optJSONArray("teamStats");
         android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
-        for (String[] k : new String[][] { { "timeoutsLeft", " timeouts left", " timeout left" }, { "teamFouls", " fouls", " foul" } }) for (int i = 0; ts != null && i < ts.length(); i++) {
+        for (String[] k : new String[][] { { "timeoutsLeft", " timeouts left", " timeout left" }, { "teamFouls", " fouls this quarter", " foul this quarter" } }) for (int i = 0; ts != null && i < ts.length(); i++) {
             JSONObject x = ts.optJSONObject(i);
             if (x == null || !k[0].equals(x.optString("key")) || x.optString(side).isEmpty()) continue;
-            if (b.length() > 0) b.append(" · ");
+            if (b.length() > 0) b.append("\n");
             int from = b.length();
             b.append(x.optString(side));
             b.setSpan(new android.text.style.ForegroundColorSpan(Ui.T1), from, b.length(), 0);
@@ -256,7 +258,7 @@ final class GamePanel extends Overlay {
         int p = t == null ? Ui.S2 : Ui.parse(t.optString("p"), Ui.S2), fg = t == null ? Ui.T1 : Ui.parse(t.optString("fg"), Ui.T1);
         // (along the foot the colour that stands for the team on the rest of the screen)
         android.graphics.drawable.LayerDrawable bg = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { Ui.round(own, 14), Ui.round(p, 14) });
-        bg.setLayerInset(1, 0, 0, 0, Ui.dp(5));
+        bg.setLayerInset(1, 0, 0, 0, Ui.dp(7));
         h.setBackground(bg);
         TextView ab = Ui.text(c, t == null ? "" : t.optString("abbr"), 18, fg, Ui.outfit700), s = Ui.text(c, score, 54, fg, Ui.barlow);
         Ui.tabular(s);
@@ -419,7 +421,8 @@ final class GamePanel extends Overlay {
         JSONArray cols = new JSONArray();
         for (int i : at) cols.put(all.optString(i));
         int nc = cols.length();
-        box.addView(tableRow(c, brk() ? "Player" + (pages.size() > 1 ? "  " + (page + 1) + "/" + pages.size() : "") : pages.size() > 1 ? "Stats " + (page + 1) + " of " + pages.size() : "", cols, nc, true, -1, cols));
+        box.addView(tableRow(c, brk() ? "Player" : pages.size() > 1 ? "Stats " + (page + 1) + " of " + pages.size() : "", cols, nc, true, -1, cols));
+        if (brk() && pages.size() > 1) dots((LinearLayout) box.getChildAt(box.getChildCount() - 1), pages.size());
         scroll = Math.max(0, Math.min(scroll, rows.length() - maxRows()));
         int bold = -1;
         for (int k = 0; k < nc; k++) if ("PTS".equals(cols.optString(k))) bold = k;
@@ -434,17 +437,39 @@ final class GamePanel extends Overlay {
             for (int k : at) vals.put(r.optString(k + 1));
             View row = tableRow(c, r.optString(0), vals, nc, false, bold, cols);
             if (starters > 0 && i >= starters) for (int k = 0; k < ((LinearLayout) row).getChildCount(); k++) ((TextView) ((LinearLayout) row).getChildAt(k)).setTextColor(Ui.T2);
-            if (starters > 0 && i == starters) row.setBackground(topLine(Ui.BORDER_STRONG, 2));
+            if (starters > 0 && i == starters) {
+                TextView bench = Ui.text(c, "Bench", 13, Ui.T2, Ui.inter600);
+                bench.setPadding(Ui.dp(8), Ui.dp(2), 0, 0);
+                bench.setBackground(topLine(Ui.BORDER_STRONG, 2));
+                box.addView(bench, new LinearLayout.LayoutParams(-1, Ui.dp(19)));
+                row.setBackground(null);
+            }
             if (top > 0 && r.optInt(pts) == top) { TextView n = (TextView) ((LinearLayout) row).getChildAt(0); n.setTypeface(Ui.inter700); n.setTextColor(Ui.T1); }
-            if (brk() && bold >= 0) {   // (the most points: the team's colour at the row's start, as beside the scorers under the picture)
+            if (brk() && bold >= 0) {   // (the most points in the team's own colour, light enough to stand out)
                 JSONObject aw = d.optJSONObject("away"), hm = d.optJSONObject("home");
-                if (top > 0 && r.optInt(pts) == top && aw != null && hm != null) row.setBackground(marked(BreakMode.tellApart(aw, hm)["away".equals(side) ? 0 : 1], starters > 0 && i == starters));
+                if (top > 0 && r.optInt(pts) == top && aw != null && hm != null) ((TextView) ((LinearLayout) row).getChildAt(bold + 1)).setTextColor(androidx.core.graphics.ColorUtils.blendARGB(BreakMode.tellApart(aw, hm)["away".equals(side) ? 0 : 1], 0xFFFFFFFF, .3f));
             }
             box.addView(row);
         }
-        int more = rows.length() - scroll - maxRows();
-        if (brk() && !tipoffButton() && rows.length() > maxRows()) {   // (that the list goes on is said, not guessed)
-            TextView m = Ui.text(c, more > 0 ? "▼  " + more + " more" : "▲  back up", 14, Ui.T3, Ui.inter600);
+        more(c, rows.length());
+    }
+    /** Which set of columns this is, as dots after "Player". */
+    private void dots(LinearLayout head, int n) {
+        TextView t = (TextView) head.getChildAt(0);
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(t.getText()).append("   ");
+        for (int i = 0; i < n; i++) {
+            int from = b.length();
+            b.append("● ");
+            b.setSpan(new android.text.style.ForegroundColorSpan(i == page ? Ui.T1 : Ui.BORDER_STRONG), from, b.length(), 0);
+            b.setSpan(new android.text.style.RelativeSizeSpan(.6f), from, b.length(), 0);
+        }
+        t.setText(b);
+    }
+    /** In a break: that the list goes on is said, not guessed. */
+    private void more(Context c, int n) {
+        int more = n - scroll - maxRows();
+        if (brk() && !tipoffButton() && n > maxRows()) {
+            TextView m = Ui.text(c, more > 0 ? "▼  " + more + " more" : "▲  back up", 14, Ui.T2, Ui.inter600);
             m.setGravity(Gravity.CENTER);
             box.addView(m, new LinearLayout.LayoutParams(-1, Ui.dp(22)));
         }
@@ -486,16 +511,41 @@ final class GamePanel extends Overlay {
         }
         JSONObject away = d.optJSONObject("away"), home = d.optJSONObject("home");
         box.addView(statRow(c, away == null ? "" : away.optString("abbr"), "", home == null ? "" : home.optString("abbr"), true));
-        if (brk()) {   // (these two already stand under the score)
+        if (brk()) {   // (without what the rest of the screen already says)
             JSONArray rest = new JSONArray();
-            for (int i = 0; i < ts.length(); i++) { JSONObject s = ts.optJSONObject(i); if (s != null && !"timeoutsLeft".equals(s.optString("key")) && !"teamFouls".equals(s.optString("key"))) rest.put(s); }
+            java.util.List<String> first = java.util.Arrays.asList("fieldGoalPct", "threePointFieldGoalPct", "totalRebounds", "assists", "totalTurnovers");   // (what a fan asks for first)
+            for (String k : first) for (int i = 0; i < ts.length(); i++) { JSONObject s = ts.optJSONObject(i); if (s != null && k.equals(s.optString("key"))) rest.put(s); }
+            for (int i = 0; i < ts.length(); i++) { JSONObject s = ts.optJSONObject(i); if (s != null && !first.contains(s.optString("key"))) s = inBreak(s); else s = null; if (s != null) rest.put(s); }
             ts = rest;
         }
         scroll = Math.max(0, Math.min(scroll, ts.length() - maxRows()));
         for (int i = scroll; i < Math.min(ts.length(), scroll + maxRows()); i++) {
             JSONObject s = ts.optJSONObject(i);
-            if (s != null) box.addView(statRow(c, s.optString("away"), s.optString("label"), s.optString("home"), false));
+            if (s == null) continue;
+            View row = statRow(c, s.optString("away"), s.optString("label"), s.optString("home"), false);
+            if (brk()) fainter((LinearLayout) row, s);
+            box.addView(row);
         }
+        more(c, ts.length());
+    }
+    /** In a break the better of the two stays bright. */
+    private static void fainter(LinearLayout row, JSONObject s) {
+        double l, r;
+        try { l = Double.parseDouble(s.optString("away").replace("%", "")); r = Double.parseDouble(s.optString("home").replace("%", "")); } catch (NumberFormatException e) { return; }   // ("38-80")
+        if (l == r) return;
+        boolean less = java.util.Arrays.asList("fouls", "totalTurnovers").contains(s.optString("key"));
+        ((TextView) row.getChildAt((l > r) != less ? 2 : 0)).setTextColor(Ui.T3);
+    }
+    /** A team stat as a break says it, or null when it is on the screen already or says nothing. */
+    private static JSONObject inBreak(JSONObject s) {
+        String k = s.optString("key");
+        if ("timeoutsLeft".equals(k) || "teamFouls".equals(k) || "largestLead".equals(k)) return null;
+        if ("inBonus".equals(k) && "No".equals(s.optString("away")) && "No".equals(s.optString("home"))) return null;
+        try {
+            if ("fouls".equals(k)) return new JSONObject(s.toString()).put("label", "Fouls, whole game");
+            if ("turnoverPoints".equals(k)) return new JSONObject(s.toString()).put("label", "Points off turnovers").put("away", s.optString("home")).put("home", s.optString("away"));   // (ESPN counts what a team gave up)
+        } catch (org.json.JSONException e) { /* as it came */ }
+        return s;
     }
     private View statRow(Context c, String l, String name, String r, boolean head) {
         LinearLayout row = new LinearLayout(c);
@@ -527,7 +577,7 @@ final class GamePanel extends Overlay {
         TextView nm = Ui.line(c, name, sz, Ui.T1, Ui.inter500);
         r.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
         for (int k = 0; k < n; k++) {
-            TextView v = Ui.text(c, vals == null ? "" : vals.optString(k), sz, head ? Ui.T3 : Ui.T1, head ? Ui.inter650 : k == bold ? Ui.inter700 : Ui.inter500);
+            TextView v = Ui.text(c, vals == null ? "" : brk() && !vals.optString(k).startsWith("-") ? vals.optString(k).replace('-', '–') : vals.optString(k), sz, head ? Ui.T3 : Ui.T1, head ? Ui.inter650 : k == bold ? Ui.inter700 : Ui.inter500);
             v.setGravity(Gravity.END);
             Ui.tabular(v);
             String cn = cols == null ? "" : cols.optString(k);
@@ -547,12 +597,6 @@ final class GamePanel extends Overlay {
         return s;
     }
 
-    private static android.graphics.drawable.Drawable marked(int color, boolean bench) {
-        android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { bench ? topLine(Ui.BORDER_STRONG, 2) : topLine(), Ui.round(color, 1.5f) });
-        l.setLayerGravity(1, Gravity.START | Gravity.CENTER_VERTICAL);
-        l.setLayerSize(1, Ui.dp(3), Ui.dp(18));
-        return l;
-    }
     private void plays(Context c) {
         JSONArray ps = d.optJSONArray("plays");
         if (ps == null || ps.length() == 0) {
@@ -663,7 +707,8 @@ final class GamePanel extends Overlay {
     @Override String[][] hints() {
         String[][] h = keys();
         if (!brk() || foot > 0) return h;
-        return new String[][] { { "Back", "Full picture and sound", "1" }, { "◀ ▶", "Tabs" }, pageCount() > 1 ? new String[] { "OK", "More stats" } : new String[] { "▲ ▼", "Scroll" } };
+        String[] back = { "Back", "Full picture and sound", "1" }, tabs = { "◀ ▶", "Tabs" };
+        return pageCount() > 1 ? new String[][] { back, tabs, { "OK", "More stats" } } : new String[][] { back, tabs };
     }
     private String[][] keys() {
         if (replay()) {
