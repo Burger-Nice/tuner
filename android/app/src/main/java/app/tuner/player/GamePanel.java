@@ -123,7 +123,7 @@ final class GamePanel extends Overlay {
             t.setBackground(bg);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Ui.dp(30));
             lp.setMarginEnd(Ui.dp(4));
-            if (brk()) { lp = new LinearLayout.LayoutParams(0, Ui.dp(32), 1); if (i > 0) lp.setMarginStart(Ui.dp(8)); t.setTextSize(15); t.setPadding(0, 0, 0, 0); }
+            if (brk()) { lp = new LinearLayout.LayoutParams(0, Ui.dp(32), "team".equals(k) ? 1.4f : 1); if (i > 0) lp.setMarginStart(Ui.dp(8)); t.setTextSize(15); t.setPadding(0, 0, 0, 0); }
             tabsRow.addView(t, lp);
         }
         if (brk()) tabsRow.setPadding(0, Ui.dp(6), 0, Ui.dp(4));
@@ -441,7 +441,7 @@ final class GamePanel extends Overlay {
                 bench.setPadding(Ui.dp(8), 0, 0, 0);
                 bench.setGravity(Gravity.CENTER_VERTICAL);
                 bench.setBackground(topLine());
-                box.addView(bench, new LinearLayout.LayoutParams(-1, Ui.dp(23)));
+                box.addView(bench, new LinearLayout.LayoutParams(-1, Ui.dp(21)));
             }
             if (top > 0 && r.optInt(pts) == top) { TextView n = (TextView) ((LinearLayout) row).getChildAt(0); n.setTypeface(Ui.inter700); n.setTextColor(Ui.T1); }
             if (brk() && bold >= 0) {   // (the most points in the team's own colour, light enough to stand out)

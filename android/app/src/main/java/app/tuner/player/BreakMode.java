@@ -267,7 +267,7 @@ final class BreakMode {
         note.removeAllViews();
         int[] c = shown ? tellApart(aw, hm) : null;
         // the stop's name, and under it why it is quiet and that nothing has to be done
-        note.addView(high(Ui.line(a, name, name.length() > 26 ? 23 : 28, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-1, Ui.dp(35)));
+        note.addView(high(Ui.line(a, name, name.length() > 26 ? 23 : 28, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-1, Ui.dp(34)));
         LinearLayout quiet = row();
         boolean silent = "silent".equals(mode);
         quiet.addView(Ui.iconView(a, silent ? "mute" : "audioDown", Ui.T1, 19));
@@ -317,7 +317,7 @@ final class BreakMode {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(21));
             lp.topMargin = Ui.dp(8);
             note.addView(l, lp);
-            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(62)));
+            note.addView(new Graph(a, lead, c[0], c[1]), new LinearLayout.LayoutParams(-1, Ui.dp(59)));
         }
     }
     /** A team's letters in the colour its side of the graph has, then the rest. */
