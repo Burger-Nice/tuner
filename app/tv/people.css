@@ -75,3 +75,20 @@ html.rep .d-page{transition:none}
 [data-screen="person"] .pn-back{opacity:.2}
 .d-page .pn-by{position:absolute;right:0;top:5px;max-width:270px;text-align:right;text-wrap:balance;font:500 13px/18px var(--a-font-text);color:var(--a-text-3);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .pn-fb~.d-page .pn-by{top:32px}
+/* in the TV's Search: a round photo where a film has its poster */
+.s-why b,.s-why p{text-wrap:balance}
+/* (as tall as the row lets them be: seen from the sofa. The posters stand in the middle of the same width, so names and titles start on one line) */
+.s-list>.rrow>.mini2[style*="28px"]{margin:0 8px}
+.s-list>.ad-rh:first-child{margin-top:4px}
+.s-note{height:48px}.s-note .btn2{flex:none}
+.s-ph{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--a-surface-3)}
+.s-ph.big{width:64px;height:64px;margin:0}
+.chip .s-ph{width:24px;height:24px;margin-left:-8px}.chip.lg .s-ph{width:28px;height:28px;margin-left:-11px}
+.s-ph i{font:700 14px/1 var(--a-font-display);font-style:normal;color:var(--a-text-2)}
+.s-ph.big i{font-size:20px}
+.chip .s-ph i{font-size:10px}
+.s-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.s-list .rrow .t-cap{color:var(--a-text-2)}
+.s-list>.rrow+.rrow{margin-top:4px} /* (the ring of one never over its neighbours) */
+
+.s-clr{background:none;box-shadow:inset 0 0 0 1.5px var(--a-border-strong)}

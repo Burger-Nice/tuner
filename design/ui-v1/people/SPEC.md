@@ -28,6 +28,45 @@ then like be able to see movies they starr in". The same on the TV, Windows and 
    - A film he has watched has a check. A hold (right-click on Windows) on a poster has Home's menu.
 3. **A film from there opens as anywhere else**; Back goes the whole way, with the place kept.
 
+## In Search (28 Dec 2026)
+
+Asked: "Also should be able to search for actors and shit too". Search finds actors and directors beside films, series and
+channels, on the three apps and in Windows' Ctrl K; picking one opens their page. `js/findpeople.js` is the one rule:
+
+- Looked up from three letters, 450 ms after the last one (Ctrl K 200 ms), in TMDB's `/search/person` (two pages), kept a day.
+- Every word typed has to begin a word of the name, in any order, without accents (þ, ð, æ, ø too: "olafur" finds Ólafur). Someone
+  found by another name ("the rock") only when nobody has the name itself, and then one famous one, from two words on. Those with neither a photo nor a title are left out.
+- Nobody called that: misspelt, maybe. The first and last word typed and the first five letters of the longest are asked for instead, and known people whose
+  name is a letter off (two in a long word) stand under "Did you mean", three at most, never over something that has the name. One person and nothing else found: the large card.
+- The best known first. TMDB's own order isn't ("russell c" [gives Russell Crowe 17th](https://www.themoviedb.org/talk/61cacd30a284eb004237fab9)).
+  The whole name typed out goes before that. Under each name the job and what they are known for, which tells two of one name apart.
+- Where they stand (`place`): first, when nothing else has the name or it is typed out whole; else over the lists of films; last when a title is
+  called exactly that ("heat"), or nobody known has the name. A film that is also a known person's name or surname ("ed wood", "cage"): the film, them, then the rest.
+- When it is them he means, the best known is the top result (TV, Windows, iPhone), the others under it. Else a few stand as rows and more as
+  a title page's row of faces (Windows), as three rows and See all (iPhone) or behind a People chip that has them all (TV, where the name is also offered over the keyboard).
+- On Windows and iPhone the place is settled once per search, when the films have answered or after a second. People who come when the films
+  have stood there for a second push nothing down: a line over the films, always as high, says "Looking for actors and directors…", then who came
+  ("Freya Holt and 9 more", pressed to show them), that nobody has the name, or that TMDB didn't answer.
+  On the TV the People chip turns while they are looked up; when he is already down in the results they only fill the chip's number.
+- Ctrl K has the same order, three rows a group. The films wait up to 0.9 s for the people; people who come later go under them, so Enter
+  never opens another row than the one he saw. Titles with the typed words in their name go before those an add-on found some other way.
+- More than three beside others: faces in a row on Windows, the first three as rows on the iPhone, with See all for the whole list (All N people on the TV).
+- Windows' Search from the keyboard: Down goes into the results, Up from the first comes back to the field, Enter opens the first result
+  (once the answers are in, 2.5 s at most). The iPhone's Search key only puts the keyboard away.
+- Nothing typed, on Windows and iPhone: Recent, the last eight people and films opened from Search (this device only, `searchOpened`), and Clear;
+  popular films under it (Cinemeta's). Under three letters nothing is called "not found": it says to type more. On the TV a person opened from Search stands under Recent by name, and the chip opens their page.
+- A film or series called exactly what is typed is the top result on all three; on Windows and iPhone a game being played goes before it.
+- Without a TMDB key: only those the film search's own answers name; when nothing is found, what a key adds and a button to add it. TMDB not
+  answering is said too, with Try again: as a card when nothing else is found, as a line where the people would stand otherwise.
+  With films found and no key, the line shows only when nothing found has the name typed.
+
+Not tried on the real TMDB: the test servers' people are made up.
+
+Independent design reviews of Search: fourteen. The last (28 Dec 2026): TV 8.6, Windows 8.5, iPhone 8.5. What moved the score: a misspelt name still
+finds the person, one steady line while people are looked up, known surnames right under a film of that name, air between the TV's rows. After it only
+faults were fixed (Ctrl K puts the exact film first too, the focus stays on Try again, "and 1 more"). Left for later, from that review: at most six
+films before people who stand last, "All N people" under the third on the iPhone, an Enter mark on Windows' top result.
+
 ## Which credits count (`people.js` `filmography`)
 
 - One card per title; two parts in it are both named. Left out: talk shows, news and "Self" (unless that is all there is), and

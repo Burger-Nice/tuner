@@ -924,7 +924,7 @@ body[data-screen="signin"] #dk-tbar { background: none; box-shadow: none; }
 .sr-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--a-pink); }
 .sr-res { margin: 0 var(--gx); }
 .sr-sec { margin-top: 26px; }
-.sr-sec .sec-h { font: 700 20px/26px var(--a-font-display); margin-bottom: 10px; }
+.sr-sec .sec-h { font: 700 20px/26px var(--a-font-display); margin-bottom: 12px; }
 .sr-sec .nb-grid { margin: 0; }
 .sr-row { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 760px; padding: 8px 10px; border-radius: 12px; text-align: left; }
 .sr-row:hover { background: var(--a-surface-1); }
@@ -2035,3 +2035,44 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .state.sr-miss { max-width: none; }
 .avatar.none > svg { stroke: var(--a-text-2); }
 .st-free { display: inline-block; margin-left: 10px; padding: 0 8px; border-radius: 999px; background: rgba(71,211,148,.16); color: var(--a-ok); font: 700 13px/22px var(--a-font-text); vertical-align: 2px; }
+/* Search: actors and directors (the top result, a few as rows, more as the title page's faces); in Ctrl K a small one */
+.sr-res .sr-who, .sr-res .sr-pop { margin: 26px 0 0; }
+.sr-who .sec-h, .sr-pop .sec-h { font: 700 20px/26px var(--a-font-display); margin: 0 0 12px; padding: 0; }
+.sr-who > * + .sec-h { margin-top: 26px; }
+.sr-who .cards, .sr-pop .cards { margin: -6px calc(-1 * var(--gx)) 0; padding: 6px var(--gx); scroll-padding-left: var(--gx); }
+.sr-who .pp { width: 164px; } .sr-who .pp-row { gap: 16px; }
+.sr-who:hover:not(.at-z) .cards, .sr-pop:hover:not(.at-z) .cards { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent calc(100% - 16px)); mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent calc(100% - 16px)); }
+.sr-who .pp small { white-space: pre; } .sr-who .pp small.ld { color: var(--a-text-3); }
+.sr-who .ra.l, .sr-pop .ra.l { left: calc(6px - var(--gx)); } .sr-who .ra.r, .sr-pop .ra.r { right: calc(12px - var(--gx)); }
+.sr-sec .sec-h { padding: 0; }
+.sr-row { margin-left: -10px; } .sr-res .note { margin-left: 0; }
+/* the line over the films: who is on their way, who came late, or why nobody did; always as high, so the films never move */
+.sr-slot { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: max-content; max-width: 100%; height: 48px; margin-top: 20px; color: var(--a-text-2); font: 500 15px/20px var(--a-font-text); }
+.sr-slot .spin { width: 18px; height: 18px; border-width: 2px; flex: none; }
+button.sr-slot { padding: 0 16px 0 6px; border: 0; border-radius: 12px; background: var(--a-surface-1); box-shadow: inset 0 0 0 1px var(--a-border); cursor: pointer; } button.sr-slot:hover { background: var(--a-surface-2); }
+.sr-slot .sr-ph { width: 36px; height: 36px; margin: 0; } .sr-slot .sr-ph i { font-size: 13px; } .sr-slot b { color: var(--a-text-1); font-weight: 600; } .sr-slot small { margin-left: -6px; font: inherit; color: var(--a-text-2); } .sr-slot > svg { width: 16px; height: 16px; flex: none; }
+.sr-who .sec-h small { font: 500 14px/20px var(--a-font-text); color: var(--a-text-3); }
+.sr-res .state { margin-left: 0; margin-right: 0; max-width: 760px; } .sr-res .state p { text-wrap: balance; }
+.sr-ph { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0 -4px 0 0; border-radius: 50%; overflow: hidden; background: var(--a-surface-3); }   /* (the names in one line with the films') */
+.sr-ph i { font: 700 16px/1 var(--a-font-display); font-style: normal; color: var(--a-text-2); }
+.sr-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.sr-row.sr-top { margin-left: 0; gap: 20px; padding: 18px 20px; border-radius: 16px; background: var(--a-surface-1); box-shadow: inset 0 0 0 1px var(--a-border); }
+.sr-row.sr-top:hover { background: var(--a-surface-2); }
+.sr-top .sr-ph { width: 104px; height: 104px; margin: 0; } .sr-top .sr-ph i { font-size: 32px; }
+.sr-row.sr-top .col b { font: 700 24px/30px var(--a-font-display); } .sr-row.sr-top .col small { margin-top: 4px; font: 500 15px/20px var(--a-font-text); color: var(--a-text-2); }
+.sr-top > svg { width: 20px; height: 20px; color: var(--a-text-3); }
+/* Results side by side where the window has room, as tall as one list needs otherwise; the top result stays one wide card */
+.sr-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 2px 24px; } .sr-g .sr-row { max-width: none; width: calc(100% + 10px); }
+.sr-res .sec-h { display: flex; align-items: center; gap: 12px; } .sr-res .sec-h .sp { flex: 1; } .sr-rec .sec-h { max-width: none; }
+.sr-res .sec-h .more { font: 600 14px/1 var(--a-font-text); color: var(--a-text-2); padding: 8px 12px; margin: -4px -12px -4px 0; border-radius: 999px; } .sr-sec .sec-h small { font: 500 14px/20px var(--a-font-text); color: var(--a-text-3); } .sr-less { margin-top: 10px; } .sr-res .state > p:last-child { margin-bottom: 0; }
+.sr-res .sec-h .more:hover { background: var(--a-surface-2); color: var(--a-text-1); }
+html.kb .sr-field input:focus-visible { box-shadow: none !important; }   /* (the field itself is lit) */
+.sr-row.sr-top.sr-film .tile { width: 70px !important; height: 104px !important; }
+.sr-field input::-webkit-search-cancel-button { display: none; }
+.sr-x { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: -4px; border-radius: 50%; color: var(--a-text-2); cursor: pointer; } .sr-x svg { width: 18px; height: 18px; color: inherit; } .sr-x::after { content: ""; position: absolute; inset: -8px; } #sr-q:placeholder-shown ~ .sr-x { display: none; }
+.sr-x:hover { background: var(--a-surface-3); color: var(--a-text-1); }
+.pal-sep { height: 1px; margin: 8px 14px; background: var(--a-border); }
+.pal-foot .off { opacity: .35; }
+.pal-r .who { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--a-surface-3); }
+.pal-r .who i { font: 700 12px/1 var(--a-font-display); font-style: normal; color: var(--a-text-2); }
+.pal-r .who img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }

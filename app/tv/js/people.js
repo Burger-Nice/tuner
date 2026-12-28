@@ -119,7 +119,7 @@ export function filmography(d) {
   if (n > 10) rows.unshift(['known', 'Known for', best.slice(0, Math.min(12, Math.ceil(n / 2)))]);   // (over a shorter list it would only say the same titles twice)
   return rows.filter((r) => r[2].length).map(([key, title, list]) => ({ key, title, items: list }));
 }
-const DEPT = { Acting: 'Actor', Directing: 'Director', Writing: 'Writer', Production: 'Producer', Creator: 'Creator', Sound: 'Composer', Camera: 'Cinematographer' };
+export const DEPT = { Acting: 'Actor', Directing: 'Director', Writing: 'Writer', Production: 'Producer', Creator: 'Creator', Sound: 'Composer', Camera: 'Cinematographer' };
 const day = (s) => { const t = Date.parse(`${s}T12:00:00Z`); return isNaN(t) ? '' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
 export function age(born, until = today()) {
   if (!/^\d{4}-\d\d-\d\d$/.test(born || '') || !/^\d{4}-\d\d-\d\d$/.test(until || '')) return 0;
