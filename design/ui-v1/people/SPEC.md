@@ -45,8 +45,13 @@ channels, on the three apps and in Windows' Ctrl K; picking one opens their page
 - On Windows and iPhone the place is settled once per search, when the films have answered or after a second, so it never moves under the finger.
 - Ctrl K has three rows a group, so there the films go before the people unless it is them he means: nothing is pushed out of sight. The
   films wait up to 0.9 s for the people; people who come later go under them, so Enter never opens another row than the one he saw.
+- More than three beside others: faces in a row, with See all for the whole list as rows (Windows, iPhone; All N people on the TV).
+- Windows' Search from the keyboard: Down goes into the results, Up from the first comes back to the field, Enter opens the first result
+  (once the answers are in, 2.5 s at most). The iPhone's Search key only puts the keyboard away.
+- Nothing typed, on Windows and iPhone: Recent, the last eight people and films opened from Search (this device only, `searchOpened`), and Clear.
 - Without a TMDB key: only those the film search's own answers name; when nothing is found, what a key adds and a button to add it. TMDB not
   answering is said too, with Try again: as a card when nothing else is found, as a line where the people would stand otherwise.
+  With films found and no key, the line shows only when nothing found has the name typed.
 
 Not tried on the real TMDB: the test servers' people are made up.
 

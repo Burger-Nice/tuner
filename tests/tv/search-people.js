@@ -41,7 +41,7 @@ module.exports = async (ctx) => {
   await put('the captain'); check('by another name, when nobody has that one', /^All .*Ida Holt/.test(await right()) && /Captain/i.test(await ev(() => document.querySelector('.sfield').innerText)), (await right()).slice(0, 160));
   await put('heat'); await shot('title'); check('a title by that very name comes first', /Top result ?Heat ?Movie.*Heath Rowe/i.test(await right()), (await right()).slice(0, 200));
   await ev(async () => (await import('/tv/js/tmdb.js')).clearKey()); await put('ida holt'); await shot('nokey-all');
-  check('no TMDB key: All says what it takes, with a button', /needs a (free )?key/.test(await right()) && await ev(() => !!document.querySelector('[data-act="addkey"]')), (await right()).slice(0, 200));
-  await ev(() => document.querySelector('.s-scope [data-scope="who"]').click()); await p.waitForTimeout(400); await shot('nokey'); check('the People chip too', /needs a (free )?key/.test(await right()));
+  check('no TMDB key: All says what it takes, with a button', /free key from TMDB/.test(await right()) && await ev(() => !!document.querySelector('[data-act="addkey"]')), (await right()).slice(0, 200));
+  await ev(() => document.querySelector('.s-scope [data-scope="who"]').click()); await p.waitForTimeout(400); await shot('nokey'); check('the People chip too', /free key from TMDB/.test(await right()));
   await ev(async () => (await import('/tv/js/tmdb.js')).setKey('test-tmdb-token')); await p.waitForTimeout(1500); check('a key added: they are looked up by themselves', /Ida Holt Actor/.test(await right()), (await right()).slice(0, 160));
 };

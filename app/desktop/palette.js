@@ -73,7 +73,7 @@ function build() {
   if ((ads?.q === s && ads.asking) || hold) add('Films and series', { icon: '<span class="spin"></span>', title: 'Asking your add-ons…', sub: '', verb: '', info: true });
   if (at !== 'first') addPeople();
   const why = F.trouble(who), other = out.some((x) => x.group !== 'Pages' && !x.info);
-  if (F.fold(s).length >= F.MIN && !/^\d+$/.test(s) && (why === 'failed' || (why === 'key' && !other && !noProvider() && !ads?.asking))) add('Actors and directors', { icon: ic('user'), id: 'why', title: why === 'failed' ? (who.asking ? 'Looking again…' : who.again ? 'Still no answer from TMDB' : 'TMDB didn’t answer') : F.why(s, who)[0], sub: why === 'failed' ? 'So nobody was looked up' : F.why(s, who)[1], verb: F.why(s, who)[2], stay: why === 'failed', run: () => (why === 'failed' ? (people.ask(q, true), draw()) : go('account', { open: 'tmdb' })) });
+  if (F.fold(s).length >= F.MIN && !/^\d+$/.test(s) && (why === 'failed' || (why === 'key' && !other && !noProvider() && !ads?.asking))) add('Actors and directors', { icon: ic('user'), id: 'why', title: why === 'failed' ? (who.asking ? 'Looking again…' : 'Couldn’t look up actors and directors') : F.why(s, who)[0], sub: why === 'failed' ? (who.asking ? 'Asking TMDB' : who.again ? 'Still no answer from TMDB' : 'TMDB didn’t answer') : F.why(s, who)[1], verb: F.why(s, who)[2], stay: why === 'failed', run: () => (why === 'failed' ? (people.ask(q, true), draw()) : go('account', { open: 'tmdb' })) });
   for (const g of games.slice(1, 4)) add('Games', gameRow(g));
   for (const [t, grp, v] of SETTINGS.filter(([t]) => t.toLowerCase().includes(n))) add('Settings', { icon: ic('gear'), title: t, sub: v(), verb: 'Set', run: () => go('account', { open: grp }) });
   for (const [t, k, key] of PAGES.filter(([t]) => t.toLowerCase().includes(n))) add('Pages', { icon: ic('chevR'), title: t, sub: '', verb: 'Open', key, run: () => goPage(k) });
@@ -124,7 +124,7 @@ export function open(text = '') {
   q = text; sel = 0;
   el = document.createElement('div');
   el.className = 'fl pal-ov';
-  el.innerHTML = `<div class="scrim"></div><div class="pal"><div class="pal-f">${ic('search')}<input id="pal-q" type="text" placeholder="Type a title, an actor, a channel number, a team, a setting" spellcheck="false" autocomplete="off" value="${esc(q)}"><span class="k">Esc</span></div><div class="pal-res"></div><div class="pal-foot"><span><span class="k">↑</span><span class="k">↓</span> Move</span><span><span class="k">Enter</span> Open</span><span><span class="k">Shift</span><span class="k">Enter</span> Play now</span><span><span class="k">Esc</span> Close</span><span class="sp"></span><span>Type a channel number to tune</span></div></div>`;
+  el.innerHTML = `<div class="scrim"></div><div class="pal"><div class="pal-f">${ic('search')}<input id="pal-q" type="text" placeholder="Type a title, an actor, a channel number, a team, a setting" spellcheck="false" autocomplete="off" value="${esc(q)}"><span class="k">Esc</span></div><div class="pal-res"></div><div class="pal-foot"><span><span class="k">↑</span><span class="k">↓</span> Move</span><span><span class="k">Enter</span> Open</span><span class="pal-pn"><span class="k">Shift</span><span class="k">Enter</span> Play now</span><span><span class="k">Esc</span> Close</span><span class="sp"></span><span>Type a channel number to tune</span></div></div>`;
   floatRoot('main').appendChild(el);
   const inp = el.querySelector('input');
   inp.addEventListener('input', () => type(inp.value));
@@ -147,8 +147,10 @@ function draw() {
     html += `<button class="pal-r${i === sel ? ' sel' : ''}${r.info ? ' info' : ''}" data-row="${i}" tabindex="-1"><span class="ico">${r.icon || ''}</span><span class="col"><b>${esc(r.title)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>${r.alt ? `<span class="alt" data-alt="1">${esc(r.alt.verb)}</span>` : ''}${r.key ? `<span class="k">${esc(r.key)}</span>` : ''}${r.verb ? `<span class="verb">${esc(r.verb)}</span>` : ''}</button>`;
   });
   el.querySelector('.pal-res').innerHTML = html || `<div class="pal-none">${q.trim() ? 'Nothing matches. Try part of a name, or a channel number.' : ''}</div>`;
+  foot();
 }
-function mark() { el?.querySelectorAll('.pal-r').forEach((b) => b.classList.toggle('sel', +b.dataset.row === sel)); el?.querySelector('.pal-r.sel')?.scrollIntoView({ block: 'nearest' }); }
+const foot = () => el.querySelector('.pal-pn').classList.toggle('off', !rows[sel]?.play);   // (only what can be played from here)
+function mark() { if (el) foot(); el?.querySelectorAll('.pal-r').forEach((b) => b.classList.toggle('sel', +b.dataset.row === sel)); el?.querySelector('.pal-r.sel')?.scrollIntoView({ block: 'nearest' }); }
 function go1(how) {
   const r = rows[sel];
   if (!r || r.info) return;

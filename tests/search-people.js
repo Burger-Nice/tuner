@@ -70,11 +70,20 @@ async function run(b, app) {
   check('a name nothing else has: the people first', /^Top result \| More actors and directors/.test(await heads()) && /^Ida Lindqvist Actor \S/.test((await faces())[0]), `${await heads()} :: ${(await faces()).join(', ')}`);
   await press(`${S} .sr-who [data-pi]`);
   check('a press opens their page', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Lindqvist' && document.querySelectorAll(`${s} .poster`).length > 3, N)); await shot('person');
-  await ui('back'); await p.waitForTimeout(500); check('Back: Search, as it was', await ev(() => document.querySelector('#sr-q').value) === 'ida' && (await faces()).length > 1);
+  await ui('back'); await p.waitForTimeout(500); if (app === 'desktop') await p.setViewportSize({ width: 1440, height: 900 }); check('Back: Search, as it was', await ev(() => document.querySelector('#sr-q').value) === 'ida' && (await faces()).length > 1);
   await type('ida holt'); await fetch(`${H}/_tmdb/slow?ms=900`); await p.fill('#sr-q', 'ida hol'); await p.waitForTimeout(600); check('a letter deleted: those who still fit stay while it asks', /^Ida Holt/.test((await faces())[0])); await p.waitForTimeout(1500); await fetch(`${H}/_tmdb/reset`);
+  await type('dinner'); await press(`${S} [data-t]`); await p.waitForTimeout(900); await ui('back'); await p.waitForTimeout(500); await type('ava'); await press(`${S} .sr-who [data-pi]`); await p.waitForTimeout(700); await ui('back'); await p.waitForTimeout(500);
+  await type(''); await shot('recent'); const rec = await ev((s) => [...document.querySelectorAll(`${s} .sr-rec [data-o] b`)].map((x) => x.textContent).join(), S); check('opened from Search: under Recent, the latest first', rec === 'Ava Lind,Friday Night Dinner,Ida Lindqvist', rec);
+  await press(`${S} .sr-rec [data-o]:last-child`); check('… and a press opens them again', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Lindqvist', N)); await ui('back'); await p.waitForTimeout(400);
+  if (app === 'desktop') {
+    await p.focus('#sr-q'); await p.fill('#sr-q', 'ida ho'); await p.keyboard.press('Enter'); check('Enter at once: the first result, once they have answered', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Holt', N)); await ui('back'); await p.waitForTimeout(400);
+    await p.focus('#sr-q'); await type('ida'); const on = () => ev(() => document.activeElement.querySelector('b')?.innerText || document.activeElement.id); await p.keyboard.press('ArrowDown'); check('Down: the top result', await on() === 'Ida Lindqvist', await on());
+    await ev(async () => (await import('/tv/js/state.js')).emit('nba')); await shot('keys'); check('a redraw leaves the keyboard there', await on() === 'Ida Lindqvist'); await p.keyboard.press('ArrowDown'); check('Down again: the next one', /^Ida/.test(await on()) && await on() !== 'Ida Lindqvist', await on()); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); check('Up: back in the field', await on() === 'sr-q', await on());
+  }
   await type('lin'); await shot('many'); const f = await faces(), h = await heads();
   check('a name in titles too: a row over the films', f.length > 5 && h.indexOf('Actors') < h.indexOf('Films'), `${h} :: ${f.length}`);
   check('nothing wider than the window', await ev(() => document.documentElement.scrollWidth <= innerWidth));
+  if (await p.$(`${S} [data-act="all"]`)) { await press(`${S} [data-act="all"]`); await shot('all'); check('See all: everybody as rows', await ev((s) => document.querySelectorAll(`${s} .sr-who .sr-row`).length > 5 && !document.querySelector(`${s} .sr-who .cards`), S)); await press(`${S} [data-act="all"]`); } else check('See all', false);
   await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollTo({ left: 90, behavior: 'instant' }), S); await ev(async () => (await import('/tv/js/state.js')).emit('nba')); await p.waitForTimeout(300);
   check('a redraw leaves the row where he moved it', app === 'desktop' || await ev((s) => document.querySelector(`${s} .sr-who .cards`).scrollLeft, S) === 90);
   if (app === 'desktop') {   // (the mouse: an arrow where there is more)
@@ -108,7 +117,7 @@ async function run(b, app) {
     await p.keyboard.press('Escape');
   }
   await ev(async () => (await import('/tv/js/tmdb.js')).clearKey()); await ui('go', 'search'); await type('ida holt'); await shot('nokey');
-  check('no TMDB key: what it takes', await ev((s) => /needs a (free )?key/.test(document.querySelector(`${s} .sr-res`).innerText), S), await heads());
+  check('no TMDB key: what it takes', await ev((s) => /free key from TMDB/.test(document.querySelector(`${s} .sr-res`).innerText), S), await heads());
   await type('ida'); await shot('nokey-films'); check('films found, none by that name: a quiet line about the key', await ev((s) => /free TMDB key/.test(document.querySelector(`${s} .sr-note`)?.innerText), S)); await type('line'); check('… not over a search that films answer', await ev((s) => !document.querySelector(`${s} .sr-note`), S)); await type('ida holt');
   await ev(async () => (await import('/tv/js/tmdb.js')).setKey('test-tmdb-token')); await p.waitForTimeout(1500); check('a key added: they are looked up by themselves', /^Ida Holt/.test((await faces())[0]), (await faces()).join());
   check('no errors on the page', !errs.length, errs.join(' | '));

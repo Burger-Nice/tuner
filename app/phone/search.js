@@ -1,7 +1,7 @@
 // Search (SPEC 3.6): our own field at the top, autofocused, the phone's keyboard; results in sections as on the TV:
 // channels (by number or name), games (by team), actors and directors, films and series from the add-ons' search catalogs.
 import { hm } from '../tv/js/util.js';
-import { on, emit } from '../tv/js/state.js';
+import { on, emit, store, scoped } from '../tv/js/state.js';
 import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { anyStreamAddon } from '../tv/js/imdb.js';
 import { filmsSheet, teamGrid } from './starter.js';
@@ -18,7 +18,13 @@ import { openPerson, personCard } from './person.js';
 import { initials } from '../tv/js/people.js';
 import * as F from '../tv/js/findpeople.js';
 
-let el, q = '', ads = null, adT = 0, chans = [], titles = [], gs = [], faces = [], stand = { q: '', at: '', done: false }, late = 0;
+let el, q = '', ads = null, adT = 0, chans = [], titles = [], gs = [], faces = [], stand = { q: '', at: '', done: false }, late = 0, all = '', enter = 0;
+const PC = !!window.tuner;
+// What he opened from here, the latest first, so that he needn't type it again (on this device only)
+const opened = () => store.get(scoped('searchOpened'), []);
+const keep = (x) => store.set(scoped('searchOpened'), [x, ...opened().filter((o) => o.key !== x.key)].slice(0, 8));
+const openWho = (x) => { keep({ who: true, key: `h${x.tmdb || x.name}`, ...F.toPerson(x), job: x.job }); openPerson(F.toPerson(x)); };
+const openFilm = (m) => { keep({ key: m.id, id: m.id, type: m.type, name: m.name, poster: m.poster, year: m.year, releaseInfo: m.releaseInfo }); openTitle({ kind: m.type === 'series' ? 'series' : 'movie', id: m.id, imdb: /^tt/.test(m.id) ? m.id : '', name: m.name, poster: m.poster, year: +m.year || 0 }); };
 const people = F.finder(() => { late = Date.now() + 1000; setTimeout(() => { if (!stand.done) drawRes(); }, 1050); drawRes(); });
 function askAddons() {
   clearTimeout(adT);
@@ -47,7 +53,13 @@ function missing() {
 // more as a row of faces. Where they stand is settled once for each search, when the films have answered too (or haven't for a
 // second), so they never move under his finger; while he types on they stay put.
 const faceOf = (p) => `<span class="sr-ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ''}</span>`;
-const rowOf = (p, i, top) => `<button class="sr-row${top ? ' sr-top' : ''}" data-pi="${i}">${faceOf(p)}<span class="col"><b>${esc(p.name)}</b><small>${esc(F.line(p, !top && innerWidth < 600 ? 34 : 99))}</small></span>${top ? ic('chevR') : ''}</button>`;
+const sub = (m) => `${m.type === 'series' ? 'Series' : 'Film'}${m.year || m.releaseInfo ? ` · ${esc(m.releaseInfo || m.year)}` : ''}`;
+const filmOf = (m, at) => `<button class="sr-row" ${at}><span class="tile" style="width:40px;height:60px;border-radius:6px">${m.poster ? `<img src="${esc(m.poster)}" alt="" style="object-fit:cover;padding:0" loading="lazy">` : ''}</span><span class="col"><b>${esc(m.name)}</b><small>${sub(m)}</small></span></button>`;
+function recent() {
+  const l = opened();
+  return l.length ? `<div class="sr-sec sr-rec"><div class="sec-h">Recent<span class="sp"></span><button class="more" data-act="clearrec">Clear</button></div><div class="sr-g">${l.map((x, i) => (x.who ? `<button class="sr-row" data-o="${i}">${faceOf(x)}<span class="col"><b>${esc(x.name)}</b><small>${esc(x.job || 'Actor or director')}</small></span></button>` : filmOf(x, `data-o="${i}"`))).join('')}</div></div>` : '';
+}
+const rowOf = (p, i, top) => `<button class="sr-row${top ? ' sr-top' : ''}" data-pi="${i}">${faceOf(p)}<span class="col"><b>${esc(p.name)}</b><small>${esc(F.line(p, top ? 99 : PC ? 40 : 34))}</small></span>${top ? ic('chevR') : ''}</button>`;
 function whoRow(ppl, names) {
   const s = q.trim(), on = stand.q && (s.startsWith(stand.q) || stand.q.startsWith(s));
   if (stand.q !== s) stand = { q: s, at: on ? stand.at : '', done: false };
@@ -55,19 +67,21 @@ function whoRow(ppl, names) {
   if (!faces.length) return '';
   if (!stand.done && !ppl.asking && ((ads?.q === s && !ads.asking) || Date.now() > late)) { stand.at = F.place(q, faces, names); stand.done = true; }
   const top = stand.at === 'first', from = top ? 1 : 0, rest = faces.slice(from), role = (p) => [p.job, p.known[0]].filter(Boolean).join('\n');
-  const more = rest.length > 3 ? `<div class="cards pp-row">${rest.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i + from)).join('')}</div>` : rest.map((p, i) => rowOf(p, i + from)).join('');
-  return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${more ? `<div class="sec-h">${top ? 'More actors and directors' : 'Actors and directors'}${rest.length > 3 ? `<small>${rest.length}</small>` : ''}</div>${more}` : ''}</div>`;
+  // (more than a few: a row of faces, or all of them as rows once he asks)
+  const few = rest.length <= 3, open = !few && all === s, fits = PC && (innerWidth - 80) / 188 >= rest.length;
+  const more = few || open ? `<div class="sr-g">${rest.map((p, i) => rowOf(p, i + from)).join('')}</div>` : `<div class="cards pp-row">${rest.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i + from)).join('')}</div>`;
+  return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${rest.length ? `<div class="sec-h">${top ? 'More actors and directors' : 'Actors and directors'}${few ? '' : `<small>${rest.length}</small><span class="sp"></span>${fits ? '' : `<button class="more" data-act="all">${open ? 'Show fewer' : 'See all'}</button>`}`}</div>${more}` : ''}</div>`;
 }
 // Nothing at all: what kept people from being looked up when that may be why, else the spelling
 function nothing(ppl) {
   const why = F.trouble(ppl), bare = noProvider() && !anyStreamAddon();
   if (F.fold(q).length >= F.MIN && (why === 'failed' || (why === 'key' && !bare))) { const [b, t, btn] = F.why(q.trim(), ppl, true); return `<div class="state"><b>${esc(b)}</b><p>${esc(t)}</p><div class="st-btns"><button class="ghost" data-act="${why === 'failed' ? 'askppl' : 'addkey'}">${btn}</button></div></div>${missing()}`; }
-  return `<div class="state"><b>Nothing found for “${esc(q.trim().length > 24 ? `${q.trim().slice(0, 23)}…` : q.trim())}”</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}`;
+  return `<div class="state"><b>Nothing found for “${esc(F.short(q.trim()))}”</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}`;
 }
 function drawRes() {
   const box = el?.querySelector('.sr-res');
   if (!box) return;
-  if (!q.trim()) { box.innerHTML = missing() || '<div class="note">A film, a series, an actor or director, a team, or a channel by name or number.</div>'; return; }
+  if (!q.trim()) { box.innerHTML = recent() + missing() || '<div class="note">A film, a series, an actor or director, a team, or a channel by name or number.</div>'; return; }
   const r = searchAll(q, 40);
   chans = r.live.slice(0, 12);
   const n = q.trim().toLowerCase();
@@ -76,39 +90,62 @@ function drawRes() {
   const names = [...titles.map((m) => m.name), ...chans.map((c) => cleanCh(c.name)), ...gs.flatMap((g) => [g.home.name, g.away.name])];
   const ppl = people.now(q, ads?.items), who = whoRow(ppl, names), note = ads?.asking || (noProvider() && !anyStreamAddon()) ? null : F.note(q, ppl, names), at = who && stand.at;
   const ch = chans.map((c, i) => { const p = onNow(guideNow(c)); return `<button class="sr-row" data-ch="${i}">${tileOf(c)}<span class="col"><b>${esc(cleanCh(c.name))}</b><small>${c.num ? `${c.num} · ` : ''}${p ? `${esc(programmeView(c, p).title)} · until ${hm(p.end)}` : 'Channel'}</small></span></button>`; }).join('');
-  const ti = titles.map((m, i) => `<button class="sr-row" data-t="${i}"><span class="tile" style="width:40px;height:60px;border-radius:6px">${m.poster ? `<img src="${esc(m.poster)}" alt="" style="object-fit:cover;padding:0" loading="lazy">` : ''}</span><span class="col"><b>${esc(m.name)}</b><small>${m.type === 'series' ? 'Series' : 'Film'}${m.year || m.releaseInfo ? ` · ${esc(m.releaseInfo || m.year)}` : ''}</small></span></button>`).join('');
+  const ti = titles.map((m, i) => filmOf(m, `data-t="${i}"`)).join('');
+  const f = document.activeElement, had = box.contains(f) && [f.className, f.textContent];   // (the keyboard's place on Windows, kept over a redraw)
   const x = box.querySelector('.sr-who .cards')?.scrollLeft || 0;
   box.innerHTML = `${at === 'first' ? who : ''}${gs.length ? `<div class="sr-sec"><div class="sec-h">Games</div><div class="nb-grid">${gs.map((g) => gameCard(g)).join('')}</div></div>` : ''}
-    ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div>${ch}</div>` : ''}
+    ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div><div class="sr-g">${ch}</div></div>` : ''}
     ${at === 'mid' ? who : ''}
     ${note && !who && (gs.length || ch || ti) ? `<div class="note sr-note">${note[0]}${ppl.asking ? '' : `<button class="ghost sm" data-act="${ppl.failed ? 'askppl' : 'addkey'}">${note[1]}</button>`}</div>` : ''}
-    ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Films and series</div>${ti}${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
+    ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Films and series</div><div class="sr-g">${ti}</div>${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
     ${at === 'last' ? who : ''}
     ${!gs.length && !ch && !ti && !at && !ads?.asking && ppl.asking && !ppl.failed ? '<div class="note">Looking…</div>' : ''}
     ${!gs.length && !ch && !ti && !faces.length && !ads?.asking && (!ppl.asking || ppl.failed) ? nothing(ppl) : ''}`;
   if (x) box.querySelector('.sr-who .cards')?.scrollTo({ left: x, behavior: 'instant' });
+  if (had) ([...box.querySelectorAll('button')].find((b) => b.className === had[0] && b.textContent === had[1]) || el.querySelector('#sr-q')).focus({ preventScroll: true });
+  if (enter) openFirst();
+}
+const HIT = '.sr-row, .pp, .gcard, .st-tgrid button';
+// Enter on Windows opens the first result, once all have answered (the first of a half list may not be the one he means)
+function openFirst() {
+  const s = q.trim(), ppl = people.now(q, ads?.items);
+  if (Date.now() < enter && (ppl.asking || (s.length >= 3 && (ads?.q !== s || ads.asking)))) return;
+  enter = 0;
+  el.querySelector('.sr-res')?.querySelector(HIT)?.click();
 }
 export default {
   name: 'search', tab: true,
   mount(root) {
     el = root;
     root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="${noProvider() ? (anyStreamAddon() ? 'Teams, films, actors' : WORDS.searchNone[1]) : 'Films, series, actors, channels'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"></div><div class="sr-res"></div>`;
-    root.querySelector('#sr-q').addEventListener('input', (e) => { q = e.target.value; askAddons(); people.ask(q); drawRes(); });
+    root.querySelector('#sr-q').addEventListener('input', (e) => { q = e.target.value; enter = 0; askAddons(); people.ask(q); drawRes(); });
+    root.querySelector('#sr-q').addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'ArrowDown') { const x = root.querySelector('.sr-res')?.querySelector(`${HIT}, button`); if (x) { e.preventDefault(); enter = 0; document.documentElement.classList.add('kb'); x.focus(); } }
+      if (e.key !== 'Enter') return;
+      if (!PC) return e.target.blur();   // (the phone's Search key: the keyboard goes, the results stay)
+      if (q.trim()) { enter = Date.now() + 2500; setTimeout(() => { if (enter) openFirst(); }, 2550); openFirst(); }
+    });
+    root.querySelector('#sr-q').addEventListener('blur', () => { enter = 0; });
     root.addEventListener('mouseover', (e) => { const x = e.target.closest?.('.sr-who .pp b'); if (x && !x.title && x.scrollWidth > x.clientWidth) x.title = x.textContent; });
     root.addEventListener('click', (e) => {
       const ms = e.target.closest('[data-act]')?.dataset.act;
       if (ms === 'films') return filmsSheet(drawRes);
       if (ms === 'askppl') { people.ask(q, true); return drawRes(); }
+      if (ms === 'all') { all = all === q.trim() ? '' : q.trim(); return drawRes(); }
+      if (ms === 'clearrec') { store.set(scoped('searchOpened'), []); drawRes(); if (PC) root.querySelector('#sr-q').focus(); return; }
+      const o = e.target.closest('[data-o]');
+      if (o) { const x = opened()[+o.dataset.o]; if (x) (x.who ? openWho : openFilm)(x); return; }
       if (ms === 'addkey') return go('account', { open: 'tmdb' });
       if (ms === 'addprov') return emit('add-provider');
       const tm = e.target.closest('[data-team]');
       if (tm) return push('team', { abbr: tm.dataset.team });
       const w = e.target.closest('[data-pi]');
-      if (w) { const x = faces[+w.dataset.pi]; if (x) openPerson(F.toPerson(x)); return; }
+      if (w) { const x = faces[+w.dataset.pi]; if (x) openWho(x); return; }
       const c = e.target.closest('[data-ch]');
       if (c) { const ch = chans[+c.dataset.ch]; if (ch) playLive(ch, chans, 'All channels'); return; }
       const t = e.target.closest('[data-t]');
-      if (t) { const m = titles[+t.dataset.t]; if (m) openTitle({ kind: m.type === 'series' ? 'series' : 'movie', id: m.id, imdb: /^tt/.test(m.id) ? m.id : '', name: m.name, poster: m.poster, year: +m.year || 0 }); return; }
+      if (t) { const m = titles[+t.dataset.t]; if (m) openFilm(m); return; }
       const g = e.target.closest('.gcard[data-g]');
       if (g) push('game', { id: g.dataset.g });
     });

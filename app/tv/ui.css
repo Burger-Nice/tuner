@@ -58,6 +58,7 @@ svg.ic.fill{fill:currentColor;stroke:none}
 .btn.sm,.btn2.sm{height:36px;font-size:15px;padding:0 18px}
 .btn .ic,.btn2 .ic{width:22px;height:22px}
 .chip{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;background:var(--a-surface-2);color:var(--a-text-2);font:650 14px/1 var(--a-font-text);white-space:nowrap;gap:8px}
+.chip .ellipsis{line-height:20px}
 .chip.sel{background:var(--a-surface-3);color:var(--a-pink-text);font-weight:750}
 .chip.sel::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--a-pink);flex:none}
 .chip.lg{height:36px;padding:0 16px;font-size:15px}

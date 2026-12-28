@@ -233,6 +233,7 @@ function arrows(e) {
   root.classList.add('kb');
   if (!cur) { const first = all.find((x) => x.closest('#dk-pages')) || all[0]; first.focus(); first.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return true; }
   const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  const wide = !!cur.closest('.sr-res');   // (Search: cards of every width under each other, so what stands over it counts, not the middles)
   let best = null, bd = Infinity;
   for (const x of all) {
     if (x === cur) continue;
@@ -240,7 +241,7 @@ function arrows(e) {
     const dx = bx - ax, dy = by - ay;
     const ok = dir === 'r' ? b.left >= a.right - 4 : dir === 'l' ? b.right <= a.left + 4 : dir === 'd' ? b.top >= a.bottom - 4 : b.bottom <= a.top + 4;
     if (!ok) continue;
-    const main = dir === 'l' || dir === 'r' ? Math.abs(dx) : Math.abs(dy), cross = dir === 'l' || dir === 'r' ? Math.abs(dy) : Math.abs(dx);
+    const main = dir === 'l' || dir === 'r' ? Math.abs(dx) : Math.abs(dy), cross = dir === 'l' || dir === 'r' ? Math.abs(dy) : wide ? Math.max(0, b.left - a.right, a.left - b.right) : Math.abs(dx);
     const d = main + cross * 2.5;
     if (d < bd) { bd = d; best = x; }
   }

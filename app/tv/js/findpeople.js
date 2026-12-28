@@ -94,15 +94,16 @@ export function finder(changed, rest = 450) {
 /** What kept people from being looked up: 'failed' (TMDB didn't answer), 'key' (none, or a refused one), or '' */
 export const trouble = (st) => (st.failed ? 'failed' : !TM.hasKey() ? 'key' : '');
 const refused = () => !!TM.tmdbKey() && !TM.hasKey();
+export const short = (q) => (q.length > 24 ? `${q.slice(0, 23)}…` : q);
 /** Why nobody is there, in words: [heading, text, the button]. all: nothing else was found either. */
 export function why(q, st, all = false) {
-  const none = `Nothing found for “${q.length > 24 ? `${q.slice(0, 23)}…` : q}”`, tr = trouble(st);
-  if (tr === 'failed') return [all ? none : 'Couldn’t look up people', st.asking ? 'Looking again for actors and directors…' : `${st.again ? 'Still no answer from TMDB' : 'TMDB didn’t answer'}, so actors and directors weren’t searched.`, 'Try again'];
+  const tr = trouble(st);
+  if (tr === 'failed') return ['Couldn’t look up people', st.asking ? 'Looking again for actors and directors…' : `${st.again ? 'Still no answer from TMDB' : 'TMDB didn’t answer'}${all ? `. No films, series or channels match “${short(q)}”.` : ', so actors and directors weren’t searched.'}`, 'Try again'];
   if (tr === 'key' && refused()) return ['TMDB refused the key', 'Actors and directors are looked up there. Set the key again.', 'Set the key'];
-  if (tr === 'key') return [all ? none : 'Finding people needs a key', all ? 'Finding actors and directors needs a free key from TMDB, the film database.' : 'TMDB, the film database, gives you one for free.', 'Add the key'];
+  if (tr === 'key') return [all ? `Nothing found for “${short(q)}”` : 'Finding people needs a key', 'With a free key from TMDB, the film database, you can search actors and directors.', 'Add a key'];
   return fold(q).length < MIN ? ['Type a few more letters', `People are looked up from ${MIN} letters.`, ''] : [`Nobody called “${q}”`, 'Check the spelling, or try fewer letters.', ''];
 }
 /** One quiet line where they would stand, when something else was found: [the line, the button]. Without a key only when nothing found
  *  has the name (he may mean a person), so that it doesn't stand over every search for a film. */
-export const note = (q, st, names) => (st.failed ? [failedLine(st), 'Try again'] : trouble(st) === 'key' && !st.list.length && fold(q).length >= MIN && !names.some((n) => matches(q, n)) ? ['Finding actors and directors needs a free TMDB key.', 'Add the key'] : null);
+export const note = (q, st, names) => (st.failed ? [failedLine(st), 'Try again'] : trouble(st) === 'key' && !st.list.length && fold(q).length >= MIN && !names.some((n) => matches(q, n)) ? ['Finding actors and directors needs a free TMDB key.', 'Add a key'] : null);
 const failedLine = (st) => (st.asking ? 'Looking again…' : st.again ? 'Still no answer from TMDB.' : 'Couldn’t look up actors and directors.');
