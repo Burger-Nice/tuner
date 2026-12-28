@@ -1205,14 +1205,12 @@ body.brk { --dock: clamp(400px, 100vw - 620px, 60vw); }   /* (what the controls'
 .pv-break em { white-space: nowrap; }
 .pv-break .w { padding-left: 8px; border-left: 3px solid var(--te); color: var(--a-text-1); }
 /* the lead through the game, taller while the controls are away */
-.pv-break .ld { width: calc(100% - 16px); margin-top: 18px; }
+.pv-break .ld { width: calc(100% - 16px); margin-top: 24px; }
 .pv-break h4 { display: flex; justify-content: space-between; margin: 0 0 6px; font: 650 15px/20px var(--a-font-text); color: var(--a-text-2); }
 .pv-break h4 u { margin-left: 8px; }
 .pv-break .gr { position: relative; height: calc(var(--g) + 70px); padding-bottom: 18px; transition: height .2s; }
 .pv-layer.up .pv-break .gr { height: var(--g); }
-.pv-layer.up .pv-break.low .gr { padding-bottom: 0; }
-.pv-layer.up .pv-break.low .gr small { display: none; }
-.pv-break .gr small { position: absolute; bottom: 0; font: 600 14px/16px var(--a-font-text); color: var(--a-text-2); }
+.pv-break .gr small { position: absolute; bottom: 0; font: 600 15px/16px var(--a-font-text); color: var(--a-text-2); }
 .pv-break svg { display: block; width: 100%; height: 100%; border-radius: 8px; background: rgba(255,255,255,.04); }
 .pv-break svg .x { fill: var(--x); }
 .pv-break svg .y { fill: var(--y); }
@@ -1221,11 +1219,11 @@ body.brk { --dock: clamp(400px, 100vw - 620px, 60vw); }   /* (what the controls'
 .pv-break.low { top: calc(var(--ph) + 14px); }
 .pv-break.low b { font-size: 26px; line-height: 30px; }
 .pv-break.low .rn { margin: 0; font-size: 22px; line-height: 30px; }
-.pv-break.low .ld { margin-top: 8px; }
+.pv-break.low .ld { margin-top: 12px; }
 .pv-break.low h4 { margin-bottom: 4px; line-height: 18px; }
-.pv-break .tl { margin-top: 10px; }
-.pv-break.low .tl { margin-top: 6px; }
-.pv-hint.say { font-size: 15px; color: var(--a-text-1); }
+.pv-break .rn + em { margin-top: 10px; }
+.pv-break.low .rn + em { margin-top: 5px; }
+.pv-hint.say { font-size: 15px; line-height: 24px !important; color: var(--a-text-1); }
 .pv-break1 { top: calc(var(--ph) + 24px); display: flex; align-items: baseline; gap: 18px; white-space: nowrap; overflow: hidden; }
 .pv-break1 { visibility: var(--bk1, hidden); }
 .pv-break1 b { font: 700 20px/28px var(--a-font-display); }
@@ -1252,6 +1250,9 @@ body.brk .gp-box tr.top td { color: var(--a-text-1); }
 body.brk .gp-box tr.top :is(td.b, td:first-child) { font-weight: 800; }
 body.brk .gp-box tr.top td.b span { display: inline-block; margin: -4px -8px -4px 0; padding: 4px 8px; border-radius: 8px; background: var(--p); color: var(--fg); }
 body.brk .gp-play { grid-template-columns: 74px 54px minmax(0, 1fr) auto; }
+.gp-left { display: flex; justify-content: space-between; margin: -6px 0 8px; padding: 0 20px; font: 500 15px/22px var(--a-font-text); color: var(--a-text-2); }
+.gp-left div { display: flex; gap: 18px; }
+.gp-left b { color: var(--a-text-1); }
 body.brk .gp-play .t b { margin-left: 10px; }
 body.brk .gp-play .tm { flex: none; width: 46px; padding-left: 8px; border-left: 3px solid var(--te, transparent); font-weight: 700; color: var(--a-text-2); }
 body.brk .gp-h { font-size: 14px; letter-spacing: .04em; color: var(--a-text-2); }
@@ -1263,7 +1264,7 @@ body.brk .gp-play { width: 100%; font-size: 15px; line-height: 20px; }
 body.brk .gp-both .gp-h { margin: 4px 0 2px; font: 700 18px/24px var(--a-font-display); letter-spacing: 0; text-transform: none; color: var(--a-text-1); padding-left: 10px; border-left: 4px solid var(--te); }
 @media (min-height: 840px) { body.brk .gp-box td { padding: 9px 4px; } }
 .gp-all { margin-left: auto; }
-@media (min-height: 1000px) { body.brk .gp-box { font-size: 20px; } body.brk .gp-box th { font-size: 15px; } body.brk .gp-box td { padding: 15px 4px; } body.brk .gp-play { font-size: 19px; padding: 17px 0; grid-template-columns: 78px 62px minmax(0, 1fr) auto; } body.brk .gp-tabs .chip { font-size: 15px; height: 34px; } .pv-break b { font-size: 40px; line-height: 46px; } .pv-break .rn { font-size: 30px; line-height: 40px; } .pv-break .rn small { font-size: 20px; } .pv-break em { font-size: 20px; line-height: 28px; gap: 26px; } .pv-breakway b { font-size: 19px; } .pv-breakway p, .pv-hint.say { font-size: 17px; } body.brk .gp-head b { font-size: 18px; } .gp-all.sm { font-size: 15px; height: 34px; }  }
+@media (min-height: 1000px) { body.brk .gp-box { font-size: 20px; } body.brk .gp-box th { font-size: 15px; } body.brk .gp-box td { padding: 15px 4px; } body.brk .gp-play { font-size: 19px; padding: 17px 0; grid-template-columns: 78px 62px minmax(0, 1fr) auto; } body.brk .gp-tabs .chip { font-size: 15px; height: 34px; } .pv-break b { font-size: 40px; line-height: 46px; } .pv-break .rn { font-size: 30px; line-height: 40px; } .pv-break .rn small { font-size: 20px; } .pv-break em { font-size: 20px; line-height: 28px; gap: 26px; } .pv-breakway b { font-size: 19px; } .pv-breakway p, .pv-hint.say { font-size: 17px; } body.brk .gp-head b { font-size: 18px; } .gp-left { font-size: 18px; line-height: 26px; } .gp-all.sm { font-size: 15px; height: 34px; }  }
 .pv-say.hi { top: 28px !important; background: rgb(30,27,40) !important; }
 .pv-say { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; background: rgba(30,27,40,.92); font: 700 17px/22px var(--a-font-display); }
 .pv-banner { position: absolute; left: 48px; top: 24px; display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 18px; background: rgba(30,27,40,.92); border: 1px solid var(--a-border); max-width: 760px; }
