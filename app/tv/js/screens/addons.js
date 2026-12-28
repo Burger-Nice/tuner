@@ -4,10 +4,13 @@
 // The home-network phone page (SPEC 3.5) needs the native side (PORT-NATIVE.md): until TunerPlayer.info() says
 // phonePage, "Send a link from your phone" says it comes with an update, and the setup card's code opens the add-on's own
 // setup page (its Install button puts it in his Stremio account, which airglow then reads).
+import { WORDS, stepsHtml } from '../noprov.js';
 import { esc, ic, dot } from '../util.js';
 import { S, settings, on } from '../state.js';
 import * as A from '../addons.js';
-import { openOverlay, toast, contextMenu, scrollList, closeTop, SPIN, PUZZLE, fieldKeys } from '../ui.js';
+import * as G from '../suggest.js';
+import { current } from '../router.js';
+import { openOverlay, confirmMenu, toast, contextMenu, scrollList, closeTop, SPIN, PUZZLE, fieldKeys } from '../ui.js';
 import { focus } from '../focus.js';
 import { qrSvg } from '../qr.js';
 import { native } from '../native.js';
@@ -29,6 +32,7 @@ export function addonsPane() {
   if (st?.signedOut) html += `<div class="arow fx" tabindex="-1" data-act="ad:resign"><span class="grow" style="min-width:0">Stremio signed you out<div class="t-cap" style="margin-top:0">Your add-ons stay as they were</div></span><span class="av">Sign in again ${ic('chevR', 'sm')}</span></div>`;
   if (l.length) html += `<div class="ad-sec">Installed · ${l.length}<small>Order: whose details and catalogs come first${stLine}</small></div>`;
   html += l.map((a, i) => addonRow(a, i)).join('');
+  html += G.missing().map((s) => `<div class="arow fx" tabindex="-1" data-act="ad:suggest" data-sid="${esc(s.id)}"><span class="grow" style="min-width:0">Rapt suggests ${esc(s.name)}<div class="t-cap" style="margin-top:0">${esc(s.why)}</div></span><span class="av">${ic('plus', 'sm')}Add</span></div>`).join('');
   if (st && !st.signedOut) html += `<div class="arow fx" tabindex="-1" data-act="ad:stremio" style="margin-top:8px"><span class="grow" style="min-width:0">Stremio account<div class="t-cap" style="margin-top:0">${st.keep === false ? 'Signed in · not kept in step' : 'Signed in · add-ons you install in Stremio show up here'}</div></span><span class="av">Sign out ${ic('chevR', 'sm')}</span></div>`;
   return html;
 }
@@ -55,6 +59,7 @@ export function addonsAct(act, el, draw) {
   if (act === 'ad:add') return ways();
   if (act === 'ad:resign') return stremioCode();
   if (act === 'ad:stremio') return stremioOut();
+  if (act === 'ad:suggest') { const s = G.missing().find((x) => x.id === el.dataset.sid); if (s) G.add(s).then((r) => { toast(r.text, 4000); redraw(); }); return; }
   if (act === 'ad:open') { const a = A.byKey(el.dataset.ad); if (a) sheet(a); }
 }
 // Hold OK on an add-on row: Move (focused) · Turn off / on · Set up again on your phone · Remove (SPEC 3.1)
@@ -147,18 +152,21 @@ function sheet(a) {
 }
 
 // ---------- adding one: the four ways (SPEC 3.2) ----------
-function ways() {
+export function addWays(draw) { redraw = draw; ways(true); }   // (the setup page, first.js)
+function ways(first = false) {   // (first: from the setup page or Movies, for someone who may never have used Stremio)
   const phone = A.phonePageReady();
   const row = (act, icon, a, b, extra = '', dis = false) => `<div class="ad-lr fx${dis ? ' dis' : ''}" tabindex="-1" data-act="${act}"><span class="ico">${icon}</span><span class="grow"><span class="a">${a}</span><span class="b">${b}</span></span>${extra}</div>`;
-  const ov = openOverlay(`<div class="menu ad-ways"><h3>Add an add-on</h3><div data-col>
-    ${row('stremio', ic('user'), 'Use your Stremio account', 'Sign in once on your phone. Your add-ons come over', '<small>Easiest</small>')}
-    ${row('list', ic('search'), 'Pick from Stremio\'s list', 'Official and community add-ons, chosen with the remote')}
-    ${row('phone', ic('phone'), 'Send a link from your phone', phone ? 'For one you set up on a web page. Same home network' : 'Comes with the next Rapt update', '', !phone)}
-    ${row('type', KEYS, 'Type the link', 'On the TV keyboard')}</div>
-    <div class="t-cap" style="padding:10px 12px 0;line-height:20px">Copies of films come from add-ons set up with a service like Real-Debrid. Add-ons that play torrents directly won't show anything here.</div></div>`, {
+  const ov = openOverlay(`<div class="menu ad-ways"><h3>${first ? WORDS.setFilms : 'Add an add-on'}</h3>${first ? `<div class="t-cap ad-why">${WORDS.films[3]}</div>` : ''}<div data-col>
+    ${row('stremio', ic('user'), first && !A.stremioSignedIn() ? 'I use Stremio' : 'Use your Stremio account', A.stremioSignedIn() ? 'You are signed in. See what it has now' : 'Sign in once on your phone. Your add-ons come over', first ? '' : '<small>Easiest</small>')}
+    ${first && !A.stremioSignedIn() ? row('new', ic('plus'), 'I\'m new to Stremio', 'How to start, on your phone or computer') : ''}
+    ${first ? '' : row('list', ic('search'), 'Pick from Stremio\'s list', 'Official and community add-ons, chosen with the remote')}
+    ${first && !phone ? '' : row('phone', ic('phone'), 'Send a link from your phone', phone ? 'For one you set up on a web page. Same home network' : 'Comes with the next Rapt update', '', !phone)}
+    ${row('type', KEYS, first ? 'Type an add-on\'s link' : 'Type the link', 'On the TV keyboard')}</div>
+    ${first ? '' : '<div class="t-cap" style="padding:10px 12px 0;line-height:20px">Films and series play from add-ons set up with a service like Real-Debrid. Add-ons that play torrents directly won\'t show anything here.</div>'}</div>`, {
     focusSel: '[data-act="stremio"]',
     onClick: (act) => {
       if (act === 'stremio') { if (A.stremioSignedIn()) { ov.close(); found(); } else stremioCode(); }   // (focus back on the opener first: Back from the list returns there)
+      else if (act === 'new') stremioNew();
       else if (act === 'list') stremioList();
       else if (act === 'phone') phoneScreen();
       else if (act === 'type') typeLink();
@@ -168,6 +176,16 @@ function ways() {
 
 // A full-screen step (no top bar): Back closes it and returns to what opened it
 function full(html, opts = {}) { return openOverlay(`<div class="ad-full">${html}</div>`, { scrim: false, ...opts }); }
+
+// ---------- new to Stremio (no-provider SPEC 2.2): what to do on another screen, with its sign-up page as a QR code ----------
+function stremioNew() {
+  const ov = full(`<div class="abs" style="left:48px;top:27px"><img src="tv/brand/assets/lockup.svg" height="40" alt="Rapt"></div><div class="abs t-head" style="left:48px;top:84px">New to Stremio</div><div class="abs t-body" style="left:48px;top:120px">${WORDS.films[1]}</div>
+    <div class="abs" style="left:48px;top:148px;width:450px">${stepsHtml()}</div>
+    <div class="abs st-qrs">${[[1, 0, 'Sign up', 'stremio.com/register'], [3, 2, 'Add-ons', 'web.stremio.com']].map(([no, i, what, at]) => `<div><span class="qr">${qrSvg(WORDS.steps[i][2], 172)}</span><b>${no}</b><span class="t-body">${what}</span><span class="t-cap" style="display:block;margin-top:4px">${at}</span></div>`).join('')}</div>
+    <div class="abs row-flex org-l" data-row style="left:48px;top:452px;gap:22px"><span class="btn fx" tabindex="-1" data-act="have">Done, sign in</span><span class="btn2 fx" tabindex="-1" data-act="no">Back</span></div>`, {
+    focusSel: '[data-act="have"]', onClick: (act) => { ov.close(); if (act === 'have') stremioCode(); },
+  });
+}
 
 // ---------- Use your Stremio account: the code (SPEC 3.3) ----------
 function stremioCode() {
@@ -261,10 +279,10 @@ async function found() {
     const n = picks.filter((p) => p.on && !p.have).length;
     const fake = { manifest: null };
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:48px">Your Stremio add-ons</div>
-      <div class="abs t-body" style="left:48px;top:88px;color:var(--a-text-2)">${got.total} in your account. Rapt can use ${got.usable.length} of them.</div>
-      <div class="abs ad-imp" style="left:48px;top:128px;width:520px;bottom:27px"><div class="sheet-body" style="max-height:${left ? 300 : 370}px;padding:0"><div class="inner" data-col style="display:flex;flex-direction:column;gap:4px">
+      <div class="abs t-body" style="left:48px;top:88px;color:var(--a-text-2)">${got.total} in your account. Rapt can use ${got.usable.length} of them, and ${picks.filter((p) => p.on || p.have).length} ${picks.filter((p) => p.on || p.have).length === 1 ? 'is' : 'are'} picked.</div>
+      <div class="abs ad-imp" style="left:48px;top:128px;width:520px;bottom:27px"><div class="sheet-body" style="max-height:${left ? 276 : 370}px;padding:0"><div class="inner" data-col style="display:flex;flex-direction:column;gap:4px">
         ${picks.map((p, i) => { fake.manifest = p.manifest; return `<div class="ad-lr fx${p.have ? ' dis' : ''}" tabindex="-1" data-act="tick" data-i="${i}"><span class="ck${p.on || p.have ? ' on' : ''}">${p.on || p.have ? ic('check') : ''}</span><span class="ad-lg">${esc(A.initialsOf(fake))}</span><span class="grow"><span class="a">${esc(A.decode(p.manifest.name))}</span><span class="b">${esc(p.have ? 'Already added' : A.givesLine({ manifest: p.manifest, kind: {} }))}</span></span></div>`; }).join('')}
-      </div></div>${left ? `<div class="ad-why" style="padding:8px 12px 0;line-height:20px">${left}</div>` : ''}</div>
+      </div></div>${left ? `<div class="ad-why" style="padding:16px 12px 0;line-height:20px">${left}</div>` : ''}</div>
       <div class="abs card" data-col style="left:600px;top:128px;width:312px;padding:18px;box-sizing:border-box">
         <div class="ad-lr fx" tabindex="-1" data-act="keep" style="padding:0 6px"><span class="grow"><span class="a">Keep in step</span><span class="b">with Stremio</span></span>${toggle(keep)}</div>
         <div class="ad-note" style="margin:8px 0 18px">Add or remove one in Stremio later, on any device, and it changes here too, when Rapt starts or you open Add-ons.</div>
@@ -280,8 +298,11 @@ async function found() {
       A.importFromStremio(chosen, picks.filter((p) => !p.on && !p.have));
       ov.close(false); closeTop();
       redraw();
-      if (chosen.length) toast(`${chosen.length} add-on${chosen.length > 1 ? 's' : ''} added from your Stremio account`);
-      requestAnimationFrame(() => focus(document.querySelector('[data-screen="account"] .ad-row') || document.querySelector('[data-screen="account"] .arow')));
+      const said = () => chosen.length && toast(`${chosen.length} add-on${chosen.length > 1 ? 's' : ''} added from your Stremio account`);
+      requestAnimationFrame(() => {
+        if (current() === 'account') focus(document.querySelector('[data-screen="account"] .ad-row') || document.querySelector('[data-screen="account"] .arow'));
+        if (!G.offer(confirmMenu, (t) => toast(t, 4000), () => redraw())) said();   // (one thing at a time: the question, else the note)
+      });
       return;
     }
     draw(); scrollList(ov.el); focus(step.querySelector(at));
@@ -324,7 +345,7 @@ function stremioList() {
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:40px">Stremio's add-ons</div>
       <div class="abs t-cap" style="left:300px;top:52px">${all ? `${esc(src === 'official' ? 'Official' : 'Community')} · ${all.length}${out.length ? ` · ${out.length} for other languages left out` : ''}` : ''}</div>
       <div class="abs chips" data-row style="left:48px;top:88px">${chip('src', 'official', 'Official', src === 'official')}${chip('src', 'community', 'Community', src === 'community')}<span class="ad-cut" style="width:1px;height:24px;background:var(--a-border-strong);align-self:center;margin:0 6px"></span>${chip('kind', 'catalogs', 'Catalogs', kind === 'catalogs')}${chip('kind', 'subs', 'Subtitles', kind === 'subs')}${chip('kind', 'extras', 'Extras', kind === 'extras')}</div>
-      <div class="abs t-cap" style="left:48px;top:134px">Copies of films come from add-ons set up with a service like Real-Debrid, not from this list.</div>
+      <div class="abs t-cap" style="left:48px;top:134px">Add-ons that play films are set up with a service like Real-Debrid, and aren't in this list.</div>
       <div class="abs sheet-body" style="left:40px;top:160px;width:880px;height:353px;padding:4px 8px"><div class="inner" data-col style="display:flex;flex-direction:column;gap:6px">
         ${!all ? `<div class="t-body" style="display:flex;gap:10px;align-items:center;padding:12px">${failed ? `${BANG}Stremio's list didn't come. <span class="btn2 sm fx" tabindex="-1" data-act="retry">Try again</span>` : `${SPIN}Reading Stremio's list…`}</div>`
         : rows.length ? rows.map((x, i) => `<div class="ad-row ad-lr fx" tabindex="-1" data-act="row" data-i="${i}" data-key="sl:${esc(A.hashOf(x.url))}" style="height:52px;margin:0"><span class="ad-lg">${esc(A.initialsOf({ manifest: x.manifest }))}</span><span class="grow"><span class="a">${esc(A.decode(x.manifest.name))}</span><span class="b" data-desc>${esc(x.desc)}</span></span>${right(x)}</div>`).join('')

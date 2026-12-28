@@ -37,9 +37,19 @@ function show(name, params, { focusIn = true, fresh = true } = {}) {
   if (focusIn) requestAnimationFrame(() => { if (!inLayer()) focus(s.def.entry?.(s.el) || entryOf(s.el)); });
 }
 
+// What the sign-in was opened over, pushed pages and all: Not now goes back to it (first.js)
+let before = null;
+export function returnFrom() {
+  if (!before) return false;
+  const b = before, top = b.stack[b.stack.length - 1]; before = null;
+  nav.tab = b.tab; nav.stack = b.stack;
+  drawBar(); show(current(), top?.params || null, { fresh: false });
+  return true;
+}
 // Switch tab (clears pushed pages).
 export function go(name, params, opts = {}) {
   const prevTab = nav.tab;
+  if (prevTab !== name) before = name === 'first' && prevTab ? { tab: prevTab, stack: [...nav.stack] } : null;
   nav.stack = [];
   nav.tab = name;
   drawBar();
@@ -74,7 +84,7 @@ export function setBar(patch) { barState = { ...barState, ...patch }; drawBar();
 function classicBar({ sel }) {
   const t = (k, l) => `<button class="tab fx${k === 'search' ? ' srch' : ''}${k === (sel || nav.tab) ? ' sel' : ''}" tabindex="-1" data-tab="${k}">${k === 'search' ? ic('search') : ''}${l}${k === 'nba' && barState.live ? `<span class="a-live compact"${barState.liveQuiet ? ' style="visibility:hidden"' : ''}>Live</span>` : ''}</button>`;
   const html = `${brandImg('mark-small.svg', 'mk')}<div class="tabs">${TABS.map(([k, l]) => t(k, l)).join('')}</div>
-    <div class="tb-r">${barState.offline ? `<span class="offline-bar" id="offline">${ic('wifiOff', 'sm')}<b>Offline</b></span>` : ''}<button class="avatar fx${nav.tab === 'account' ? ' sel' : ''}" tabindex="-1" data-tab="account" style="box-sizing:content-box">${barState.avatar ? esc(barState.avatar) : '<svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px;margin-top:8px" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.4-4.4 4.4-6.5 8-6.5s6.6 2.1 8 6.5"/></svg>'}${barState.update ? '<i class="udot"></i>' : ''}</button></div>`;
+    <div class="tb-r">${barState.offline ? `<span class="offline-bar" id="offline">${ic('wifiOff', 'sm')}<b>Offline</b></span>` : ''}<button class="avatar fx${barState.avatar ? '' : ' none'}${nav.tab === 'account' ? ' sel' : ''}" tabindex="-1" data-tab="account" style="box-sizing:content-box">${barState.avatar ? esc(barState.avatar) : '<svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px;margin-top:8px" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.4-4.4 4.4-6.5 8-6.5s6.6 2.1 8 6.5"/></svg>'}${barState.update ? '<i class="udot"></i>' : ''}</button></div>`;
   return html;
 }
 const barHtml = classicBar;

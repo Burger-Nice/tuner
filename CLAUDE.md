@@ -30,6 +30,12 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     doesn't send (the players' `nofeed` event) hands over to the next (`nextFeed`). What worked or failed is kept per game
     (`gameFeeds`). A picked numbered channel ("NBA 03") counts for one game, never as the team's channel.
     Tests: `tests/feedrank-test.js`, `tests/game-channel.js desktop|phone <outdir>`.
+  - Highlights of a finished game (`design/ui-v1/highlights/SPEC.md`): `js/highlights.js`, all three apps. The NBA's own video, opened in
+    YouTube; the `acct` Worker finds which one (`worker/src/highlights.js`, the `YT_KEY` secret), else a search. Never show a
+    video's title, nor its length while the game is hidden; a hidden game asks before a search. With no replay and a provider that keeps
+    no recordings (`highlightsLead`) it is the main button everywhere and the replay controls go. Test: `tests/highlights.js tv|desktop|phone <outdir>`.
+  - Trailers of films and series (`design/ui-v1/trailers/SPEC.md`): `js/trailers.js`, all three apps: which video (TMDB, then Cinemeta, then the
+    provider), opened by `js/youtube.js` (the highlights use it too). No trailer known, no button. Test: `tests/trailers.js tv|desktop|phone <outdir>`.
   - `js/league.js` the Team/League pages' ESPN data (peek/want, kept in IndexedDB, 'league' events).
   - `js/screens/nba.js` the NBA tab host: section row `Games · [crest] team · Standings · Leaders · Team stats · News`,
     each section a module in `js/nba/` (hub, standings, leaders, teamstats, news, team, player sheet, picker, common).
@@ -72,6 +78,9 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     `titles.json` in the `ratings` release (its store: the draft release `moods-work`, don't delete it); `js/alike.js` reads it,
     `js/moods.js`, `js/morelike.js` use it. Taught by `scripts/moods.txt` (→ `build-moods.js` → `js/moods-data.js`, the lists the app
     has without the file) and `scripts/moods/checked.txt` (a wrong title: add a line there). Tests: `tests/moods-test.js`, `tests/alike.js`, `tests/tv/alike.js`.
+  - Actors and directors (`design/ui-v1/people/SPEC.md`): `js/people.js` (a title's people, a person's page, which credits count), `people.css`;
+    `openPerson({ tmdb, imdb, name, photo })` in `js/screens/person.js` (TV) and `person.js` (Windows and iPhone, one file, copied).
+    Tests: `tests/people.js <outdir> [desktop|phone]`, `tests/tv/people.js`.
   - Continue watching is always Home's first row on all three apps (`rows.js` `pinFirst`; what is in it: `homeplan.js`
     `watchingNow`). Its card on Windows and iPhone is `js/contcard.js` (`.cw` in each app's CSS); the TV draws its own.
   - One look. The second look that was being built beside it (the Rapt layout, behind a Look switch) was dropped and
@@ -102,11 +111,20 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
     - `tests/tv/reports-leak.js` (`serve.sh` starts the fake ingest `tests/mock-sentry.js` on :8791)
     - the emulator's leak probe
   - Our own errors throw `AppError(code, text)`: the text is shown on screen, and the code is what a report carries.
+- Who is that? (`design/ui-v1/who/SPEC.md`): a paused film or episode, its faces matched to the cast on the device. `js/who/`
+  (`engine.js` the sums, the same as the TV's `FaceMath.java`: change both; `cast.js`, `who.js`, `match.js` the rule, `castsheet.js`
+  Windows and iPhone, `tv.js`). TV: `Who.java`, `FaceReader.java` (process `:faces`). Windows: `faces.js`, `faces-helper.js`,
+  `app/desktop/who.js`. Released on Windows only: the TV's part is built only with `-PwhoTv` (the workflow's `who` input) until it scores 8.5. iPhone: the cast only, built but switched off until it scores 8.5 (`CAST_HERE` in `phone/player.js`; `app/phone/facefind.js` finds where a photo's face is, to crop it). Never TMDB here (its terms, SPEC 2). Models: `scripts/fetch-faces.js`, not in the
+  repo. Tests: `tests/who/engine-test.js`, `tests/who/app.js desktop|phone|tv <outdir>`, `FaceMathTest`, `tests/who/measure.js` (CI only).
 - When your team scores (`design/ui-v1/score-lights/SPEC.md`): the TV's lights (Ambilight) or a glow along the picture's edge
   flash as the picture shows the basket. `js/scoreflash.js` (Account > NBA, the TV's code, Try the flash); native `Cheer.java`
   (which basket is due, never early, only on a synced channel), `Ambilight.java` (Philips' JointSpace v6, this device only),
   `Lights.java`, `Glow.java`. Tests: `CheerTest`, `AmbilightTest`, `tests/tv/score-flash.js`, `tests/mock-philips.js` (a fake
   Philips TV; the emulator reaches it with `adb reverse`). Not tried on the real TV yet.
+- Without a TV provider (`design/ui-v1/no-provider/SPEC.md`): `js/noprov.js` (a session of its own, all the words, what moves to a
+  provider added later), `js/username.js` (the letter in the corner), `js/suggest.js` (the add-on suggested after a Stremio sign-in: never one
+  that finds copies, never the owner's own links), `js/startart.js`; the welcome and setup page: TV `screens/first.js`, Windows and iPhone
+  `starter.js` (one file, copied). `imdb.js` `anyPlayingAddon()`: an add-on that plays films is in. Test: `tests/no-provider.js tv|desktop|phone <outdir>`.
 - Rapt accounts (`design/ui-v1/accounts-v1/SPEC.md`, its "As built"): `app/tv/js/account/` shared by all three apps:
   `crypto.js` (WebCrypto: KDF with floor/ceiling, wraps, records, the TV handover, recovery keys), `acct.js` (session,
   tokens, the per-platform secure store: TV Keystore `Secret.java`, iPhone Keychain plugin, Windows safeStorage),
@@ -150,6 +168,9 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   in `app-windows.js`; screenshots in the `windows-test` release), then `tests/desktop/pointer.js` (the mouse on the player over time, without
   Playwright, whose switches can hide faults). `tests/desktop/overlay.js` tests the overlay's clicks in a browser. `npm start` runs it from the repo.
 - `scripts/build-web.js tv` builds `www/` for the TV APK (`phone` for the iPhone app).
+- What goes into the downloads: `dependencies` in `package.json` are packed into the Windows app, so only what it runs on belongs there
+  (koffi, electron-updater); the rest, Capacitor and hls.js too, is in `devDependencies`. The TV's release APK is ARM only. CI's builds fail
+  when unused files come back (`scripts/check-package.js`, which also prints the biggest parts).
 
 ## Build, test, release
 
@@ -202,7 +223,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
 - Always research first (current sources, patterns proven at scale, linked in the spec's Research section); prefer
   what's been tested and done before over untested inventions, and say where a design departs and why.
 - Design and brand work: a brand/UX agent designs, an independent reviewer scores it (out of 10), and it goes back
-  below 7.5 (never tell the reviewer the bar). Brand and design history: `design/` (brand-v5, ui-v1/UI-SPEC.md, sound-v1).
+  below 8.5 (7.5 until 25 Dec 2026; never tell the reviewer the bar). Brand and design history: `design/` (brand-v5, ui-v1/UI-SPEC.md, sound-v1).
 - Pick the model for the job (the owner wants quality): big design work on the most capable model (Fable 5.1);
   independent design reviews on Opus 5.5 (strong judgement, and a different model from the designer); building on
   Opus 5.5; bug hunts and other report-only checking on Sonnet 5.5; quick lookups on Haiku 5.5.
@@ -238,4 +259,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
 - Progress after the page dies behind the player (AIRGLOW-3): `player.js` keeps the play in `playingNow` and the page that
   comes back takes it over (`info().playing`), or saves the retained `exit` event's position.
 - Accounts sync (`account/sync.js`): a record the server refuses waits on the device (`waiting`), the rest syncs; the
-  first sign-in's merge retries (`flow.js` `mergeLater`); Account's sync line names the reason (`problemText`).
+  first sign-in's merge retries (`flow.js` `mergeLater`); Account's sync line names the reason (`problemText`). While a film plays its place is sent
+  every 5 minutes, and at once on pause or close (each 5 s save used to be sent, and the server's 2,000 a day ran out: AIRGLOW-V);
+  refused, it waits 2, 5, 15, then 30 minutes. Test: `tests/desktop/sync-rate.js`.
+- "Send a report now" answers in its own row (`reports.js` `reportRow`), Sent only once Sentry has it. Test: `tests/desktop/report-now.js`.

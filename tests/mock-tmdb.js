@@ -216,9 +216,53 @@ function cinemetaMeta(id, host) {
   return {
     id: x.imdb, imdb_id: x.imdb, type: x.type, name: x.name, year: String(x.year), releaseInfo: x.type === 'series' ? `${x.year}–` : String(x.year), runtime: `${x.runtime} min`,
     description: x.overview, genres: x.genres, genre: x.genres, country: x.country, imdbRating: x.rating.toFixed(1), moviedb_id: x.tmdb, director: [], cast: [],
-    poster: poster(x) ? img(poster(x)) : '', background: backdrop(x) ? img(backdrop(x)) : '', logo: has(`${x.slug}-logo.png`) ? img(`/${x.slug}-logo.png`) : '',
+    trailerStreams: x.slug === 'freesolo' ? [] : [{ title: x.name, ytId: `${x.slug.slice(0, 7)}cin`.padEnd(11, '_') }], poster: poster(x) ? img(poster(x)) : '', background: backdrop(x) ? img(backdrop(x)) : '', logo: has(`${x.slug}-logo.png`) ? img(`/${x.slug}-logo.png`) : '',
     ...(x.type === 'series' ? { videos: videos(x) } : {}),
   };
+}
+// ---------- people (made up): each named title has eight in its cast and one who directed (or created) it ----------
+const PF = ['Mara', 'Jonas', 'Ida', 'Theo', 'Nadia', 'Oskar', 'Freya', 'Callum', 'Lena', 'Victor'], PL = ['Holt', 'Vance', 'Okoro', 'Lindqvist'], CH = ['Agnes', 'The Captain', 'Ray', 'Dr. Moss', 'Billie', 'Sergeant Pike', 'Old Tom', 'June'];
+const BIO = 'grew up in a small harbour town and began on stage before moving to film. The first leading part came after ten years of supporting ones, and critics have praised the quiet way of playing people who are hiding something.\n\nThe parts after that went from small films made with friends to the largest ones of their years, and back again. A run of three plays in the middle of it all is still talked about by those who had a seat, and two of the films from the same time were made in under a month each.\n\nAway from the screen there is a long interest in sailing, and a theatre for young people that opened in the old town hall. It has put on two plays a year since, most of them new, and several of the people who first stood on that stage now work in film themselves.\n\nRecent years have gone to directing as well, and to a long book about the town and the people who left it.';
+const PEOPLE = Array.from({ length: 40 }, (_, i) => ({ id: 5000 + i, name: `${PF[i % 10]} ${PL[Math.floor(i / 10)]}`, dept: 'Acting' }));
+PEOPLE.push(...['Ava Lind', 'Rurik Dane', 'Sofia Marsh', 'Emil Strand', 'Noor Castell', 'Hugo Finch', 'Petra Wolfe', 'Samuel Ortega'].map((name, i) => ({ id: 5100 + i, name, dept: 'Directing' })));
+PEOPLE[21].name = 'Jonas Seymour Hoffmann'; PEOPLE[34].name = 'Nadia Bonham-Lindqvist';   // (as long as real ones get)
+const NAMED = TITLES.filter((x) => !x.slug.startsWith('fill'));
+const castOf = (x) => (x.slug.startsWith('fill') ? [] : CH.map((character, k) => ({ p: PEOPLE[(x.i * 3 + k * 7) % 40], character, order: k })));
+const makerOf = (x) => (x.slug.startsWith('fill') ? null : PEOPLE[40 + (x.i % 8)]);
+const pic = (p) => (p.id % 9 === 4 ? null : `/face-${p.id - 5000}.svg`);   // (some have no photo)
+// drawn, so that a design review sees faces and posters instead of blocks of one colour
+const SKIN = [['#f1c9a5', '#d9a27a'], ['#c68d5f', '#a06a42'], ['#8a5a3a', '#6a4028'], ['#e6b48c', '#c98f63'], ['#5f3d2a', '#47291a']], HAIR = ['#2a1c16', '#6b3f22', '#c79a55', '#151318', '#8f8a86', '#7a2f1c'], WALL = [['#53616d', '#20262d'], ['#7a5a48', '#2b1d18'], ['#41584f', '#17211d'], ['#6a5470', '#231a28'], ['#8b8172', '#36302a']], COAT = ['#1d232c', '#3a2430', '#26352f', '#d8d2c6', '#4a3320'];
+function face(n) {
+  const [s, sh] = SKIN[(n * 3) % 5], h = HAIR[(n * 5 + 1) % 6], [w, w2] = WALL[(n * 2) % 5], c = COAT[(n + (n >> 2)) % 5], long = n % 2 === 0, beard = !long && n % 3 !== 0;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450"><defs><linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${w}"/><stop offset="1" stop-color="${w2}"/></linearGradient><linearGradient id="s"><stop offset=".45" stop-color="${s}"/><stop offset="1" stop-color="${sh}"/></linearGradient></defs><rect width="300" height="450" fill="url(#w)"/>
+  ${long ? `<path d="M66 160Q70 48 152 48T236 165Q240 260 250 330H52Q62 250 66 160Z" fill="${h}"/>` : ''}<path d="M10 450Q14 336 104 318L150 340L198 318Q288 336 292 450Z" fill="${c}"/><path d="M116 240H186V318Q151 356 116 318Z" fill="${sh}"/>
+  <path d="M84 160Q84 72 151 72T218 160Q218 226 184 262Q151 288 118 262Q84 226 84 160Z" fill="url(#s)"/>${beard ? `<path d="M86 190Q96 214 122 212Q151 200 180 212Q206 214 216 190Q214 236 184 264Q151 290 118 264Q88 236 86 190Z" fill="${h}" opacity=".82"/>` : ''}
+  <path d="${long ? 'M78 170Q74 60 152 58T226 172Q212 112 160 96Q112 112 78 170Z' : 'M80 158Q72 58 152 54T222 158Q214 116 186 104Q132 116 104 104Q86 120 80 158Z'}" fill="${h}"/>
+  <path d="M104 152Q118 143 134 151M168 151Q184 143 198 152" stroke="${h}" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="120" cy="170" rx="7" ry="5.5" fill="#1b1512"/><ellipse cx="183" cy="170" rx="7" ry="5.5" fill="#1b1512"/><path d="M152 172Q146 200 144 206Q152 212 160 206" stroke="${sh}" stroke-width="4" fill="none"/><path d="M130 232Q151 ${236 + (n % 3) * 5} 173 232" stroke="#8c3f38" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`;
+}
+function drawnPoster(x) {
+  const [a, b] = WALL[x.i % 5], words = x.name.toUpperCase().split(' '), y = 400 - words.length * 34;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="300" height="450" fill="url(#g)"/><circle cx="${70 + (x.i % 4) * 50}" cy="130" r="58" fill="#f0d9b0" opacity=".8"/><path d="M0 260L80 190L150 250L220 170L300 250V450H0Z" fill="#12141a" opacity=".55"/><path d="M0 310L110 250L200 310L300 270V450H0Z" fill="#0c0d12" opacity=".7"/>${words.map((w, k) => `<text x="24" y="${y + k * 34}" fill="#f3efe6" font-family="Arial" font-weight="700" font-size="32" textLength="${Math.min(252, w.length * 24)}" lengthAdjust="spacingAndGlyphs">${w.replace(/&/g, '&amp;')}</text>`).join('')}</svg>`;
+}
+const personOf = (p) => ({ id: p.id, name: p.name, original_name: p.name, profile_path: pic(p), known_for_department: p.dept });
+const credits = (x) => ({ id: x.tmdb, cast: castOf(x).map((c) => ({ ...personOf(c.p), character: c.character, order: c.order })), crew: makerOf(x) ? [{ ...personOf(makerOf(x)), job: 'Director', department: 'Directing' }, { ...personOf(PEOPLE[1]), job: 'Producer', department: 'Production' }] : [] });
+function personPage(p) {
+  const WIDE = ['heat', 'severance', 'lastofus', 'slowhorses'];
+  const t = (x) => ({ ...result(x), poster_path: has(`${x.slug}-poster.jpg`) ? poster(x) : `/drawn-${x.i}.svg`, backdrop_path: `/${WIDE[x.i % 4]}-bg.jpg`, media_type: x.type === 'series' ? 'tv' : 'movie' });
+  const cast = NAMED.flatMap((x) => castOf(x).filter((c) => c.p === p).map((c) => ({ ...t(x), character: c.character, ...(x.type === 'series' ? { episode_count: 12 } : { order: c.order }) })));
+  const crew = NAMED.filter((x) => makerOf(x) === p).map((x) => ({ ...t(x), job: 'Director', department: 'Directing' }));
+  if (p.id === 5000) {   // what a real person's credits also hold: talk shows, a film with no date, one still to come, one nobody has seen, a cameo, the same film twice
+    const base = { overview: '', genre_ids: [], original_language: 'en', vote_average: 7, poster_path: '/drawn-7.svg', backdrop_path: null, popularity: 1 };
+    cast.push({ ...base, id: 99001, media_type: 'tv', name: 'The Late Chat', first_air_date: '2010-01-01', genre_ids: [10767], vote_count: 9000, character: 'Self - Guest', episode_count: 9 },
+      { ...base, id: 99002, media_type: 'movie', title: 'The Next Harbour', release_date: '2031-05-01', vote_count: 0, character: 'Agnes' }, { ...base, id: 99003, media_type: 'movie', title: 'Untitled Project', release_date: '', vote_count: 0, character: 'Ray' },
+      { ...base, id: 99004, media_type: 'movie', title: 'Nobody Saw This', release_date: '2001-05-01', vote_count: 1, poster_path: null, character: 'Extra' }, { ...base, id: 99005, media_type: 'movie', title: 'Crowd Scene', release_date: '2002-05-01', vote_count: 29000, order: 60, character: 'Woman in Crowd (uncredited)' });
+    cast.push({ ...cast[0], character: 'The Twin' });
+    crew.push({ ...cast[0], character: undefined, job: 'Director' });
+  }
+  if (p.id === 5009) {   // a long career: eighty films
+    TITLES.filter((x) => x.type === 'movie' && !cast.some((c) => c.id === x.tmdb)).slice(0, 80).forEach((x, k) => cast.push({ ...t(x), character: CH[k % 8], order: k % 9 }));
+  }
+  return { ...personOf(p), biography: `From Wikipedia, the free encyclopedia. ${p.name} ${BIO}`, birthday: '1974-11-11', deathday: p.id === 5101 ? '2020-03-02' : null, place_of_birth: 'Bergen, Norway', imdb_id: `nm99${p.id}`, combined_credits: { cast, crew } };
 }
 const J = (res, obj, code = 200) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }); res.end(JSON.stringify(obj)); };
 const MEDIA = process.env.MEDIA_DIR || path.join(__dirname, 'media');
@@ -229,7 +273,8 @@ module.exports = function tmdb(req, res, u) {
   // a slow TMDB (a TV over a real network): every API answer takes this long (GET /_tmdb/slow?ms=900; reset clears it)
   if (p === '/_tmdb/slow') { slow = +u.searchParams.get('ms') || 0; J(res, { ok: true, slow }); return true; }
   if (p.startsWith('/tmdb-img/')) {
-    const f = path.basename(p);
+    const f = path.basename(p), drawn = /^(face|drawn)-(\d+)\.svg$/.exec(f);
+    if (drawn) { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Access-Control-Allow-Origin': '*' }); res.end(drawn[1] === 'face' ? face(+drawn[2]) : drawnPoster(TITLES.find((x) => x.i === +drawn[2]))); return true; }
     const file = has(f) ? path.join(ART, f) : path.join(MEDIA, 'img', fs.existsSync(path.join(MEDIA, 'img', f)) ? f : 'p0.jpg');
     if (!fs.existsSync(file)) { res.writeHead(404); res.end(); return true; }
     res.writeHead(200, { 'Content-Type': f.endsWith('png') ? 'image/png' : 'image/jpeg', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'max-age=3600' });
@@ -258,10 +303,27 @@ function answer(req, res, u, p) {
     return true;
   }
   if ((m = /^\/(movie|tv)\/(\d+)\/recommendations$/.exec(rest))) { const x = byTmdb.get(`${m[1] === 'tv' ? 'series' : 'movie'}:${m[2]}`); J(res, { page: 1, results: x ? recommendations(x).map(result) : [], total_results: 0, total_pages: 1 }); return true; }
-  if ((m = /^\/(movie|tv)\/(\d+)$/.exec(rest))) { const x = byTmdb.get(`${m[1] === 'tv' ? 'series' : 'movie'}:${m[2]}`); if (!x) { J(res, { success: false, status_code: 34 }, 404); return true; } J(res, details(x)); return true; }
+  if ((m = /^\/(movie|tv)\/(\d+)$/.exec(rest))) { const x = byTmdb.get(`${m[1] === 'tv' ? 'series' : 'movie'}:${m[2]}`); if (!x) { J(res, { success: false, status_code: 34 }, 404); return true; } J(res, { ...details(x), ...(/videos/.test(q.get('append_to_response') || '') ? { videos: { results: ytVideos(x) } } : {}), ...(x.type === 'series' && /aggregate_credits/.test(q.get('append_to_response') || '') ? { created_by: makerOf(x) ? [personOf(makerOf(x))] : [], aggregate_credits: { cast: credits(x).cast.map((y) => ({ ...y, roles: [{ character: y.character, episode_count: 12 }] })), crew: [] } } : {}) }); return true; }
+  if ((m = /^\/movie\/(\d+)\/credits$/.exec(rest))) { const x = byTmdb.get(`movie:${m[1]}`); if (x) J(res, credits(x)); else J(res, { success: false, status_code: 34 }, 404); return true; }
+  if ((m = /^\/person\/(\d+)$/.exec(rest))) { const x = PEOPLE.find((y) => y.id === +m[1]); if (x) J(res, personPage(x)); else J(res, { success: false, status_code: 34 }, 404); return true; }
+  if (rest === '/search/person') { const n = String(q.get('query') || '').toLowerCase(), l = PEOPLE.filter((y) => y.name.toLowerCase().includes(n.split(' ')[0])); J(res, { page: 1, results: l.map(personOf), total_results: l.length, total_pages: 1 }); return true; }
+  if ((m = /^\/find\/nm99(\d+)$/.exec(rest))) { const x = PEOPLE.find((y) => y.id === +m[1]); J(res, { movie_results: [], tv_results: [], person_results: x ? [personOf(x)] : [] }); return true; }
   if ((m = /^\/find\/(tt\d+)$/.exec(rest))) { const x = byImdb.get(m[1]); J(res, { movie_results: x?.type === 'movie' ? [result(x)] : [], tv_results: x?.type === 'series' ? [result(x)] : [] }); return true; }
   J(res, { success: false, status_code: 34, status_message: 'The resource you requested could not be found.' }, 404);
   return true;
+}
+// A title's videos as TMDB lists them, in no useful order. Icelandic titles have none in English; Boardwalk Empire only a later season's; Free Solo none.
+const vid = (key, name, type, at, more = {}) => ({ iso_639_1: 'en', iso_3166_1: 'US', name, key: key.padEnd(11, '_').slice(0, 11), site: 'YouTube', size: 1080, type, official: true, published_at: `${at}T15:00:00.000Z`, ...more });
+function ytVideos(x) {
+  const s = x.slug.slice(0, 7), y = x.year;
+  if (x.slug === 'freesolo') return [];
+  if (x.slug === 'boardwalk') return [vid(`${s}s5`, 'Season 5: Official Trailer', 'Trailer', '2014-08-01')];
+  if (x.lang === 'is') return [vid(`${s}is`, 'Stikla', 'Trailer', `${y}-01-10`, { iso_639_1: 'is' }), vid(`${s}de`, 'Trailer (Deutsch)', 'Trailer', `${y}-01-05`, { iso_639_1: 'de' })];
+  return [
+    vid(`${s}cl`, 'Clip: The beginning', 'Clip', `${y}-01-01`), vid(`${s}sp`, 'TV Spot', 'Trailer', `${y}-01-02`), vid(`${s}te`, 'Official Teaser', 'Teaser', `${y}-01-03`), vid(`${s}t2`, 'Final Trailer', 'Trailer', `${y}-05-01`),
+    vid(`${s}fr`, 'Bande-annonce', 'Trailer', `${y}-01-04`, { iso_639_1: 'fr' }), vid(`${s}vm`, 'Official Trailer', 'Trailer', `${y}-01-05`, { site: 'Vimeo' }), vid(`${s}t1`, 'Official Trailer', 'Trailer', `${y}-02-01`),
+    ...(x.type === 'series' ? [vid(`${s}s2`, 'Season 2 Official Trailer', 'Trailer', `${y}-01-01`)] : []),
+  ];
 }
 module.exports.TITLES = TITLES;
 module.exports.cinemetaMeta = cinemetaMeta;

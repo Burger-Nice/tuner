@@ -553,6 +553,14 @@ run through mpv too (`--frames=1` probes in an idle instance, one at a time). Sk
 cards, the diagnosis (`conncheck.js` from Node's side, same words), the score bug (top right, the synced delay, hides
 under every overlay) are the TV's.
 
+**Up next on Windows (26 Dec 2026).** The card is the layer's own, not the controls' (it was inside them, so it was hidden with them and
+the next episode started without a word). Bottom right, above the controls' highest line, so it doesn't move when they come. `Enter` plays
+now, `Esc` stays (before it leaves full screen), each only 0.7 s after the card came, clicks too. The count is never longer than what is
+left, and waits while paused or while a menu or sheet is open. At the end: `Play now`, `Close player` (`Esc`). A next one that is slow to
+come: `Getting the next episode…`, `Cancel`. The mini player says it in a row of its own at the bottom, its buttons above it.
+Design reviews: 7.9, 8.2, 8.6, 8.3, 8.7. Left from the last: the ring doesn't dim under a menu, `Close` in the mini player's end row, a faint
+track behind its line, a bigger card from 1300 px.
+
 States: loading (black, the title block drawn at once, the spinner after 2 s), stalled (the diagnosis card naming the
 side at fault: `Try another copy`, `Check the connection`), the provider's limit (`Your provider allows 4 streams · 4 in
 use · the TV is watching …`), paused, behind live, hidden, Up next, no copy (`No copy plays · try another add-on`; mpv

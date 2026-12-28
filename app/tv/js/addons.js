@@ -201,7 +201,8 @@ export function gives(a) {
     if (k.n >= 1 && !k.d && k.t && !k.e && !k.i) out.push(['A catalog only: its films come as torrents', 'torrents']);
     else if (k.n >= 1 && !k.d && k.e && !k.i) out.push(['Where else to watch it: rent, buy or subscribe', 'apps']);
     else if (k.n >= 1 && !k.d && k.i) out.push(['Extras: notes about films', 'info']);
-    else out.push([m.types?.includes('series') ? 'Copies of films and series' : 'Copies of films', 'copies']);
+    else if (!k.d && /watchhub/i.test(m.id || '')) out.push(['Where else to watch it: rent, buy or subscribe', 'apps']);
+    else out.push([m.types?.includes('series') ? 'Plays films and series' : 'Plays films', 'copies']);
   }
   if (resources(m).some((r) => r.name === 'subtitles')) out.push([m.types?.includes('series') ? 'Subtitles for films and series' : 'Subtitles for films', 'subtitles']);
   const cats = (m.catalogs || []).filter((c) => catalogRole(c) === 'chip');
@@ -423,7 +424,7 @@ export async function cinemetaSearch(type, q) {
   const a = cinemetaAddon();
   try {
     const d = await getJSON(resUrl(a, 'catalog', type, 'top', { search: q }), { ms: 10000 });
-    return (d?.metas || []).map((m) => ({ id: m.imdb_id || m.id, name: titleName(m.name), year: +String(m.releaseInfo || m.year || '').match(/\d{4}/)?.[0] || 0, type: m.type || type, poster: m.poster || '', releaseInfo: m.releaseInfo || '' }));
+    return (d?.metas || []).map((m) => ({ id: m.imdb_id || m.id, name: titleName(m.name), year: +String(m.releaseInfo || m.year || '').match(/\d{4}/)?.[0] || 0, type: m.type || type, poster: m.poster || '', releaseInfo: m.releaseInfo || '', cast: [].concat(m.cast || []).map(decode), director: [].concat(m.director || []).map(decode) }));
   } catch { return null; }
 }
 
@@ -647,6 +648,8 @@ export async function stremioCollection() {
 }
 // an add-on known to give nothing playable here starts unticked (SPEC S20)
 const knownUnplayable = (m) => !!m.behaviorHints?.p2p || /publicdomainmovies/i.test(m.id || '');
+// Does it give links Rapt plays? By what it has answered so far, else by what it says about itself
+export const playsHere = (a) => (a.kind?.d ? true : !(a.kind?.t || a.kind?.e || a.kind?.i) && !knownUnplayable(a.manifest) && !/watchhub/i.test(a.manifest.id || '') && stateOf(a) !== 'setup');
 // Keeping in step: new ones at the end (a toast each), removed ones go if they came from Stremio; airglow's own choices
 // (off, order, catalog switches) are kept by link hash. At start-up and on opening Add-ons, at most once a minute.
 let lastSync = 0;

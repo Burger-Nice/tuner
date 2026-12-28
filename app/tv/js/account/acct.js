@@ -121,6 +121,9 @@ async function establish(r, dk, how) {
   store.set('acct', { id: r.account.id, email: r.account.email, owner: !!r.account.owner, deviceId: r.deviceId, how, kind: deviceInfo().kind, name: prev?.id === r.account.id ? prev.name : '', at: Date.now() });
   S.user = r.account.id;
   store.del('acctSignedOut');
+  // (not new after all: the team is the account's, or the usual one, unless one was picked here)
+  const s = store.get('settings', {});
+  if (s?.newHere) { const { newHere, ...x } = s; if (!store.get('settingsAt', {}).nbaTeam) delete x.nbaTeam; store.set('settings', x); }
   emit('acct');
 }
 export function deviceInfo() {
@@ -129,15 +132,18 @@ export function deviceInfo() {
   const name = store.get('deviceName', '') || (kind === 'tv' ? (native?.info?.().model ? `${native.info().model}` : 'TV') : kind === 'phone' ? 'iPhone' : kind === 'pc' ? 'Windows PC' : 'Browser');
   return { name: kind === 'tv' && !/tv/i.test(name) ? `${name} TV`.replace(/^ TV$/, 'TV') : name, kind, platform: p || 'web' };
 }
-export const displayName = () => me()?.name || (me()?.email || '').split('@')[0] || '';
+export const displayName = () => me()?.name || (me() && window.Core.settings().name) || (me()?.email || '').split('@')[0] || '';
 
 // ---------- sign up, sign in, recover (iPhone, Windows; the TV's typed fallback) ----------
 export async function signUp({ invite, email, name, password }) {
   if (String(password).length < 12) throw new AcctError('short', 400);
   const a = await K.newAccountKeys(password);
   const r = await api('POST', '/v1/signup', { invite, email, device: deviceInfo(), ...a.body });   // (the invite exactly as typed)
+  const { newHere, nbaTeam } = window.Core.settings();
   await establish(r, a.dk, 'password');
-  setName(name || email.split('@')[0]);
+  // (a new account of someone who has no team yet: said out loud, so their next device doesn't pick one)
+  if (newHere && nbaTeam === 'none') window.Core.saveSettings({ nbaTeam: 'none' });
+  setName(name || window.Core.settings().name || email.split('@')[0]);   // (the one picked on this device before there was an account)
   return { recoveryKey: a.rkText };
 }
 export async function signIn({ email, password }) {
@@ -210,7 +216,8 @@ export const renameDevice = (id, name) => authed('PATCH', `/v1/devices/${id}`, {
 export const removeDevice = (id) => authed('DELETE', `/v1/devices/${id}`);
 export const invites = () => authed('GET', '/v1/invites');
 export const makeInvite = () => authed('POST', '/v1/invites');
-export function setName(name) { const m = me(); if (!m) return; store.set('acct', { ...m, name: String(name || '').slice(0, 40) }); const s = window.Core.settings(); if (s.name !== m.name) window.Core.saveSettings({ name: String(name || '').slice(0, 40) }); emit('acct'); }
+// The username (username.js), one of the shared settings: every device signed in to the account gets it
+export function setName(name) { const m = me(), n = String(name || '').slice(0, 40); if (!m) return; store.set('acct', { ...m, name: n }); if (window.Core.settings().name !== n) window.Core.saveSettings({ name: n }); emit('acct'); }
 
 // ---------- signing out (SPEC 2.5, 3.5) ----------
 const wipers = [];

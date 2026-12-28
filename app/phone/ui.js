@@ -32,6 +32,7 @@ const IC = {
   key: '<circle cx="8" cy="14" r="4"/><path d="m11 11 9-9M17 5l2 2M15 7l2 2"/>',
   film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/>',
   shield: '<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z"/>',
+  sort: '<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>',
   tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   bang: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/>',
   phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
@@ -41,7 +42,7 @@ const IC = {
   out: '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/>',
   tv: '<rect x="2.5" y="4.5" width="19" height="13" rx="2"/><path d="M8 21h8"/>',
 };
-export const ic = (n, cls = '') => (IC[n] ? `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>` : tvIc(n, cls));
+export const ic = (n, cls = '') => (IC[n] ? `<svg class="ic i-${n} ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>` : tvIc(n, cls));
 export { esc };
 
 // ---------- screens and pages ----------
@@ -76,7 +77,10 @@ function show(name, params, fresh) {
   def.enter?.(el, params || {}, { fresh });
   for (const f of listeners) f(name);
 }
+let before = null;   // (what the sign-in was opened over: Not now goes back to it, pushed pages and all)
+export function returnFrom() { if (!before) return false; const b = before; before = null; nav.tab = b.tab; nav.stack = b.stack; show(current(), b.stack[b.stack.length - 1]?.params || null, false); return true; }
 export function go(name, params) {
+  if (nav.tab !== name) before = name === 'signin' && nav.tab ? { tab: nav.tab, stack: [...nav.stack] } : null;
   const same = nav.tab === name && !nav.stack.length;
   nav.stack = [];
   nav.tab = name;
@@ -95,6 +99,7 @@ export function push(name, params) {
 export function back() {
   if (closeTopSheet()) return true;
   if (!nav.stack.length) return false;
+  if (defs.get(current())?.back?.()) return true;
   nav.stack.pop();
   const top = nav.stack[nav.stack.length - 1];
   show(current(), top?.params || null, false);
@@ -109,15 +114,17 @@ document.addEventListener('touchend', (e) => { if (!edge) return; const t = e.ch
 // ---------- sheets (ui.js openOverlay, drawn as bottom sheets: medium and full) ----------
 const sheets = [];
 export function sheet(html, { full = false, onClick, onClose, cls = '' } = {}) {
+  const say = document.getElementById('toast'); if (say) say.hidden = true;   // (a message never lies over a question)
   const ov = document.createElement('div');
   ov.className = 'sh-ov';
-  ov.innerHTML = `<div class="scrim"></div><div class="sheet${full ? ' full' : ''} ${cls}"><div class="grab"></div>${html}</div>`;
+  ov.innerHTML = `<div class="scrim"></div><div class="sheet${full ? ' full' : ''} ${cls}" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
   document.getElementById('ph-sheets').appendChild(ov);
   const entry = { ov, onClose };
   sheets.push(entry);
   requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('in')));
   const close = () => closeSheet(entry);
-  ov.querySelector('.scrim').addEventListener('click', close);
+  const born = Date.now();
+  ov.querySelector('.scrim').addEventListener('click', () => { if (Date.now() - born > 400) close(); });   // (a double tap's second one lands here)
   ov.addEventListener('click', (e) => { const t = e.target.closest('[data-act]'); if (t && onClick) onClick(t.dataset.act, t, close, e); });
   // a drag down on the grab or the title closes it
   const sh = ov.querySelector('.sheet');
@@ -150,9 +157,10 @@ export function radio(title, rows, value, onPick, { full = rows.length > 8, sub 
     full, onClick: (act, t, close) => { if (act === 'pick') { close(); onPick(t.dataset.v); } },
   });
 }
-export function confirm({ title, text, yes, no = 'Cancel', onYes }) {
-  return sheet(`<h3>${esc(title)}</h3>${text ? `<p class="tx">${esc(text)}</p>` : ''}<div class="act2"><button class="ghost" data-act="no">${esc(no)}</button><button class="pill noicon" data-act="yes">${esc(yes)}</button></div>`, {
-    onClick: (act, t, close) => { close(); if (act === 'yes') onYes(); },
+export function confirm({ title, text, yes, no = 'Cancel', onYes, alt = '', onAlt, yesFirst = false, risky = false }) {   // (risky: the yes can show a score, so it isn't the bright one)
+  const born = Date.now();   // (a double press: its second half isn't an answer)
+  return sheet(`<h3>${esc(title)}</h3>${text ? `<p class="tx">${esc(text)}</p>` : ''}<div class="act2${alt ? ' three' : ''}"><button class="ghost" data-act="no">${esc(no)}</button>${alt ? `<button class="ghost" data-act="alt">${esc(alt)}</button>` : ''}<button class="${risky ? 'ghost' : 'pill noicon'}" data-act="yes">${esc(yes)}</button></div>`, {
+    onClick: (act, t, close) => { if (Date.now() - born < 400) return; close(); if (act === 'yes') onYes(); else if (act === 'alt') onAlt(); },
   });
 }
 // long-press (500 ms with a light haptic) on anything matching sel inside root: fn(el); a tap still clicks
@@ -176,7 +184,7 @@ export const crestImg = (t, size = 26) => `<span class="crest" style="width:${si
 export const tileOf = (ch) => `<span class="tile">${ch?.logo ? `<img src="${esc(ch.logo)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${esc(initialsOf(ch.name)).replace(/'/g, '')}'))">` : esc(initialsOf(ch?.name))}</span>`;
 export const initialsOf = (n) => String(n || '').replace(/^[A-Z]{2,4}\s*[:|]\s*/, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase().slice(0, 3);
 // the avatar (34 pt gradient disc, 44 pt target): the account's first letter, else the person icon
-export const avatar = () => { const n = (window.__phAcc?.() || '').match(/\p{L}/u)?.[0]?.toUpperCase(); return `<button class="avatar" data-act="account" aria-label="Account"><i>${n ? esc(n) : ic('user')}</i></button>`; };
+export const avatar = () => { const n = (window.__phAcc?.() || '').match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase(); return `<button class="avatar${n ? '' : ' none'}" data-act="account" aria-label="Account"><i>${n ? esc(n) : ic('user')}</i></button>`; };
 // A channel's name as a person reads it: the one cleaner the TV uses too (app/tv/js/names.js)
 export { cleanCh, cleanGroup } from '../tv/js/names.js';
 // Facts that wrap: the fact that starts a new line drops its separator (a line never starts or ends on "·")

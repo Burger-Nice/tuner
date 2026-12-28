@@ -11,7 +11,7 @@ import { initSubs } from '../tv/js/subs.js';
 import { playLive, playGame } from '../tv/js/player.js';
 import { register as tvRegister } from '../tv/js/router.js';
 import { sleep } from '../tv/js/util.js';
-import { ic, esc, register, go, push, back, forward, current, onNav, nav, canBack, floatOpen, closeTopFloat, menu } from './ui.js';
+import { ic, esc, register, go, push, back, forward, current, onNav, nav, canBack, floatOpen, closeTopFloat, menu, confirm } from './ui.js';
 import { match, tip, openSheet } from './keys.js';
 import * as player from './player.js';
 import * as palette from './palette.js';
@@ -23,12 +23,15 @@ import nbaTab, { gamePage, teamScreen, sectionStep as nbaSection } from './nba.j
 import lib from './library.js';
 import saved from './saved.js';
 import detail from './detail.js';
+import person from './person.js';
 import search from './search.js';
 import account from './account.js';
 import signin from './signin.js';
 import { toast } from '../tv/js/ui.js';
 import { startLater } from '../tv/js/account/flow.js';
 import * as acct from '../tv/js/account/acct.js';
+import { username, initial } from '../tv/js/username.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
 import { syncStatus } from '../tv/js/account/sync.js';
 // The account button (SPEC 3.3): synced, offline or sign in
 const acctWord = () => (!acct.me() ? 'Account · sign in' : /offline|error/.test(syncStatus().state) ? 'Account · offline' : 'Account · synced');
@@ -36,12 +39,12 @@ import { endSession } from '../tv/js/state.js';
 
 const T = window.tuner || null;
 const root = document.documentElement;
-window.__dkAcc = () => S.acc?.name || '';
+window.__dkAcc = username;   // (the letter in the corner)
 window.__phAcc = window.__dkAcc;
-[home, live, dayPage, nbaTab, gamePage, teamScreen, lib, saved, detail, search, account, signin].forEach(register);
+[home, live, dayPage, nbaTab, gamePage, teamScreen, lib, saved, detail, person, search, account, signin].forEach(register);
 // The TV's own code pushes its pages by name (replay.js: the game page; actions.js: a title's page): its router's
 // screens are stand-ins that open the desktop's page instead.
-const FORWARD = { detail: (p) => push('detail', { title: p.title }), game: (p) => push('game', { id: p.id }), team: (p) => (p.abbr ? push('team', { abbr: p.abbr }) : go('nba')), account: () => go('account'), first: () => go('signin'),
+const FORWARD = { detail: (p) => push('detail', { title: p.title }), person: (p) => push('person', p), game: (p) => push('game', { id: p.id }), team: (p) => (p.abbr ? push('team', { abbr: p.abbr }) : go('nba')), account: () => go('account'), first: () => go('signin'),
   home: () => go('home'), live: () => go('live'), nba: () => go('nba'), movie: () => go('lib', { seg: 'movie' }), series: () => go('lib', { seg: 'series' }), saved: () => go('saved'), search: () => go('search') };
 for (const [name, f] of Object.entries(FORWARD)) tvRegister({ name, enter: (el, params) => f(params || {}) });
 
@@ -53,7 +56,7 @@ for (const [name, f] of Object.entries(FORWARD)) tvRegister({ name, enter: (el, 
 const tbar = document.getElementById('dk-tbar');
 const SECTIONS = [['home', 'Home'], ['live', 'Live'], ['nba', 'NBA'], ['movie', 'Movies'], ['series', 'Series'], ['saved', 'Saved']];
 const secOf = () => { const t = nav.tab; if (t === 'lib') return nav.tabParams?.seg === 'series' ? 'series' : 'movie'; return t; };
-const OVER = new Set(['home', 'detail', 'lib', 'game']);   // the pages whose picture runs up under the bar
+const OVER = new Set(['home', 'detail', 'person', 'lib', 'game']);   // the pages whose picture runs up under the bar
 // his team's live game, beside NBA: the score (or just Live while a score is hidden). Not on Home while its game is lit
 function liveMark() {
   const g = myGame();
@@ -68,14 +71,14 @@ function drawBar() {
   if (player.theater()) { tbar.className = 'tbar strip'; tbar.innerHTML = player.stripHtml(); tbar._html = ''; return; }
   const sel = mv.isOpen() ? '' : secOf(), mini = player.miniState();
   const upd = (window.TUNER_NATIVE.updates.status() || {}).state === 'ready';
-  const n = (S.acc?.name || '').match(/\p{L}/u)?.[0]?.toUpperCase();
+  const n = initial();
   const items = SECTIONS.map(([k, l], i) => `<button class="tb-i${sel === k ? ' sel' : ''}" data-sec="${k}"${sel === k ? ' aria-current="page"' : ''} data-tip="${esc(`${l} · Ctrl ${i + 1}`)}"><span>${l}</span>${k === 'nba' ? liveMark() : ''}</button>`).join('');
   const html = `<button class="tb-back${canBack() ? '' : ' off'}" data-act="back" aria-label="Back" data-tip="${esc(tip('Back', 'back'))}">${ic('back')}</button>
     <button class="tb-logo" data-sec="home" aria-label="Rapt, Home"><img src="tv/brand/assets/lockup-compact.svg" alt="Rapt" draggable="false"></button>
     <nav class="tb-nav" aria-label="Sections">${items}</nav>
     <div class="tb-r">${S.offline ? `<span class="offl">${ic('globe')}<span>${accountFacts().ended ? 'Subscription ended' : 'Provider not answering'}</span></span>` : ''}${mini ? `<button class="tb-np" data-act="np" data-tip="Back to the player · Ctrl P">${ic('pip')}<span>${esc(mini.title)}</span></button>` : ''}
-      ${S.acc ? `<button class="omni sq${mv.isOpen() ? ' sel' : ''}" data-act="mv" data-tip="Multiview · Ctrl Shift M" aria-label="Multiview">${ic('grid')}</button>` : ''}<button class="omni" data-act="palette" data-tip="Search · Ctrl K" aria-label="Search">${ic('search')}<span>Search</span></button>
-      ${S.acc ? `<button class="avatar${current() === 'account' && !mv.isOpen() ? ' sel' : ''}" data-act="me" aria-label="${esc(acctWord())}" data-tip="${esc(acctWord())}">${n ? esc(n) : ic('user')}${upd ? '<i class="dotu"></i>' : ''}</button>` : ''}</div>`;
+      ${S.acc && !noProvider() ? `<button class="omni sq${mv.isOpen() ? ' sel' : ''}" data-act="mv" data-tip="Multiview · Ctrl Shift M" aria-label="Multiview">${ic('grid')}</button>` : ''}<button class="omni" data-act="palette" data-tip="Search · Ctrl K" aria-label="Search">${ic('search')}<span>Search</span></button>
+      ${S.acc ? `<button class="avatar${n ? '' : ' none'}${current() === 'account' && !mv.isOpen() ? ' sel' : ''}" data-act="me" aria-label="${esc(acctWord())}" data-tip="${esc(acctWord())}">${n ? esc(n) : ic('user')}${upd ? '<i class="dotu"></i>' : ''}</button>` : ''}</div>`;
   if (tbar._html !== html) { tbar.innerHTML = html; tbar._html = html; }
   shade();
 }
@@ -98,7 +101,7 @@ function meMenu(at) {
   menu(acctWord(), [
     upd ? { label: 'Restart to update', icon: 'refresh', run: () => window.TUNER_NATIVE.updates.install?.() } : null,
     { label: 'Account and settings', icon: 'user', key: 'Ctrl ,', run: () => go('account') },
-    { label: 'Multiview', icon: 'grid', key: 'Ctrl Shift M', run: () => mv.open() },
+    noProvider() ? null : { label: 'Multiview', icon: 'grid', key: 'Ctrl Shift M', run: () => mv.open() },
     { label: 'Keyboard shortcuts', icon: 'kbd', key: '?', run: () => openSheet() },
   ], { at });
 }
@@ -139,8 +142,9 @@ onNav(() => { if (!stayPlaying && player.theater()) player.leave(); });
 // the ring only after a key moved the focus, gone on the next mouse move (SPEC 3)
 document.addEventListener('mousemove', () => root.classList.remove('kb'), { passive: true });
 document.addEventListener('mousedown', () => root.classList.remove('kb'), { passive: true });
+document.addEventListener('keydown', (e) => { if (e.key === 'Tab') root.classList.add('kb'); }, true);   // (Tab shows where the focus is, over the player too)
 const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable) && !a.readOnly; };
-const BROWSE = new Set(['home', 'lib', 'saved', 'search', 'detail', 'nba', 'game', 'team', 'account', 'day']);
+const BROWSE = new Set(['home', 'lib', 'saved', 'search', 'detail', 'person', 'nba', 'game', 'team', 'account', 'day']);
 function scopes() {
   if (mv.isOpen()) return ['Multiview', 'Windows and screens', 'Everywhere'];
   if (player.open()) return [...(player.isLive() ? ['Live TV'] : []), 'The player', 'Windows and screens', 'Everywhere'];
@@ -158,7 +162,7 @@ document.addEventListener('keydown', (e) => {
     if (floatOpen()) return closeTopFloat();
     if (mv.isOpen()) return mv.escape();
     if (player.open()) return player.escape();
-    if (inField) return document.activeElement.blur();
+    if (inField) { document.activeElement.blur(); if (current() !== 'signin') return; }
     back();
     return;
   }
@@ -268,7 +272,7 @@ function digit(d) {
 export function tuneNumber(n) {
   const list = catalog.live?.items || [];
   const ch = list.find((c) => !c._sep && +c.num === n);
-  if (!ch) { import('../tv/js/ui.js').then((u) => u.toast(`No channel ${n}`)); return; }
+  if (!ch) { import('../tv/js/ui.js').then((u) => u.toast(noProvider() ? WORDS.live[0] : `No channel ${n}`)); return; }
   playLive(ch, list.filter((c) => !c._sep), 'All channels');
 }
 
@@ -300,24 +304,36 @@ function ends(row) { const c = row.querySelector('.cards'); if (!c) return; row.
 document.addEventListener('scroll', (e) => { const row = e.target.classList?.contains('cards') && e.target.closest('.row'); if (row) ends(row); }, { capture: true, passive: true });
 // a shelf's arrows sit at the middle of its pictures, whatever their shape
 document.addEventListener('mouseover', (e) => {
-  const row = e.target.closest?.('.row'), ra = row?.querySelector('.ra'), c = row?.querySelector('.cards > *');
+  const row = e.target.closest?.('.row'), c = row?.querySelector('.cards > *');
+  if (c && !row.querySelector('.ra') && row.closest('.pg-detail, .pg-person')) row.insertAdjacentHTML('beforeend', `<button class="ra l" data-ra="-1" tabindex="-1" aria-label="Scroll back">${ic('chevL')}</button><button class="ra r" data-ra="1" tabindex="-1" aria-label="Scroll on">${ic('chevR')}</button>`);
+  const ra = row?.querySelector('.ra');
   if (!ra || !c) return;
-  const b = c.querySelector('.box') || c;
+  const b = c.querySelector('.box, .ph') || c;
   ends(row);
-  row.style.setProperty('--at', `${Math.round(b.offsetHeight / 2 + c.offsetTop - ra.offsetHeight / 2)}px`);
+  row.style.setProperty('--at', `${Math.round(b.offsetHeight / 2 + c.offsetTop - (ra.offsetHeight || 40) / 2)}px`);
 }, { passive: true });
+
+// (Home's arrows have their own click; these are a title's and a person's page)
+document.addEventListener('click', (e) => {
+  const ra = e.target.closest?.('.pg-detail .ra, .pg-person .ra'), c = ra?.closest('.row').querySelector('.cards');
+  if (c) c.scrollBy({ left: +ra.dataset.ra * (c.clientWidth - 120), behavior: 'smooth' });
+});
 
 // ---------- the account, offline ----------
 busy.showing = (k) => current() === (k === 'live' ? 'live' : 'lib');
 busy.gameOn = () => !nba.stale && myGame()?.state === 'in';
 on('session', () => { S.offline = false; offline(false); if (S.acc) startNba(); redraw(); rem.trayNext(); });
-on('signed-out', (msg) => go('signin', { error: msg }));
+on('signed-out', (e) => go('signin', { provider: true, error: e.text, acc: e.acc }));
 // airglow accounts: signed out here or from elsewhere; a provider that left with the account
 on('acct-out', (r) => { if (!S.acc) go('signin', { error: r?.line || '' }); });
-on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin'); });
+on('acct-provider-gone', () => { store.del('active'); endSession(); go('signin', { provider: true }); });
 // (account/flow.js: a provider added or changed on another device is open here now)
 on('provider-switched', (a) => { stayPlaying = true; go('home'); stayPlaying = false; toast(`Now using ${a.name || 'your new provider'}, from your Rapt account`, 6000); });
 on('acct-sync', drawBar);
+for (const e of ['acct', 'username', 'acct-data']) on(e, drawBar);
+// Play or Watch without a provider (player.js, replay.js, multiview.js)
+on('need-provider', () => confirm({ title: WORDS.watch, text: WORDS.watchText, yes: WORDS.addTv, no: 'Not now', yesFirst: true, onYes: () => emit('add-provider') }));
+on('add-provider', () => go('signin', { add: true, from: nav.tab, fromParams: nav.tabParams }));
 on('acct', drawBar);
 on('nba', () => rem.trayNext());
 let offT = 0;
@@ -345,7 +361,7 @@ async function start() {
   drawBar();
   if (resume()) {
     await Promise.race([ensure('live').catch(() => null), sleep(700)]);
-    go('home');
+    if (S.acc && !current()) go('home');   // (refused meanwhile: the provider's login is already up, with why)
   } else go('signin');
   redraw();
   rem.trayNext();
@@ -355,6 +371,6 @@ async function start() {
 start();
 
 if (window.TUNER_TEST || new URLSearchParams(location.search).has('test')) {
-  window.__tunerTest = { go, push, back, emit, state: () => ({ desktop: true, screen: current(), acc: !!S.acc, games: nba.today.length, team: settings().nbaTeam || 'MEM', player: player.testState(), mv: mv.testState() }), player, mv, palette };
+  window.__tunerTest = { go, push, back, emit, state: () => ({ desktop: true, screen: current(), acc: !!S.acc && !noProvider(), games: nba.today.length, team: settings().nbaTeam || 'MEM', player: player.testState(), mv: mv.testState() }), player, mv, palette };
 }
 void store; void menu;

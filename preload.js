@@ -43,6 +43,12 @@ contextBridge.exposeInMainWorld('tuner', {
     onEvent: on('mpv-event'),
     onTick: on('mpv-tick'),
   },
+  // Who is that? (faces.js)
+  faces: {
+    ready: () => ipcRenderer.invoke('faces:ready'),
+    frame: (id) => ipcRenderer.invoke('faces:frame', id),
+    look: (pic) => ipcRenderer.invoke('faces:look', pic),
+  },
   host: {
     rect: (id, r) => ipcRenderer.send('host:rect', id, r),
     moveTo: (id, win) => ipcRenderer.invoke('host:move', id, win),

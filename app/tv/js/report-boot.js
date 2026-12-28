@@ -40,10 +40,11 @@
       maxBreadcrumbs: 20,
       beforeBreadcrumb: (b) => (b && b.category === 'note' ? b : null),
       beforeSend: (event, hint) => {
-        if (!on || navigator.onLine === false) return null;
+        const drop = (why) => { const f = W.AirglowReports.onDrop; if (f) setTimeout(() => f(event.event_id, why), 0); return null; };   // (Send a report now says why)
+        if (!on || navigator.onLine === false) return drop('offline');
         const out = X.prepare(event, hint, ctx);
         if (!out) return null;
-        if (!cfg.test && !caps((out.fingerprint || []).join('|'))) return null;
+        if (!cfg.test && !caps((out.fingerprint || []).join('|'))) return drop('cap');
         return out;
       },
     });

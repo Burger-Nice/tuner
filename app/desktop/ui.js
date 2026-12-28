@@ -56,7 +56,7 @@ const IC = {
   drag: '<path d="M5 9h14M5 15h14"/>',
   eye: '<path d="M2.5 12C3.5 9.2 7 5 12 5s8.5 4.2 9.5 7c-1 2.8-4.5 7-9.5 7s-8.5-4.2-9.5-7z"/><circle cx="12" cy="12" r="3"/>',
 };
-export const ic = (n, cls = '') => (IC[n] ? `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>` : tvIc(n, cls));
+export const ic = (n, cls = '') => (IC[n] ? `<svg class="ic i-${n} ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>` : tvIc(n, cls));
 export { esc };
 
 // ---------- pages, with a history ----------
@@ -101,7 +101,7 @@ export function go(name, params) {
   if (!defs.has(name)) return;
   const same = nav.tab === name && !nav.stack.length;
   if (same && !params) { const el = els.get(name); el?.scrollTo({ top: 0, behavior: 'smooth' }); defs.get(name).toTop?.(el); return; }
-  if (nav.tab) { hist.push(snap()); nav.fwd = []; }
+  if (nav.tab && nav.tab !== 'signin') { hist.push(snap()); nav.fwd = []; }   // (Back never returns to the sign-in or the setup page)
   nav.stack = []; nav.tab = name; nav.tabParams = params || null;
   show(name, params, true);
 }
@@ -126,6 +126,7 @@ function restore(s, fresh = false) {
 // Back: the top float first (a menu, a sheet, the palette), then the page history
 export function back() {
   if (closeTopFloat()) return true;
+  if (defs.get(current())?.back?.()) return true;
   const s = hist.pop();
   if (!s) return false;
   nav.fwd.push(snap());
@@ -139,6 +140,8 @@ export function forward() {
   restore(s);
   return true;
 }
+// Leaving the sign-in for the page it was opened over (Not now), as it was
+export function returnFrom() { const s = hist.pop(); if (!s) return false; restore(s); return true; }
 export const canBack = () => hist.length > 0;
 export const canForward = () => nav.fwd.length > 0;
 export const refresh = (name = current()) => { if (isShown(name)) defs.get(name).enter?.(els.get(name), currentParams(), { fresh: false }); };
@@ -157,8 +160,8 @@ function mountFloat(html, cls, { onClick, onClose, kind = 'sheet', scrim = true,
   const entry = { ov, onClose, kind, opener: document.activeElement };
   floats.push(entry);
   requestAnimationFrame(() => ov.classList.add('in'));
-  const close = () => closeFloat(entry);
-  ov.querySelector('.scrim')?.addEventListener('mousedown', close);
+  const close = () => closeFloat(entry), born = Date.now();
+  ov.querySelector('.scrim')?.addEventListener('mousedown', () => { if (Date.now() - born > 400) close(); });   // (a double-click's second press lands here)
   ov.addEventListener('click', (e) => { const t = e.target.closest('[data-act]'); if (t && onClick) onClick(t.dataset.act, t, close, e); });
   ov.addEventListener('contextmenu', (e) => e.preventDefault());
   // the keyboard: the first thing in it, unless the pointer opened it
@@ -181,8 +184,9 @@ export const floatOpen = () => floats.length > 0;
 export const sheetOpen = floatOpen;
 export const closeTopSheet = closeTopFloat;
 // a sheet: at the right, 440 px (full: 560), the scrim behind it
-export function sheet(html, { full = false, onClick, onClose, cls = '', center = false } = {}) {
-  return mountFloat(`<div class="sheet${full ? ' full' : ''}${center ? ' center' : ''} ${cls}">${html}</div>`, center ? 'dlg' : 'rs', { onClick, onClose });
+export function sheet(html, { full = false, onClick, onClose, cls = '', center = false, clear = false, focusSel } = {}) {   // clear: what's behind isn't dimmed (it's what the sheet is about)
+  const say = document.getElementById('toast'); if (say) say.hidden = true;   // (a message never lies over a question)
+  return mountFloat(`<div class="sheet${full ? ' full' : ''}${center ? ' center' : ''} ${cls}" role="dialog" aria-modal="true">${html}</div>`, center ? 'dlg' : clear ? 'rs clear' : 'rs', { onClick, onClose, focusSel });
 }
 // rows: [{ label, sub, icon, lead (markup), run, dis, info, key }]: at the pointer when the pointer opened it (a
 // right-click, a ⋯ button), else as a small dialog
@@ -208,9 +212,10 @@ export function menu(title, rows, { sub = '', at = null, cls = '' } = {}) {
 export function radio(title, rows, value, onPick, { sub = '' } = {}) {
   return menu(title, rows.map((r) => ({ label: r.l, sub: r.sub, icon: String(r.v) === String(value) ? 'tick' : '', run: () => onPick(r.v) })), { sub });
 }
-export function confirm({ title, text, yes, no = 'Cancel', onYes }) {
-  return sheet(`<h3>${esc(title)}</h3>${text ? `<p class="tx">${esc(text)}</p>` : ''}<div class="act2"><button class="ghost" data-act="no">${esc(no)}</button><button class="pill noicon" data-act="yes">${esc(yes)}</button></div>`, {
-    center: true, onClick: (act, t, close) => { close(); if (act === 'yes') onYes(); },
+export function confirm({ title, text, yes, no = 'Cancel', onYes, alt = '', onAlt, yesFirst = false, risky = false }) {   // (risky: the yes can show a score, so it isn't the bright one)
+  const born = Date.now();   // (a double press: its second half isn't an answer)
+  return sheet(`<h3>${esc(title)}</h3>${text ? `<p class="tx">${esc(text)}</p>` : ''}<div class="act2${alt ? ' three' : ''}"><button class="ghost" data-act="no">${esc(no)}</button>${alt ? `<button class="ghost" data-act="alt">${esc(alt)}</button>` : ''}<button class="${risky ? 'ghost' : 'pill noicon'}" data-act="yes">${esc(yes)}</button></div>`, {
+    center: true, focusSel: yesFirst ? '[data-act="yes"]' : undefined, onClick: (act, t, close) => { if (Date.now() - born < 400) return; close(); if (act === 'yes') onYes(); else if (act === 'alt') onAlt(); },
   });
 }
 // the TV's hold-OK menu: right-click (and Shift F10 / the menu key from the keyboard, main.js) on anything matching sel
@@ -222,7 +227,7 @@ export const facts = (list) => list.filter(Boolean).map((x) => (typeof x === 'st
 export const crestImg = (t, size = 26) => `<span class="crest" style="width:${size}px;height:${size}px"><img src="${esc(t?.logo || window.NBA?.logoFor?.(t?.abbr) || '')}" alt="" onerror="this.style.opacity=0"></span>`;
 export const tileOf = (ch) => `<span class="tile">${ch?.logo ? `<img src="${esc(ch.logo)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${esc(initialsOf(ch.name)).replace(/'/g, '')}'))">` : esc(initialsOf(ch?.name))}</span>`;
 export const initialsOf = (n) => String(n || '').replace(/^[A-Z]{2,4}\s*[:|]\s*/, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase().slice(0, 3);
-export const avatar = () => { const n = (window.__dkAcc?.() || '').match(/\p{L}/u)?.[0]?.toUpperCase(); return `<button class="avatar" data-act="account" aria-label="Account" data-tip="Account · Ctrl ,">${n ? esc(n) : ic('user')}</button>`; };
+export const avatar = () => { const n = (window.__dkAcc?.() || '').match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase(); return `<button class="avatar${n ? '' : ' none'}" data-act="account" aria-label="Account" data-tip="Account · Ctrl ,">${n ? esc(n) : ic('user')}</button>`; };
 export { cleanCh, cleanGroup } from '../tv/js/names.js';
 // a key cap
 export const kc = (k) => `<span class="k">${esc(k)}</span>`;

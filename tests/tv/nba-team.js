@@ -70,7 +70,7 @@ module.exports = async ({ p, shot, key, log }) => {
   await key('ArrowLeft', 1, 900); await key('ArrowDown', 1, 500); await key('ArrowDown', 2, 400);
   const card = await where(); console.log('card:', card);
   await hold(); await shot('card-menu');
-  await key('Enter', 1, 1500); await ok('pushed page: header', 'btn'); await shot('team-other');
+  for (let i = 0; i < 6 && !(await ev(() => /^(?!Game).* page$/.test(document.activeElement.textContent))); i++) await key('ArrowDown', 1, 200); await key('Enter', 1, 1500); await ok('pushed page: header', 'btn'); await shot('team-other');
   await key('ArrowUp', 1, 400); await ok('up: tools row', 'mine'); await key('ArrowRight', 1, 300); await ok('All teams', 'all');
   await key('ArrowLeft', 1, 300); await key('Enter', 1, 700); await shot('team-make-mine'); await ok('confirm: Cancel first', 'no'); await key('Escape', 1, 500);
   await key('ArrowRight', 1, 300);

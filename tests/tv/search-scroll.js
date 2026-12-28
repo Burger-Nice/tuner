@@ -40,8 +40,10 @@ module.exports = async ({ p, shot, key }) => {
   await shot('movies-last');
   await key('ArrowDown', 1, 300); const b = await at();
   check('Movies: ▼ past the last stays on it', b.text === a.text && b.inR, b.text);
-  // from the Movies tab
+  // from the Movies tab (its Search button is there once an add-on lists films)
+  await C({ p, key }, { addons: true });
   await ev(() => window.__tunerTest.go('movie')); await p.waitForTimeout(2500);
+  await key('ArrowUp', 1, 700);
   await ev(() => document.querySelector('[data-screen="movie"] [data-act="search"]')?.focus()); await p.waitForTimeout(200);
   check('Movies has a Search button', await ev(() => document.activeElement?.dataset.act === 'search'), '');
   await key('Enter', 1, 1200);

@@ -61,6 +61,7 @@ class MpvInstance extends EventEmitter {
       '--stream-lavf-o=reconnect=1,reconnect_streamed=1,reconnect_delay_max=5',
       // the house subtitle style (chalk, a soft edge, 5.3 % of the picture; mpv scales sub-font-size to 720 lines)
       '--sub-font=Segoe UI', '--sub-bold=yes', '--sub-font-size=38', '--sub-color=#F2EFE9', '--sub-border-size=2.2', '--sub-border-color=#C0000000', '--sub-shadow-offset=1', '--sub-margin-y=34',
+      '--screenshot-jpeg-quality=92', '--screenshot-tag-colorspace=no',   // (Who is that?: an HDR picture in ordinary colours)
       `--volume=${Math.round(o.volume ?? 100)}`, `--mute=${o.mute ? 'yes' : 'no'}`,
     ];
     if (o.wid) a.push(`--wid=${o.wid >>> 0}`);
@@ -117,6 +118,7 @@ class MpvInstance extends EventEmitter {
       }
     });
     PROPS.forEach((p, i) => this.send(['observe_property', i + 1, p]));
+    this.send(['request_log_messages', 'warn']);   // (only for the provider's HTTP answer, below)
   }
   send(args) {
     if (!this.sock || this.sock.destroyed) return Promise.resolve(null);
@@ -161,12 +163,14 @@ class MpvInstance extends EventEmitter {
       }
       this.emit('event', { type: 'prop', name: m.name, value: m.data });
     } else if (m.event === 'file-loaded') {
-      st.loaded = true; st.error = ''; st.eof = false;
+      st.loaded = true; st.error = ''; this.http = ''; st.eof = false;
       if (this.resetStart) { this.resetStart = false; this.set('start', 'none'); }
       this.emit('event', { type: 'file-loaded' });
+    } else if (m.event === 'log-message') {
+      const h = /HTTP error (\d{3})/.exec(m.text || ''); if (h) this.http = h[1];
     } else if (m.event === 'end-file') {
       st.loaded = false;
-      if (m.reason === 'error') st.error = m.file_error ? `mpv could not open the stream (${m.file_error}).` : 'mpv could not open the stream.';
+      if (m.reason === 'error') st.error = this.http ? `The provider answered ${this.http}.` : m.file_error ? `mpv could not open the stream (${m.file_error}).` : 'mpv could not open the stream.';
       this.emit('event', { type: 'end-file', reason: m.reason, error: m.reason === 'error' ? st.error : '' });
     } else if (m.event === 'playback-restart') this.emit('event', { type: 'restart' });
     else if (m.event === 'seek') this.emit('event', { type: 'seek' });
@@ -179,7 +183,7 @@ class MpvInstance extends EventEmitter {
     if (ua) await this.set('user-agent', ua);
     if (title) await this.set('force-media-title', String(title).slice(0, 200));
     if (start > 0) { await this.set('start', `+${Math.floor(start)}`); this.resetStart = true; }
-    this.state.t = null; this.state.d = null; this.state.error = '';
+    this.state.t = null; this.state.d = null; this.state.error = ''; this.http = '';
     await this.send(['loadfile', url, 'replace']);
     await this.set('pause', false);
     return { ok: true };

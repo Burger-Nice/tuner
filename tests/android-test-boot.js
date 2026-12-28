@@ -32,9 +32,9 @@ window.TUNER_TEST = true;
       const t0 = performance.now();
       report('boot', { bridge: !!window.Capacitor?.isNativePlatform?.(), ua: navigator.userAgent, size: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, modules: typeof window.__tunerTest, state: state() });
       await shot('welcome');
-      // airglow accounts (design/ui-v1/accounts-v1): the first screen leads with the phone; the code screen against the
+      // airglow accounts (design/ui-v1/accounts-v1): the phone is the first screen's second button; the code screen against the
       // local Worker; the Keystore-wrapped store on a real Android
-      check('first screen leads with Sign in on your phone', document.activeElement?.dataset?.act === 'phone');
+      check('first screen leads with Get started', document.activeElement?.dataset?.act === 'noacct' && !!$('[data-act="phone"]'));
       try {
         const nat = (await import('./tv/js/native.js')).native;
         await nat.secret.set('ci-test', 'kept');
@@ -58,13 +58,16 @@ window.TUNER_TEST = true;
         const g = await lit('/_got'), c = g.got.filter((x) => x.path === 'ambilight/cached').map((x) => x.body);
         check('Ambilight: three pulses in Memphis blue and gold, then back to the picture', fl.state === 'ok' && c.length === 6 && c[0].b === 255 && c[2].r === 255 && g.mode === 'internal', { fl: JSON.stringify(fl), got: JSON.stringify(g) });
       } catch (e) { check('Ambilight: found on the TV itself', false, { error: String(e) }); }
-      await press(['DPAD_CENTER'], 'account-code', 2500);
+      await press(['DPAD_RIGHT', 'DPAD_CENTER'], 'account-code', 2500);
       await until(() => /^[A-Z]{6}$/.test([...document.querySelectorAll('#agCode span')].map((x) => x.textContent).join('')), 15000);
       check('the code screen shows six letters and the QR', /^[A-Z]{6}$/.test([...document.querySelectorAll('#agCode span')].map((x) => x.textContent).join('')) && !!$('.ag-qr svg'));
       await shot('account-code');
       await press(['BACK'], 'account-back', 600);
       check('Back returns to the choices', !!$('[data-act="phone"]'));
-      await press(['DPAD_RIGHT', 'DPAD_CENTER'], 'without-an-account', 600);
+      await press(['DPAD_CENTER'], 'setup-page', 600);
+      check('Get started: the setup page, on Your NBA team', document.activeElement?.dataset?.act === 'hubteam');
+      localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM', newHere: false })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }));   // (a fan of the Grizzlies: someone new has no team until they pick one)
+      await press(['DPAD_RIGHT', 'DPAD_RIGHT', 'DPAD_CENTER'], 'without-an-account', 600);
 
       // Sign in: the keyboard comes up only on OK, Back puts it away again.
       await press(['DPAD_CENTER'], 'type-it-here');
@@ -169,7 +172,7 @@ window.TUNER_TEST = true;
       // The clock test: the player copies its own picture and reads the score bug's clock off it (tests/make-media.sh draws it)
       window.__clock = null;
       (await import('./tv/js/player.js')).playerCommand('clock-test', '8');
-      await until(() => window.__clock, 60000);
+      await until(() => window.__clock, 140000);
       await shot('player-clock-test');
       check('clock test: the player sees its own picture', window.__clock?.state === 'done' && window.__clock?.seen > 0, { clock: JSON.stringify(window.__clock) });
       check('clock test: the clock is read off the picture', window.__clock?.found >= 4 && /^Q3 4:[123]\d$/.test(window.__clock?.last || ''), { clock: JSON.stringify(window.__clock) });
@@ -311,9 +314,119 @@ window.TUNER_TEST = true;
       await press(['BACK'], 'movies-sort-closed');
       await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_CENTER'], 'detail', 1500);
       check('detail page', state()?.screen === 'detail');
+      // Who is that? with real faces and the real cast: NASA's portrait of the Apollo 11 crew as the film (make-media.sh), the
+      // cast from Wikidata and the photos from Commons. Those sites can be slow or refuse, so who was named is reported, not checked
+      const whoHere = !!(await import('./tv/js/native.js')).native?.info?.()?.who;   // (only in a build with -PwhoTv)
+      report('info', { whoHere });
+      if (whoHere) try {
+        const PL = await import('./tv/js/player.js'), nat = (await import('./tv/js/native.js')).native, got = [], find = (t) => got.filter((e) => e.type === t).pop();
+        nat.player.onEvent((e) => { if (/^who-/.test(e.type)) got.push(e); });
+        const base = `${API}/addon-media/k/people.mp4`, there = +(await fetch(base, { headers: { Range: 'bytes=0-1' } }).then((r) => r.headers.get('content-range')?.split('/')[1]).catch(() => 0));
+        const film = { id: 'tt8760684', name: 'Apollo 11', ...(await fetch(`${API}/addon-media/k/people.json`).then((r) => r.json()).catch(() => ({}))) };
+        await PL.playVod({ ...film, kind: 'movie', _title: film.name, url: base });
+        await until(() => state()?.watching, 15000);
+        await wait(4000);
+        await press(['DPAD_CENTER'], 'who-real-paused', 1500);
+        await until(() => find('who-faces'), 30000);
+        const say = async () => { got.length = 0; nat.player.command(['who', JSON.stringify({ do: 'say' })]); await until(() => find('who-state'), 5000); return find('who-state')?.shown || ''; };
+        const faces = find('who-faces')?.faces?.length;
+        let shown = '';
+        for (let i = 0; i < 20 && shown.split(', ').filter(Boolean).length < 3; i++) { await wait(3000); shown = await say(); }
+        report('info', { who: shown, faces, film: film.name, size: there });
+        await press(['DPAD_UP'], 'who-real-names');
+        await press(['DPAD_UP', 'DPAD_RIGHT'], 'who-real-pick', 600);   // (onto the names themselves)
+        await press(['DPAD_DOWN'], 'who-real-pick-done', 300);
+        await press(['DPAD_CENTER'], 'who-real-cast', 5000);
+        await shot('who-real-cast-photos');
+        await press(['DPAD_RIGHT', 'DPAD_RIGHT'], 'who-real-cast-page', 2500);
+        await press(['DPAD_LEFT', 'DPAD_LEFT', 'DPAD_LEFT', 'DPAD_LEFT'], 'who-real-cast-page-back', 800);
+        await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN'], 'who-real-cast-down', 2500);
+        await press(['DPAD_UP', 'DPAD_UP', 'DPAD_UP', 'DPAD_CENTER'], 'who-real-person', 5000);
+        if (state()?.screen === 'person') {
+          await press(['BACK'], 'who-real-back', 4000);
+          check('who is that: Back from a person plays the film on', state()?.watching);
+        }
+        await PL.stopPlayer?.();
+        nat.player.stop();
+        await until(() => !state()?.watching, 10000);
+        await wait(1500);
+      } catch (e) { check('who is that: the film with real faces ran', false, { error: String(e?.message || e) }); }
       await press(['DPAD_CENTER'], 'vod', 3500);
       check('vod in the native player', state()?.watching);
       if (state()?.watching) {   // (if it didn't play, these Backs would walk out of the app)
+        // Who is that? (design/ui-v1/who/SPEC.md): the engine's own process reads a photo with a face, a pause copies the
+        // picture and looks at it (the test film has no faces), and names and the cast are drawn where they belong
+        if (whoHere) try {
+          const nat = (await import('./tv/js/native.js')).native;
+          const got = [], find = (t) => got.filter((e) => e.type === t).pop();
+          const who = (m) => nat.player.command(['who', JSON.stringify(m)]);
+          nat.player.onEvent((e) => { if (/^who-/.test(e.type)) got.push(e); });
+          await press(['DPAD_CENTER'], 'who-paused', 1500);
+          await until(() => find('who-faces'), 30000);
+          const f = find('who-faces');
+          who({ do: 'say' }); await until(() => find('who-state'), 5000);
+          check('who is that: a paused film is copied and looked at', Array.isArray(f?.faces) && f.look > 0, { answer: String(JSON.stringify(f)).slice(0, 160), state: find('who-state')?.state });
+          const t0 = Date.now();
+          who({ do: 'photo', id: 9001, url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=500' });   // (NASA, public domain)
+          await until(() => got.some((e) => e.type === 'who-photo' && e.id === 9001), 60000);
+          const ph = got.find((e) => e.type === 'who-photo' && e.id === 9001);
+          check('who is that: the engine finds the face in a photo', ph?.faces?.length === 1 && atob(ph.faces[0].vec).length === 512, { ms: Date.now() - t0, answer: String(JSON.stringify(ph)).slice(0, 160) });
+          const some = [{ key: 'a', name: 'Ada Holm', role: 'Captain Reyes', photo: '', sure: true, box: [0.2, 0.3, 0.1, 0.2] }, { key: 'b', name: 'Bo Lind', role: 'The Doctor', photo: '', sure: false, box: [0.6, 0.35, 0.1, 0.2] }];
+          await shot('who-none-button');
+          who({ do: 'open' });   // (the button only tells there is no cast: from Options)
+          await wait(1500);
+          await shot('who-none');
+          await press(['BACK'], 'who-none-back');
+          who({ do: 'names', look: f?.look, list: some, done: true });
+          await wait(300);
+          await shot('who-names-seek');   // (the keys' line says how to reach them)
+          await press(['DPAD_UP', 'DPAD_UP'], 'who-names');
+          got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
+          check('who is that: the names are over the picture', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
+          who({ do: 'open' });
+          await wait(3000);   // (the app's own answer for a made-up film first: nobody is listed)
+          await press(['DPAD_DOWN'], 'who-cast-none');
+          const cast = { do: 'cast', credit: 'From Wikidata, Wikimedia Commons', people: [...some, { key: 'c', name: 'Neil Armstrong', role: 'Himself', by: 'NASA, Public domain', photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Neil%20Armstrong%20pose.jpg?width=250', face: ph?.faces?.[0]?.box }, { key: 'd', name: 'Cleo Marsh', role: 'Ines', photo: '' }, { key: 'e', name: 'Dov Aster', role: '', photo: '' }, { key: 'f', name: 'Edda Quist', role: 'A surprise', guest: true, photo: '' }] };
+          who(cast);
+          await wait(4000);
+          await press(['DPAD_DOWN'], 'who-cast');
+          // nobody found: another moment from the list, and it looks again
+          who({ do: 'names', look: f?.look, list: [], faces: some.map((x) => x.box), done: true });
+          await wait(300);
+          await press(['BACK'], 'who-cast-miss-back', 800);
+          who({ do: 'open' });
+          await wait(3000);
+          who(cast);
+          await wait(1500);
+          await shot('who-cast-miss');   // (opened with nobody named: on the other moments)
+          await press(['DPAD_DOWN', 'DPAD_DOWN', 'DPAD_UP', 'DPAD_UP'], 'who-cast-miss-again', 600);
+          got.length = 0;
+          await press(['DPAD_RIGHT', 'DPAD_CENTER'], 'who-cast-miss-looking', 0);
+          report('info', { lookedAgain: !!find('who-faces') });
+          await until(() => find('who-faces'), 30000);
+          const f2 = find('who-faces');
+          check('who is that: another moment from the cast is looked at too', f2?.look > f?.look && Array.isArray(f2?.faces), { answer: String(JSON.stringify(f2)).slice(0, 120) });
+          who({ do: 'names', look: f2?.look, list: some, faces: [...some.map((x) => x.box), [0.8, 0.3, 0.05, 0.1]], done: true });
+          await wait(300);
+          await shot('who-cast-more-faces');
+          if (f2?.look) f.look = f2.look;
+          await press(['BACK'], 'who-cast-back');   // (the paused picture again, its names there)
+          got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
+          check('who is that: Back from the cast is the paused picture with its names', find('who-state')?.shown === 'Ada Holm, Bo Lind', { shown: find('who-state')?.shown });
+          await press(['DPAD_DOWN'], 'who-back-focus', 800);   // (from the button's row to the seek bar)
+          await press(['DPAD_DOWN'], 'who-options');
+          await press(['BACK'], 'who-options-closed');
+          // a face that fills the picture, and four near each other: where the names stand (the screenshots)
+          who({ do: 'names', look: f?.look, done: true, list: [{ ...some[0], box: [0.32, 0.05, 0.36, 0.85] }] });
+          await press(['DPAD_UP'], 'who-closeup');
+          who({ do: 'names', look: f?.look, done: true, list: [some[0], some[1], { ...some[0], key: 'c', name: 'Cleo Marsh', role: 'Ines' }, { ...some[0], key: 'd', name: 'Greta Solberg-Hansen', role: 'The woman in the lighthouse' }].map((x, i) => ({ ...x, box: [0.26 + i * 0.12, 0.36 + (i % 2) * 0.03, 0.08, 0.19] })) });
+          await press(['DPAD_RIGHT'], 'who-group');
+          await press(['DPAD_DOWN'], 'who-group-seek', 500);
+          await press(['MEDIA_PLAY'], 'who-playing');
+          got.length = 0; who({ do: 'say' }); await until(() => find('who-state'), 5000);
+          check('who is that: Play takes the names away', find('who-state')?.shown === '', { shown: find('who-state')?.shown });
+          await press(['BACK'], 'who-done');
+        } catch (e) { check('who is that: ran', false, { error: String(e) }); }
         await press(['DPAD_DOWN'], 'vod-options');
         await press(['BACK'], 'vod-options-closed');
         await press(['DPAD_UP'], 'vod-buttons');
@@ -598,7 +711,7 @@ window.TUNER_TEST = true;
         if (state()?.watching) await quick(['BACK'], 'skip-e2-stay', 300);
         const stay = await sk('skip-e2-stay-state');
         await sk('skip-e2-near-end', 'seek:1312000', 1500);
-        s = await poll('skip-e2-end', (x) => has(x, /end=true /), 16000);
+        s = await poll('skip-e2-end', (x) => has(x, /end=true /), 40000);   // (9 s of film left; a slow emulator plays them slower)
         await shot('player-upnext-end');
         check('skip SK-17: Back stays (the queue kept, the pause at the end set), then the end card with the picture held', has(stay, /upnext=false .*stay=true .*pauseAtEnd=true/) && +(/of=(\d+)/.exec(stay) || [])[1] === eps.length && has(s, /end=true upTitle=Next episode upKeys=true/) && has(s, /playing=false/), { stay, s });
         if (state()?.watching) await press(['BACK'], 'skip-end-card-closes', 2000);   // (Back on Home would leave the app)

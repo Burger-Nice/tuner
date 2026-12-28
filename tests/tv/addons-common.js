@@ -12,6 +12,7 @@ module.exports = async ({ p, key }, opts = {}) => {
     localStorage.setItem('tuner.cinemetaBase', JSON.stringify(`${H}/addon/cinemeta`));
     localStorage.setItem('tuner.stremioApi', JSON.stringify(`${H}/stremio-api`));
     localStorage.setItem('tuner.stremioLink', JSON.stringify(`${H}/stremio-link`));
+    localStorage.setItem('tuner.suggestList', '[]');   // (nothing suggested after the sign-in: tests/no-provider.js tries that)
     localStorage.setItem('tuner.ratingsUrl', JSON.stringify(`${H}/ratings.json`));
   }, H);
   await p.reload(); await p.waitForTimeout(1500);

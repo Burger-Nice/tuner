@@ -258,9 +258,10 @@ http.createServer((req, res) => {
   }
   // catch-up: /timeshift/demo/demo/<minutes>/<YYYY-MM-DD:HH-MM>/<id>.ts (the archive plays the test clip)
   if (/^\/timeshift\/demo\/demo\/\d+\/\d{4}-\d\d-\d\d:\d\d-\d\d\/\d+\.ts$/.test(u.pathname)) return sendFile(req, res, path.join(MEDIA, 'live.ts'), 'video/mp2t');
-  // (the .m3u8 timeshift link replays come first with: the test clip's playlist)
-  if (/^\/timeshift\/demo\/demo\/\d+\/\d{4}-\d\d-\d\d:\d\d-\d\d\/\d+\.m3u8$/.test(u.pathname)) return sendFile(req, res, path.join(MEDIA, 'hls/index.m3u8'), 'application/vnd.apple.mpegurl');
-  if ((m = /^\/timeshift\/demo\/demo\/\d+\/\d{4}-\d\d-\d\d:\d\d-\d\d\/(seg\d+\.ts)$/.exec(u.pathname))) return sendFile(req, res, path.join(MEDIA, 'hls', m[1]), 'video/mp2t');
+  // (the .m3u8 timeshift link replays come first with: a 90 s clip. The 30 s one was over before a tip-off 30 to 59 s into
+  // the window's first minute, so the replay ended as it opened; from the next minute on the app asks for a link from there)
+  if (/^\/timeshift\/demo\/demo\/\d+\/\d{4}-\d\d-\d\d:\d\d-\d\d\/\d+\.m3u8$/.test(u.pathname)) return sendFile(req, res, path.join(MEDIA, 'replay/index.m3u8'), 'application/vnd.apple.mpegurl');
+  if ((m = /^\/timeshift\/demo\/demo\/\d+\/\d{4}-\d\d-\d\d:\d\d-\d\d\/(seg\d+\.ts)$/.exec(u.pathname))) return sendFile(req, res, path.join(MEDIA, 'replay', m[1]), 'video/mp2t');
   // episodes play the 22:01 clip (Skip intro's real times fit it); films the 60 s one
   if (/^\/series\/demo\/demo\/\d+\.mp4$/.test(u.pathname) && fs.existsSync(path.join(MEDIA, 'episode.mp4'))) return sendFile(req, res, path.join(MEDIA, 'episode.mp4'), 'video/mp4');
   if (/^\/(movie|series)\/demo\/demo\/\d+\.mp4$/.test(u.pathname)) return sendFile(req, res, path.join(MEDIA, 'movie.mp4'), 'video/mp4');

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The Worker's secrets (design/ui-v1/accounts-v1/SPEC.md 7.2, with review 3's S6): PEPPER and TOKEN_SECRET made once,
 # OWNER_CODE put once when the repository secret has one. Fails closed and prints no value (CI logs are public).
+# YT_KEY (the owner's YouTube key, src/highlights.js) is put whenever the repository secret has one, so a new key replaces it.
 # Needs HOST (the Worker's https origin), CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment, and runs
 # in worker/. WRANGLER overrides the command (the tests use a fake).
 set -euo pipefail; set +x
@@ -25,3 +26,4 @@ done
 if ! grep -qx OWNER_CODE <<< "$have"; then
   if [ -n "${AIRGLOW_OWNER_CODE:-}" ]; then printf '%s' "$AIRGLOW_OWNER_CODE" | $WR secret put OWNER_CODE > /dev/null; echo "put OWNER_CODE"; else echo "no AIRGLOW_OWNER_CODE: skipped"; fi
 fi
+if [ -n "${YT_KEY:-}" ]; then printf '%s' "$YT_KEY" | $WR secret put YT_KEY > /dev/null; echo "put YT_KEY"; fi

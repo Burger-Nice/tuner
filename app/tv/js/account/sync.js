@@ -8,6 +8,8 @@ import * as acct from './acct.js';
 import * as K from './crypto.js';
 import * as R from './rules.js';
 import { problem } from '../reports.js';
+import { forgetNone } from '../noprov.js';
+import { busy as playing } from '../catalog.js';
 let phase = 'pull', syncFails = 0;   // for error reports (sync-stopped)
 
 const Core = window.Core;
@@ -22,6 +24,13 @@ const hash = (v) => fnv(stable(v));
 const strip = (o) => (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([, x]) => x !== undefined)) : o);
 const accountsList = () => store.get('accounts', []);
 const withPid = () => accountsList().filter((a) => a.pid);
+// Where Saved and Continue watching live: each of the account's providers, and what was kept without one (noprov.js),
+// which goes by the pid 'none'. (A device on an older version keeps those records without showing them.)
+const NONE = { id: null, pid: 'none' };
+const homes = () => [...withPid(), NONE];
+const homeOf = (pid) => homes().find((x) => x.pid === pid);
+const hKey = (a, k) => (a === NONE ? `x:${k}` : `a:${a.id}:${k}`);
+const openHere = (a) => !!S.acc && (a === NONE ? S.acc.type === 'none' : S.acc.id === a.id);
 const bucket = (k) => parseInt(fnv(k).slice(0, 4), 36) % 16;
 
 // ---------- the collections (§4.2) ----------
@@ -100,49 +109,49 @@ const ADAPTERS = {
   favs: {
     read() {
       const m = new Map();
-      for (const a of withPid()) {
-        const f = store.get(`a:${a.id}:favs`, {});
+      for (const a of homes()) {
+        const f = store.get(hKey(a, 'favs'), {});
         for (const [k, v] of Object.entries(f)) m.set(`fav|${a.pid}|${k}`, v);
-        const o = store.get(`a:${a.id}:favOrder`, []);
+        const o = store.get(hKey(a, 'favOrder'), []);
         if (o.length) m.set(`favorder|${a.pid}`, { keys: o });
       }
       return m;
     },
-    keyOf: (n) => { const a = withPid().find((x) => x.pid === n.split('|')[1]); return a ? `a:${a.id}:${n.startsWith('favorder') ? 'favOrder' : 'favs'}` : ''; },
+    keyOf: (n) => { const a = homeOf(n.split('|')[1]); return a ? hKey(a, n.startsWith('favorder') ? 'favOrder' : 'favs') : ''; },
     merge: (l, r, c) => (c.n.startsWith('favorder') ? R.order(l, r, c.localAt, c.remoteAt) : R.lww(l, r, c.localAt, c.remoteAt)),
     write(ch) {
       const by = new Map();
       for (const [n, v] of ch) { const [kind, pid, ...rest] = n.split('|'); if (!by.has(pid)) by.set(pid, []); by.get(pid).push([kind, rest.join('|'), v]); }
       for (const [pid, list] of by) {
-        const a = withPid().find((x) => x.pid === pid); if (!a) continue;
-        const favs = store.get(`a:${a.id}:favs`, {}); let order = store.get(`a:${a.id}:favOrder`, []);
+        const a = homeOf(pid); if (!a) continue;
+        const favs = store.get(hKey(a, 'favs'), {}); let order = store.get(hKey(a, 'favOrder'), []);
         for (const [kind, k, v] of list) {
           if (kind === 'favorder') { if (v?.keys) order = [...v.keys]; continue; }
           if (v === null) delete favs[k]; else favs[k] = v;
         }
         order = order.filter((k) => favs[k]); for (const k of Object.keys(favs)) if (!order.includes(k)) order.push(k);
-        store.set(`a:${a.id}:favs`, favs); store.set(`a:${a.id}:favOrder`, order);
-        if (S.acc?.id === a.id) { S.favs = favs; S.favOrder = order; emit('favs'); }
+        store.set(hKey(a, 'favs'), favs); store.set(hKey(a, 'favOrder'), order);
+        if (openHere(a)) { S.favs = favs; S.favOrder = order; emit('favs'); }
       }
     },
   },
   progress: {
     read() {
       const m = new Map(), cut = Date.now() - YEAR;   // (pruned at a year, SPEC 4.2)
-      for (const a of withPid()) for (const [k, v] of Object.entries(store.get(`a:${a.id}:progress`, {}))) if ((v?.at || 0) > cut) m.set(`prog|${a.pid}|${k}`, v);
+      for (const a of homes()) for (const [k, v] of Object.entries(store.get(hKey(a, 'progress'), {}))) if ((v?.at || 0) > cut) m.set(`prog|${a.pid}|${k}`, v);
       return m;
     },
-    keyOf: (n) => { const a = withPid().find((x) => x.pid === n.split('|')[1]); return a ? `a:${a.id}:progress` : ''; },
+    keyOf: (n) => { const a = homeOf(n.split('|')[1]); return a ? hKey(a, 'progress') : ''; },
     merge: (l, r) => (r === null ? l : R.newest(l, r)),
     write(ch) {
       const by = new Map();
       for (const [n, v] of ch) { const [, pid, ...rest] = n.split('|'); if (!by.has(pid)) by.set(pid, []); by.get(pid).push([rest.join('|'), v]); }
       for (const [pid, list] of by) {
-        const a = withPid().find((x) => x.pid === pid); if (!a) continue;
-        const p = store.get(`a:${a.id}:progress`, {});
+        const a = homeOf(pid); if (!a) continue;
+        const p = store.get(hKey(a, 'progress'), {});
         for (const [k, v] of list) { if (v === null) delete p[k]; else p[k] = v; }
-        store.set(`a:${a.id}:progress`, p);
-        if (S.acc?.id === a.id) { S.progress = p; emit('progress'); }
+        store.set(hKey(a, 'progress'), p);
+        if (openHere(a)) { S.progress = p; emit('progress'); }
       }
     },
   },
@@ -216,7 +225,7 @@ const ADAPTERS = {
       const raw = store.get('settings', {}), at = store.get('settingsAt', {});
       for (const [k, [val, t]] of Object.entries(v)) if (SHARED.includes(k) && (t || 0) >= (at[k] || 0)) { raw[k] = val; at[k] = t || 0; }
       store.set('settings', raw); store.set('settingsAt', at);
-      const m = acct.me(); if (m && raw.name && raw.name !== m.name) store.set('acct', { ...m, name: raw.name });
+      const m = acct.me(); if (m && raw.name && raw.name !== m.name) { store.set('acct', { ...m, name: raw.name }); emit('acct'); }
     },
   },
   snapshots: { implicitDelete: false, read: () => new Map(), keyOf: () => '', write() {} },
@@ -268,7 +277,8 @@ export function problemText(y) {
   const w = e === 'slow_down' ? 'Rapt\'s server asked to slow down' : e === 'quota' || e === 'too_many_records' ? 'Your Rapt account is full'
     : e === 'server' || e === 'not_ready' ? 'Rapt\'s server didn\'t answer' : e === 'unauthorized' || e === 'scope' ? 'Rapt couldn\'t sign this device in to sync'
       : 'Syncing stopped on this device';
-  return `${w} · trying again in 2 min${y?.detail ? ` (${y.detail})` : ''}`;
+  const again = Math.max(2, Math.ceil((pushHold - Date.now()) / 60e3));
+  return `${w} · trying again in ${again} min${y?.detail ? ` (${y.detail})` : ''}`;
 }
 function setStatus(p) { status = { ...status, ...p }; emit('acct-sync', syncStatus()); }
 
@@ -426,9 +436,13 @@ async function run() {
   await loadState();
   setStatus({ state: 'syncing' });
   try {
-    for (let round = 0; round < 3; round++) { phase = 'pull'; await pull(); phase = 'push'; if (!(await push())) break; }
+    for (let round = 0; round < 3; round++) {
+      phase = 'pull'; await pull();
+      if (Date.now() < pushHold) { setStatus({ state: 'error', error: 'slow_down', detail: 'slow_down 429' }); schedule(pushHold - Date.now()); return; }   // (what came from other devices is here; what changed here waits)
+      phase = 'push'; if (!(await push())) break;
+    }
     st.lastSync = Date.now(); saveState();
-    syncFails = 0;
+    syncFails = 0; slowed = 0;
     setStatus({ state: 'idle', error: null, detail: '', lastSync: st.lastSync });
   } catch (e) {
     console.warn('airglow sync failed', e?.code || e?.message || e);
@@ -436,10 +450,21 @@ async function run() {
     // never detail or the message (SPEC D10)
     if (e.code !== 'offline' && ++syncFails === 2) problem('sync-stopped', { code: e.code || 'app', status: e.status, phase, waiting: waiting.size, held: Object.keys(st.held || {}).length, fails: syncFails }, { key: e.code || 'app', err: e });
     setStatus({ state: e.code === 'offline' ? 'offline' : 'error', error: e.code || 'app', detail: e.code ? (e.status ? `${e.code} ${e.status}` : e.code) : `${String(e?.message || e).slice(0, 60)}${where(e)}` });
-    if (e.code !== 'revoked') schedule(2 * 60e3);
+    // The server's limit (60 pushes a minute, 2,000 a day): asked again after 2, 5, 15, then every 30 minutes. Nothing is
+    // lost meanwhile: every change stays on this device until a push goes through.
+    if (e.code === 'slow_down') { const m = SLOW[Math.min(slowed++, SLOW.length - 1)]; pushHold = Date.now() + m * 60e3; setStatus({}); }
+    if (e.code !== 'revoked') schedule(Math.max(2 * 60e3, pushHold - Date.now()));
   }
 }
-export function schedule(ms = 5000) { clearTimeout(timer); if (!acct.me() || paused) return; timer = setTimeout(syncNow, ms); }
+const SLOW = [2, 5, 15, 30];
+let pushHold = 0, slowed = 0, due = 0;
+export function schedule(ms = 5000) { clearTimeout(timer); due = 0; if (!acct.me() || paused) return; due = Date.now() + ms; timer = setTimeout(() => { due = 0; syncNow(); }, ms); }
+// While something plays, the place in it is saved every 5 s: sent every 5 minutes, and at once when it pauses or closes.
+// (Each save was sent on its own, some 700 an hour, and the server's 2,000 a day ran out in one evening: AIRGLOW-V.)
+const PLACE = /:(progress|plays)$/, LAZY = 5 * 60e3;
+const lazily = () => { if (!due) schedule(LAZY); };
+on('player-closed', () => { if (acct.me() && !paused) schedule(3000); });
+on('player-paused', () => { if (acct.me() && !paused) schedule(3000); });
 export function pause(on) { paused = !!on; if (!on) schedule(3000); }
 // The idle poll: one read of the account's sequence; a pull only when it moved (SPEC 4.5)
 async function poll() {
@@ -451,8 +476,9 @@ export function start() {
   if (started) return; started = true;
   setInterval(poll, 15 * 60e3);
   // (still in view after 4 s: behind the TV's player the page is shown for a moment now and then only to stay awake)
+  // (and out of view: a change that waits goes now, since an iPhone may close the app before its time comes)
   let seen = 0;
-  document.addEventListener('visibilitychange', () => { clearTimeout(seen); if (!document.hidden) seen = setTimeout(() => { if (!document.hidden) schedule(0); }, 4000); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && due && !busy) schedule(0); clearTimeout(seen); if (!document.hidden) seen = setTimeout(() => { if (!document.hidden) schedule(0); }, 4000); });
   // (on a PC the window is seldom hidden: coming back to it asks as well, at most once a minute)
   let asked = 0;
   window.addEventListener('focus', () => { if (Date.now() - asked > 60e3) { asked = Date.now(); poll(); } });
@@ -460,12 +486,13 @@ export function start() {
 }
 
 // A synced key changed on this device: note when (the merge's local time), sync 5 s later
-const SYNCED = /^(accounts|tmdbKey|nbaSeen|settings|u:[^:]+:(addons|stremio|picks|hiddenRows|rowsOff|notInterested|forget|imdb|skipShows|plays)|a:[^:]+:(favs|favOrder|progress))$/;
+const SYNCED = /^(accounts|tmdbKey|nbaSeen|settings|u:[^:]+:(addons|stremio|picks|hiddenRows|rowsOff|notInterested|forget|imdb|skipShows|plays)|(a:[^:]+|x):(favs|favOrder|progress))$/;
 export const synced = (k) => SYNCED.test(k);   // (a store key, without tuner.: whether it syncs)
 Core.store.onChange = Core.cache.onChange = (k) => {
   if (applying || !acct.me() || !SYNCED.test(k)) return;
   changed()[k] = Date.now(); try { localStorage.setItem(CKEY(), JSON.stringify(chg)); } catch { /* full */ }
   // (a provider change goes at once: nothing syncs while a stream plays, and a channel is often opened right after it)
+  if (PLACE.test(k) && playing.watching?.()) return lazily();
   schedule(k === 'accounts' ? 300 : 5000);
 };
 acct.beforeSignOut(async () => { await loadState(); await pull(); await push(); });
@@ -567,6 +594,8 @@ acct.onWipe(async (m, reason) => {
   }
   for (const a of list) { if (a.fromAccount) dropProvider(a); else { const { pid, ...x } = a; kept.push(x); } }
   store.set('accounts', kept); S.accounts = kept;
+  await forgetNone();
+  { const s = store.get('settings', {}), at = store.get('settingsAt', {}); if (s.name) { delete s.name; delete at.name; store.set('settings', s); store.set('settingsAt', at); } }   // (the username is the account's)
   if (S.acc && !kept.some((a) => a.id === S.acc.id)) { store.del('active'); emit('acct-provider-gone', S.acc); }
   st = { cursor: 0, recs: {}, held: {}, wipe: {} }; stFor = null; ids.clear();
   try { localStorage.removeItem(`tuner.acctChanged.${m.id}`); } catch { /* none */ } chgFor = null;

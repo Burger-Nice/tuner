@@ -76,8 +76,8 @@ module.exports = async (ctx) => {
   await hold(); await shot('card-menu-scrolled');
   const m3 = await ev(() => { const m = document.querySelector('.ctxmenu'); const r = m.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); });
   check(m3[1] >= 27 && m3[3] <= 513, `scrolled menu inside the safe area (${m3})`);
-  await key('ArrowDown', 2, 200); await key('Enter', 1, 1500); a = await where('open the game');
-  check(await h.screen() === 'game', 'Open the game opens the game page');
+  for (let i = 0; i < 6 && !(await ev(() => /^Game page$/.test(document.activeElement.textContent))); i++) await key('ArrowDown', 1, 200); await key('Enter', 1, 1500); a = await where('game page');
+  check(await h.screen() === 'game', 'Game page opens the game page');
   await key('Escape', 1, 1000); a = await where('back from game');
   check(a.key === card3, `Back from the game returns to the scrolled card (${a.key})`);
   const st3 = await ev(() => ({ bar: document.querySelector('#topbar').classList.contains('away'), row: document.querySelector('.nb-sec').classList.contains('away'), tf: document.querySelector('[data-s="games"] .page').style.transform, cover: !document.querySelector('[data-s="games"] .hub-cover').hidden }));

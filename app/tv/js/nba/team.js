@@ -4,6 +4,7 @@
 // section's title sits at y 52 (the bar and the row above step away). Under the shield nothing here tells the result of
 // a game you haven't seen: the record counts seen finals, the tile says `Result hidden`, Season ranks are the copy from
 // before tip-off, the roster hides points and shooting, and so does the player sheet.
+import { noProvider, WORDS, watchWord } from '../noprov.js';
 import { esc, ic, dot, liveP, hm, teamVars, setHtml, dateText } from '../util.js';
 import { on, emit, saveSettings } from '../state.js';
 import { nba, favTeam, bestChannel, findFeeds, unseenFor, recordFor, show, clockText, storyCover, shielded, behindReplay, liveByClock, replayProgress } from '../games.js';
@@ -19,6 +20,8 @@ import { openPlayer, seasonOf, ordinalOf, posName } from './player.js';
 import { pickerHtml, openPicker, confOf } from './picker.js';
 import * as newsMod from './news.js';
 import * as statsMod from './teamstats.js';
+import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote, highlightsMain } from '../highlights.js';
+import { highlightsFrom, highlightsItem, gameMenu } from '../gamemenu.js';
 import { heroRow, findReplays, replaysOf, sourceCaption } from '../catchup.js';
 import { watchFromTipoff, resumeGame, backToLive, sourcesSheet, pickChannel } from '../replay.js';
 
@@ -128,13 +131,14 @@ export function teamPage({ pushed = false } = {}) {
     const v = show(g), s = sideOf(v.g, abbr);
     // the hero state table's catch-up rows (catch-up 5.1)
     const row = heroRow(g);
+    if (highlightsLead(g)) return { btns: [['highlights', `${ic(highlightsMain(g).icon)}${highlightsMain(g).label}`], highlightsOpened(g) ? ['reveal', 'Reveal score'] : ['game', v.hidden ? 'Game page' : 'Box score']], cap: (highlightsNote(g) && v.hidden && highlightsOpened(g) ? highlightsNote(g).line : `Last game${dot}${s.word} ${esc(s.op.name)}`) + '<br>' + (v.hidden ? (highlightsNote(g) && !highlightsOpened(g) ? highlightsNote(g).line : highlightsOpened(g) ? '<span class="k" style="margin-top:3px">Hold</span> More' : 'Score hidden') : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}`) };
     if (row) {
       const k = row.kind;
-      if (k === 'live-tipoff') return { btns: [['watch', `${ic('play')}Watch live`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], v.hidden ? ['reveal', `${ic('eyeOff', 'sm')}Reveal ${esc(gameName(g))}`] : ['game', 'Box score']], cap: '' };
+      if (k === 'live-tipoff') return { btns: [['watch', `${ic('play')}Watch live`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], v.hidden ? ['reveal', `Reveal ${esc(gameName(g))}`] : ['game', 'Box score']], cap: '' };
       if (k === 'behind') return { btns: [['rp:resume', `${ic('play')}Resume`], ['rp:golive', 'Back to live'], ['game', 'Game page']], cap: '' };
       if (k === 'resume') return { btns: [['rp:resume', `${ic('play')}Resume`], ['rp:tipoff', `${ic('tipoff')}From tip-off`], ['game', 'Game page']], cap: '' };
       if (k === 'morning') return { btns: [['rp:tipoff', `${ic('play')}Watch from tip-off`], ['game', 'Game page']], cap: sourceCaption(row.src) };
-      if (k === 'looking') return { btns: row.busy ? [['game', 'Game page']] : [['game', 'Game page'], ['rp:pickch', `${ic('live')}Pick the channel`]], cap: row.busy ? 'Looking for a replay…' : 'No replay found<br>Rapt keeps looking' };
+      if (k === 'looking') return { btns: row.busy ? [['game', 'Game page']] : [['game', 'Game page'], ['highlights', `${ic('play')}Highlights`], ['rp:pickch', `${ic('live')}Pick the channel`]], cap: row.busy ? 'Looking for a replay…' : 'No replay found<br>Rapt keeps looking' };
       if (k === 'seen') return { btns: [['game', `${ic('score')}Box score`], ['rp:again', `${ic('play')}Watch again`]], cap: `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
     }
     if (g.state === 'pre') {
@@ -144,11 +148,11 @@ export function teamPage({ pushed = false } = {}) {
     }
     if (g.state === 'in') {
       return {
-        btns: [['watch', `${ic('play')}Watch live`], v.hidden ? ['reveal', `${ic('eyeOff', 'sm')}Reveal ${esc(gameName(g))}`] : ['game', 'Box score']],
+        btns: noProvider() ? [['game', 'Game page'], ['watch', WORDS.addWatch]] : [['watch', `${ic('play')}Watch live`], v.hidden ? ['reveal', `Reveal ${esc(gameName(g))}`] : ['game', 'Box score']],
         cap: v.hidden ? 'Score hidden' : `${esc(clockText(v.g))}${dot}${esc(s.me.score)}–${esc(s.op.score)}`,
       };
     }
-    return { btns: [['game', `${ic('score')}Box score`]], cap: v.hidden ? 'Ended · result hidden' : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
+    return { btns: [['game', `${ic('score')}Box score`], ...(hasHighlights(g) ? [['highlights', `${ic('play')}Highlights`]] : [])], cap: v.hidden ? 'Ended · result hidden' : `Final${dot}${s.won ? 'W' : 'L'} ${esc(s.me.score)}–${esc(s.op.score)}` };
   }
   function headHtml(games, hero) {
     const n = names(abbr), mine = abbr === favTeam(), data = !!sched();
@@ -177,7 +181,7 @@ export function teamPage({ pushed = false } = {}) {
     if (nx) { const ns = sideOf(nx, abbr); next = `<div class="nb-next"><span class="t-label">Next${dot}${esc(whenWord(nx.date))} ${hm(nx.date)}</span><div class="mu">${tc(ns.op, 's28')}<span>${ns.word} ${esc(ns.op.name)}</span></div><div class="tv">${esc(nx.tv[0] || '')}</div></div>`; }
     else if (data) next = '<div class="nb-next"><span class="t-label">Next</span><div class="tv">Schedule out in August</div></div>';   // (the status row says Off-season)
     const parts = heroParts(hero);
-    const btns = parts.btns.map(([act, label], i) => `<span class="${i ? 'btn2' : 'btn'} fx" tabindex="-1" data-act="${act}"${act === 'reveal' ? ` data-g="${esc(hero.id)}"` : ''}${/^rp:(tipoff|resume|again)$/.test(act) ? ' data-hold' : ''}>${label}</span>`).join('');
+    const btns = parts.btns.map(([act, label], i) => `<span class="${i ? 'btn2' : 'btn'} fx${act === 'highlights' && !i ? ' hl-main' : ''}" tabindex="-1" data-act="${act}"${act === 'reveal' ? ` data-confirm data-g="${esc(hero.id)}"` : ''}${/^rp:(tipoff|resume|again)$/.test(act) || (act === 'highlights' && !i) || (act === 'reveal' && highlightsLead(hero)) ? ' data-hold' : ''}>${label}</span>`).join('');
     return `<div class="nb-head tp-b" data-area="top">
   <div class="st">${status}</div>
   <div class="nb-plate" style="${teamVars(abbr)}">${tc(abbr, 'xl')}<div><div class="loc">${esc(n.city)}</div><div class="nk">${esc(n.name)}</div></div></div>
@@ -437,12 +441,14 @@ export function teamPage({ pushed = false } = {}) {
     const games = list(), g = heroOf(games);
     if (!g) return;
     if (act === 'game' || act === 'box') return push('game', { id: g.id });
+    if (act === 'highlights') return highlightsFrom(b, g);
     if (act === 'reveal') return reveal(b, () => draw());
     if (act === 'rp:tipoff' || act === 'rp:again') return watchFromTipoff(g);
     if (act === 'rp:resume') return resumeGame(g);
     if (act === 'rp:golive') return backToLive(g);
     if (act === 'rp:pickch') return pickChannel(g);
     if (act === 'watch') {
+      if (noProvider()) return emit('add-provider');
       return playGame(g);
     }
   }
@@ -457,17 +463,19 @@ export function teamPage({ pushed = false } = {}) {
     if (!g) return;
     const s = sideOf(g, abbr), v = show(g), rp = g.state !== 'pre' && replaysOf(g)?.length;
     const rows = [
+      { icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) },
       { icon: 'chevR', label: `${s.op.name} page`, run: () => push('team', { abbr: s.op.abbr }) },
-      { icon: 'score', label: 'Open the game', run: () => push('game', { id: g.id }) },
     ];
-    if (v.hidden) rows.push({ icon: 'eyeOff', label: `Reveal ${gameName(g)}`, run: () => reveal({ dataset: { g: g.id } }, () => draw()) });
-    if (!rp) return contextMenu(tile, rows);
+    if (hasHighlights(g)) rows.unshift(highlightsItem(tile, g));
+    if (v.hidden) rows.push({ icon: 'eye', label: 'Reveal score', run: () => reveal({ dataset: { g: g.id }, hasAttribute: () => true }, () => draw()) });
+    const head = { title: gameName(g), scrim: true };
+    if (!rp) return contextMenu(tile, rows, head);
     // with a replay (catch-up 5.4): Watch from tip-off first (live: Watch live, From tip-off), the opponent's crest
-    rows[0].lead = tc(s.op, 's24');
+    rows.find((r) => r.icon === 'chevR').lead = tc(s.op, 's24');
     if (g.state === 'in') {
-      rows.unshift({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
+      rows.unshift({ icon: noProvider() ? 'plus' : 'play', label: watchWord(), run: () => playGame(g) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
     } else rows.unshift({ icon: 'play', label: 'Watch from tip-off', run: () => watchFromTipoff(g) });
-    contextMenu(tile, rows, { cls: 'cu-w' });
+    contextMenu(tile, rows, { cls: 'cu-w', ...head });
   }
   function sortMenu() {
     const shield = unseenFor(abbr).length > 0;
@@ -518,6 +526,8 @@ export function teamPage({ pushed = false } = {}) {
       root.addEventListener('tvhold', (e) => {
         const hb = e.target.closest('.nb-btns [data-act^="rp:"]');
         if (hb) { const g = heroOf(list()); if (g) sourcesSheet(g); return; }
+        const hl = e.target.closest('.nb-btns [data-act="highlights"],.nb-btns [data-act="reveal"]');
+        if (hl) { const g = heroOf(list()); if (g) gameMenu(hl, g); return; }   // (its page is there once Reveal has taken the button's place)
         const tile = e.target.closest('.nb-gt.fx');
         if (tile) return tileMenu(tile);
         const row = e.target.closest('.nb-tr.fx');

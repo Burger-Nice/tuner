@@ -45,7 +45,7 @@ const metaOf = (m, type, host) => ({
   id: m.id, imdb_id: m.id, type: m.type || type, name: m.name, releaseInfo: m.releaseInfo || String(m.year), year: String(m.year), runtime: m.runtime,
   description: `${m.name}: a made-up film for the tests.`, genres: m.genre, genre: m.genre, director: m.director, cast: m.cast, country: m.country,
   imdbRating: '7.1', moviedb_id: m.moviedb_id, tvdb_id: m.tvdb_id, poster: `${host}${P(m.id, m.id.charCodeAt(m.id.length - 1))}`, background: `${host}/img/bd.jpg`,
-  trailerStreams: m.id === 'tt9000001' ? [{ title: 'Trailer', ytId: 'abc123' }] : [],
+  trailerStreams: m.id === 'tt9000001' ? [{ title: 'Trailer', ytId: 'longnight__' }] : m.id === 'tt9000020' ? [{ title: 'The Bear', ytId: 'thebear____' }] : [],
   ...(m.type === 'series' || type === 'series' ? { videos: bearVideos() } : {}),
 });
 function bearVideos() {
@@ -149,7 +149,7 @@ function shelfie(type, id, host) {
 function catalogPage(type, id, extra, host) {
   if (id === 'pdm') return MOVIES.filter((m) => m.id === 'tt0063350').map((m) => metaOf(m, 'movie', host));
   let list = type === 'series' ? [...SERIES, ...MOVIES.filter((m) => m.type === 'series')] : MOVIES.filter((m) => !m.type && m.year <= 2026);
-  if (extra.search) { const q = extra.search.toLowerCase(); return [...MOVIES, ...SERIES].filter((m) => (m.type || 'movie') === type && m.name.toLowerCase().includes(q)).map((m) => metaOf(m, type, host)).concat(tmdb.TITLES.filter((x) => x.type === type && x.name.toLowerCase().includes(q)).map((x) => tmdb.cinemetaMeta(x.imdb, host))); }
+  if (extra.search) { const q = extra.search.toLowerCase(); return [...MOVIES, ...SERIES].filter((m) => (m.type || 'movie') === type && [m.name, ...(m.cast || []), ...(m.director || [])].join(' | ').toLowerCase().includes(q)).map((m) => metaOf(m, type, host)).concat(tmdb.TITLES.filter((x) => x.type === type && x.name.toLowerCase().includes(q)).map((x) => tmdb.cinemetaMeta(x.imdb, host))); }
   // Home's and the library's titles (tests/mock-tmdb.js), by popularity, after the add-ons tests' own titles
   const extraTitles = tmdb.TITLES.filter((x) => x.type === type && x.year <= 2026 && (id !== 'year' || String(x.year) === String(extra.genre || '2026')) && (!extra.genre || id === 'year' || x.genres.includes(extra.genre))).sort((a, b) => b.pop - a.pop);
   if (id === 'year') list = list.filter((m) => String(m.year) === String(extra.genre || '2026'));
@@ -256,7 +256,13 @@ module.exports = function addons(req, res, u) {
   // ---------- the add-ons ----------
   let m;
   if ((m = /^\/addon-media\/[^/]+\/([\w.-]+)$/.exec(p)) && st.hang.includes(m[1])) { req.socket.setTimeout(0); return true; }   // (never answered)
-  if ((m = /^\/addon-media\/[^/]+\/([\w.-]+)$/.exec(p))) { sendMedia(req, res, m[1] === 'short.mp4' ? 'short.mp4' : m[1] === 'episode.mp4' ? 'episode.mp4' : /^bear-/.test(m[1]) ? 'episode.mp4' : 'movie.mp4'); return true; }
+  if (p === '/addon-media/k/people.json') {   // which film the portrait stands in for (who/people-film.js)
+    const f = path.join(__dirname, 'media/people.json');
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+    res.end(fs.existsSync(f) ? fs.readFileSync(f) : '{}');
+    return true;
+  }
+  if ((m = /^\/addon-media\/[^/]+\/([\w.-]+)$/.exec(p))) { sendMedia(req, res, ['short.mp4', 'people.mp4'].includes(m[1]) ? m[1] : m[1] === 'episode.mp4' ? 'episode.mp4' : /^bear-/.test(m[1]) ? 'episode.mp4' : 'movie.mp4'); return true; }
   if (p === '/addon/archivio/manifest.json') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('<!doctype html><title>Archivio docs</title><p>This add-on moved.</p>'); return true; }
   if ((m = /^\/addon\/(cinemeta|northlight|kestrel|shelfie|pdm|watchhub|aftercredits|opensubtitles|setmeup|legendas|jump)(?:\/(eyJ[\w-]+))?\/(.*)$/.exec(p))) {
     const [, k, , rest] = m;

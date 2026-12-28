@@ -6,7 +6,7 @@
 // Nothing moves by itself: the page of rows changes between visits (rows.js), never under his thumb; the picture swaps
 // only after the focus rests 600 ms; a key press changes classes and one transform.
 import { esc, ic, setHtml, hm, leftText, sized, crest, teamPalette, initials, whenIdle } from '../util.js';
-import { S, on, store, scoped, settings, favList, continueRows, toggleFav, isFav, markWatched, progressOf, inProgress } from '../state.js';
+import { S, on, emit, store, scoped, settings, favList, continueRows, toggleFav, isFav, markWatched, progressOf, inProgress } from '../state.js';
 import { catalog, ensure } from '../catalog.js';
 import { guideNow, onNow, warm } from '../guide.js';
 import { nba, myGame, clockVars, findFeeds, feedsKnown, bestChannel, pickFeed, channelCandidates, reveal, show, recordFor, heldLive, gameById, ordinal, liveShown, behindReplay, shielded } from '../games.js';
@@ -19,14 +19,16 @@ import { cleanCh, chName } from '../names.js';
 import { resumeItem, openTitle } from '../actions.js';
 import { launchOpen, launchDone } from '../launch.js';
 import { ringFor, ringName } from '../ring.js';
-import { gameMenu } from '../gamemenu.js';
-import { tipsIn } from '../nba/common.js';
+import { gameMenu, highlightsFrom, highlightsItem } from '../gamemenu.js';
+import { hasHighlights, highlightsLead, highlightsOpened, highlightsNote, highlightsMain, revealText } from '../highlights.js';
+import { tipsIn, gameName } from '../nba/common.js';
 import { morningGame, WINDOW, findReplays, replaysOf, programmeView, heroRow, videoMask, sourceCaption } from '../catchup.js';
 import { heroAct, heroHold, resumeGame, watchFromTipoff, playProgramme } from '../replay.js';
 import { resumeAddonItem } from '../titlecopies.js';
 import { checkCopies } from '../subs.js';
 import { anyStreamAddon } from '../imdb.js';
 import * as R from '../rows.js';
+import { noProvider, WORDS, watchWord } from '../noprov.js';
 import { findBackdrop } from '../backdrop.js';
 import { removeFromHome, lineData, resetLineData, loadLineData, buildLines, shownRows, rowItems, lastChannel, imdbOfItem } from '../homeplan.js';
 import * as SH from '../shelves.js';
@@ -257,16 +259,19 @@ function lineView(l) {
     } else if (live) {
       v.facts = ['On now', chName, hid ? 'Score hidden' : ''];
       v.meta = ['On now', chName, hid ? { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` } : ''];   // (the score is on the plate beside the crests, once)
-      v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : 'Sources, more';
+      v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : noProvider() ? 'Teams, more' : 'Sources, more';
+      if (noProvider()) { v.facts = ['On now', hid ? 'Score hidden' : '']; v.meta.splice(1, 1); v.meta[0] = 'Live score, stats and play-by-play'; v.verb = 'Game page'; v.play = false; v.right = WORDS.addWatch; v.hold = ''; }
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden'];
       v.meta = ['Replay', row.kind === 'looking' ? 'Looking for a replay' : 'From tip-off, no spoilers', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }];
-      v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.play = row.kind === 'morning'; v.right = 'Game page'; v.hold = 'Reveal';   // (three hints beside 'Watch from tip-off': no room for more)
+      v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.play = row.kind === 'morning'; v.right = row.kind === 'looking' && hasHighlights(g) ? 'Highlights' : 'Game page'; v.hold = 'Reveal';   // (three hints beside 'Watch from tip-off': no room for more)
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
       v.meta = hid ? ['Ended', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }] : ['Final'];
-      v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
+      v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : hasHighlights(g) ? 'Highlights' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
     }
+    // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
+    if (highlightsLead(g)) { if (row) v.facts = ['Last night', 'Score hidden']; if (hid) v.meta = ['Ended']; v.verb = highlightsMain(g).label; v.play = !highlightsNote(g); v.right = highlightsOpened(g) ? 'Reveal score' : 'Game page'; v.hold = 'More'; if (highlightsNote(g)) v.meta.push(highlightsNote(g).line); }   // (no room for a longer hint)
     const ra = recLine(g.away, g), rh = recLine(g.home, g);
     // the morning after: where the replay is and until when ("US: ESPN HD · replays until Thu 29 · late")
     if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
@@ -286,6 +291,12 @@ function lineView(l) {
     v.picture = { kind: 'flat', logo: ch.logo, name: chName(ch), key: `c:${ch.id}` };
     return v;
   }
+  if (l.kind === 'setup') {
+    v.name = WORDS.home[0]; v.plus = true; v.facts = [WORDS.home[l.g ? 2 : 1]]; v.ey = 'New here'; v.big = WORDS.home[0];
+    v.meta = ['Live TV', 'Films and series', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
+    v.verb = 'Set up'; v.play = false; v.right = ''; v.hold = ''; v.picture = null;
+    return v;
+  }
   v.name = 'Pick what you like'; v.facts = ['3 genres start your rows']; v.ey = 'Your rows'; v.big = 'Pick what you like';
   v.meta = ['Three genres you like start your rows']; v.line = R.picked().length ? `You picked ${R.picked().join(', ')}` : 'Comedy, anime, crime, sci-fi…';
   v.verb = 'Open'; v.play = false; v.right = ''; v.hold = '';
@@ -300,17 +311,18 @@ function compactHtml(v) {
   const w = () => width(v.name, NAME_F) + 12 + width(fs.map((x) => (typeof x === 'string' ? x : '3 new')).join(' · '), FACT_F) + fs.length * 4;
   if (w() > room) v = { ...v, name: R.shortName(v.name) };   // (Always Sunny, not It's Always Sunny in Philadelphia)
   while (fs.length > 1 && w() > room) fs = fs.slice(0, -1);
-  return `<div class="t"><span class="nm">${esc(v.name)}</span><small>${fs.map((x) => (typeof x === 'string' ? `<span>${esc(x)}</span>` : x.html)).join(D).replace(`${D}<span class="count">`, '<span class="count">')}</small></div>`;
+  return `<div class="t${v.plus ? ' plus' : ''}"><span class="nm">${v.plus ? ic('plus') : ''}${esc(v.name)}</span><small>${fs.map((x) => (typeof x === 'string' ? `<span>${esc(x)}</span>` : x.html)).join(D).replace(`${D}<span class="count">`, '<span class="count">')}</small></div>`;
 }
 function cardHtml(v) {
   const title = okLogo(v.logo) ? logoHtml(v.logo, v.big, 56, 340, 'hf-lg') : `<div class="big${String(v.big).length > 18 ? ' long' : ''}">${esc(v.big)}</div>`;
   const hints = [pill(v.verb, v.play)];
-  if (v.right && R.hintShown(v.kind, 'right')) hints.push(`<span>${K.right}${esc(v.right)}</span>`);
-  if (v.hold && R.hintShown(v.kind, 'hold')) hints.push(`<span>${K.hold}${esc(v.hold)}</span>`);
+  if (v.right && (v.right === 'Reveal score' || R.hintShown(v.kind, 'right')))   // (Reveal took Game page's place: always said)
+    hints.push(`<span>${K.right}${esc(v.right)}</span>`);
+  if (v.hold && (v.right === 'Reveal score' || R.hintShown(v.kind, 'hold'))) hints.push(`<span>${K.hold}${esc(v.hold)}</span>`);
   const off = S.offline ? '<div class="off">Needs a connection to play</div>' : '';
   return `<div class="ey">${esc(v.ey)}${v.live ? '<span class="a-live compact">Live</span>' : ''}</div>${title}
     <div class="meta" data-fit>${v.metaHtml || facts(v.meta || [])}</div>${v.line ? `<div class="line">${esc(fitWords(v.line, 434))}</div>` : ''}${v.bar != null ? `<div class="bar"><i style="width:${v.bar}%"></i></div>` : ''}${off}
-    <div class="hint">${hints.join('')}</div>`;
+    <div class="hint${v.right === 'Reveal score' ? ' tight' : ''}">${hints.join('')}</div>`;
 }
 function drawLineup(keepKey) {
   const was = keepKey || (document.activeElement?.closest?.('.hf-lineup') ? document.activeElement.dataset.key : lines[lit] ? lineKey(lines[lit]) : '');
@@ -363,7 +375,7 @@ function drawPeek() {
 function drawNote() {
   const box = mq.querySelector('.hf-note');
   let show = false;
-  if (!TM.hasKey() && anyStreamAddon()) {
+  if (!TM.hasKey() && anyStreamAddon() && !settings().newHere) {   // (not on someone's first days)
     const d = store.get('hfKeyNote', null);
     if (d == null) store.set('hfKeyNote', R.dayNo());
     show = d == null || d === R.dayNo();
@@ -388,7 +400,7 @@ function fieldHtml(g, quiet) {
   else if (row?.kind === 'behind' || row?.kind === 'resume') { chip = esc(row.pos?.chapter || 'REPLAY'); plate = 'You stopped here'; }
   else if (live && hid) { chip = 'ON NOW'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = `<b>${esc(g.away.abbr)} ${esc(g.away.score)} – ${esc(g.home.score)} ${esc(g.home.abbr)}</b>`; }
-  else if (hid) { chip = 'REPLAY'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
+  else if (hid) { chip = highlightsLead(g) ? 'ENDED' : 'REPLAY'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else { chip = 'FINAL'; plate = `<b>${esc(g.away.abbr)} ${esc(g.away.score)} – ${esc(g.home.score)} ${esc(g.home.abbr)}</b>`; }
   const side = (t, x) => `<div class="hf-crest" style="left:${x}px"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g))}</span></div></div>`;
   return `<div class="away" style="--c:${a.p}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : h.p}"></div><div class="edge"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
@@ -436,7 +448,7 @@ function homeGameCard(g, i) {
   return hid ? h.replace(/<div class="st">[\s\S]*?<\/div>/, '<div class="st"><span class="a-live">Live</span><span>Score hidden</span></div>') : h;
 }
 const doorCard = (d, i) => `<div class="hf-w door fx" tabindex="-1" data-i="${i}" data-key="door:${esc(d.kind)}:${esc(d.shelf)}"><b>${esc(d.label)}</b><span>${d.kind === 'movie' ? 'Movies' : 'Series'}</span></div>`;
-const noteCard = (i) => `<div class="hf-w note fx" tabindex="-1" data-i="${i}" data-key="note:addons">${ic('plus')}<b>Add a Stremio add-on for films and series</b><span>OK opens Account &gt; Add-ons</span></div>`;
+const noteCard = (i) => `<div class="hf-w note fx" tabindex="-1" data-i="${i}" data-key="note:addons">${ic('plus')}${noProvider() ? '<b>Bring your channels, films and team</b><span>OK opens the setup page</span>' : '<b>Add a Stremio add-on for films and series</b><span>OK opens Account &gt; Add-ons</span>'}</div>`;
 const rowCard = (r, x, i, near) => (r.type === 'poster' ? posterCard(x, i, near) : r.type === 'game' ? homeGameCard(x, i) : r.type === 'channel' ? chCard(x, i) : r.type === 'door' ? doorCard(x, i) : r.type === 'note' ? noteCard(i) : wideCard(x, i, near));
 function cardsHtml(r, upto, near) {
   const n = Math.min(r.list.length, upto);
@@ -653,9 +665,10 @@ function colHtml(r, x) {
     const g = x, hid = show(g).hidden || (shielded(g) && behindReplay(g));
     const st = g.state === 'pre' ? [`Tip-off ${hm(g.date)}`, tipsIn(g.date), chShort(bestChannel(g)?.name || g.tv[0] || '')] : g.state === 'in' || heldLive(g) ? ['On now', chShort(bestChannel(g)?.name || g.tv[0] || ''), hid ? 'Score hidden' : `${g.away.score} – ${g.home.score}`] : [hid ? 'Ended' : 'Final', hid ? 'Score hidden' : `${g.away.score} – ${g.home.score}`];
     const recs = `${g.away.name} ${recordFor(g.away).text || '–'} · ${g.home.name} ${recordFor(g.home).text || '–'}${g.state !== 'pre' && (hid || g.state === 'in') ? ' · as of tip-off' : ''}`;
-    return `<div class="title">${esc(`${g.away.name} at ${g.home.name}`)}</div><div class="meta">${facts(st.filter(Boolean))}</div>${plotHtml(recs)}${hint('Game page', g.state === 'in' ? 'Watch live, From tip-off' : 'Teams, more')}`;
+    return `<div class="title">${esc(`${g.away.name} at ${g.home.name}`)}</div><div class="meta">${facts(st.filter(Boolean))}</div>${plotHtml(recs)}${hint('Game page', g.state === 'in' && !noProvider() ? 'Watch live, From tip-off' : 'Teams, more')}`;
   }
   if (r.type === 'door') return `<div class="title">${esc(x.label)}</div><div class="meta">${facts([x.kind === 'movie' ? 'Movies' : 'Series', 'A long shelf to browse'])}</div>${hint('Open the shelf', '')}`;
+  if (r.type === 'note' && noProvider()) return `<div class="title">${WORDS.home[0]}</div><div class="meta"><span>Each one can wait</span></div>${hint('Set up', '')}`;
   if (r.type === 'note') return `<div class="title">Films and series</div><div class="meta"><span>They come from your Stremio add-ons</span></div>${hint('Account > Add-ons', '')}`;
   return '';
 }
@@ -743,10 +756,13 @@ function lineAct(l, act) {
   if (l.kind === 'game') return gameAct(l.g, v, act);
   if (l.kind === 'ch') { if (act === 'ok') return tune(l.ch); return go('live', { ch: l.ch.id }); }
   if (l.kind === 'pick' && act === 'ok') return pickSheet();
+  if (l.kind === 'setup' && act === 'ok') return go('first', { hub: true });
 }
+const askReveal = (g) => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: revealText(), yes: 'Reveal', risky: true, no: 'Keep hidden', onYes: () => reveal(g.id) });
 function gameAct(g, v, act) {
   const kind = v.row;
   if (act === 'ok') {
+    if (highlightsLead(g)) return highlightsFrom(document.activeElement, g);
     if (heroAct(g, kind, 'primary')) return;
     if (g.state === 'post' || v.verb === 'Game page') return push('game', { id: g.id });
     return playGame(g, { none: () => chooseChannel(g) });
@@ -754,6 +770,9 @@ function gameAct(g, v, act) {
   // Right: the line's "more"
   const r = v.right;
   if (r === 'From tip-off' || r === 'Watch again') return watchFromTipoff(g);
+  if (r === WORDS.addWatch) return emit('add-provider');
+  if (r === 'Reveal score') return askReveal(g);
+  if (r === 'Highlights') return highlightsFrom(document.activeElement, g);
   if (r === 'Back to live') return heroAct(g, kind, 'golive');
   if (r === 'Guide') return go('live', bestChannel(g) ? { ch: bestChannel(g).id } : undefined);
   if (r === 'Game page') return push('game', { id: g.id });
@@ -791,11 +810,12 @@ function lineHold(l, node) {
     const hid = show(g).hidden;
     const rowsM = [];
     const ch = bestChannel(g);
-    if (g.state === 'in') rowsM.push({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'live', label: 'Other channels', run: () => otherFeeds(g) });
+    if (g.state === 'in') rowsM.push({ icon: noProvider() ? 'plus' : 'play', label: watchWord(), run: () => playGame(g) }, ...(noProvider() ? [] : [{ icon: 'live', label: 'Other channels', run: () => otherFeeds(g) }]));
     if (g.state === 'pre' && ch) rowsM.push({ icon: 'play', label: 'Watch pre-game', run: () => playGame(g) });
-    if (hid) rowsM.push({ icon: 'eyeOff', label: 'Reveal score', run: () => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: 'The score, the clock and the records show everywhere.', yes: 'Reveal', no: 'Keep hidden', onYes: () => reveal(g.id) }) });
+    if (hasHighlights(g)) rowsM.push(highlightsItem(node, g));
     rowsM.push({ icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) }, { icon: 'chevR', label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) }, { icon: 'chevR', label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) });
-    return contextMenu(node, rowsM);
+    if (hid) rowsM.push({ icon: 'eye', label: 'Reveal score', run: () => askReveal(g) });
+    return contextMenu(node, rowsM, { title: gameName(g), scrim: true });
   }
   if (l.kind === 'ch') return chMenu(node, l.ch);
 }
@@ -823,7 +843,7 @@ function chMenu(node, ch) {
     { icon: 'live', label: 'Open in the guide', run: () => go('live', { ch: ch.id }) },
   ]);
 }
-function posterMenu(node, x, r) {
+export function posterMenu(node, x, r) {
   const fav = { kind: x.kind, id: x.imdb || x.id, key: x.imdb || x.id, name: x.name, poster: x.poster, year: x.year ? String(x.year) : '', addon: { type: x.kind }, _genres: x.genres };
   const list = [
     { icon: 'play', label: 'Play now', run: () => playNow(x) },
@@ -832,7 +852,7 @@ function posterMenu(node, x, r) {
     { icon: 'close', label: 'Not interested', run: () => { R.notWanted(x); toast(`${x.name} won't be suggested for 30 days`); } },
   ];
   if (r && !r.live) list.push({ icon: 'info', label: 'Why this row?', run: () => whySheet(r) }, { icon: 'eyeOff', label: 'Hide this row', run: () => { R.hideRow(r); toast(`${r.name} is hidden. Account > Home rows brings it back`, 4000); } });
-  return contextMenu(node, list);
+  return contextMenu(node, list, { title: x.name });
 }
 async function whySheet(r) {
   const w = await R.whyRow(r);
@@ -895,7 +915,7 @@ function cardAct(r, x, node) {
   if (r.type === 'game') return push('game', { id: x.id });
   if (r.type === 'channel') return tune(x);
   if (r.type === 'door') return go(x.kind, { shelf: x.shelf });
-  if (r.type === 'note') return go('account', { group: 'addons' });
+  if (r.type === 'note') return noProvider() ? go('first', { hub: true }) : go('account', { group: 'addons' });
   if (x.cont) return resumeItem(x.cont.item);
   if (x.show) return playEpisode(x.show.imdb, x.show.name, x.show.next, x.show.meta);
 }

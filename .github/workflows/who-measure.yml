@@ -1,0 +1,22 @@
+name: Who is that, measured
+# How often "Who is that?" names the right actor (tests/who/measure.js), on real pictures from Wikimedia Commons and TVmaze.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { part: [casts, trailers] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - run: node scripts/fetch-faces.js --must
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - run: node tests/who/measure.js measure.json ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'who-measure-${{ matrix.part }}', path: measure.json }

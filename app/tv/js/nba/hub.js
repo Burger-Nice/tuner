@@ -1,6 +1,7 @@
 // The NBA tab's Games section (SPEC 1.1): your team's current or next game as the broadcast-graphic hero (whatever day is
 // picked), the day chips under it (◀▶ change day), then that day's games as a 3-up grid ordered live, upcoming, final.
 // Under the shield nothing here gives a score away (counts included). Hold OK on a card: its teams' pages.
+import { noProvider } from '../noprov.js';
 import { esc, ic, dot, setHtml, hm } from '../util.js';
 import { on } from '../state.js';
 import { ensure } from '../catalog.js';
@@ -10,11 +11,11 @@ import { gameCard, gameHero } from '../cards.js';
 import { playGame, watching } from '../player.js';
 import { push } from '../router.js';
 import { focus } from '../focus.js';
-import { contextMenu } from '../ui.js';
 import { findReplays, replaysOf, dayHasReplay } from '../catchup.js';
 import { heroAct as replayAct, heroHold, watchFromTipoff } from '../replay.js';
+import { highlightsLead } from '../highlights.js';
 import { tc, gameName, reveal as revealIt, downCard, stateCard } from './common.js';
-import { gameMenu } from '../gamemenu.js';   // (Hold OK on a game card; shared with Home)
+import { gameMenu, highlightsFrom } from '../gamemenu.js';   // (Hold OK on a game card; shared with Home)
 
 let el, ctx, offset = 0, games = [], loading = false, err = '', lookT = 0;
 
@@ -101,14 +102,17 @@ async function load(o, { force = false, quiet = false } = {}) {
 function heroAct(act, b) {
   const g = el._mine;
   if (!g) return;
+  if (act === 'highlights' || (act === 'primary' && highlightsLead(g))) return highlightsFrom(b, g);
   if (replayAct(g, b?.closest('[data-row-kind]')?.dataset.rowKind, act)) return;
+  if (act === 'addprov') return emit('add-provider');
   if (act === 'primary') {
+    if (noProvider() && g.state !== 'post') return push('game', { id: g.id });
     const ch = bestChannel(g);
     if (g.state === 'post' || (g.state === 'pre' && (g.date - Date.now() > 3 * 3600e3 || !ch))) return push('game', { id: g.id });   // (the hero's "Game page")
     return playGame(g);
   }
-  if (act === 'reveal') return reveal(g.id);
-  if (act === 'box') return push('game', { id: g.id });
+  if (act === 'reveal') return revealIt({ dataset: { g: g.id }, hasAttribute: () => true });   // (asks first: it's for good)
+  if (act === 'box') return push('game', { id: g.id, tab: g.home.abbr === favTeam() ? 'home' : 'away' });
   if (act === 'plays') return push('game', { id: g.id, tab: 'plays' });
 }
 export default {
@@ -129,6 +133,7 @@ export default {
     root.addEventListener('tvhold', (e) => {
       const hb = e.target.closest('.hero-plate [data-act]');
       if (hb && el._mine && heroHold(el._mine, hb.closest('[data-row-kind]')?.dataset.rowKind, hb.dataset.act)) return;
+      if (hb && el._mine && highlightsLead(el._mine)) return gameMenu(hb, el._mine);   // (the same menu as the other games')
       const card = e.target.closest('.gc');
       if (card) gameMenu(card, games.find((g) => g.id === card.dataset.g));
     });

@@ -5,6 +5,7 @@ import { S } from '../tv/js/state.js';
 import { catalog, ensure } from '../tv/js/catalog.js';
 import { pastFor } from '../tv/js/guide.js';
 import { toast } from '../tv/js/ui.js';
+import { cancelTrailer } from '../tv/js/trailers.js';
 import { cleanCh } from '../tv/js/names.js';
 
 // A channel's HLS link: its own hls source (core.js), else the .ts link turned into .m3u8 (Xtream serves both)
@@ -30,6 +31,7 @@ export function playsHere(c) {
 export const vlcUrl = (u) => `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(u || '')}`;
 export const infuseUrl = (u) => `infuse://x-callback-url/play?url=${encodeURIComponent(u || '')}`;
 export function handOff(url, app) {
+  cancelTrailer();   // (one app at a time: his last press wins)
   if (!url || /url=$/.test(url)) { toast('There is no link to hand over'); return; }
   // Capacitor hands a link it doesn't serve to iOS, which opens the app (or does nothing when it isn't installed)
   const t = setTimeout(() => toast(`If nothing opened, ${app} isn't on this iPhone (it's free in the App Store)`, 4500), 1800);

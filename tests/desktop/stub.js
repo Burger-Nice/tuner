@@ -12,7 +12,7 @@
   setInterval(() => {
     if (!inst.size) return;
     const out = {};
-    for (const [id, s] of inst) { if (s.loaded && !s.pause) s.t = Math.min(s.d, s.t + 0.25 * (s.speed || 1)); out[id] = { t: s.t, d: s.d, cache: 8, buffering: false, pause: s.pause }; }
+    for (const [id, s] of inst) { if (s.loaded && !s.pause) s.t = Math.min(s.d ?? Infinity, s.t + 0.25 * (s.speed || 1)); out[id] = { t: s.t, d: s.d, cache: 8, buffering: false, pause: s.pause }; }
     emit(subs.tick, out);
   }, 250);
   const ev = (id, e) => emit(subs.ev, { id, ...e });
@@ -28,8 +28,10 @@
       load: async (id, o) => {
         const s = inst.get(id); if (!s) return { ok: false };
         Object.assign(s, { url: o.url, loaded: false, t: o.start || 0, d: /\/live\//.test(o.url) ? 0 : /\/short\.mp4$/.test(o.url) ? 20 : 1321, pause: false });
+        const late = window.__stubLate, d = s.d;   // (as mpv does on a slow link: the length a moment after the file opened)
+        if (late) { s.d = null; setTimeout(() => { if (s.url === o.url) s.d = d; }, 150 + late); }
         log.push(['load', id, o.url]);
-        setTimeout(() => { s.loaded = true; if (!s.d) s.d = 0; ev(id, { type: 'file-loaded' }); ev(id, { type: 'prop', name: 'track-list', value: window.__stubSubs ? [...tracks.filter((t) => t.type !== 'sub'), ...window.__stubSubs.map(([lang, title], i) => ({ id: i + 1, type: 'sub', lang, title, codec: 'subrip', selected: false }))] : tracks }); ev(id, { type: 'prop', name: 'height', value: 1080 }); ev(id, { type: 'prop', name: 'hwdec-current', value: 'd3d11va' }); }, 150);
+        setTimeout(() => { s.loaded = true; if (!s.d && !late) s.d = 0; ev(id, { type: 'file-loaded' }); ev(id, { type: 'prop', name: 'track-list', value: window.__stubSubs ? [...tracks.filter((t) => t.type !== 'sub'), ...window.__stubSubs.map(([lang, title], i) => ({ id: i + 1, type: 'sub', lang, title, codec: 'subrip', selected: false }))] : tracks }); ev(id, { type: 'prop', name: 'height', value: 1080 }); ev(id, { type: 'prop', name: 'hwdec-current', value: 'd3d11va' }); }, 150);
         return { ok: true };
       },
       command: async (id, args) => { const s = inst.get(id); log.push(['cmd', id, ...args]); if (s && args[0] === 'seek') s.t = +args[1]; if (s && args[0] === 'stop') s.loaded = false; return { error: 'success' }; },
@@ -57,5 +59,5 @@
     onAction: (f) => { subs.action.add(f); return () => {}; },
     onResume: () => () => {},
   };
-  window.__stub = { event: ev, end: (id) => { const s = inst.get(id); s.t = s.d; s.pause = true; ev(id, { type: 'prop', name: 'pause', value: true }); ev(id, { type: 'prop', name: 'eof-reached', value: true }); }, log, inst, prefs: () => prefs, reminders: () => reminders, action: (a) => emit(subs.action, a), media: (k) => emit(subs.media, k) };
+  window.__stub = { event: ev, end: (id) => { const s = inst.get(id); s.t = s.d; s.pause = true; ev(id, { type: 'prop', name: 'pause', value: true }); ev(id, { type: 'prop', name: 'eof-reached', value: true }); }, log, inst, prefs: () => prefs, reminders: () => reminders, action: (a) => emit(subs.action, a), media: (k) => emit(subs.media, k), mini: (x) => emit(subs.mini, x) };
 })();

@@ -1,13 +1,20 @@
 // The phone NBA pages' shared bits (design/ui-v1/phone-v1/SPEC.md 3.3, nba-pages/SPEC.md 8): crests, Reveal (always
 // behind a confirm on the phone: a stray tap must never give a result away), the shield's "As of tip-off" note and its
 // cover card, a paint that keeps the page's and its sideways rails' scroll, loading blocks and the ESPN-down card.
-import { esc, ic, crestImg, confirm } from './ui.js';
+import { esc, ic, crestImg, confirm, menu, current } from './ui.js';
 import { unseenFor, markSeen, markSeenMany, revealAll, gameById, knownGames } from '../tv/js/games.js';
 import { gameName } from '../tv/js/nba/common.js';
+import { hasHighlights, highlightsMain, highlightsRow, openHighlights, revealText } from '../tv/js/highlights.js';
 
 const { NBA } = window;
 // A crest in its disc: a team ({ abbr, logo }) or an abbreviation.
 export const crest = (t, size = 26) => crestImg(typeof t === 'string' ? { abbr: t, logo: NBA.logoFor(t) } : { ...t, logo: t.logo || NBA.logoFor(t.abbr) }, size);
+// A finished game's highlights, and their row in a menu (null when it has none)
+export function highlights(g, does = highlightsMain(g).does) {
+  const at = current();
+  return openHighlights(g, { menu: (rows) => menu('Highlights on YouTube', rows), ask: confirm, here: () => current() === at }, does);
+}
+export const hlRow = (g) => { if (!hasHighlights(g)) return null; const m = highlightsRow(g); return { label: m.label, icon: m.icon, run: () => highlights(g, m.does) }; };
 // 'Sun 25 Oct' for the evening a game belongs to (the night rule: before 06:00 is the evening before).
 export const dayDate = (t) => new Date(t - 6 * 3600e3).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
 const gameOf = (id) => gameById(id) || unseenFor().find((g) => g.id === id) || knownGames().find((g) => g.id === id);
@@ -19,13 +26,13 @@ export function revealIds(ids, then) {
   if (!list.length) { then?.(); return; }
   if (list.length === 1 && !all) {
     const g = gameOf(list[0]);
-    confirm({ title: `Reveal ${g ? gameName(g) : 'this game'}?`, text: 'Its score, record and stories show on this iPhone from now on.', no: 'Keep it hidden', yes: 'Reveal', onYes: () => { markSeen(list[0]); then?.(); } });
+    confirm({ title: `Reveal ${g ? gameName(g) : 'this game'}?`, text: revealText(), no: 'Keep hidden', yes: 'Reveal', risky: true, onYes: () => { markSeen(list[0]); then?.(); } });
     return;
   }
-  confirm({ title: `Reveal ${list.length} results?`, text: all ? 'Every score, record and story up to now shows.' : 'Their scores, records and stories show.', no: 'Keep them hidden', yes: 'Reveal', onYes: () => { if (all) revealAll(); else markSeenMany(list); then?.(); } });
+  confirm({ title: `Reveal ${list.length} results?`, text: all ? 'Every score, record and story up to now shows.' : revealText(true), no: 'Keep hidden', yes: 'Reveal', risky: true, onYes: () => { if (all) revealAll(); else markSeenMany(list); then?.(); } });
 }
 // A Reveal button naming its game (never the first button of a card).
-export const revealBtn = (games, cls = 'ghost sm') => (games?.length ? `<button class="${cls} nb-rv" data-reveal="${esc(games.map((g) => g.id).join(','))}">${ic('eyeOff')}<span class="ellipsis">${games.length === 1 ? `Reveal ${esc(gameName(games[0]))}` : `Reveal ${games.length} results`}</span></button>` : '');
+export const revealBtn = (games, cls = 'ghost sm') => (games?.length ? `<button class="${cls} nb-rv" data-reveal="${esc(games.map((g) => g.id).join(','))}"><span class="ellipsis">${games.length === 1 ? `Reveal ${esc(gameName(games[0]))}` : `Reveal ${games.length} results`}</span></button>` : '');
 // Taps on [data-reveal] inside root: the confirm, then redraw.
 export function onReveal(root, redraw) {
   root.addEventListener('click', (e) => {

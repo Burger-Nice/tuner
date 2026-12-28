@@ -1,7 +1,10 @@
 // Search (SPEC 3.6): our own field at the top, autofocused, the phone's keyboard; results in sections as on the TV:
 // channels (by number or name), games (by team), films and series from the add-ons' search catalogs.
 import { hm } from '../tv/js/util.js';
-import { on } from '../tv/js/state.js';
+import { on, emit } from '../tv/js/state.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
+import { anyStreamAddon } from '../tv/js/imdb.js';
+import { filmsSheet, teamGrid } from './starter.js';
 import { ensure, searchAll } from '../tv/js/catalog.js';
 import { guideNow, onNow } from '../tv/js/guide.js';
 import { nba } from '../tv/js/games.js';
@@ -30,10 +33,16 @@ function askAddons() {
     drawRes();
   }, 450);
 }
+// Without a provider or an add-on: what brings them, never "check the spelling"
+function missing() {
+  if (!noProvider()) return '';
+  const films = anyStreamAddon();
+  return `<div class="state sr-miss"><b>${films ? 'Channels need an IPTV provider' : WORDS.searchNone[0]}</b><p>${films ? 'Teams, films and series are here already.' : WORDS.searchText}</p><div class="st-btns">${films ? '' : `<button class="ghost" data-act="films">${WORDS.setFilms}</button>`}<button class="ghost" data-act="addprov">${WORDS.add}</button></div></div>${q.trim() ? '' : teamGrid()}`;
+}
 function drawRes() {
   const box = el?.querySelector('.sr-res');
   if (!box) return;
-  if (!q.trim()) { box.innerHTML = '<div class="note">A channel, a number, a team, a film or a series.</div>'; return; }
+  if (!q.trim()) { box.innerHTML = missing() || '<div class="note">A channel, a number, a team, a film or a series.</div>'; return; }
   const r = searchAll(q, 40);
   chans = r.live.slice(0, 12);
   const n = q.trim().toLowerCase();
@@ -44,15 +53,20 @@ function drawRes() {
   box.innerHTML = `${gs.length ? `<div class="sr-sec"><div class="sec-h">Games</div><div class="nb-grid">${gs.map((g) => gameCard(g)).join('')}</div></div>` : ''}
     ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div>${ch}</div>` : ''}
     ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Films and series</div>${ti}${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
-    ${!gs.length && !ch && !ti && !ads?.asking ? '<div class="state"><b>Nothing found</b><p>Try another spelling or part of the name.</p></div>' : ''}`;
+    ${!gs.length && !ch && !ti && !ads?.asking ? `<div class="state"><b>Nothing found</b><p>${noProvider() && !anyStreamAddon() ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}` : ''}`;
 }
 export default {
   name: 'search', tab: true,
   mount(root) {
     el = root;
-    root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="Channels, games, films, series" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"></div><div class="sr-res"></div>`;
+    root.innerHTML = `<div class="ph-top"><h1>Search</h1></div><div class="sr-field">${ic('search')}<input id="sr-q" type="search" placeholder="${noProvider() ? (anyStreamAddon() ? 'Teams, films, series' : WORDS.searchNone[1]) : 'Channels, games, films, series'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off"></div><div class="sr-res"></div>`;
     root.querySelector('#sr-q').addEventListener('input', (e) => { q = e.target.value; askAddons(); drawRes(); });
     root.addEventListener('click', (e) => {
+      const ms = e.target.closest('[data-act]')?.dataset.act;
+      if (ms === 'films') return filmsSheet(drawRes);
+      if (ms === 'addprov') return emit('add-provider');
+      const tm = e.target.closest('[data-team]');
+      if (tm) return push('team', { abbr: tm.dataset.team });
       const c = e.target.closest('[data-ch]');
       if (c) { const ch = chans[+c.dataset.ch]; if (ch) playLive(ch, chans, 'All channels'); return; }
       const t = e.target.closest('[data-t]');

@@ -46,7 +46,7 @@ module.exports = async (ctx) => {
   await shot('nba-hub-yesterday');
   await hold();
   console.log('card menu:', await menu());
-  ok('card menu: Watch from tip-off first, Reveal last', /^Watch from tip-off \(focused\).*Reveal Grizzlies at Jazz$/.test(await menu()));
+  ok('card menu: Watch from tip-off first, Reveal last', /^Watch from tip-off \(focused\).*Reveal score$/.test(await menu()));
   await shot('nba-card-menu-replay');
   await key('Escape', 1, 400);
   // ---------- the game page ----------
