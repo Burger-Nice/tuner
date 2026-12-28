@@ -19,13 +19,13 @@ import { openPerson, personCard } from './person.js';
 import { initials } from '../tv/js/people.js';
 import * as F from '../tv/js/findpeople.js';
 
-let el, q = '', ads = null, adT = 0, chans = [], titles = [], gs = [], faces = [], stand = { q: '', at: '', done: false }, late = 0, all = '', enter = 0, seen = { q: '', at: 0 };   // (seen: since when the films stand there for this text)
+let el, q = '', ads = null, adT = 0, chans = [], titles = [], gs = [], faces = [], stand = { q: '', at: '', done: false }, late = 0, all = '', enter = 0, seen = { q: '', at: 0 }, looked = '';   // (seen: since when the films stand there for this text)
 const PC = !!window.tuner;
 // What he opened from here, the latest first, so that he needn't type it again (on this device only)
 const opened = () => store.get(scoped('searchOpened'), []);
 const keep = (x) => store.set(scoped('searchOpened'), [x, ...opened().filter((o) => o.key !== x.key)].slice(0, 8));
-const openWho = (x) => { keep({ who: true, key: `h${x.tmdb || x.name}`, ...F.toPerson(x), job: x.job, known: x.known }); openPerson(F.toPerson(x)); };
-const openFilm = (m) => { keep({ key: m.id, id: m.id, type: m.type, name: m.name, poster: m.poster, year: m.year, releaseInfo: m.releaseInfo }); openTitle({ kind: m.type === 'series' ? 'series' : 'movie', id: m.id, imdb: /^tt/.test(m.id) ? m.id : '', name: m.name, poster: m.poster, year: +m.year || 0 }); };
+export const openWho = (x) => { keep({ who: true, key: `h${x.tmdb || x.name}`, ...F.toPerson(x), job: x.job, known: x.known }); openPerson(F.toPerson(x)); };
+export const openFilm = (m) => { keep({ key: m.id, id: m.id, type: m.type, name: m.name, poster: m.poster, year: m.year, releaseInfo: m.releaseInfo }); openTitle({ kind: m.type === 'series' ? 'series' : 'movie', id: m.id, imdb: /^tt/.test(m.id) ? m.id : '', name: m.name, poster: m.poster, year: +m.year || 0 }); };
 const people = F.finder(() => { late = Date.now() + 1000; setTimeout(() => { if (!stand.done) drawRes(); }, 1050); drawRes(); });
 function askAddons() {
   clearTimeout(adT);
@@ -53,7 +53,7 @@ function missing() {
 // Actors and directors: when it is them he means, the best known as the top result with the others under it; else a few as rows,
 // more as a row of faces. Where they stand is settled once for each search, when the films have answered too (or haven't for a
 // second), so they never move under his finger; while he types on they stay put. Those who come when he has been looking at films
-// for a second don't push them down: a button beside the films' heading says they are here.
+// for a second don't push them down: the line kept over the films says who they are, and shows them.
 const faceOf = (p) => `<span class="sr-ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ''}</span>`;
 const sub = (m) => `${m.type === 'series' ? 'Series' : 'Movie'}${m.year || m.releaseInfo ? ` · ${esc(m.releaseInfo || m.year)}` : ''}`;
 const filmOf = (m, at) => `<button class="sr-row" data-id="${esc(m.id)}" ${at}><span class="tile" style="width:40px;height:60px;border-radius:6px">${m.poster ? `<img src="${esc(m.poster)}" alt="" style="object-fit:cover;padding:0" loading="lazy">` : ''}</span><span class="col"><b>${esc(m.name)}</b><small>${sub(m)}</small></span></button>`;
@@ -62,7 +62,7 @@ let pop = null;
 function popular() {
   if (noProvider() && !anyStreamAddon()) return '';
   if (!pop) { pop = []; cinemeta('movie', 'top').then((l) => { pop = l.filter((x) => x.poster).slice(0, 20); if (!q.trim() && pop.length) drawRes(); }).catch(() => { pop = null; }); }
-  return pop?.length ? `<div class="row sr-pop"><div class="sec-h">Popular movies</div><div class="cards">${pop.map((x, i) => posterCard(x, i).replace(/<span class="hv">.*<\/span><\/span>(?=<\/div>)/, '')).join('')}</div></div>` : '';
+  return pop?.length ? `<div class="row sr-pop"><div class="sec-h">Popular movies</div><div class="cards">${pop.map((x, i) => posterCard({ ...x, runtime: '' }, i).replace(/<span class="hv">.*<\/span><\/span>(?=<\/div>)/, '')).join('')}</div></div>` : '';
 }
 function recent() {
   const l = opened();
@@ -82,7 +82,7 @@ function whoRow(ppl, names) {
   const top = stand.at === 'first', one = !top && faces.length === 1 && faces[0].near && !names.length, from = top || one ? 1 : 0,   // (one: a misspelt name, one person it may be, nothing else found)
      rest = faces.slice(from), role = (p) => [p.job, p.known[0]].filter(Boolean).join('\n');
   // (more than a few: a row of faces on Windows, the first three on the phone; all of them as rows once he asks)
-  const few = rest.length <= 3, open = !few && all === s, fits = PC && (innerWidth - 80) / 200 >= rest.length;
+  const few = rest.length <= 3, open = !few && all === s, fits = PC && (innerWidth - 80) / 180 >= rest.length;
   const more = few || open || !PC ? `<div class="sr-g">${(few || open ? rest : rest.slice(0, 3)).map((p, i) => rowOf(p, i + from)).join('')}</div>${open && rest.length > (PC ? 18 : 8) ? '<div class="sr-less"><button class="ghost sm" data-act="all">Show fewer</button></div>' : ''}` : `<div class="cards pp-row">${rest.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i + from)).join('')}</div>`;
   return `<div class="row dt-who sr-who">${top || one ? `<div class="sec-h">${one ? F.title(faces) : 'Top result'}</div>${rowOf(faces[0], 0, true)}` : ''}${rest.length ? `<div class="sec-h">${F.title(faces, top)}${few ? '' : `<small>${rest.length}</small><span class="sp"></span>${fits ? '' : `<button class="more" data-act="all">${open ? 'Show fewer' : 'See all'}</button>`}`}</div>${more}` : ''}</div>`;
 }
@@ -91,7 +91,7 @@ function nothing(ppl) {
   if (F.fold(q).length < F.MIN && /\D/.test(q.trim())) return `<div class="note">Type a few more letters.</div>${missing()}`;   // (films and people are looked up from three)
   const why = F.trouble(ppl), bare = noProvider() && !anyStreamAddon();
   if (F.fold(q).length >= F.MIN && (why === 'failed' || (why === 'key' && !bare))) { const [b, t, btn] = F.why(q.trim(), ppl, true); return `<div class="state"><b>${esc(b)}</b><p>${esc(t)}</p><div class="st-btns"><button class="pill noicon" data-act="${why === 'failed' ? 'askppl' : 'addkey'}">${btn}</button></div></div>${missing()}`; }
-  return `<div class="state"><b>Nothing found for “${esc(F.short(q.trim()))}”</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}${PC ? '' : popular()}`;
+  return `<div class="state"><b>Nothing found for “${esc(F.short(q.trim()))}”</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}${popular()}`;
 }
 function drawRes() {
   const box = el?.querySelector('.sr-res');
@@ -117,12 +117,18 @@ function drawRes() {
   const ti = titles.map((m, i) => (i === ti0 ? '' : filmOf(m, `data-t="${i}"`))).join('');
   const games = gs.length ? `<div class="sr-sec"><div class="sec-h">Games</div><div class="nb-grid">${gs.map((g) => gameCard(g)).join('')}</div></div>` : '';
   if (ti && seen.q !== q.trim()) seen = { q: q.trim(), at: Date.now() };
-  const tell = stand.at === 'late' && faces.length ? `${PC ? '' : '<span class="sp"></span>'}<button class="more sr-late" data-act="late">${faceOf(faces[0])}<span class="ellipsis">${esc(PC || faces.length === 1 ? F.summary(faces) : `${faces.length} people`)}</span>${ic('chevD')}</button>` : ti && ppl.asking && !ppl.failed && !faces.length ? `${PC ? '' : '<span class="sp"></span>'}<small>Looking for actors…</small>` : '';
+  // One line over the films while the people are on their way, always as high: who they are when they come late, or why nobody does
+  if (ti && !at && ppl.asking) looked = q.trim();
+  const slot = (h, act) => `<${act ? `button data-act="${act}"` : 'div'} class="sr-slot">${h}</${act ? 'button' : 'div'}>`;
+  const line = who || !(ti || gs.length || ch || best) ? '' : stand.at === 'late' && faces.length ? slot(`${faceOf(faces[0])}<b class="ellipsis">${esc(faces[0].name)}</b><small>${esc(faces.length > 1 ? `and ${faces.length - 1} more` : faces[0].job || '')}</small>${ic('chevD')}`, 'late')
+    : note ? slot(`<span>${note[0]}</span>${ppl.asking ? '' : `<button class="ghost sm" data-act="${ppl.failed ? 'askppl' : 'addkey'}">${note[1]}</button>`}`)
+    : ti && ppl.asking ? slot('<span class="spin"></span><span>Looking for actors and directors…</span>')
+    : ti && looked === q.trim() && !faces.length && ppl.doneAt - seen.at > 1000 ? slot('<span>No actors or directors by that name.</span>') : '';
   box.innerHTML = `${live ? '' : best}${at === 'first' ? who : ''}${games}${live ? best : ''}
     ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div><div class="sr-g">${ch}</div></div>` : ''}
     ${at === 'mid' ? who : ''}
-    ${note && !who && (gs.length || ch || ti || best) ? `<div class="note sr-note">${note[0]}${ppl.asking ? '' : `<button class="ghost sm" data-act="${ppl.failed ? 'askppl' : 'addkey'}">${note[1]}</button>`}</div>` : ''}
-    ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Movies and series${tell}</div><div class="sr-g">${ti}</div>${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
+    ${line}
+    ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Movies and series</div><div class="sr-g">${ti}</div>${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
     ${at === 'last' ? who : ''}
     ${!gs.length && !ch && !ti && !best && !at && !ads?.asking && (wait || (ppl.asking && !ppl.failed)) ? '<div class="note">Looking…</div>' : ''}
     ${!gs.length && !ch && !ti && !best && !faces.length && !wait && (!ppl.asking || ppl.failed) ? nothing(ppl) : ''}`;
@@ -137,7 +143,7 @@ function openFirst() {
   const s = q.trim(), ppl = people.now(q, ads?.items);
   if (Date.now() < enter && (ppl.asking || (s.length >= 3 && (ads?.q !== s || ads.asking)))) return;
   enter = 0;
-  el.querySelector('.sr-res')?.querySelector(HIT)?.click();
+  [...el.querySelectorAll(`.sr-res :is(${HIT})`)].find((b) => !b.closest('.sr-pop'))?.click();   // (never what is only popular)
 }
 export default {
   name: 'search', tab: true,

@@ -94,7 +94,6 @@ export const line = (p, room) => [p.job, titles(p, room)].filter(Boolean).join('
 /** The people in a few words, for where there is only one line: "Ida Holt and 3 more" when one stands out, else how many */
 /** The heading over them. more: the best one stands over it already */
 export const title = (l, more) => (l[0]?.near ? 'Did you mean' : more ? 'More actors and directors' : 'Actors and directors');
-export const summary = (l) => (l.length === 1 ? l[0].name : `${l[0].name} and ${l.length - 1} more`);
 export const toPerson = (p) => ({ tmdb: p.tmdb, name: p.name, photo: p.photo });
 async function ask(q) {
   const page = (n) => TM.get('/search/person', { query: q, include_adult: false, language: 'en-US', page: n }, { ttl: DAY });
@@ -113,7 +112,7 @@ export function finder(changed, rest = 450) {
     const mine = st = { q, list: st.list.filter((p) => matches(q, p.name)).map((p) => ({ ...p, near: false })), asking: true, failed: again && st.failed, again };   // (while the next answer comes, those of the last one that still fit)
     const go = async () => {
       try { mine.list = await ask(q); mine.failed = false; } catch { mine.failed = true; }
-      mine.asking = false;
+      mine.asking = false; mine.doneAt = Date.now();
       if (st === mine) changed();
     };
     clearTimeout(t); t = setTimeout(go, rest);

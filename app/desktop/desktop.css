@@ -2008,12 +2008,17 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .sr-who .sec-h, .sr-pop .sec-h { font: 700 20px/26px var(--a-font-display); margin: 0 0 12px; padding: 0; }
 .sr-who > * + .sec-h { margin-top: 26px; }
 .sr-who .cards, .sr-pop .cards { margin: -6px calc(-1 * var(--gx)) 0; padding: 6px var(--gx); scroll-padding-left: var(--gx); }
-.sr-who .pp { width: 184px; } .sr-who .pp-row { gap: 16px; }
+.sr-who .pp { width: 164px; } .sr-who .pp-row { gap: 16px; }
 .sr-who:hover:not(.at-z) .cards, .sr-pop:hover:not(.at-z) .cards { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent calc(100% - 16px)); mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent calc(100% - 16px)); }
 .sr-who .pp small { white-space: pre; } .sr-who .pp small.ld { color: var(--a-text-3); }
 .sr-who .ra.l, .sr-pop .ra.l { left: calc(6px - var(--gx)); } .sr-who .ra.r, .sr-pop .ra.r { right: calc(12px - var(--gx)); }
 .sr-sec .sec-h { padding: 0; }
-.sr-row { margin-left: -10px; } .sr-res .note { margin-left: 0; } .sr-note { margin-top: 22px; display: flex; align-items: center; gap: 14px; }
+.sr-row { margin-left: -10px; } .sr-res .note { margin-left: 0; }
+/* the line over the films: who is on their way, who came late, or why nobody did; always as high, so the films never move */
+.sr-slot { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: max-content; max-width: 100%; height: 48px; margin-top: 20px; color: var(--a-text-2); font: 500 15px/20px var(--a-font-text); }
+.sr-slot .spin { width: 18px; height: 18px; border-width: 2px; flex: none; }
+button.sr-slot { padding: 0 16px 0 6px; border: 0; border-radius: 12px; background: var(--a-surface-1); box-shadow: inset 0 0 0 1px var(--a-border); cursor: pointer; } button.sr-slot:hover { background: var(--a-surface-2); }
+.sr-slot .sr-ph { width: 36px; height: 36px; margin: 0; } .sr-slot .sr-ph i { font-size: 13px; } .sr-slot b { color: var(--a-text-1); font-weight: 600; } .sr-slot small { margin-left: -6px; font: inherit; color: var(--a-text-2); } .sr-slot > svg { width: 16px; height: 16px; flex: none; }
 .sr-who .sec-h small { font: 500 14px/20px var(--a-font-text); color: var(--a-text-3); }
 .sr-res .state { margin-left: 0; margin-right: 0; max-width: 760px; } .sr-res .state p { text-wrap: balance; }
 .sr-ph { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0 -4px 0 0; border-radius: 50%; overflow: hidden; background: var(--a-surface-3); }   /* (the names in one line with the films') */
@@ -2033,10 +2038,7 @@ html.kb .sr-field input:focus-visible { box-shadow: none !important; }   /* (the
 .sr-row.sr-top.sr-film .tile { width: 70px !important; height: 104px !important; }
 .sr-field input::-webkit-search-cancel-button { display: none; }
 .sr-x { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: -4px; border-radius: 50%; color: var(--a-text-2); cursor: pointer; } .sr-x svg { width: 18px; height: 18px; color: inherit; } .sr-x::after { content: ""; position: absolute; inset: -8px; } #sr-q:placeholder-shown ~ .sr-x { display: none; }
-.sr-note { color: var(--a-text-2); text-wrap: balance; }
 .sr-x:hover { background: var(--a-surface-3); color: var(--a-text-1); }
-.sr-late .sr-ph { width: 24px; height: 24px; margin: 0; } .sr-late .sr-ph i { font-size: 10px; } .sr-late > svg { width: 14px; height: 14px; margin-left: -2px; }
-.sr-res .sec-h .more.sr-late { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 4px; margin: -4px 0; background: var(--a-surface-2); color: var(--a-text-1); }
 .pal-sep { height: 1px; margin: 8px 14px; background: var(--a-border); }
 .pal-foot .off { opacity: .35; }
 .pal-r .who { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--a-surface-3); }
