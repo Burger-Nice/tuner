@@ -308,7 +308,7 @@ ol.sf-steps li.on{font-size:21px;line-height:29px}
 .sf-bang{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#FF8F8F;color:#14101F;font:800 17px/24px var(--a-font-text)}
 .sf-steps li b{color:inherit}
 .sf-steps li.did::marker{content:'✓  ';color:var(--a-pink)}
-.sf-by{margin-top:10px;font:500 16px/22px var(--a-font-text);color:var(--a-text-2)}
+.sf-by{margin-top:10px;font:500 20px/27px var(--a-font-text);color:var(--a-text-2)}
 .sf-by b{color:var(--a-text-1);font-weight:650;white-space:nowrap}
 .sf-by .sf-c{display:block;margin-top:2px}
 .sf-by .sf-c b{margin-left:4px}
@@ -321,6 +321,8 @@ ol.sf-steps li.on{font-size:21px;line-height:29px}
 .sf-sub{font:500 15px/20px var(--a-font-text);color:var(--a-text-2)}
 .sf-tv{left:654px;top:112px;width:220px;height:126px;box-sizing:border-box;border-radius:10px;border:4px solid var(--a-text-3);background:var(--a-bg-0);box-shadow:-34px 0 60px -6px var(--one),34px 0 60px -6px var(--two),0 -14px 50px -8px var(--one),0 14px 50px -8px var(--two)}
 .sf-tv.off{box-shadow:none}
+.sf-ask.sf-next{margin:22px 0 4px}
+.sf-note{margin-top:14px;padding-left:14px;border-left:3px solid var(--a-pink);font:500 18px/26px var(--a-font-text);color:var(--a-text-1)}
 .sf-gone{margin-top:4px;padding-left:32px;font:500 18px/26px var(--a-font-text);color:var(--a-text-2)}
 li .sf-gone{padding-left:0}
 .sf-gone b{color:var(--a-text-1);font-weight:650}

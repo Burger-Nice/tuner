@@ -165,7 +165,7 @@ function body() {
       ${row('team', 'Your team', more(t ? `${t.city} ${t.name}` : 'None'))}
       ${row('shield', 'Spoiler shield', more(mode), 'Hides scores, leaders, records and finals everywhere until you reveal them')}
       ${row('bug', 'Score on picture', toggle(!!s.scoreBug), 'A small score in the corner while you watch a game')}
-      ${canFlash() ? row('flash', 'When your team scores', more(FLASH[flashMode()]), 'Flash in your team\'s colours as the picture shows the basket') : ''}
+      ${canFlash() ? row('flash', 'When your team scores', more(FLASH[flashMode()]), 'Flash in your team’s colours as the picture shows the basket') : ''}
       ${canFlash() && flashMode() !== 'off' ? row('flashtry', 'Try the flash', more('Flash'), 'A three-pointer: three pulses') : ''}
       ${row('delays', 'Score delay', more('Per channel'), esc(named || 'Set in the player: ◀ then Sync score. New channels start at 60 s'))}
       ${row('replays', 'Replays play', more(REPLAYS[s.replaysPlay || 'channel'][0]), 'What Watch from tip-off plays. Hold OK on it lists every source')}

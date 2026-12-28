@@ -25,6 +25,7 @@ module.exports = async ({ p, shot, key, log }) => {
   ok('off to start with, nothing to try', (await val()) === 'Off' && !(await ev(() => document.querySelector('[data-act="flashtry"]'))));
   const pick = async (n) => { await ev(() => document.querySelector('[data-screen="account"] [data-act="flash"]').focus()); await key('Enter'); await p.waitForTimeout(500); await ev((v) => document.querySelector(`.ov [data-v="${v}"]`).focus(), n); };
   await pick('lights'); await shot('menu');
+  const glow = async () => { await ev(() => document.querySelector('.ad-full [data-act="glow"]').focus()); await key('Enter'); };
   const line = () => ev(() => document.querySelector('.ad-wait b')?.textContent || '');
   const tell = async (type) => { await ev((t) => window.__tell({ type: t }), type); await p.waitForTimeout(300); };
   await key('Enter'); await p.waitForTimeout(700); await log('phone sheet'); await shot('phone');
@@ -33,16 +34,18 @@ module.exports = async ({ p, shot, key, log }) => {
   await tell('locked'); await shot('phone-locked'); ok('a new page code after too many wrong ones', (await ev(() => document.querySelector('.ad-full').textContent)).includes('type the new page code'));
   await tell('here'); await shot('phone-here'); ok('the phone is here', (await line()) === 'Waiting for your tap');
   await tell('asked'); await shot('phone-asked'); ok('the numbers are up', (await line()) === 'Waiting for the four numbers');
-  await key('Enter'); await p.waitForTimeout(400); await shot('phone-stop');
-  ok('an OK while the numbers are up asks first', (await val()) !== 'Edge glow' && await ev(() => !!document.querySelector('.ov [data-act="yes"]') && !!document.querySelector('.ad-full')));
+  await key('Enter'); await p.waitForTimeout(300); await shot('phone-help');
+  ok('an OK by habit shows help and stops nothing', (await ev(() => document.querySelector('.sf-note')?.textContent || '')).includes('Unplug the TV') && !(await ev(() => document.querySelector('.ov [data-act="yes"]'))));
+  await glow(); await p.waitForTimeout(400); await shot('phone-stop');
+  ok('the glow while the numbers are up asks first', (await val()) !== 'Edge glow' && await ev(() => !!document.querySelector('.ov [data-act="yes"]') && !!document.querySelector('.ad-full')));
   await key('Escape'); await p.waitForTimeout(300); await key('Escape'); await p.waitForTimeout(400); await shot('phone-back');
   ok('Back asks first too', (await ev(() => document.querySelector('.ov [data-act="yes"]')?.textContent)) === 'Stop' && await ev(() => !!document.querySelector('.ad-full')));
   await key('Enter'); await p.waitForTimeout(300); ok('Keep connecting keeps the setup', (await line()) === 'Waiting for the four numbers' && !(await ev(() => document.querySelector('.ov [data-act="yes"]'))));
-  await key('Enter'); await p.waitForTimeout(400);   // (asked again: connecting meanwhile closes the question too)
+  await glow(); await p.waitForTimeout(400);   // (asked again: connecting meanwhile closes the question too)
   await tell('paired'); await p.waitForTimeout(500);
   await shot('phone-connected');
   ok('says the lights flashed once they have', (await ev(() => document.querySelector('.ad-full').textContent)).includes('flash three times?'));
-  ok('connected: says so, and flashed', (await line()) === 'Score flashes are on' && await ev(() => window.__asked.at(-1).what === 'flash'));
+  ok('connected: says so, and flashed', (await line()) === 'Almost ready' && await ev(() => window.__asked.at(-1).what === 'flash'));
   await key('ArrowLeft'); await key('Enter'); await p.waitForTimeout(300); await shot('phone-still-dark');
   ok('No flash: what to do, the edge glow offered, Flash again in focus', await ev(() => document.querySelector('.ad-full').textContent.includes('No flash behind the TV?') && !!document.querySelector('.ad-full [data-act="glow"]') && document.activeElement.dataset.act === 'again'));
   await ev(() => { window.__dark = 1; }); await key('Enter'); await p.waitForTimeout(400);
@@ -70,7 +73,7 @@ module.exports = async ({ p, shot, key, log }) => {
   ok('connected with every event missed: found too', (await val()) === 'Ambilight' && !(await ev(() => document.querySelector('.ad-full'))));
   // a question stays while the phone only reloads, and goes when it moves on
   await ev(() => { window.__tv = 'pair'; }); await pick('lights'); await key('Enter'); await p.waitForTimeout(500); await tell('here');
-  await key('Enter'); await p.waitForTimeout(400); await tell('here');
+  await glow(); await p.waitForTimeout(400); await tell('here');
   const asks = () => ev(() => !!document.querySelector('.ov [data-act="yes"]'));
   const kept = await asks(); await tell('asked');
   ok('the question stays through a reload, and goes when the phone moves on', kept && !(await asks()));
@@ -81,7 +84,7 @@ module.exports = async ({ p, shot, key, log }) => {
   await key('Enter'); await p.waitForTimeout(200); ok('the TV’s network settings', await ev(() => window.__net === 1));
   await ev(() => { window.__noNet = false; dispatchEvent(new Event('focus')); }); await p.waitForTimeout(500);
   ok('coming back opens it once the TV is back on the network', (await line()) === 'Waiting for your phone' && await ev(() => !!document.querySelector('.qrbox svg')));
-  await key('Enter'); await p.waitForTimeout(500); await key('ArrowRight'); await key('Enter'); await p.waitForTimeout(500);
+  await glow(); await p.waitForTimeout(500); await key('ArrowRight'); await key('Enter'); await p.waitForTimeout(500);
   ok('the glow from the phone sheet', (await val()) === 'Edge glow' && !(await ev(() => document.querySelector('.ad-full'))));
   await ev(() => { window.__tv = 'none'; });
   await pick('lights'); await key('Enter'); await p.waitForTimeout(700); await shot('no-lights');

@@ -26,7 +26,7 @@ button:active{transform:scale(.98);filter:brightness(.88)}
 button:focus-visible{outline:3px solid var(--t1);outline-offset:3px}
 h1:focus{outline:none}
 input[aria-invalid=true]{border-color:#FF8F8F}
-#p.wait{opacity:.6}
+#p.wait{border-color:var(--line)}
 input[aria-invalid=true]:focus{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--t1)}
 .tick{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--grad);margin:12px 0 18px}
 .err:empty{display:none}
@@ -68,8 +68,8 @@ input::placeholder{color:var(--line);opacity:1}
 </section>
 
 <section id="lights" hidden>
-  <h1 tabindex="-1">Connect Ambilight</h1>
-  <p>Your TV will show four numbers to type here.<br><b>Pressing Back on the remote cancels them.</b></p>
+  <h1 tabindex="-1" id="lt">Connect Ambilight</h1>
+  <p id="lp">Your TV will show four numbers to type here.<br><b>Pressing Back on the remote cancels them.</b></p>
   <div class="err" id="le" role="alert"></div>
   <button id="lb">Show the numbers on the TV</button>
   <p class="pn" id="lh">Keep your phone on your home Wi-Fi.</p>
@@ -88,7 +88,7 @@ input::placeholder{color:var(--line);opacity:1}
 <section id="lit" hidden>
   <div class="tick" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14101F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <h1 tabindex="-1">Connected</h1>
-  <p>The lights behind your TV should flash three times. If they don’t, choose <b>No flash</b> on the TV.</p>
+  <p>The lights behind your TV should flash three times. If they don’t, choose <b>No, they didn’t</b> on the TV.</p>
   <p class="pn">You can close this page. You normally do this only once.</p>
 </section>
 </main>
@@ -144,12 +144,12 @@ input::placeholder{color:var(--line);opacity:1}
   $('u').onkeydown = function (e) { if (e.key === 'Enter') $('ub').onclick(); };
   // the lights: ask the TV for its numbers, then send them while they are still on its screen
   // (no state: this page's own words, or a closed screen's)
-  function why(j) { return j.state === 'none' ? 'The TV’s lights didn’t answer. Try again, or choose Use edge glow on the TV.' : j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }
+  function why(j) { return j.state === 'none' ? 'The TV’s lights didn’t answer. Try again, or choose Use edge glow instead on the TV.' : j.state ? j.error.replace(/'/g, '’') + '. Try again.' : j.error || 'The TV didn’t answer. Try again.'; }
   var waiting = false, fails = 0;
   var slow = 0;
   function busy(text) { clearTimeout(slow); waiting = !!text; $('p').className = text === 'Connecting…' ? 'pin wait' : 'pin'; $('pe').setAttribute('role', waiting ? 'status' : 'alert');
     if (waiting) slow = setTimeout(function () { $('pe').textContent = 'Still trying. Leave the TV as it is.'; }, 5000);
-    $('pm').hidden = waiting; $('ps').hidden = !!text; $('pb').textContent = text === 'Connecting…' ? 'Leave the TV as it is.' : 'Pressing Back on the remote cancels them.'; $('ph').textContent = text === 'Connecting…' ? 'Checking the numbers' : 'Type the four numbers here'; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text; $('pt').textContent = text === 'Asking the TV…' ? 'Your TV is getting them ready.' : text === 'Connecting…' ? 'This takes a few seconds.' : 'They’re on your TV now.'; $('pn').className = 'two'; }
+    $('pm').hidden = waiting; $('ps').hidden = !!text; $('pb').textContent = text === 'Connecting…' ? 'Leave the TV as it is.' : 'Pressing Back on the remote cancels them.'; $('ph').textContent = text === 'Connecting…' ? 'Checking the numbers' : 'Type the four numbers here'; $('pe').className = waiting ? 'err busy' : 'err'; $('pe').textContent = text === 'Connecting…' ? 'Asking the TV…' : text; $('pt').textContent = text === 'Asking the TV…' ? 'Your TV is getting them ready.' : text === 'Connecting…' ? 'This can take a few seconds.' : 'They’re on your TV now.'; $('pn').className = 'two'; }
   // (the number field is up and focused within the tap itself: an iPhone opens its keyboard only then)
   function ask() {
     if (waiting) return;
@@ -157,7 +157,7 @@ input::placeholder{color:var(--line);opacity:1}
     post('/' + token + '/pair', {}).then(function (j) {
       busy('');
       if (j.ok) { if ($('p').value.length === 4) pin(); return; }
-      show('lights'); $('lb').textContent = 'Try again'; $('lh').hidden = true; $('le').textContent = why(j) + (++fails > 1 && j.state ? ' Still nothing? Unplug the TV for a minute first.' : '');
+      show('lights'); $('lt').textContent = 'No numbers yet'; $('lp').hidden = true; $('lb').textContent = 'Try again'; $('lh').hidden = true; $('le').textContent = why(j) + (++fails > 1 && j.state ? ' Still nothing? Unplug the TV for a minute first.' : '');
     });
   }
   $('lb').onclick = $('pn').onclick = function () { $('le').textContent = ''; ask(); };
