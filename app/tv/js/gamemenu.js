@@ -2,6 +2,7 @@
 // With a replay (catch-up 5.4): Watch from tip-off first (a live game: Watch live, then From tip-off), the teams' pages,
 // the game, and Reveal last for a hidden game; the 292 px menu placed below, above or beside the card.
 // (Moved here from nba/hub.js so any look's screens can open it.)
+import { noProvider, watchWord } from './noprov.js';
 import { ic } from './util.js';
 import { show } from './games.js';
 import { playGame } from './player.js';
@@ -35,7 +36,7 @@ export function gameMenu(card, g) {
     return contextMenu(card, rows.map((r) => ({ ...r, lead: undefined, icon: r.icon || 'chevR' })), { title: gameName(g), scrim: true });
   }
   if (g.state === 'in') {
-    rows.unshift({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
+    rows.unshift({ icon: noProvider() ? 'plus' : 'play', label: watchWord(), run: () => playGame(g) }, { icon: 'tipoff', label: 'From tip-off', run: () => watchFromTipoff(g) });
   } else rows.unshift({ icon: 'play', label: 'Watch from tip-off', run: () => watchFromTipoff(g) });
   if (show(g).hidden) rows.push({ lead: `${ic('eye', 'xs')}`, label: 'Reveal score', run: () => revealIt({ dataset: { g: g.id }, hasAttribute: () => true }) });
   return contextMenu(card, rows, { cls: 'cu-w', title: gameName(g), scrim: true });

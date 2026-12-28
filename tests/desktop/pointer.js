@@ -104,7 +104,7 @@ app.whenReady().then(async () => {
     win.setBounds({ x: 0, y: 0, width: 1000, height: 680 }); win.show(); win.focus();
     await ev(`for (const [k, v] of Object.entries({ nbaBase: '${H}/espn', nbaWebBase: '${H}/espnweb', nbaContentBase: '${H}/espncontent', cinemetaBase: '${H}/addon/cinemeta', stremioApi: '${H}/stremio-api', ratingsUrl: '${H}/ratings.json', tmdbBase: '${H}/tmdb/3', tmdbImg: '${H}/tmdb-img' })) localStorage.setItem('tuner.' + k, JSON.stringify(v)); setTimeout(() => location.reload(), 50);`);
     await sleep(1500);
-    await wait("document.querySelector('[data-act=\"noacct\"]')"); await ev("document.querySelector('[data-act=\"noacct\"]').click()");
+    await wait("document.querySelector('[data-act=\"noacct\"]')"); await ev("localStorage.setItem('tuner.settings', JSON.stringify({ nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 })); document.querySelector('[data-act=\"noacct\"]').click(); document.querySelector('[data-act=\"hubtv\"]').click()");
     await wait("document.querySelector('#siServer')");
     await ev(`for (const [k, v] of [['siServer', '${H}'], ['siUser', 'demo'], ['siPass', 'demo']]) { const i = document.getElementById(k); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } document.getElementById('siGo').click();`);
     await wait("document.querySelector('[data-act=\"done\"]')"); await ev("document.querySelector('[data-act=\"done\"]').click()");

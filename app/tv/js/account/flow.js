@@ -6,6 +6,7 @@ import * as M from './merge.js';
 import * as Y from './sync.js';
 import { switchTo, openAnother, accountFacts } from '../session.js';
 import { busy } from '../catalog.js';
+import { noProvider } from '../noprov.js';
 
 // ask(summary) -> Promise<'merge' | 'replace'>: the app's own question screen (02)
 export async function afterSignIn(ask) {
@@ -35,7 +36,7 @@ export function startLater(ms = 4000) { if (!acct.me()) return; if (!store.get(`
 // The account's facts for the verifying rows and Account (02's background, 03)
 export function accountLine() {
   const prov = S.accounts.filter((a) => a.pid).length, ads = ((x) => (Array.isArray(x) ? x.length : 0))(store.get(`u:${acct.me()?.id}:addons`, []));
-  const saved = S.accounts.filter((a) => a.pid).reduce((n, a) => n + Object.keys(store.get(`a:${a.id}:favs`, {})).length, 0);
+  const saved = S.accounts.filter((a) => a.pid).reduce((n, a) => n + Object.keys(store.get(`a:${a.id}:favs`, {})).length, Object.keys(store.get('x:favs', {})).length);
   const parts = [`${prov} provider${prov === 1 ? '' : 's'}`];
   if (store.get(`u:${acct.me()?.id}:stremio`, null)) parts.push('Stremio');
   if (store.get('tmdbKey', '')) parts.push('TMDB');
@@ -65,7 +66,7 @@ async function follow() {
     let to = null;
     if (added && added.id !== S.acc?.id) to = await switchTo(added, gone).then((d) => d && added, () => null);
     if (!to && !gone() && here && !sameLogin(here, S.acc)) to = await switchTo(here, gone).then((d) => d && here, () => null);
-    if (!to && !gone() && (!S.acc || (S.offline && accountFacts().ended))) to = await openAnother();
+    if (!to && !gone() && (!S.acc || noProvider() || (S.offline && accountFacts().ended))) to = await openAnother();
     if (to) emit('provider-switched', to);
   } finally { following = false; if (want) follow(); }
 }

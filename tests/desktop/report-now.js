@@ -17,7 +17,7 @@ const check = (name, ok, d = '') => { if (!ok) fails++; console.log(`${ok ? 'OK 
   await p.addInitScript({ path: path.join(__dirname, 'stub.js') });
   await p.addInitScript(() => { window.TUNER_TEST = 1; window.TUNER_REPORTS = { app: 'windows', release: '0.0.0-test', env: 'test', test: true, dsn: 'http://k@127.0.0.1:8791/1' }; });
   await p.goto(APP);
-  await p.waitForSelector('[data-act="noacct"]'); await p.click('[data-act="noacct"]');
+  await p.waitForSelector('[data-act="noacct"]'); await p.click('[data-act="noacct"]'); await p.click('[data-act="hubtv"]');
   await p.fill('#siServer', 'http://127.0.0.1:8899'); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo'); await p.click('#siGo');
   await p.waitForSelector('[data-act="done"]'); await p.click('[data-act="done"]'); await p.waitForTimeout(1500);
   await p.evaluate(() => window.__tunerTest.go('account')); await p.waitForTimeout(800);

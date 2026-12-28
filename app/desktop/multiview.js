@@ -4,7 +4,8 @@
 // + or by dragging a row (or a game card) onto an empty slot. The provider's stream limit caps the slots and the bar
 // says so. Leaving keeps the audio tile playing as the player (the same mpv: its host moves, no new stream).
 import { hm } from '../tv/js/util.js';
-import { on, favList, S } from '../tv/js/state.js';
+import { on, emit, favList, S } from '../tv/js/state.js';
+import { noProvider } from '../tv/js/noprov.js';
 import { catalog, searchAll } from '../tv/js/catalog.js';
 import { guideNow, onNow } from '../tv/js/guide.js';
 import { nba, show, bestChannel, findFeeds, isMine, gameById, gameOn } from '../tv/js/games.js';
@@ -26,6 +27,7 @@ const gname = (g) => `${g.away.name} at ${g.home.name}`;
 const chOf = (id) => catalog.live?.byId.get(String(id)) || catalog.live?.byId.get(+id) || null;
 
 export async function open() {
+  if (noProvider()) return emit('need-provider');
   if (openNow) { picker = true; draw(); return; }
   if (!S.acc) return;
   if (player.open() || player.miniState()) player.closePlayer();   // (the mini player too: its sound and its stream)
@@ -88,6 +90,7 @@ function placed(is, name) {
   return i >= 0;
 }
 export async function addGame(g, at = -1) {
+  if (noProvider()) return emit('need-provider');
   if (!openNow) await open();
   const here = () => placed((s) => s.g?.id === g.id, gname(g));
   if (here()) return;
@@ -104,6 +107,7 @@ export async function addGame(g, at = -1) {
   await tuneSlot(i, ch, g);
 }
 export async function addChannel(ch, at = -1) {
+  if (noProvider()) return emit('need-provider');
   if (!openNow) await open();
   if (placed((s) => s.ch && String(s.ch.id) === String(ch.id), cleanCh(ch.name))) return;
   const i = freeSlot(at);

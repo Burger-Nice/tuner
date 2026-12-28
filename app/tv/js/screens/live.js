@@ -1,6 +1,7 @@
 // Live guide: the Now panel, a ruler with the group chip and "Now", and six channel rows whose programmes sit by time
 // (656 px = 2.5 h from now). ◀▶ move along time, ▲▼ between channels, OK tunes the programme on now (or shows a later
 // one), hold OK favourites with an undo toast, CH± pages, digits jump. The group you pick is the player's zap ring.
+import { cardArt } from '../startart.js';
 import { $, esc, ic, dot, liveP, logo, hm, setHtml, patchList, dateText } from '../util.js';
 import { S, on, store, scoped, favList, toggleFav, isFav } from '../state.js';
 import { catalog, ensure, takeFresh } from '../catalog.js';
@@ -10,8 +11,11 @@ import { programmeView, reairOf, keptWords, NOT_KEPT, nightLabel } from '../catc
 import { playProgramme, programmeProgress, watchOnChannel } from '../replay.js';
 const knownGamesNear = (p) => knownGames().filter((g) => Math.abs(g.date - p.start) < 3 * 3600e3);
 import { playLive, watching } from '../player.js';
-import { current, mayFocus } from '../router.js';
+import { current, go, mayFocus } from '../router.js';
+import { noProvider, WORDS } from '../noprov.js';
 import { focus } from '../focus.js';
+import { anyPlayingAddon } from '../imdb.js';
+import { addWays } from './addons.js';
 import { openOverlay, toast, scrollList } from '../ui.js';
 import { chName, cleanGroup } from '../names.js';
 
@@ -392,7 +396,8 @@ const def = {
   name: 'live',
   mount(root) {
     el = root;
-    root.innerHTML = '<div class="g-now"></div><div class="g-grid"></div>';
+    root.innerHTML = '<div class="g-now"></div><div class="g-grid"></div><div class="g-none" hidden></div>';
+    root.addEventListener('click', (e) => { if (e.target.closest('[data-act="addprov"]')) go('first', { add: true }); else if (e.target.closest('[data-act="bring"]')) addWays(() => { if (current() === 'live') def.enter(root, {}); }); });
     const grid = root.querySelector('.g-grid');
     root.addEventListener('click', (e) => { if (e.target.closest('[data-act="reload"]')) { e.stopImmediatePropagation(); def.enter(root, {}); } }, true);
     grid.addEventListener('tvfocus', () => drawNow());
@@ -423,6 +428,14 @@ const def = {
     setInterval(() => { if (current() === 'live') draw(); }, 30000);
   },
   enter(root, params, { fresh = true } = {}) {
+    // (no provider: what live TV needs, instead of an empty guide)
+    const none = noProvider(), box = root.querySelector('.g-none');
+    box.hidden = !none; root.querySelector('.g-now').hidden = none; root.querySelector('.g-grid').hidden = none;
+    if (none) {
+      setHtml(box, `<div class="state big"><div class="st-strip">${cardArt.hubtv()}</div><b>${WORDS.live[0]}</b><p>${WORDS.live[1]}</p><p class="st-paid soft">${WORDS.live[2]}</p><div data-row class="row-flex" style="justify-content:center;gap:24px"><span class="btn fx" tabindex="-1" data-act="addprov">${WORDS.add}</span>${anyPlayingAddon() ? '' : `<span class="btn2 fx" tabindex="-1" data-act="bring">${WORDS.setShort}</span>`}</div></div>`);
+      if (mayFocus()) focus(box.querySelector('.btn'));
+      return;
+    }
     if (!catalog.live) {
       setHtml(root.querySelector('.g-grid'), `<div class="t-cap" style="padding:40px 0">Loading channels…</div>`);
       ensure('live').then(() => { if (current() === 'live') def.enter(root, params); }).catch((e) => {

@@ -48,7 +48,8 @@ const svg = (w) => ({ status: w === 120 ? 404 : 200, contentType: 'image/svg+xml
   if (which === 'tv') await require('./tv/signin.js')({ p, key });
   else {
     await until(() => ev(() => !!document.querySelector('[data-act="noacct"], #siServer')));
-    await ev(() => document.querySelector('[data-act="noacct"]')?.click());
+    await ev(() => localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 })));   // (a fan of the Grizzlies: someone new has no team until they pick one)
+  await ev(() => ['noacct', 'hubtv'].forEach((a) => document.querySelector(`[data-act="${a}"]`)?.click()));
     await p.waitForSelector('#siServer');
     await p.fill('#siServer', H); await p.fill('#siUser', 'demo'); await p.fill('#siPass', 'demo');
     await ev(() => document.querySelector('#siGo').click());

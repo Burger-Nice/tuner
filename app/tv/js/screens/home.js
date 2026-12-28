@@ -6,7 +6,7 @@
 // Nothing moves by itself: the page of rows changes between visits (rows.js), never under his thumb; the picture swaps
 // only after the focus rests 600 ms; a key press changes classes and one transform.
 import { esc, ic, setHtml, hm, leftText, sized, crest, teamPalette, initials, whenIdle } from '../util.js';
-import { S, on, store, scoped, settings, favList, continueRows, toggleFav, isFav, markWatched, progressOf, inProgress } from '../state.js';
+import { S, on, emit, store, scoped, settings, favList, continueRows, toggleFav, isFav, markWatched, progressOf, inProgress } from '../state.js';
 import { catalog, ensure } from '../catalog.js';
 import { guideNow, onNow, warm } from '../guide.js';
 import { nba, myGame, clockVars, findFeeds, feedsKnown, bestChannel, pickFeed, channelCandidates, reveal, show, recordFor, heldLive, gameById, ordinal, liveShown, behindReplay, shielded } from '../games.js';
@@ -28,6 +28,7 @@ import { resumeAddonItem } from '../titlecopies.js';
 import { checkCopies } from '../subs.js';
 import { anyStreamAddon } from '../imdb.js';
 import * as R from '../rows.js';
+import { noProvider, WORDS, watchWord } from '../noprov.js';
 import { findBackdrop } from '../backdrop.js';
 import { removeFromHome, lineData, resetLineData, loadLineData, buildLines, shownRows, rowItems, lastChannel, imdbOfItem } from '../homeplan.js';
 import * as SH from '../shelves.js';
@@ -258,7 +259,8 @@ function lineView(l) {
     } else if (live) {
       v.facts = ['On now', chName, hid ? 'Score hidden' : ''];
       v.meta = ['On now', chName, hid ? { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` } : ''];   // (the score is on the plate beside the crests, once)
-      v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : 'Sources, more';
+      v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : noProvider() ? 'Teams, more' : 'Sources, more';
+      if (noProvider()) { v.facts = ['On now', hid ? 'Score hidden' : '']; v.meta.splice(1, 1); v.meta[0] = 'Live score, stats and play-by-play'; v.verb = 'Game page'; v.play = false; v.right = WORDS.addWatch; v.hold = ''; }
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden'];
       v.meta = ['Replay', row.kind === 'looking' ? 'Looking for a replay' : 'From tip-off, no spoilers', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }];
@@ -289,6 +291,12 @@ function lineView(l) {
     v.picture = { kind: 'flat', logo: ch.logo, name: chName(ch), key: `c:${ch.id}` };
     return v;
   }
+  if (l.kind === 'setup') {
+    v.name = WORDS.home[0]; v.plus = true; v.facts = [WORDS.home[l.g ? 2 : 1]]; v.ey = 'New here'; v.big = WORDS.home[0];
+    v.meta = ['Live TV', 'Films and series', 'Your team']; v.line = 'Bring what you already have. Each one can wait.';
+    v.verb = 'Set up'; v.play = false; v.right = ''; v.hold = ''; v.picture = null;
+    return v;
+  }
   v.name = 'Pick what you like'; v.facts = ['3 genres start your rows']; v.ey = 'Your rows'; v.big = 'Pick what you like';
   v.meta = ['Three genres you like start your rows']; v.line = R.picked().length ? `You picked ${R.picked().join(', ')}` : 'Comedy, anime, crime, sci-fi…';
   v.verb = 'Open'; v.play = false; v.right = ''; v.hold = '';
@@ -303,7 +311,7 @@ function compactHtml(v) {
   const w = () => width(v.name, NAME_F) + 12 + width(fs.map((x) => (typeof x === 'string' ? x : '3 new')).join(' · '), FACT_F) + fs.length * 4;
   if (w() > room) v = { ...v, name: R.shortName(v.name) };   // (Always Sunny, not It's Always Sunny in Philadelphia)
   while (fs.length > 1 && w() > room) fs = fs.slice(0, -1);
-  return `<div class="t"><span class="nm">${esc(v.name)}</span><small>${fs.map((x) => (typeof x === 'string' ? `<span>${esc(x)}</span>` : x.html)).join(D).replace(`${D}<span class="count">`, '<span class="count">')}</small></div>`;
+  return `<div class="t${v.plus ? ' plus' : ''}"><span class="nm">${v.plus ? ic('plus') : ''}${esc(v.name)}</span><small>${fs.map((x) => (typeof x === 'string' ? `<span>${esc(x)}</span>` : x.html)).join(D).replace(`${D}<span class="count">`, '<span class="count">')}</small></div>`;
 }
 function cardHtml(v) {
   const title = okLogo(v.logo) ? logoHtml(v.logo, v.big, 56, 340, 'hf-lg') : `<div class="big${String(v.big).length > 18 ? ' long' : ''}">${esc(v.big)}</div>`;
@@ -367,7 +375,7 @@ function drawPeek() {
 function drawNote() {
   const box = mq.querySelector('.hf-note');
   let show = false;
-  if (!TM.hasKey() && anyStreamAddon()) {
+  if (!TM.hasKey() && anyStreamAddon() && !settings().newHere) {   // (not on someone's first days)
     const d = store.get('hfKeyNote', null);
     if (d == null) store.set('hfKeyNote', R.dayNo());
     show = d == null || d === R.dayNo();
@@ -440,7 +448,7 @@ function homeGameCard(g, i) {
   return hid ? h.replace(/<div class="st">[\s\S]*?<\/div>/, '<div class="st"><span class="a-live">Live</span><span>Score hidden</span></div>') : h;
 }
 const doorCard = (d, i) => `<div class="hf-w door fx" tabindex="-1" data-i="${i}" data-key="door:${esc(d.kind)}:${esc(d.shelf)}"><b>${esc(d.label)}</b><span>${d.kind === 'movie' ? 'Movies' : 'Series'}</span></div>`;
-const noteCard = (i) => `<div class="hf-w note fx" tabindex="-1" data-i="${i}" data-key="note:addons">${ic('plus')}<b>Add a Stremio add-on for films and series</b><span>OK opens Account &gt; Add-ons</span></div>`;
+const noteCard = (i) => `<div class="hf-w note fx" tabindex="-1" data-i="${i}" data-key="note:addons">${ic('plus')}${noProvider() ? '<b>Bring your channels, films and team</b><span>OK opens the setup page</span>' : '<b>Add a Stremio add-on for films and series</b><span>OK opens Account &gt; Add-ons</span>'}</div>`;
 const rowCard = (r, x, i, near) => (r.type === 'poster' ? posterCard(x, i, near) : r.type === 'game' ? homeGameCard(x, i) : r.type === 'channel' ? chCard(x, i) : r.type === 'door' ? doorCard(x, i) : r.type === 'note' ? noteCard(i) : wideCard(x, i, near));
 function cardsHtml(r, upto, near) {
   const n = Math.min(r.list.length, upto);
@@ -657,9 +665,10 @@ function colHtml(r, x) {
     const g = x, hid = show(g).hidden || (shielded(g) && behindReplay(g));
     const st = g.state === 'pre' ? [`Tip-off ${hm(g.date)}`, tipsIn(g.date), chShort(bestChannel(g)?.name || g.tv[0] || '')] : g.state === 'in' || heldLive(g) ? ['On now', chShort(bestChannel(g)?.name || g.tv[0] || ''), hid ? 'Score hidden' : `${g.away.score} – ${g.home.score}`] : [hid ? 'Ended' : 'Final', hid ? 'Score hidden' : `${g.away.score} – ${g.home.score}`];
     const recs = `${g.away.name} ${recordFor(g.away).text || '–'} · ${g.home.name} ${recordFor(g.home).text || '–'}${g.state !== 'pre' && (hid || g.state === 'in') ? ' · as of tip-off' : ''}`;
-    return `<div class="title">${esc(`${g.away.name} at ${g.home.name}`)}</div><div class="meta">${facts(st.filter(Boolean))}</div>${plotHtml(recs)}${hint('Game page', g.state === 'in' ? 'Watch live, From tip-off' : 'Teams, more')}`;
+    return `<div class="title">${esc(`${g.away.name} at ${g.home.name}`)}</div><div class="meta">${facts(st.filter(Boolean))}</div>${plotHtml(recs)}${hint('Game page', g.state === 'in' && !noProvider() ? 'Watch live, From tip-off' : 'Teams, more')}`;
   }
   if (r.type === 'door') return `<div class="title">${esc(x.label)}</div><div class="meta">${facts([x.kind === 'movie' ? 'Movies' : 'Series', 'A long shelf to browse'])}</div>${hint('Open the shelf', '')}`;
+  if (r.type === 'note' && noProvider()) return `<div class="title">${WORDS.home[0]}</div><div class="meta"><span>Each one can wait</span></div>${hint('Set up', '')}`;
   if (r.type === 'note') return `<div class="title">Films and series</div><div class="meta"><span>They come from your Stremio add-ons</span></div>${hint('Account > Add-ons', '')}`;
   return '';
 }
@@ -747,6 +756,7 @@ function lineAct(l, act) {
   if (l.kind === 'game') return gameAct(l.g, v, act);
   if (l.kind === 'ch') { if (act === 'ok') return tune(l.ch); return go('live', { ch: l.ch.id }); }
   if (l.kind === 'pick' && act === 'ok') return pickSheet();
+  if (l.kind === 'setup' && act === 'ok') return go('first', { hub: true });
 }
 const askReveal = (g) => confirmMenu({ title: `Reveal ${g.away.name} at ${g.home.name}?`, text: revealText(), yes: 'Reveal', risky: true, no: 'Keep hidden', onYes: () => reveal(g.id) });
 function gameAct(g, v, act) {
@@ -760,6 +770,7 @@ function gameAct(g, v, act) {
   // Right: the line's "more"
   const r = v.right;
   if (r === 'From tip-off' || r === 'Watch again') return watchFromTipoff(g);
+  if (r === WORDS.addWatch) return emit('add-provider');
   if (r === 'Reveal score') return askReveal(g);
   if (r === 'Highlights') return highlightsFrom(document.activeElement, g);
   if (r === 'Back to live') return heroAct(g, kind, 'golive');
@@ -799,7 +810,7 @@ function lineHold(l, node) {
     const hid = show(g).hidden;
     const rowsM = [];
     const ch = bestChannel(g);
-    if (g.state === 'in') rowsM.push({ icon: 'play', label: 'Watch live', run: () => playGame(g) }, { icon: 'live', label: 'Other channels', run: () => otherFeeds(g) });
+    if (g.state === 'in') rowsM.push({ icon: noProvider() ? 'plus' : 'play', label: watchWord(), run: () => playGame(g) }, ...(noProvider() ? [] : [{ icon: 'live', label: 'Other channels', run: () => otherFeeds(g) }]));
     if (g.state === 'pre' && ch) rowsM.push({ icon: 'play', label: 'Watch pre-game', run: () => playGame(g) });
     if (hasHighlights(g)) rowsM.push(highlightsItem(node, g));
     rowsM.push({ icon: 'score', label: 'Game page', run: () => push('game', { id: g.id }) }, { icon: 'chevR', label: `${g.away.name} page`, run: () => push('team', { abbr: g.away.abbr }) }, { icon: 'chevR', label: `${g.home.name} page`, run: () => push('team', { abbr: g.home.abbr }) });
@@ -904,7 +915,7 @@ function cardAct(r, x, node) {
   if (r.type === 'game') return push('game', { id: x.id });
   if (r.type === 'channel') return tune(x);
   if (r.type === 'door') return go(x.kind, { shelf: x.shelf });
-  if (r.type === 'note') return go('account', { group: 'addons' });
+  if (r.type === 'note') return noProvider() ? go('first', { hub: true }) : go('account', { group: 'addons' });
   if (x.cont) return resumeItem(x.cont.item);
   if (x.show) return playEpisode(x.show.imdb, x.show.name, x.show.next, x.show.meta);
 }

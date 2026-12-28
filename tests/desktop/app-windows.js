@@ -30,7 +30,7 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     await ev((H) => { for (const [k, v] of Object.entries({ nbaBase: `${H}/espn`, nbaWebBase: `${H}/espnweb`, nbaContentBase: `${H}/espncontent`, cinemetaBase: `${H}/addon/cinemeta`, stremioApi: `${H}/stremio-api`, ratingsUrl: `${H}/ratings.json`, tmdbBase: `${H}/tmdb/3`, tmdbImg: `${H}/tmdb-img` })) localStorage.setItem(`tuner.${k}`, JSON.stringify(v)); }, H);
     await page.reload();
     await wait(() => document.querySelector('[data-act="noacct"]'));
-    await page.click('[data-act="noacct"]');   // (Use airglow without an account: the provider card)
+    await page.evaluate(() => localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }))); await page.click('[data-act="noacct"]'); await page.click('[data-act="hubtv"]');   // (Get started, then Live TV on the setup page)
     await wait(() => document.querySelector('#siServer'));
     await page.fill('#siServer', H); await page.fill('#siUser', 'demo'); await page.fill('#siPass', 'demo');
     await page.click('#siGo');

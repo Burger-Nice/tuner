@@ -2,9 +2,10 @@
 // edge goes into them, ◀ from them comes back). After two letters a row of
 // completed titles sits between the field and the keyboard (▲ from the top key row), so most searches end there.
 // Matching is word-prefix only and ignores accents and punctuation ("spiderman" finds Spider-Man).
+import { cardArt } from '../startart.js';
 import { esc, ic, dot, logo, setHtml, hm, sized, initials } from '../util.js';
 import { chName } from '../names.js';
-import { S, on, store, progressOf, inProgress } from '../state.js';
+import { S, on, emit, store, progressOf, inProgress } from '../state.js';
 import { catalog, ensure, searchAll, defaultVersion, browse } from '../catalog.js';
 import { guideNow, onNow } from '../guide.js';
 import { poster } from '../cards.js';
@@ -15,7 +16,9 @@ import { openDetail, playMasked } from '../actions.js';
 import { videoMask, programmeView } from '../catchup.js';
 import { ringFor, ringName } from '../ring.js';
 import * as AD from '../addons.js';
-import { providerByImdb } from '../imdb.js';
+import { providerByImdb, anyStreamAddon } from '../imdb.js';
+import { noProvider, WORDS } from '../noprov.js';
+import { addWays } from './addons.js';
 import { SPIN } from '../ui.js';
 
 const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
@@ -24,7 +27,7 @@ let el, q = '', keptAt = 0, res = null;
 // tab that opened it scoped (Back from the keyboard returns there)
 let scope = 'all', from = null;
 const SCOPES = [['all', 'All'], ['movie', 'Movies'], ['series', 'Series'], ['live', 'Channels']];
-const PH = { all: 'Search everything', movie: 'Search movies', series: 'Search series', live: 'Search channels' };
+const PH = { get all() { return !noProvider() ? 'Search everything' : anyStreamAddon() ? 'Search teams, films, series' : WORDS.searchNone[1]; }, movie: 'Search movies', series: 'Search series', live: 'Search channels' };
 // From add-ons (design/ui-v1/addons/SPEC.md 6): every enabled catalog with a search extra, after 3 letters and a 600 ms
 // pause, one request each. { q, asks: [{ a, c, state: 'asking' | 'done' | 'failed', metas }], items }
 let ads = null, adT = 0;
@@ -69,12 +72,18 @@ const recentKey = 'searchRecent';
 const trending = () => (catalog.movie?._sorted?.popular || (catalog.movie?.titles ? browse('movie', { sort: 'popular', f: {}, langFirst: false }) : [])).slice(0, 4);
 // films and series still on their way (the big lists load after you stay or type): not "no results" yet
 const bigLoad = { failed: {} };
+// Nothing to look through yet (no provider, no add-on that plays): what brings it, never "check the spelling"
+function missing() {
+  const live = !noProvider(), films = anyStreamAddon();
+  if (live) return '';
+  return `<div class="state" style="margin-top:0;width:340px"><div class="st-strip">${films ? cardArt.hubtv() : cardArt.hubfilms()}</div><b>${films ? 'Teams, films and series' : WORDS.searchNone[0]}</b><p>${films ? WORDS.search : WORDS.searchText}</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${films ? '' : `<span class="btn2 sm fx" tabindex="-1" data-act="addons">${WORDS.setShort}</span>`}<span class="btn2 sm fx" tabindex="-1" data-act="addprov">${WORDS.addTv}</span></div></div>`;
+}
 function results() {
   if (!q.trim()) {
     const recent = store.get(recentKey, []);
     const trend = trending();
     return `${recent.length ? `<div class="t-label" style="margin-bottom:10px">Recent</div><div class="chips" data-row>${recent.map((r) => `<span class="chip lg fx" tabindex="-1" data-recent="${esc(r)}">${ic('clock')}${esc(r)}</span>`).join('')}</div>` : ''}
-      ${trend.length ? `<div class="t-label" style="margin:24px 0 10px">Trending</div><div class="rail" style="padding:0;gap:16px;margin:0"><div class="track" data-row style="gap:16px">${trend.map((t, i) => poster(t, 'tr' + i, { sm: true })).join('')}</div></div>` : '<div class="t-body">Type a channel, programme, movie, series or team.</div>'}`;
+      ${trend.length ? `<div class="t-label" style="margin:24px 0 10px">Trending</div><div class="rail" style="padding:0;gap:16px;margin:0"><div class="track" data-row style="gap:16px">${trend.map((t, i) => poster(t, 'tr' + i, { sm: true })).join('')}</div></div>` : missing() || '<div class="t-body">Type a channel, programme, movie, series or team.</div>'}`;
   }
   res = searchAll(q, 100);
   // under the spoiler shield, a hidden game's videos read airglow's name (catch-up 5.8): no poster, no year or rating
@@ -103,8 +112,9 @@ function results() {
   const moreRow = (k, label) => `<div class="rrow fx s-more" tabindex="-1" data-scope="${k}"><span class="grow t-sub">${label}</span>${ic('chevR')}</div>`;
   const head = (t, top = 14) => `<div class="t-label" style="margin:${top}px 0 8px">${t}</div>`;
   const waiting = (scope === 'live' ? [] : scope === 'all' ? ['movie', 'series'] : [scope]).filter((k) => !catalog[k]);
-  const none = (what) => waiting.length ? `<div class="state" style="margin-top:34px"><div class="ico">${waiting.some((k) => bigLoad.failed[k]) ? ic('wifiOff') : SPIN}</div><b>${waiting.some((k) => bigLoad.failed[k]) ? `${waiting.length > 1 ? 'Movies and series' : waiting[0] === 'movie' ? 'Movies' : 'Series'} didn’t load` : `Looking through ${waiting.length > 1 ? 'movies and series' : waiting[0] === 'movie' ? 'movies' : 'series'}…`}</b><p>${waiting.some((k) => bigLoad.failed[k]) ? 'The provider didn’t answer. Search again in a moment.' : 'Results show as soon as the list is here.'}</p></div>`
-    : `<div class="state" style="margin-top:34px"><div class="ico">${ic('search')}</div><b style="overflow-wrap:anywhere">No ${what} for “${esc(q.length > 24 ? q.slice(0, 23) + '…' : q)}”</b><p>Check the spelling, or try fewer letters.</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${scope !== 'all' ? '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="clear">Clear</span></div></div>`;
+  const none = (what) => waiting.length ? `<div class="state" style="margin-top:34px;width:340px"><div class="ico">${waiting.some((k) => bigLoad.failed[k]) ? ic('wifiOff') : SPIN}</div><b>${waiting.some((k) => bigLoad.failed[k]) ? `${waiting.length > 1 ? 'Movies and series' : waiting[0] === 'movie' ? 'Movies' : 'Series'} didn’t load` : `Looking through ${waiting.length > 1 ? 'movies and series' : waiting[0] === 'movie' ? 'movies' : 'series'}…`}</b><p>${waiting.some((k) => bigLoad.failed[k]) ? 'The provider didn’t answer. Search again in a moment.' : 'Results show as soon as the list is here.'}</p></div>`
+    : missing() ? missing()
+    : `<div class="state" style="margin-top:34px"><div class="ico">${ic('search')}</div><b style="overflow-wrap:anywhere">No ${what} for “${esc(q.length > 24 ? q.slice(0, 23) + '…' : q)}”</b><p>Check the spelling, or try fewer letters.</p><div data-row class="s-none" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">${scope !== 'all' ? '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="clear">Clear</span></div></div>`;
   let html = chips + '<div data-col class="s-list">';
   if (scope === 'movie' || scope === 'series') {
     const list = res[scope];
@@ -237,6 +247,8 @@ export default {
       if (sc) { setScope(sc.dataset.scope); return; }
       const x = e.target.closest('[data-res]'); if (x) return openRes(x.dataset.res);
       const p = e.target.closest('.pc'); if (p) { const t = trending()[+String(p.dataset.i).replace('tr', '')]; if (t) openDetail(t); return; }
+      if (e.target.closest('[data-act="addons"]')) return addWays(() => { if (current() === 'search') draw(); });
+      if (e.target.closest('[data-act="addprov"]')) return emit('add-provider');
       if (e.target.closest('[data-act="clear"]')) { q = ''; draw(); focus(el.querySelector('[data-key="A"]')); }
     });
     on('catalog', () => { if (current() === 'search') draw(); });

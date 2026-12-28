@@ -7,12 +7,15 @@
 // (design/ui-v1/browse/SPEC.md); this file draws them for the remote.
 // The provider's own films and series are never listed here (the owner's decision): a title the provider also has
 // opens the provider's page, where its copy is ranked with the add-ons' (shelves.js titleOf).
+import { cardArt } from '../startart.js';
 import { esc, ic, dot, setHtml, initials } from '../util.js';
 import { on, store, scoped, toggleFav, isFav, markWatched } from '../state.js';
 import { barHidden, current, go } from '../router.js';
 import { focus } from '../focus.js';
 import { openOverlay, overlayOpen, contextMenu, toast, scrollList, radioMenu, SPIN } from '../ui.js';
 import { anyStreamAddon } from '../imdb.js';
+import { WORDS } from '../noprov.js';
+import { addWays } from './addons.js';
 import * as SH from '../shelves.js';
 import * as TM from '../tmdb.js';
 import * as R from '../rows.js';
@@ -89,6 +92,8 @@ export default function lib(kind) {
     { const t = pager.totalLabel(); return `${t} ${B.noun(kind, t === '1' ? 1 : 2)}`; }
   };
   function header() {
+    // (nothing to list yet: only the name, and the card's button under it)
+    if (!anyStreamAddon()) return `<div class="lib-head" data-row><span class="t-head">${label}</span></div>`;
     const chips = chipDefs().map((c) => c.cut ? '<i class="ad-cut"></i>' : `<span class="chip lg fx${c.on ? ' sel' : ''}${c.flip ? ' bw-f' : c.tag ? ` bw-t${c.out ? ' out' : ''}` : ''}${c.quiet ? ' bw-q' : ''}" tabindex="-1" data-chip="${esc(c.k)}">${c.tag && !c.flip ? (c.out ? B.NO : B.TICK) : ''}${c.out ? `<s>${esc(c.label)}</s>` : esc(c.label)}${c.by ? `<span class="ad-by">${esc(c.by)}</span>` : ''}${c.flip ? ic('chevD', 'sm') : c.tag ? B.X : ''}</span>`).join('');
     return `<div class="lib-head" data-row><span class="t-head">${label}</span><span class="t-cap ellipsis bw-cx">${fCount() || fixedShelf() ? '' : `${esc(context())}${dot}`}${esc(countLine())}</span><span class="grow"></span>
       <span class="pillbtn fx" tabindex="-1" data-act="picks">${B.DICE}Pick for me</span>
@@ -115,7 +120,7 @@ export default function lib(kind) {
   const lastTag = () => B.tags(view.f, kind).pop();
   function drawGrid(focusIdx) {
     if (!anyStreamAddon()) {
-      setState(`<div class="state big" style="position:relative;margin:24px auto 0;left:0;width:620px"><div class="ico">${ic('film')}</div><b>Films and series come from your add-ons</b><p>Add a Stremio add-on for films and series. Your provider stays your live TV.</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="addons">Add an add-on</span></span></div>`);
+      setState(`<div class="state big" style="position:relative;margin:-28px auto 0;left:0"><div class="st-strip">${cardArt.hubfilms()}</div><b>${WORDS.films[0]}</b><p>${WORDS.films[1]}</p><p class="st-paid">${WORDS.films[2]}</p><span class="row-flex" data-row style="gap:12px;justify-content:center"><span class="btn fx" tabindex="-1" data-act="addons">${WORDS.setFilms}</span></span></div>`);
       grid.style.transform = `translateY(${TOP0}px)`;
       return;
     }
@@ -365,7 +370,7 @@ export default function lib(kind) {
         if (act === 'picks') return picksMenu();
         if (act === 'jump') return jumpMenu();
         if (act === 'search') return go('search', { scope: kind, from: kind });
-        if (act === 'addons') return go('account', { group: 'addons' });
+        if (act === 'addons') return addWays(() => { if (current() === kind) { pager = null; openShelf(); draw(); if (anyStreamAddon()) focus(el.querySelector('.lib-chips .chip.sel')); } });
         if (act === 'retry') { openShelf(); return; }
         if (act === 'clear') { setFilter(B.cleared(view.f)); focus(el.querySelector('.lib-chips .chip.sel')); return; }
         if (act === 'last') { const t = lastTag(); setFilter(B.without(view.f, t.k, t.v)); focus(el.querySelector('.lib-chips .chip.sel')); return; }

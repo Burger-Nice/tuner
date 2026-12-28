@@ -101,7 +101,7 @@ export function go(name, params) {
   if (!defs.has(name)) return;
   const same = nav.tab === name && !nav.stack.length;
   if (same && !params) { const el = els.get(name); el?.scrollTo({ top: 0, behavior: 'smooth' }); defs.get(name).toTop?.(el); return; }
-  if (nav.tab) { hist.push(snap()); nav.fwd = []; }
+  if (nav.tab && nav.tab !== 'signin') { hist.push(snap()); nav.fwd = []; }   // (Back never returns to the sign-in or the setup page)
   nav.stack = []; nav.tab = name; nav.tabParams = params || null;
   show(name, params, true);
 }
@@ -140,6 +140,8 @@ export function forward() {
   restore(s);
   return true;
 }
+// Leaving the sign-in for the page it was opened over (Not now), as it was
+export function returnFrom() { const s = hist.pop(); if (!s) return false; restore(s); return true; }
 export const canBack = () => hist.length > 0;
 export const canForward = () => nav.fwd.length > 0;
 export const refresh = (name = current()) => { if (isShown(name)) defs.get(name).enter?.(els.get(name), currentParams(), { fresh: false }); };
@@ -184,7 +186,7 @@ export const closeTopSheet = closeTopFloat;
 // a sheet: at the right, 440 px (full: 560), the scrim behind it
 export function sheet(html, { full = false, onClick, onClose, cls = '', center = false, clear = false, focusSel } = {}) {   // clear: what's behind isn't dimmed (it's what the sheet is about)
   const say = document.getElementById('toast'); if (say) say.hidden = true;   // (a message never lies over a question)
-  return mountFloat(`<div class="sheet${full ? ' full' : ''}${center ? ' center' : ''} ${cls}">${html}</div>`, center ? 'dlg' : clear ? 'rs clear' : 'rs', { onClick, onClose, focusSel });
+  return mountFloat(`<div class="sheet${full ? ' full' : ''}${center ? ' center' : ''} ${cls}" role="dialog" aria-modal="true">${html}</div>`, center ? 'dlg' : clear ? 'rs clear' : 'rs', { onClick, onClose, focusSel });
 }
 // rows: [{ label, sub, icon, lead (markup), run, dis, info, key }]: at the pointer when the pointer opened it (a
 // right-click, a ⋯ button), else as a small dialog
@@ -225,7 +227,7 @@ export const facts = (list) => list.filter(Boolean).map((x) => (typeof x === 'st
 export const crestImg = (t, size = 26) => `<span class="crest" style="width:${size}px;height:${size}px"><img src="${esc(t?.logo || window.NBA?.logoFor?.(t?.abbr) || '')}" alt="" onerror="this.style.opacity=0"></span>`;
 export const tileOf = (ch) => `<span class="tile">${ch?.logo ? `<img src="${esc(ch.logo)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${esc(initialsOf(ch.name)).replace(/'/g, '')}'))">` : esc(initialsOf(ch?.name))}</span>`;
 export const initialsOf = (n) => String(n || '').replace(/^[A-Z]{2,4}\s*[:|]\s*/, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase().slice(0, 3);
-export const avatar = () => { const n = (window.__dkAcc?.() || '').match(/\p{L}/u)?.[0]?.toUpperCase(); return `<button class="avatar" data-act="account" aria-label="Account" data-tip="Account · Ctrl ,">${n ? esc(n) : ic('user')}</button>`; };
+export const avatar = () => { const n = (window.__dkAcc?.() || '').match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase(); return `<button class="avatar${n ? '' : ' none'}" data-act="account" aria-label="Account" data-tip="Account · Ctrl ,">${n ? esc(n) : ic('user')}</button>`; };
 export { cleanCh, cleanGroup } from '../tv/js/names.js';
 // a key cap
 export const kc = (k) => `<span class="k">${esc(k)}</span>`;

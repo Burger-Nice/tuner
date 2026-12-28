@@ -315,6 +315,27 @@ input.field[readonly]{caret-color:transparent}
 .hl-more [data-act=look]{min-width:172px;justify-content:center;box-sizing:border-box}
 .cu-state .hl-more .t-cap b{display:block;margin:0;font:650 16px/20px var(--a-font-text);color:var(--a-text-1)}
 .hl-more .t-cap.lit{color:var(--a-text-1)}
+/* The setup page and Live without a provider (design/ui-v1/no-provider/SPEC.md) */
+.st-strip{width:250px;height:80px;margin:0 auto 10px;border-radius:12px;overflow:hidden}.st-strip .st-art{display:block;width:100%;height:100%}
+.st-wall{position:absolute;inset:0;overflow:hidden}.st-wall i{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.72}
+.st-wall::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 62% at 50% 50%,var(--a-bg-0) 38%,rgba(21,19,29,.82) 62%,rgba(21,19,29,.25) 100%)}
+.hb-row{left:48px;top:168px;width:864px;display:flex;gap:24px}
+.hb-card{position:relative;flex:1 1 0;min-width:0;height:252px;box-sizing:border-box;padding:0 18px 16px;border-radius:16px;background:var(--a-surface-1);display:flex;flex-direction:column;align-items:flex-start;transition:transform 160ms var(--a-ease)}
+.hb-card .st-art{display:block;width:calc(100% + 36px);height:92px;margin:0 -18px;flex:none;border-radius:16px 16px 0 0}
+.hb-card b{margin-top:14px;font:700 20px/26px var(--a-font-display)}
+.hb-card .tx{margin-top:4px;font:500 15px/21px var(--a-font-text);color:var(--a-text-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hb-card .st{margin-top:auto;display:flex;align-items:center;gap:6px;font:650 15px/20px var(--a-font-text);color:var(--a-text-1)}
+.hb-ic{display:none}
+.hb-ic.ok{position:absolute;right:14px;top:102px;width:30px;height:30px;border-radius:50%;background:rgba(71,211,148,.16);color:var(--a-ok);display:grid;place-items:center}
+.hb-ic.ok .ic{width:18px;height:18px;stroke-width:3}
+.hb-card.fx:focus{box-shadow:var(--a-focus-ring);transform:scale(1.03);z-index:3}
+.hb-card:first-child{transform-origin:0 50%}.hb-card:last-child{transform-origin:100% 50%}
+.hb-you{display:flex;align-items:center;gap:10px;max-width:300px;height:40px;padding:0 18px 0 4px;border-radius:999px;background:var(--a-surface-1);font:650 16px/20px var(--a-font-text)}
+.hb-you .avatar{width:32px;height:32px;line-height:32px;display:grid;place-items:center;flex:none}.hb-you .avatar .ic{width:18px;height:18px}
+.hb-you.fx:focus{box-shadow:var(--a-focus-ring)}
+.un-you{right:48px;top:128px;width:240px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.un-you .avatar{width:112px;height:112px;font-size:52px;line-height:112px;display:grid;place-items:center}.un-you .avatar .ic{width:52px;height:52px}
+.g-none{position:absolute;left:0;right:0;top:150px}
 
 /* ---------- Send a report now: its row says what became of it (reports.js reportRow) ---------- */
 .rp-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 999px; background: var(--a-surface-3); border: 1px solid var(--a-border-strong); color: var(--a-text-1); font: 650 16px/1 var(--a-font-text); }
@@ -330,3 +351,31 @@ input.field[readonly]{caret-color:transparent}
 .rp-nb { white-space: nowrap; }
 .arow .rp-ok { font-size: 18px; }
 .arow.dis .rt { opacity: .5; }
+.avatar.none{background:var(--a-surface-3);color:var(--a-text-2)}
+.state.big .st-paid{margin-top:-10px;color:var(--a-text-1)}
+.menu .row-flex>.fx:first-child:focus{transform-origin:0 50%}
+.st-side-art{left:640px;top:84px;width:272px;height:87px;border-radius:14px;overflow:hidden}.st-side-art .st-art{display:block;width:100%;height:100%}
+.row-flex.org-l>.fx:first-child:focus{transform-origin:0 50%}
+.tm-grid{left:48px;top:152px;width:864px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px 10px}
+.tm{position:relative;height:43px;display:flex;align-items:center;gap:10px;padding:0 10px 0 16px;border-radius:10px;overflow:hidden;background:var(--a-surface-1)}
+.tm::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--ts)}
+.tm b{flex:1;min-width:0;font:650 16px/20px var(--a-font-text);white-space:nowrap}
+.tm.sel{background:var(--tp);color:var(--tc)}.tm.sel::before{display:none}
+.tm.fx:focus{box-shadow:var(--a-focus-ring);z-index:2;transform:none}
+.st-steps{list-style:none;margin:0;padding:0;text-align:left}
+.st-steps li{display:flex;gap:14px;align-items:flex-start;margin-top:12px}
+.st-steps i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--a-surface-3);font:700 17px/1 var(--a-font-display)}
+.st-steps b{display:block;font:650 18px/24px var(--a-font-text)}.st-steps small{display:block;font:500 16px/22px var(--a-font-text);color:var(--a-text-2)}
+.onoff{margin-left:6px;font:650 15px/20px var(--a-font-text);color:var(--a-text-3)}.onoff.on{color:var(--a-ok)}
+.tm{gap:8px;padding-right:8px}.tm b{font-size:15px}
+.menu .ad-why,.menu .ad-cost{padding:0 12px 4px 8px;font:500 15px/21px var(--a-font-text);white-space:normal;color:var(--a-text-2)}.menu .ad-cost{padding-bottom:12px;color:var(--a-text-1)}
+.st-qrs{right:48px;top:166px;display:flex;gap:24px}.st-qrs>div{text-align:center;width:172px}.st-qrs span.qr{display:block;overflow:hidden;border-radius:14px;background:#fff;line-height:0;margin-bottom:12px}
+.st-qrs b{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border-radius:50%;background:var(--a-surface-3);font:700 14px/1 var(--a-font-display)}
+.st-tried{left:640px;top:84px;width:272px;box-sizing:border-box;padding:16px 18px}.st-tried b,.st-tried span{display:block;margin-top:6px;font:650 17px/24px var(--a-font-text)}.st-tried span{margin-top:0;font-weight:500;color:var(--a-text-2)}
+.st-steps small.st-cost{color:var(--a-text-1)}
+.row-flex.org-l[data-row]:has(>.btn+.btn2){gap:28px!important}
+.state.big .st-paid{font-size:15px}.state.big .st-paid.soft{color:var(--a-text-2)}.state.big p:has(+.soft){color:var(--a-text-1)}
+.row-flex.org-l>.btn.fx:first-child{margin-right:10px}.menu .row-flex>.btn.fx:first-child{margin-right:8px}
+.menu .ad-why{padding-bottom:12px}
+.st-tried .tr{display:flex;gap:12px;margin-top:6px}.st-tried .tr span{flex:none;width:92px;margin:0}.st-tried .tr b{margin:0;min-width:0}
+.st-free { display: inline-block; margin-left: 10px; padding: 0 8px; border-radius: 999px; background: rgba(71,211,148,.16); color: var(--a-ok); font: 700 13px/22px var(--a-font-text); vertical-align: 2px; }

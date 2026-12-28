@@ -77,7 +77,10 @@ function show(name, params, fresh) {
   def.enter?.(el, params || {}, { fresh });
   for (const f of listeners) f(name);
 }
+let before = null;   // (what the sign-in was opened over: Not now goes back to it, pushed pages and all)
+export function returnFrom() { if (!before) return false; const b = before; before = null; nav.tab = b.tab; nav.stack = b.stack; show(current(), b.stack[b.stack.length - 1]?.params || null, false); return true; }
 export function go(name, params) {
+  if (nav.tab !== name) before = name === 'signin' && nav.tab ? { tab: nav.tab, stack: [...nav.stack] } : null;
   const same = nav.tab === name && !nav.stack.length;
   nav.stack = [];
   nav.tab = name;
@@ -114,7 +117,7 @@ export function sheet(html, { full = false, onClick, onClose, cls = '' } = {}) {
   const say = document.getElementById('toast'); if (say) say.hidden = true;   // (a message never lies over a question)
   const ov = document.createElement('div');
   ov.className = 'sh-ov';
-  ov.innerHTML = `<div class="scrim"></div><div class="sheet${full ? ' full' : ''} ${cls}"><div class="grab"></div>${html}</div>`;
+  ov.innerHTML = `<div class="scrim"></div><div class="sheet${full ? ' full' : ''} ${cls}" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
   document.getElementById('ph-sheets').appendChild(ov);
   const entry = { ov, onClose };
   sheets.push(entry);
@@ -181,7 +184,7 @@ export const crestImg = (t, size = 26) => `<span class="crest" style="width:${si
 export const tileOf = (ch) => `<span class="tile">${ch?.logo ? `<img src="${esc(ch.logo)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${esc(initialsOf(ch.name)).replace(/'/g, '')}'))">` : esc(initialsOf(ch?.name))}</span>`;
 export const initialsOf = (n) => String(n || '').replace(/^[A-Z]{2,4}\s*[:|]\s*/, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase().slice(0, 3);
 // the avatar (34 pt gradient disc, 44 pt target): the account's first letter, else the person icon
-export const avatar = () => { const n = (window.__phAcc?.() || '').match(/\p{L}/u)?.[0]?.toUpperCase(); return `<button class="avatar" data-act="account" aria-label="Account"><i>${n ? esc(n) : ic('user')}</i></button>`; };
+export const avatar = () => { const n = (window.__phAcc?.() || '').match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase(); return `<button class="avatar${n ? '' : ' none'}" data-act="account" aria-label="Account"><i>${n ? esc(n) : ic('user')}</i></button>`; };
 // A channel's name as a person reads it: the one cleaner the TV uses too (app/tv/js/names.js)
 export { cleanCh, cleanGroup } from '../tv/js/names.js';
 // Facts that wrap: the fact that starts a new line drops its separator (a line never starts or ends on "·")

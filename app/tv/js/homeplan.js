@@ -9,6 +9,7 @@ import { nba, myGame, heldLive } from './games.js';
 import { morningGame, WINDOW } from './catchup.js';
 import { anyStreamAddon } from './imdb.js';
 import * as R from './rows.js';
+import { noProvider, WORDS } from './noprov.js';
 import * as SH from './shelves.js';
 import * as TM from './tmdb.js';
 
@@ -57,7 +58,7 @@ export function buildLines() {
     if (films && lineData.cold) out.push({ kind: 'film', it: lineData.cold, cold: true });
     const ch = lastChannel();
     if (ch) out.push({ kind: 'ch', ch });
-    out.push({ kind: 'pick' });
+    out.push({ kind: films || !noProvider() ? 'pick' : 'setup', g: !!g });   // (genres fill no rows before there is an add-on)
   } else {
     if (cont) out.push({ kind: 'cont', p: cont });
     const contShow = cont?.item.kind === 'episode' ? imdbOfItem(cont.item) : '';
@@ -67,7 +68,7 @@ export function buildLines() {
     if (shortEp) out.push({ kind: 'short', f: shortEp });
     else if (films && lineData.film) out.push({ kind: 'film', it: lineData.film });
     if (out.length < 3) { const ch = lastChannel(); if (ch) out.push({ kind: 'ch', ch }); }
-    if (out.length < (films ? 2 : 1) && !g) out.push({ kind: 'pick' });   // (always a line to land on)
+    if (out.length < (films ? 2 : 1) && !g) out.push({ kind: films || !noProvider() ? 'pick' : 'setup', g: !!g });   // (always a line to land on)
   }
   const base = out.slice(0, 3);
   if (g) { if (lead) base.unshift({ kind: 'game', g }); else base.push({ kind: 'game', g }); }
@@ -93,7 +94,7 @@ export function rowItems(r) {
     S.recents.forEach((id) => add(live.byId.get(id)));
     return out.slice(0, 16);
   }
-  if (r.live === 'noaddons') return [{ note: true }];
+  if (r.live === 'noaddons') return noProvider() ? [] : [{ note: true }];   // (without a provider: a line above, buildLines)
   return r.items || [];
 }
 // Browse your library: the doors to the Movies and Series shelves (home-v2 4.4)
@@ -118,10 +119,10 @@ export function liveReason(r, items) {
   if (r.live === 'saved') return `${items.length} title${items.length === 1 ? '' : 's'} you have not started`;
   if (r.live === 'library') return 'OK opens the shelf';
   if (r.live === 'channels') return 'Saved and recent';
-  if (r.live === 'noaddons') return 'Add a Stremio add-on for films and series';
+  if (r.live === 'noaddons') return noProvider() ? WORDS.home[1] : 'Add a Stremio add-on for films and series';
   return r.reason || '';
 }
-export const NAMES = { yourshows: 'Continue watching', nba: 'Tonight in the NBA', saved: 'Saved', library: 'Browse your library', channels: 'Channels', noaddons: 'Films and series' };
+export const NAMES = { yourshows: 'Continue watching', nba: 'Tonight in the NBA', saved: 'Saved', library: 'Browse your library', channels: 'Channels', get noaddons() { return noProvider() ? 'Get set up' : 'Films and series'; } };
 // The rows on the page now: the engine's, the live ones that have something; an empty row is absent
 export function shownRows(page) {
   const p = page?.rows || [];

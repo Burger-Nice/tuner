@@ -1,6 +1,7 @@
 // Catch-up data (design/ui-v1/catchup/SPEC.md 3, 4.3, 5.1, 5.7, 5.8): which sources replay a game (channel archives and
 // full-game videos in the provider's Movies), matching videos to games, the shield's masks for guide text and video
 // titles, the hero state rows and the one "replays until" formatter. No DOM in here; replay.js plays what this finds.
+import { noProvider } from './noprov.js';
 import { esc, dateText } from './util.js';
 import { S, settings, emit, on, store, scoped } from './state.js';
 import { catalog, ensure, qualityOf, langOf, prefLangs, prettyCat } from './catalog.js';
@@ -339,6 +340,7 @@ export function heroRow(g) {
 // (what it was last time stands in until then, so a button doesn't change under his thumb)
 let keeps = { of: null, any: true };
 export function keepsReplays() {
+  if (noProvider()) return false;   // (nothing keeps any, and the highlights lead)
   const items = catalog.live?.items;
   if (!items?.length) return store.get(scoped('keepsReplays')) !== false;
   if (keeps.of !== items) {

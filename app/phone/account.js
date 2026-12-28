@@ -1,12 +1,18 @@
 // Account (SPEC 3.8, 08): a pushed page with Back (no avatar on it), the TV's groups as grouped lists: Provider (the
 // line, Active, expiry, Connections, Check streams on this iPhone, Refresh), Playback, NBA (your team, the shield),
 // Films and series (add-ons and the Stremio account, the TMDB key), App (version: AltStore refreshes it; Sign out).
+import { filmsSheet } from './starter.js';
+import { anyPlayingAddon } from '../tv/js/imdb.js';
 import { S, on, settings, saveSettings } from '../tv/js/state.js';
 import { accountFacts, signOut, switchTo } from '../tv/js/session.js';
 import { refreshNow, cacheAt } from '../tv/js/catalog.js';
 import { resetGuides } from '../tv/js/guide.js';
 import { shieldMode, favTeam } from '../tv/js/games.js';
 import * as AD from '../tv/js/addons.js';
+import * as G from '../tv/js/suggest.js';
+import { noProvider, WORDS } from '../tv/js/noprov.js';
+import { emit } from '../tv/js/state.js';
+import { stremioSignIn } from './starter.js';
 import * as TM from '../tv/js/tmdb.js';
 import * as R from '../tv/js/rows.js';
 import { toast } from '../tv/js/ui.js';
@@ -50,7 +56,11 @@ function mainHtml() {
   const shield = { off: 'Off', mine: 'My team', all: 'All games' }[shieldMode()];
   return `<div class="ph-top"><button class="ph-back" data-act="back" aria-label="Back">${ic('back')}</button><h1>Account</h1></div><div class="ac-list">
     ${group('Rapt account', groupRows(row))}
-    ${group('Provider', [
+    ${noProvider() ? group('What you watch', [
+      row({ icon: 'server', g: true, t: WORDS.add, s: 'Live TV, its guide and the games you watch come from your IPTV provider', act: 'addprov' }),
+      anyPlayingAddon() ? '' : row({ icon: 'film', t: WORDS.setFilms, s: WORDS.hubFilms, act: 'setfilms' }),
+      S.accounts.length ? row({ icon: 'server', t: 'Use a saved one', s: esc(S.accounts.map((a) => a.name).join(' · ')), act: 'switchprov' }) : '',
+    ]) : group('Provider', [
       row({ icon: 'server', g: true, t: esc(host || 'Provider'), s: esc(exp), v: f ? (f.active ? `${ic('tick')}${esc(f.status === 'Playlist' ? 'Playlist' : 'Active')}` : esc(f.status)) : '', vcls: f?.active ? 'ok' : 'bad', chev: false }),
       f?.cons ? row({ icon: 'wifi', t: 'Connections', s: `${esc(f.cons)} · one stream each for the TV and this iPhone`, chev: false }) : '',
       S.accounts.length > 1 && S.acc ? row({ icon: 'server', t: 'Switch provider', s: esc(S.accounts.filter((a) => a.id !== S.acc.id).map((a) => a.name).join(' · ')), act: 'switchprov' }) : '',
@@ -82,8 +92,8 @@ function mainHtml() {
       row({ icon: 'phone', t: 'Version', s: 'AltStore refreshes it', v: esc(info.version || 'dev'), chev: false }),
       ...(reportsAvailable() ? [row({ icon: 'shield', t: 'Send error reports', s: 'Errors only. Never your passwords, links or what you watch', tog: !settings().reportsOff, act: 'reports' }),
         row({ icon: 'send', t: 'Send a report now', s: rr.s, v: rr.v || null, vcls: rr.ok ? 'ok' : '', chev: false, act: 'reportnow', off: rr.off })] : []),
-      row({ icon: 'out', t: 'Sign out', act: 'signout' }),
-    ], 'Rapt · an ad-free player for your own provider.')}
+      noProvider() ? '' : row({ icon: 'out', t: 'Sign out', act: 'signout' }),
+    ], 'Rapt · films, series, live TV and the NBA. No ads.')}
   </div>`;
 }
 function addonsHtml() {
@@ -92,6 +102,7 @@ function addonsHtml() {
   return `<div class="ph-top"><button class="ph-back" data-act="up" aria-label="Back">${ic('back')}</button><h1>Add-ons</h1></div><div class="ac-list">
     ${group('Stremio account', [AD.stremioSignedIn() ? row({ icon: 'user', g: true, t: esc(st?.email || 'Signed in'), s: 'Your add-ons come from your Stremio account', act: 'stremio-sync', v: 'Sync' }) : row({ icon: 'user', g: true, t: 'Sign in to Stremio', s: 'Your Stremio account\'s add-ons, kept in step', act: 'stremio' })])}
     ${group('Your add-ons', ads.length ? ads.map((a, i) => row({ icon: 'film', t: esc(AD.label(a)), s: esc(AD.givesLine(a)), v: a.on ? 'On' : 'Off', act: `ad:${i}` })) : [row({ icon: 'film', t: 'No add-ons yet', s: 'Sign in to Stremio, or add one by its link', chev: false })])}
+    ${G.missing().length ? group('Rapt suggests', G.missing().map((x) => row({ icon: 'plus', t: esc(x.name), s: esc(x.why), v: 'Add', act: `sg:${x.id}`, chev: false }))) : ''}
     ${group('By link', [row({ icon: 'plus', t: 'Add an add-on by its link', s: 'Its manifest.json address', act: 'addlink' })])}
   </div>`;
 }
@@ -122,22 +133,6 @@ function input(title, { label, placeholder = '', type = 'text', hint = '', pass 
     },
   });
   setTimeout(() => ov.el.querySelector('#acin')?.focus(), 300);
-}
-async function stremioSignIn() {
-  const ov = sheet(`<h3>Sign in to Stremio</h3><p class="tx">Your add-ons come from your Stremio account. Your password goes only to Stremio.</p><div style="padding:0 16px"><label style="font:var(--ph-label);color:var(--a-text-2)">Email</label><div class="si-in"><input id="se" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username"></div><label style="display:block;margin-top:12px;font:var(--ph-label);color:var(--a-text-2)">Password</label><div class="si-in"><input id="sp" type="password" autocomplete="current-password"></div><div class="si-err" id="serr" hidden></div></div><div class="act2" style="margin-top:12px"><button class="ghost" data-act="no">Cancel</button><button class="pill noicon" data-act="ok">Sign in</button></div>`, {
-    onClick: async (a, t, close) => {
-      if (a === 'no') return close();
-      if (a !== 'ok') return;
-      const err = ov.el.querySelector('#serr');
-      try {
-        t.textContent = 'Signing in…';
-        await AD.stremioLogin(ov.el.querySelector('#se').value.trim(), ov.el.querySelector('#sp').value);
-        const got = await AD.stremioCollection();
-        AD.importFromStremio(got.usable.filter((x) => x.start && !AD.addons().some((y) => y.url === x.url)), got.usable.filter((x) => !x.start));
-        close(); toast(`${got.usable.length} add-on${got.usable.length === 1 ? '' : 's'} from your Stremio account`); draw();
-      } catch (e) { err.hidden = false; err.textContent = e.wrongEmail ? 'Stremio doesn\'t know that email' : e.message || 'Stremio didn\'t sign you in'; t.textContent = 'Sign in'; }
-    },
-  });
 }
 async function runCheck() {
   checking = { at: 0 };
@@ -171,6 +166,7 @@ export default {
       if (a === 'switchprov') return menu('Switch provider', S.accounts.filter((x) => x.id !== S.acc?.id).map((x) => ({ label: x.name || 'Provider', sub: x.username || '', icon: 'server', run: () => switchTo(x).then(() => { toast(`Now using ${x.name || 'the other provider'}`); draw(); }).catch((er) => toast(er.message, 5000)) })));
       if (a === 'check') { if (!checking) runCheck(); return; }
       if (a === 'refresh') { toast('Refreshing channels…'); refreshNow().then(() => { resetGuides(); toast('Channels are up to date'); draw(); }).catch((er) => toast(er?.message || 'Couldn\'t refresh the channels')); return; }
+      if (a === 'setfilms') return filmsSheet(draw);
       if (a === 'team') return teamSheet(draw);
       // (the TV's Subtitle languages, its first pick: the one found first shows, the rest wait in the player)
       if (a === 'sublangs') { const cur = subSettings().langs || []; return radio('Subtitles first in', SUB_LANGS.map((l) => ({ v: l, l, sub: l === cur[0] && cur[1] ? `then ${cur.slice(1).join(', ')}` : '' })), cur[0], (v) => { saveSubSettings({ subLangs: [v, ...cur.filter((x) => x !== v)].slice(0, 3) }); draw(); }, { sub: 'The first one found shows. The others wait in the player' }); }
@@ -180,7 +176,9 @@ export default {
       if (a === 'reports') { const on = !!settings().reportsOff; saveSettings({ reportsOff: !on }); setReports(on); draw(); return; }   // (the switch flips: on when it was off)
       if (a === 'reportnow') { const s2 = settings(); sendNow({ ...(lastConnCheck() || {}), liveFormat: s2.liveFormat, player: s2.player }, redraw); return; }
       if (a === 'signout') return confirm({ title: 'Sign out?', text: 'Rapt forgets this provider on this iPhone. Your TV stays signed in.', yes: 'Sign out', onYes: () => { signOut(true); go('signin'); } });
-      if (a === 'stremio') return stremioSignIn();
+      if (a === 'addprov') return emit('add-provider');
+      if (a.startsWith('sg:')) { const x = G.missing().find((y) => y.id === a.slice(3)); if (x) G.add(x).then((r) => { toast(r.text); draw(); }); return; }
+      if (a === 'stremio') return stremioSignIn(draw);
       if (a === 'stremio-sync') { AD.stremioSync({ force: true, toast }).then(() => { toast('Add-ons are in step with Stremio'); draw(); }); return; }
       if (a === 'addlink') return input('Add an add-on', { label: 'Its link', placeholder: 'https://…/manifest.json', onOk: async (v) => { const r = await AD.readManifest(v); if (!r.ok) throw new Error(r.why === 'not a link Rapt can open' ? 'That isn\'t a link Rapt can open' : `That link gave ${r.why}`); AD.addAddon(r); } });
       if (a.startsWith('ad:')) {

@@ -8,6 +8,7 @@ import * as acct from './acct.js';
 import * as K from './crypto.js';
 import * as R from './rules.js';
 import { problem } from '../reports.js';
+import { forgetNone } from '../noprov.js';
 import { busy as playing } from '../catalog.js';
 let phase = 'pull', syncFails = 0;   // for error reports (sync-stopped)
 
@@ -23,6 +24,13 @@ const hash = (v) => fnv(stable(v));
 const strip = (o) => (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([, x]) => x !== undefined)) : o);
 const accountsList = () => store.get('accounts', []);
 const withPid = () => accountsList().filter((a) => a.pid);
+// Where Saved and Continue watching live: each of the account's providers, and what was kept without one (noprov.js),
+// which goes by the pid 'none'. (A device on an older version keeps those records without showing them.)
+const NONE = { id: null, pid: 'none' };
+const homes = () => [...withPid(), NONE];
+const homeOf = (pid) => homes().find((x) => x.pid === pid);
+const hKey = (a, k) => (a === NONE ? `x:${k}` : `a:${a.id}:${k}`);
+const openHere = (a) => !!S.acc && (a === NONE ? S.acc.type === 'none' : S.acc.id === a.id);
 const bucket = (k) => parseInt(fnv(k).slice(0, 4), 36) % 16;
 
 // ---------- the collections (§4.2) ----------
@@ -101,49 +109,49 @@ const ADAPTERS = {
   favs: {
     read() {
       const m = new Map();
-      for (const a of withPid()) {
-        const f = store.get(`a:${a.id}:favs`, {});
+      for (const a of homes()) {
+        const f = store.get(hKey(a, 'favs'), {});
         for (const [k, v] of Object.entries(f)) m.set(`fav|${a.pid}|${k}`, v);
-        const o = store.get(`a:${a.id}:favOrder`, []);
+        const o = store.get(hKey(a, 'favOrder'), []);
         if (o.length) m.set(`favorder|${a.pid}`, { keys: o });
       }
       return m;
     },
-    keyOf: (n) => { const a = withPid().find((x) => x.pid === n.split('|')[1]); return a ? `a:${a.id}:${n.startsWith('favorder') ? 'favOrder' : 'favs'}` : ''; },
+    keyOf: (n) => { const a = homeOf(n.split('|')[1]); return a ? hKey(a, n.startsWith('favorder') ? 'favOrder' : 'favs') : ''; },
     merge: (l, r, c) => (c.n.startsWith('favorder') ? R.order(l, r, c.localAt, c.remoteAt) : R.lww(l, r, c.localAt, c.remoteAt)),
     write(ch) {
       const by = new Map();
       for (const [n, v] of ch) { const [kind, pid, ...rest] = n.split('|'); if (!by.has(pid)) by.set(pid, []); by.get(pid).push([kind, rest.join('|'), v]); }
       for (const [pid, list] of by) {
-        const a = withPid().find((x) => x.pid === pid); if (!a) continue;
-        const favs = store.get(`a:${a.id}:favs`, {}); let order = store.get(`a:${a.id}:favOrder`, []);
+        const a = homeOf(pid); if (!a) continue;
+        const favs = store.get(hKey(a, 'favs'), {}); let order = store.get(hKey(a, 'favOrder'), []);
         for (const [kind, k, v] of list) {
           if (kind === 'favorder') { if (v?.keys) order = [...v.keys]; continue; }
           if (v === null) delete favs[k]; else favs[k] = v;
         }
         order = order.filter((k) => favs[k]); for (const k of Object.keys(favs)) if (!order.includes(k)) order.push(k);
-        store.set(`a:${a.id}:favs`, favs); store.set(`a:${a.id}:favOrder`, order);
-        if (S.acc?.id === a.id) { S.favs = favs; S.favOrder = order; emit('favs'); }
+        store.set(hKey(a, 'favs'), favs); store.set(hKey(a, 'favOrder'), order);
+        if (openHere(a)) { S.favs = favs; S.favOrder = order; emit('favs'); }
       }
     },
   },
   progress: {
     read() {
       const m = new Map(), cut = Date.now() - YEAR;   // (pruned at a year, SPEC 4.2)
-      for (const a of withPid()) for (const [k, v] of Object.entries(store.get(`a:${a.id}:progress`, {}))) if ((v?.at || 0) > cut) m.set(`prog|${a.pid}|${k}`, v);
+      for (const a of homes()) for (const [k, v] of Object.entries(store.get(hKey(a, 'progress'), {}))) if ((v?.at || 0) > cut) m.set(`prog|${a.pid}|${k}`, v);
       return m;
     },
-    keyOf: (n) => { const a = withPid().find((x) => x.pid === n.split('|')[1]); return a ? `a:${a.id}:progress` : ''; },
+    keyOf: (n) => { const a = homeOf(n.split('|')[1]); return a ? hKey(a, 'progress') : ''; },
     merge: (l, r) => (r === null ? l : R.newest(l, r)),
     write(ch) {
       const by = new Map();
       for (const [n, v] of ch) { const [, pid, ...rest] = n.split('|'); if (!by.has(pid)) by.set(pid, []); by.get(pid).push([rest.join('|'), v]); }
       for (const [pid, list] of by) {
-        const a = withPid().find((x) => x.pid === pid); if (!a) continue;
-        const p = store.get(`a:${a.id}:progress`, {});
+        const a = homeOf(pid); if (!a) continue;
+        const p = store.get(hKey(a, 'progress'), {});
         for (const [k, v] of list) { if (v === null) delete p[k]; else p[k] = v; }
-        store.set(`a:${a.id}:progress`, p);
-        if (S.acc?.id === a.id) { S.progress = p; emit('progress'); }
+        store.set(hKey(a, 'progress'), p);
+        if (openHere(a)) { S.progress = p; emit('progress'); }
       }
     },
   },
@@ -217,7 +225,7 @@ const ADAPTERS = {
       const raw = store.get('settings', {}), at = store.get('settingsAt', {});
       for (const [k, [val, t]] of Object.entries(v)) if (SHARED.includes(k) && (t || 0) >= (at[k] || 0)) { raw[k] = val; at[k] = t || 0; }
       store.set('settings', raw); store.set('settingsAt', at);
-      const m = acct.me(); if (m && raw.name && raw.name !== m.name) store.set('acct', { ...m, name: raw.name });
+      const m = acct.me(); if (m && raw.name && raw.name !== m.name) { store.set('acct', { ...m, name: raw.name }); emit('acct'); }
     },
   },
   snapshots: { implicitDelete: false, read: () => new Map(), keyOf: () => '', write() {} },
@@ -478,7 +486,7 @@ export function start() {
 }
 
 // A synced key changed on this device: note when (the merge's local time), sync 5 s later
-const SYNCED = /^(accounts|tmdbKey|nbaSeen|settings|u:[^:]+:(addons|stremio|picks|hiddenRows|rowsOff|notInterested|forget|imdb|skipShows|plays)|a:[^:]+:(favs|favOrder|progress))$/;
+const SYNCED = /^(accounts|tmdbKey|nbaSeen|settings|u:[^:]+:(addons|stremio|picks|hiddenRows|rowsOff|notInterested|forget|imdb|skipShows|plays)|(a:[^:]+|x):(favs|favOrder|progress))$/;
 export const synced = (k) => SYNCED.test(k);   // (a store key, without tuner.: whether it syncs)
 Core.store.onChange = Core.cache.onChange = (k) => {
   if (applying || !acct.me() || !SYNCED.test(k)) return;
@@ -586,6 +594,8 @@ acct.onWipe(async (m, reason) => {
   }
   for (const a of list) { if (a.fromAccount) dropProvider(a); else { const { pid, ...x } = a; kept.push(x); } }
   store.set('accounts', kept); S.accounts = kept;
+  await forgetNone();
+  { const s = store.get('settings', {}), at = store.get('settingsAt', {}); if (s.name) { delete s.name; delete at.name; store.set('settings', s); store.set('settingsAt', at); } }   // (the username is the account's)
   if (S.acc && !kept.some((a) => a.id === S.acc.id)) { store.del('active'); emit('acct-provider-gone', S.acc); }
   st = { cursor: 0, recs: {}, held: {}, wipe: {} }; stFor = null; ids.clear();
   try { localStorage.removeItem(`tuner.acctChanged.${m.id}`); } catch { /* none */ } chgFor = null;
