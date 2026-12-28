@@ -1,5 +1,7 @@
 // Account > NBA > When your team scores (design/ui-v1/score-lights/SPEC.md), with a native side that plays a Philips TV
-// asking for the code 2468: the choice, a wrong code, the right one by the remote's number keys, the glow, a TV with no lights.
+// asking for a code: the choice, the phone sheet through its steps, connected, an event missed behind the TV's box, the glow, a
+// TV with no lights. Then the phone's own page (res/raw/phone_page.html) against a pretend TV with the code 2468.
+const fs = require('fs'), path = require('path');
 module.exports = async ({ p, shot, key, log }) => {
   const ev = (f, a) => p.evaluate(f, a);
   const ok = (name, x) => { console.log(`${x ? 'PASS' : 'FAIL'} ${name}`); if (!x) process.exitCode = 1; };
@@ -10,7 +12,8 @@ module.exports = async ({ p, shot, key, log }) => {
       platform: 'android', ready: Promise.resolve(info), info: () => info, version: async () => 'test',
       updates: { status: () => ({ state: 'current' }), check() {}, install() {}, onStatus() {} },
       player: { play: no, stop: no, command: no, onEvent() {} }, reports: no, onBack() {}, onResume() {}, exit() {}, lastCause: no, lastPlay: no,
-      lights: async (o) => { window.__asked.push(o); const s = o.what === 'find' ? window.__tv : o.what === 'code' ? (o.pin === '2468' ? 'ok' : 'pin') : 'ok'; return { state: s, text: s === 'none' ? 'This TV doesn’t answer about its lights' : '' }; },
+      lights: async (o) => { window.__asked.push(o); const s = o.what === 'find' ? window.__tv : 'ok'; return { state: s, text: s === 'none' ? 'This TV doesn’t answer about its lights' : '' }; },
+      phone: { start: async (o) => { window.__page = o; if (window.__noNet) throw new Error('no'); return { address: '192.168.1.23:8790' }; }, stop: async () => { window.__page = null; }, onEvent: async (f) => { window.__tell = f; return { remove() {} }; } },
     };
   });
   await p.reload(); await p.waitForTimeout(1200);
@@ -22,23 +25,55 @@ module.exports = async ({ p, shot, key, log }) => {
   ok('off to start with, nothing to try', (await val()) === 'Off' && !(await ev(() => document.querySelector('[data-act="flashtry"]'))));
   const pick = async (n) => { await ev(() => document.querySelector('[data-screen="account"] [data-act="flash"]').focus()); await key('Enter'); await p.waitForTimeout(500); await ev((v) => document.querySelector(`.ov [data-v="${v}"]`).focus(), n); };
   await pick('lights'); await shot('menu');
-  await key('Enter'); await p.waitForTimeout(700); await log('code sheet'); await shot('code');
-  for (const d of '1111') await key(d); await p.waitForTimeout(300); await log('wrong code'); await shot('code-wrong');
-  ok('a wrong code asks again', (await ev(() => document.querySelector('.sf-line')?.textContent)).includes('didn’t match'));
-  // the D-pad: 2 4 6 8 from New code (bottom right)
-  await ev(() => document.querySelector('.sf-keys [data-act="2"]').focus()); await key('Enter');
-  await key('ArrowLeft'); await key('ArrowDown'); await key('Enter');
-  await key('ArrowRight', 2); await key('Enter');
-  await key('ArrowLeft'); await key('ArrowDown'); await key('Enter');
-  await p.waitForTimeout(500);
-  ok('the right code by the D-pad: on, and flashed', (await val()) === 'Ambilight' && await ev(() => window.__asked.some((o) => o.what === 'code' && o.pin === '2468') && window.__asked.at(-1).what === 'flash'));
+  const line = () => ev(() => document.querySelector('.ad-wait b')?.textContent || '');
+  const tell = async (type) => { await ev((t) => window.__tell({ type: t }), type); await p.waitForTimeout(300); };
+  await key('Enter'); await p.waitForTimeout(700); await log('phone sheet'); await shot('phone');
+  ok('the phone sheet: a QR, the page is for the lights', await ev(() => !!document.querySelector('.qrbox svg') && window.__page?.kind === 'lights') && (await line()) === 'Waiting for your phone');
+  await tell('visit'); ok('the phone is here', (await line()) === 'Your phone is here');
+  await tell('asked'); await shot('phone-asked'); ok('the numbers are up', (await line()) === 'Type the numbers on your phone');
+  await tell('locked'); await shot('phone-locked'); ok('a new code after too many wrong ones', (await ev(() => document.querySelector('.ad-full').textContent)).includes('Here’s a new one'));
+  await tell('paired'); await p.waitForTimeout(500);
+  ok('connected: on, flashed, the page closed', (await val()) === 'Ambilight' && await ev(() => window.__page === null && !document.querySelector('.ad-full') && window.__asked.at(-1).what === 'flash'));
   ok('in Memphis’ colours', await ev(async () => { const { teamPalette } = await import('./tv/js/util.js'), c = teamPalette('MEM'), l = window.__asked.at(-1); return l.one === c.p && l.two === '#F5B112'; }));
   await p.waitForTimeout(500); await shot('on');
   await pick('edge'); await key('Enter'); await p.waitForTimeout(600);
   ok('the glow', (await val()) === 'Glow at the edge' && await ev(() => !!document.querySelector('.sf-edge')));
   await p.waitForTimeout(1500);
   ok('the glow goes again', await ev(() => !document.querySelector('.sf-edge')));
+  await pick('lights'); await key('Enter'); await p.waitForTimeout(500); await tell('asked');
+  await ev(() => { window.__tv = 'ok'; dispatchEvent(new Event('focus')); }); await p.waitForTimeout(600);
+  ok('connected behind the TV’s box, the event missed: found when Rapt is in front again', (await val()) === 'Ambilight' && !(await ev(() => document.querySelector('.ad-full'))));
+  await ev(() => { window.__tv = 'pair'; window.__noNet = true; });
+  await pick('lights'); await key('Enter'); await p.waitForTimeout(600); await shot('phone-no-network');
+  ok('no home network: says so', (await line()) === 'The TV couldn’t open its page');
+  await key('Enter'); await p.waitForTimeout(500);
+  ok('the glow from the phone sheet', (await val()) === 'Glow at the edge' && !(await ev(() => document.querySelector('.ad-full'))));
   await ev(() => { window.__tv = 'none'; });
   await pick('lights'); await key('Enter'); await p.waitForTimeout(700); await shot('no-lights');
   ok('no lights: the glow is offered, the choice unchanged', !!(await ev(() => document.querySelector('.ov [data-act="yes"]'))) && (await val()) === 'Glow at the edge');
+
+  // ---------- the phone's page ----------
+  const html = fs.readFileSync(path.join(__dirname, '../../android/app/src/main/res/raw/phone_page.html'), 'utf8');
+  const dir = process.argv[2], ctx = await p.context().browser().newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const ph = await ctx.newPage(), sent = []; let tv = 'ok';
+  await ph.route('http://192.168.1.23:8790/**', (r) => {
+    const u = new URL(r.request().url()).pathname, b = r.request().postDataJSON?.() || {};
+    if (r.request().method() === 'GET') return r.fulfill({ contentType: 'text/html', body: html.replace('__TOKEN__', u.slice(1)).replace('__KIND__', 'lights') });
+    sent.push([u, b]);
+    if (u === '/code') return r.fulfill({ json: { token: 'Tok0en123' } });
+    if (u.endsWith('/pair')) return r.fulfill(tv === 'ok' ? { json: { ok: true, state: 'ok' } } : { status: 409, json: { ok: false, state: 'none', error: 'The TV didn\'t answer' } });
+    return r.fulfill(b.pin === '2468' ? { json: { ok: true, state: 'ok' } } : { status: 409, json: { ok: false, state: 'pin', error: 'x' } });
+  });
+  const seen = () => ph.evaluate(() => [...document.querySelectorAll('section')].filter((x) => !x.hidden).map((x) => x.id).join());
+  const pic = (n) => ph.screenshot({ path: path.join(dir, `phonepage-${n}.png`) });
+  await ph.goto('http://192.168.1.23:8790/'); await ph.fill('#c', '482193'); await ph.click('#cb'); await ph.waitForTimeout(300);
+  ok('phone: the typed address and code lead to the lights', (await seen()) === 'lights'); await pic('1');
+  tv = 'none'; await ph.click('#lb'); await ph.waitForTimeout(300); await pic('no-answer');
+  ok('phone: no answer says so and can be tried again', (await seen()) === 'lights' && (await ph.textContent('#le')).includes('didn') && await ph.isEnabled('#lb'));
+  tv = 'ok'; await ph.click('#lb'); await ph.waitForTimeout(300); ok('phone: asks for the numbers', (await seen()) === 'pin'); await pic('2');
+  await ph.type('#p', '1111'); await ph.waitForTimeout(300); await pic('wrong');
+  ok('phone: a wrong code says so and empties the box', (await ph.textContent('#pe')).includes('didn’t match') && (await ph.inputValue('#p')) === '');
+  await ph.click('#pn'); await ph.waitForTimeout(300); await ph.type('#p', '2468'); await ph.waitForTimeout(300); await pic('3');
+  ok('phone: the fourth number sends it, once', (await seen()) === 'lit' && sent.filter((x) => x[1].pin === '2468').length === 1);
+  await ctx.close();
 };

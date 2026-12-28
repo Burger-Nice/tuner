@@ -26,6 +26,7 @@ import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -38,6 +39,10 @@ import java.util.function.Consumer;
  * home-network address, only while that screen is open (and 10 minutes at most). The phone opens /<token> (from the
  * QR), or / and types the 6-digit code (5 wrong codes lock it until the app sends a new one), pastes an add-on's link
  * and sends it. The TV adds nothing on the phone's word: the app shows its own confirm.
+ *
+ * It is also where a Philips TV's Ambilight code is typed (kind "lights", score-lights/SPEC.md 3): the TV's own code box
+ * takes the remote and drops the code when it closes, so the phone asks for the code and sends it, and the app's page,
+ * which may be asleep behind that box, isn't needed until the lights answer.
  *
  * Plain http on the home network, the same trust as the first-run phone sign-in. Nothing here is written to Logcat.
  */
@@ -54,14 +59,16 @@ final class PhonePage {
     // a whole request gets 10 s: a client sending a byte now and then can't hold a thread
     private final ScheduledExecutorService reaper = Executors.newSingleThreadScheduledExecutor();
     private volatile String token, code;
-    // what the page asks for: "link" (an add-on's manifest link) or "tmdb" (the owner's TMDB key, home-final SPEC 6a)
+    // what the page asks for: "link" (an add-on's manifest link), "tmdb" (the owner's TMDB key, home-final SPEC 6a) or "lights"
     private volatile String kind = "link";
     private volatile int wrong;
     private volatile boolean locked, closed;
     private volatile long until;
+    private final Context app;
     final String address;
 
-    private PhonePage(ServerSocket ss, String address, String page, Consumer<JSObject> emit) {
+    private PhonePage(Context app, ServerSocket ss, String address, String page, Consumer<JSObject> emit) {
+        this.app = app;
         this.ss = ss;
         this.address = address;
         this.page = page;
@@ -73,7 +80,7 @@ final class PhonePage {
     static synchronized String start(Context ctx, String token, String code, int port, String kind, Consumer<JSObject> emit) throws IOException {
         if (token == null || !token.matches("[A-Za-z0-9]{8,64}")) throw new IOException("bad token");
         if (code == null || !code.matches("\\d{6}")) throw new IOException("bad code");
-        String k = "tmdb".equals(kind) ? "tmdb" : "link";
+        String k = "tmdb".equals(kind) || "lights".equals(kind) ? kind : "link";
         if (running != null && !running.closed) {
             running.token = token;
             running.code = code;
@@ -98,7 +105,7 @@ final class PhonePage {
         }
         if (ss == null) throw last != null ? last : new IOException("No free port");
         String html = readPage(ctx);
-        PhonePage pp = new PhonePage(ss, ip.getHostAddress() + ":" + ss.getLocalPort(), html, emit);
+        PhonePage pp = new PhonePage(ctx.getApplicationContext(), ss, ip.getHostAddress() + ":" + ss.getLocalPort(), html, emit);
         pp.token = token;
         pp.code = code;
         pp.kind = k;
@@ -257,9 +264,38 @@ final class PhonePage {
                 json(out, 200, "{\"ok\":true,\"text\":\"Sent\"}");
                 return;
             }
+            if ("POST".equals(r.method) && "lights".equals(kind) && (r.path.endsWith("/pair") || r.path.endsWith("/pin")) && same(r.path.substring(1, r.path.lastIndexOf('/')), tok)) {
+                boolean ask = r.path.endsWith("/pair");
+                String pin = null;
+                if (!ask) {
+                    try { pin = lightsPin(new JSONObject(new String(r.body, StandardCharsets.UTF_8)).optString("pin", "")); } catch (Exception ignored) {}
+                    if (pin == null) { json(out, 400, "{\"error\":\"The code has 4 numbers.\"}"); return; }
+                }
+                if (cut != null) cut.cancel(false);   // (the request is in; a slow TV may take longer than its 10 s)
+                String[] a = lights(ask, pin);
+                boolean ok = "ok".equals(a[0]);
+                if (ask && ok) emit("asked", null);
+                json(out, ok ? 200 : 409, new JSONObject().put("ok", ok).put("state", a[0]).put("error", a[1]).toString());
+                if (!ask && ok) emit("paired", null);   // (after the answer: the app closes this page on it)
+                return;
+            }
             send(out, 404, "text/plain; charset=utf-8", "Not here".getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {
         } finally { if (cut != null) cut.cancel(false); }
+    }
+
+    /** Asks the TV for its code, or gives it one, and waits for its answer: { state, text } (Lights.Told). */
+    private String[] lights(boolean ask, String pin) throws InterruptedException {
+        String[] a = { "none", "The TV didn't answer. Try again." };
+        CountDownLatch done = new CountDownLatch(1);
+        Lights.Told told = (state, text) -> { a[0] = state; a[1] = text; done.countDown(); };
+        if (ask) Lights.pair(app, told); else Lights.code(app, pin, told);
+        return done.await(40, TimeUnit.SECONDS) ? a : new String[] { "none", "The TV didn't answer. Try again." };
+    }
+    /** The four numbers a Philips TV shows, as typed; else null. */
+    static String lightsPin(String v) {
+        String p = v == null ? "" : v.replaceAll("\\s", "");
+        return p.matches("[0-9]{4}") ? p : null;
     }
 
     /** Only http(s)://…/manifest.json and stremio://…/manifest.json (rewritten to https://); anything else is null. */

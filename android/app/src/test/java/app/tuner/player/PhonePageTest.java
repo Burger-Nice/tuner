@@ -44,6 +44,13 @@ public class PhonePageTest {
         while (b.length() < 9000) b.append("X-A: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n");
         PhonePage.read(new ByteArrayInputStream(b.toString().getBytes(StandardCharsets.UTF_8)));
     }
+    @Test public void takesFourNumbers() {
+        assertEquals("0427", PhonePage.lightsPin(" 04 27 "));
+        assertNull(PhonePage.lightsPin("427"));
+        assertNull(PhonePage.lightsPin("04271"));
+        assertNull(PhonePage.lightsPin("04a7"));
+        assertNull(PhonePage.lightsPin(null));
+    }
     @Test public void comparesCodes() {
         assertTrue(PhonePage.same("482193", "482193"));
         assertFalse(PhonePage.same("482194", "482193"));

@@ -175,7 +175,7 @@ function ways(first = false) {   // (first: from the setup page or Movies, for s
 }
 
 // A full-screen step (no top bar): Back closes it and returns to what opened it
-function full(html, opts = {}) { return openOverlay(`<div class="ad-full">${html}</div>`, { scrim: false, ...opts }); }
+export function full(html, opts = {}) { return openOverlay(`<div class="ad-full">${html}</div>`, { scrim: false, ...opts }); }
 
 // ---------- new to Stremio (no-provider SPEC 2.2): what to do on another screen, with its sign-up page as a QR code ----------
 function stremioNew() {

@@ -46,11 +46,34 @@ button:disabled{opacity:.5}
   <button class="two" id="again">Send another</button>
   <p class="pn">This page stops working when you close the screen on the TV. To use it again, open Add an add-on.</p>
 </section>
+
+<section id="lights" hidden>
+  <h1>Connect the lights</h1>
+  <p>Your TV will show four numbers. Leave them on the screen and type them here.</p>
+  <button id="lb">Show the numbers on the TV</button>
+  <div class="err" id="le" role="alert"></div>
+  <p class="pn">Leave the remote alone until this page says you're connected. Pressing Back on the TV cancels the numbers.</p>
+</section>
+
+<section id="pin" hidden>
+  <h1>Type the numbers on your TV</h1>
+  <p>Leave them on the screen while you type.</p>
+  <input id="p" class="code" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" aria-label="The four numbers on your TV">
+  <div class="err" id="pe" role="alert"></div>
+  <button id="pb">Connect</button>
+  <button class="two" id="pn">Get new numbers</button>
+</section>
+
+<section id="lit" hidden>
+  <h1>Connected</h1>
+  <p>Look at your TV: the lights behind it flash three times. You won't need to do this again.</p>
+  <p class="pn">You can close this page.</p>
+</section>
 </main>
 <script>
 (function () {
   var token = '__TOKEN__';
-  var kind = '__KIND__';   // 'link' (an add-on) or 'tmdb' (the TMDB key)
+  var kind = '__KIND__';   // 'link' (an add-on), 'tmdb' (the TMDB key) or 'lights' (a Philips TV's code)
   var $ = function (id) { return document.getElementById(id); };
   if (kind === 'tmdb') {
     $('sh').textContent = 'Send your TMDB key';
@@ -60,7 +83,8 @@ button:disabled{opacity:.5}
     $('tp').textContent = 'Look at your TV. It checks the key with TMDB.';
     $('sendnote').textContent = 'Works only on your home network. The key goes only to your TV.';
   }
-  function show(id) { ['code', 'send', 'sent'].forEach(function (x) { $(x).hidden = x !== id; }); var f = $(id).querySelector('input'); if (f) f.focus(); }
+  var first = kind === 'lights' ? 'lights' : 'send';
+  function show(id) { ['code', 'send', 'sent', 'lights', 'pin', 'lit'].forEach(function (x) { $(x).hidden = x !== id; }); var f = $(id).querySelector('input'); if (f) f.focus(); }
   function post(path, body) {
     return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); })
@@ -72,7 +96,7 @@ button:disabled{opacity:.5}
     $('cb').disabled = true;
     post('/code', { code: v }).then(function (j) {
       $('cb').disabled = false;
-      if (j.token) { token = j.token; history.replaceState(null, '', '/' + token); show('send'); return; }
+      if (j.token) { token = j.token; history.replaceState(null, '', '/' + token); show(first); return; }
       $('ce').textContent = (j.error || 'That code isn’t right.') + (j.left ? ' ' + j.left + ' tries left.' : '');
       if (j.status === 423) $('cb').disabled = true;
     });
@@ -90,8 +114,34 @@ button:disabled{opacity:.5}
     });
   };
   $('u').onkeydown = function (e) { if (e.key === 'Enter') $('ub').onclick(); };
+  // the lights: ask the TV for its numbers, then send them while they are still on its screen
+  function ask(b, err) {
+    var was = b.textContent;
+    b.disabled = $('pb').disabled = true; b.textContent = 'Asking the TV…'; $(err).textContent = '';
+    post('/' + token + '/pair', {}).then(function (j) {
+      b.disabled = $('pb').disabled = false; b.textContent = was;
+      if (j.ok) { $('p').value = ''; $('pe').textContent = ''; show('pin'); return; }
+      $(err).textContent = j.error || 'The TV didn’t show its numbers. Try again.';
+    });
+  }
+  $('lb').onclick = function () { ask($('lb'), 'le'); };
+  $('pn').onclick = function () { ask($('pn'), 'pe'); };
+  $('pb').onclick = function () {
+    var v = $('p').value.replace(/\s/g, '');
+    if ($('pb').disabled) return;
+    if (!/^\d{4}$/.test(v)) { $('pe').textContent = 'The code has 4 numbers.'; return; }
+    $('pb').disabled = $('pn').disabled = true; $('pb').textContent = 'Connecting…'; $('pe').textContent = '';
+    post('/' + token + '/pin', { pin: v }).then(function (j) {
+      $('pb').disabled = $('pn').disabled = false; $('pb').textContent = 'Connect';
+      if (j.ok) { show('lit'); return; }
+      $('p').value = '';
+      $('pe').textContent = j.state === 'pin' ? 'Those numbers didn’t match. If they’re gone from your TV, get new ones.' : j.error || 'The TV didn’t answer. Try again.';
+    });
+  };
+  $('p').oninput = function () { if (/^\d{4}$/.test($('p').value)) $('pb').onclick(); };
+  $('p').onkeydown = function (e) { if (e.key === 'Enter') $('pb').onclick(); };
   $('again').onclick = function () { show('send'); };
-  show(token ? 'send' : 'code');
+  show(token ? first : 'code');
 })();
 </script>
 </body></html>

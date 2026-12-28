@@ -1,7 +1,8 @@
 // A fake Philips TV for the Ambilight flash (design/ui-v1/score-lights/SPEC.md): JointSpace version 6 over https on 1926
 // with the code and digest sign-in of an Android set, and nothing useful on http 1925 (404). It behaves as the library
 // Home Assistant uses describes these sets: "internal" is ignored until an unknown mode is sent, and a write of colours
-// takes the lights over. What happened to the lights: GET http://127.0.0.1:1924/_got; the code on "screen": /_pin;
+// takes the lights over. What happened to the lights: GET http://127.0.0.1:1924/_got; the code on "screen": /_pin; /_close is Back on the TV's
+// code box, which drops the code, as the owner's set does (28 Dec 2026);
 // /_open?1 answers without a sign-in; /_reset forgets everything.
 // Run: node tests/mock-philips.js   (needs openssl, for the TV's own certificate)
 const http = require('http'), https = require('https'), crypto = require('crypto'), fs = require('fs'), os = require('os'), path = require('path');
@@ -51,6 +52,7 @@ https.createServer({ key: fs.readFileSync(`${dir}/k.pem`), cert: fs.readFileSync
 http.createServer((req, res) => { res.writeHead(404); res.end(); }).listen(1925);
 http.createServer(read((req, res, o) => {
   if (req.url === '/_reset') reset();
+  if (req.url === '/_close') asked = null;
   if (req.url === '/_open') open = true;
   if (req.url === '/_config') config = o;
   res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
