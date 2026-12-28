@@ -380,6 +380,7 @@ final class Ui {
                 case "pin": d("M9 3h6l-1 6 3.5 3.5h-11L10 9zM12 16v5"); break;
                 case "cc": rect(3, 5, 18, 14, 3); d("M10.5 10.2a2.4 2.4 0 1 0 0 3.6M17.5 10.2a2.4 2.4 0 1 0 0 3.6"); break;
                 case "audio": d("M4 9.5v5h4L13 19V5L8 9.5z"); d("M16.5 8.5a5 5 0 0 1 0 7"); break;
+                case "audioDown": d("M4 9.5v5h4L13 19V5L8 9.5z"); d("M18.5 7.5v9M15.8 13.8l2.7 2.7 2.7-2.7"); break;
                 case "mute": d("M4 9.5v5h4L13 19V5L8 9.5z"); d("M16.5 9.5l5 5M21.5 9.5l-5 5"); break;
                 case "pic": rect(3, 5.5f, 18, 13, 2); d("M7 10V8.5h1.5M17 14v1.5h-1.5"); break;
                 case "star": d("M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2 6.6 20.1l1-6.1L3.2 9.7l6.1-.9z"); f = true; break;

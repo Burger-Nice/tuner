@@ -68,7 +68,7 @@ window.TUNER_TEST = true;
         const ads = await ask((b) => b.small && b.volume <= 0.11, 45000);
         check('break mode: in the ads the sound is down and the game small', ads?.small && ads.volume <= 0.11, { b: JSON.stringify(ads) });
         await wait(700); await shot('player-break');
-        for (const t of ['other-team', 'team', 'plays']) await press(['DPAD_RIGHT'], `player-break-${t}`);
+        for (const t of ['other-team', 'team']) await press(['DPAD_RIGHT'], `player-break-${t}`);
         const back = await ask((b) => !b.small && b.volume === 1, 50000);
         check('break mode: the game is whole and loud again when it is back', back && !back.small && back.volume === 1 && back.share > 0.5, { b: JSON.stringify(back) });
         await shot('player-break-over');
