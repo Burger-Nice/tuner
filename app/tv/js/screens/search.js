@@ -18,7 +18,7 @@ import { ringFor, ringName } from '../ring.js';
 import * as AD from '../addons.js';
 import { providerByImdb, anyStreamAddon } from '../imdb.js';
 import { noProvider, WORDS } from '../noprov.js';
-import { addWays } from './addons.js';
+import { addWays, tmdbKeyScreen } from './addons.js';
 import { openPerson } from './person.js';
 import { initials as twoLetters } from '../people.js';
 import * as F from '../findpeople.js';
@@ -30,7 +30,7 @@ let el, q = '', keptAt = 0, res = null;
 // tab that opened it scoped (Back from the keyboard returns there)
 let scope = 'all', from = null;
 const SCOPES = [['all', 'All'], ['movie', 'Movies'], ['series', 'Series'], ['who', 'People'], ['live', 'Channels']];
-const PH = { get all() { return !noProvider() ? 'Search everything' : anyStreamAddon() ? 'Search teams, films, actors' : WORDS.searchNone[1]; }, movie: 'Search movies', series: 'Search series', who: 'Search actors, directors', live: 'Search channels' };
+const PH = { get all() { return !noProvider() ? 'Search films, actors, channels' : anyStreamAddon() ? 'Search teams, films, actors' : WORDS.searchNone[1]; }, movie: 'Search movies', series: 'Search series', who: 'Search actors, directors', live: 'Search channels' };
 // From add-ons (design/ui-v1/addons/SPEC.md 6): every enabled catalog with a search extra, after 3 letters and a 600 ms
 // pause, one request each. { q, asks: [{ a, c, state: 'asking' | 'done' | 'failed', metas }], items }
 let ads = null, adT = 0;
@@ -112,7 +112,8 @@ function results() {
   const n = { who: ppl.list.length, movie: res.movie.length + adN('movie'), series: res.series.length + adN('series'), live: res.live.length + onTv.length };
   const many = (k) => (n[k] >= 100 ? '99+' : String(n[k]));
   // the chips: what the results show (◀ ▶ on them; Down goes into the list)
-  const chips = `<div class="chips s-scope" data-row data-exit>${SCOPES.map(([k, l]) => `<span class="chip fx${k === scope ? ' sel' : ''}" tabindex="-1" data-scope="${k}">${l}${k === 'all' ? '' : `<small>${many(k)}</small>`}</span>`).join('')}</div>`;
+  const askedAll = !ppl.asking && !F.trouble(ppl);   // (a count only of people that were looked up)
+  const chips = `<div class="chips s-scope" data-row data-exit>${SCOPES.map(([k, l]) => `<span class="chip fx${k === scope ? ' sel' : ''}" tabindex="-1" data-scope="${k}">${l}${k === 'all' || (k === 'who' && !n.who && !askedAll) ? '' : `<small>${many(k)}</small>`}</span>`).join('')}</div>`;
   // (no poster: the title's initials on a lighter tile, never an empty gap)
   const noArt = (t, px) => `<div class="art" style="background:var(--a-surface-3);display:grid;place-items:center;color:var(--a-text-2);font:700 ${px}px/1 var(--a-font-display)">${esc(initials(t.name || ''))}</div>`;
   const mini = (t) => `<div class="mini2" style="height:40px;width:28px">${t.poster ? `<div class="art"><img src="${esc(sized(t.poster, 92))}" alt=""></div>` : noArt(t, 11)}</div>`;
@@ -125,7 +126,13 @@ function results() {
   const none = (what) => waiting.length ? `<div class="state" style="margin-top:34px;width:340px"><div class="ico">${waiting.some((k) => bigLoad.failed[k]) ? ic('wifiOff') : SPIN}</div><b>${waiting.some((k) => bigLoad.failed[k]) ? `${waiting.length > 1 ? 'Movies and series' : waiting[0] === 'movie' ? 'Movies' : 'Series'} didn’t load` : `Looking through ${waiting.length > 1 ? 'movies and series' : waiting[0] === 'movie' ? 'movies' : 'series'}…`}</b><p>${waiting.some((k) => bigLoad.failed[k]) ? 'The provider didn’t answer. Search again in a moment.' : 'Results show as soon as the list is here.'}</p></div>`
     : missing() ? missing()
     : `<div class="state" style="margin-top:34px"><div class="ico">${ic('search')}</div><b style="overflow-wrap:anywhere">No ${what} for “${esc(q.length > 24 ? q.slice(0, 23) + '…' : q)}”</b><p>Check the spelling, or try fewer letters.</p><div data-row class="s-none" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">${scope !== 'all' ? '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="clear">Clear</span></div></div>`;
-  let html = chips + '<div data-col class="s-list">';
+  // people that couldn't be looked up: why, and what helps
+  const noPeople = () => {
+    const [b, t, btn] = F.why(q.trim(), ppl), tr = F.trouble(ppl);
+    return `<div class="state s-why" style="margin-top:34px;width:340px"><div class="ico">${ic(tr === 'failed' ? 'wifiOff' : 'search')}</div><b style="overflow-wrap:anywhere">${esc(b)}</b><p>${esc(t)}</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${btn ? `<span class="btn2 sm fx" tabindex="-1" data-act="${tr === 'failed' ? 'askppl' : 'addkey'}">${btn}</span>` : ''}${scope === 'who' ? '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>' : '<span class="btn2 sm fx" tabindex="-1" data-act="clear">Clear</span>'}</div></div>`;
+  };
+  const start = chips + '<div data-col class="s-list">';
+  let html = start;
   if (scope === 'movie' || scope === 'series') {
     const list = res[scope];
     if (!list.length && !adb) return `${chips}${none(scope === 'movie' ? 'movies' : 'series')}`;
@@ -133,10 +140,9 @@ function results() {
     return html + adb + '</div>';
   }
   if (scope === 'who') {
-    if (ppl.list.length) return html + head(`Actors and directors · ${ppl.list.length}`, 4) + ppl.list.map(personRow).join('') + '</div>';
+    if (ppl.list.length) return html + head('Actors and directors', 4) + ppl.list.map(personRow).join('') + '</div>';
     if (ppl.asking) return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${SPIN}</div><b>Looking for people…</b></div>`;
-    const [b, t] = F.why(q.trim(), ppl);
-    return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${ic(ppl.failed ? 'wifiOff' : 'search')}</div><b style="overflow-wrap:anywhere">${esc(b)}</b><p>${esc(t)}</p><div data-row class="s-none" style="display:flex;justify-content:center;gap:12px">${ppl.failed ? '<span class="btn2 sm fx" tabindex="-1" data-act="askppl">Try again</span>' : '<span class="btn2 sm fx" tabindex="-1" data-scope="all">Search everything</span>'}</div></div>`;
+    return `${chips}${noPeople()}`;
   }
   if (scope === 'live') {
     if (!onTv.length && !res.live.length) return `${chips}${none('channels or programmes')}`;
@@ -149,28 +155,28 @@ function results() {
   const at = F.place(q, ppl.list, names), star = at === 'first' ? ppl.list[0] : null;   // (it is them he means: they are the top result)
   const top = star ? null : res.movie[0] || res.series[0] || null;
   const chans = res.live.slice(0, 3);
-  const rest = ppl.list.filter((p) => p !== star), who = rest.length ? head(star ? 'More people' : 'Actors and directors') + rest.slice(0, star ? 2 : 3).map(personRow).join('') + (rest.length > (star ? 2 : 3) ? moreRow('who', `All ${ppl.list.length} people`) : '') : '';
+  const rest = ppl.list.filter((p) => p !== star), who = () => (rest.length ? head(star ? 'More people' : 'Actors and directors', html === start ? 4 : 14) + rest.slice(0, star ? 2 : 3).map(personRow).join('') + (rest.length > (star ? 2 : 3) ? moreRow('who', `All ${ppl.list.length} people`) : '') : ppl.failed ? `<div class="t-cap" style="margin:14px 0 0">${F.NOTE}</div>` : '');
   if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb && ppl.asking) return `${chips}<div class="state" style="margin-top:34px;width:340px"><div class="ico">${SPIN}</div><b>Looking…</b></div>`;
-  if (star) html += `${head('Top result', 4)}<div class="rrow fx" tabindex="-1" data-res="${esc(pid(star))}" style="height:84px">${faceOf(star, true)}<div class="grow" style="min-width:0"><div class="t-sub ellipsis" style="font-size:18px;line-height:24px">${esc(star.name)}</div><div class="t-cap ellipsis">${known(star)}</div></div><span class="btn sm">Open</span></div>`;
+  if (star) html += `${head('Top result', 4)}<div class="rrow fx" tabindex="-1" data-res="${esc(pid(star))}" style="height:84px">${faceOf(star, true)}<div class="grow" style="min-width:0"><div class="t-sub ellipsis" style="font-size:18px;line-height:24px">${esc(star.name)}</div><div class="t-cap ellipsis">${known({ ...star, known: star.known.slice(0, 2) })}</div></div><span class="btn sm">Open</span></div>`;
+  if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb && F.trouble(ppl) && F.fold(q).length >= F.MIN && !waiting.length && !missing()) return `${chips}${noPeople()}`;
   if (!top && !ppl.list.length && !onTv.length && !chans.length && !adb) return `${chips}${none('results')}`;
   if (top) html += `${head('Top result', 4)}<div class="rrow fx" tabindex="-1" data-res="${top.kind === 'movie' ? 'p' : 't'}:${top.kind}:${top.id}" style="height:84px"><div class="mini2">${top.poster ? `<div class="art"><img src="${esc(sized(top.poster, 154))}" alt=""></div>` : noArt(top, 18)}</div><div class="grow" style="min-width:0"><div class="t-sub ellipsis" style="font-size:18px;line-height:24px">${esc(top.name)}</div><div class="t-cap">${top.kind === 'movie' ? 'Movie' : 'Series'}${top.year ? dot + esc(top.year) : ''}${top._q === '4K' ? `${dot}4K` : ''}${top.versions.length > 1 ? ` +${top.versions.length - 1} versions` : ''}</div></div><span class="btn sm">${ic('play')}${top.kind === 'movie' ? 'Play' : 'Open'}</span></div>`;
   if (onTv.length || chans.length) {
-    html += head('On TV');
+    html += head('On TV', html === start ? 4 : 14);
     html += onTv.slice(0, 2).map(progRow).join('');
     html += chans.filter((c) => !onTv.some((o) => o.ch === c)).slice(0, 2).map(chRow).join('');
   }
-  if (at !== 'last') html += who;
+  if (at !== 'last' && !ppl.failed) html += who();
   const mv = res.movie.filter((t) => t !== top), sr = res.series.filter((t) => t !== top);
   if (mv.length) html += head('Movies') + mv.slice(0, 5).map(titleRow).join('') + (res.movie.length > 6 ? moreRow('movie', `All ${many('movie')} movies`) : '');
   if (sr.length) html += head('Series') + sr.slice(0, 3).map(titleRow).join('') + (res.series.length > 4 ? moreRow('series', `All ${many('series')} series`) : '');
-  if (at === 'last') html += who;
-  return html + adb + '</div>';
+  return html + adb + (at === 'last' || ppl.failed ? who() : '') + '</div>';
 }
 function suggestions() {
   if (q.length < 2 || !res) return '<div style="height:48px"></div>';   // (the chip row's own height: the keyboard never jumps)
   // (someone's name when that is who he means, or when no title fits)
   const ppl = people.now(q, ads?.items).list, titles = [...res.movie, ...res.series].slice(0, 6).map((t) => t.name), star = F.place(q, ppl, titles) === 'first' ? ppl[0].name : '';
-  const names = [...new Set([star, ...titles, ...ppl.slice(0, 2).map((p) => p.name)].filter(Boolean))].slice(0, 2);   // (two fit the row whole)
+  const names = [...new Set([star, ...titles, ...ppl.filter((p) => !p.alias).slice(0, 2).map((p) => p.name)].filter(Boolean))].slice(0, 2);   // (two fit the row whole)
   if (!names.length) return '<div style="height:48px"></div>';
   return `<div class="sugg" data-row data-exit>${names.map((n) => `<span class="chip fx" tabindex="-1" data-sugg="${esc(n)}">${ic('search')}<span class="ellipsis" style="max-width:116px">${esc(n)}</span></span>`).join('')}</div>`;
 }
@@ -275,7 +281,8 @@ export default {
       const p = e.target.closest('.pc'); if (p) { const t = trending()[+String(p.dataset.i).replace('tr', '')]; if (t) openDetail(t); return; }
       if (e.target.closest('[data-act="addons"]')) return addWays(() => { if (current() === 'search') draw(); });
       if (e.target.closest('[data-act="addprov"]')) return emit('add-provider');
-      if (e.target.closest('[data-act="askppl"]')) { people.ask(q, true); return draw(); }
+      if (e.target.closest('[data-act="askppl"]')) { people.ask(q, true); draw(); return focus(el.querySelector(`[data-right] .s-scope .chip[data-scope="${scope}"]`)); }
+      if (e.target.closest('[data-act="addkey"]')) return tmdbKeyScreen(() => { if (current() === 'search') draw(); });
       if (e.target.closest('[data-act="clear"]')) { q = ''; draw(); focus(el.querySelector('[data-key="A"]')); }
     });
     on('catalog', () => { if (current() === 'search') draw(); });

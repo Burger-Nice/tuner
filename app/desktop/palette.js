@@ -23,7 +23,8 @@ import { openPerson } from './person.js';
 import * as F from '../tv/js/findpeople.js';
 
 let el = null, q = '', rows = [], sel = 0, adT = 0, ads = null;
-const people = F.finder(() => { if (isOpen()) draw(); }, 200);
+const people = F.finder(() => { if (isOpen()) draw(); }, 150);
+let shown = { q: '', at: 0, late: false };   // when this text was typed; late: its films stood before the people came
 const RECENT = 'tuner.dkRecentQ';
 const recents = () => { try { return JSON.parse(localStorage.getItem(RECENT) || '[]'); } catch { return []; } };
 const remember = (s) => { if (!s.trim()) return; try { localStorage.setItem(RECENT, JSON.stringify([s.trim(), ...recents().filter((x) => x !== s.trim())].slice(0, 5))); } catch { /* none */ } };
@@ -58,13 +59,21 @@ function build() {
     add('Teams', { icon: crestImg({ abbr: t.abbr }, 26), title: `${t.city} ${t.name}`, sub: t.abbr === favTeam() ? 'Your team' : 'Team page', verb: 'Open', run: () => push('team', { abbr: t.abbr }) });
   }
   const r = searchAll(s, 12), found = ads?.q === s ? ads.items : [];
-  const ppl = people.now(q, found).list, at = F.place(s, ppl, [...found.map((m) => m.name), ...r.live.map((c) => cleanCh(c.name)), ...games.flatMap((g) => [g.home.name, g.away.name])]);
-  const addPeople = () => { for (const x of ppl.slice(0, 3)) add('Actors and directors', { icon: `<span class="who"><i>${esc(initials(x.name))}</i>${x.photo ? `<img src="${esc(x.photo)}" alt="" onerror="this.remove()">` : ''}</span>`, title: x.name, sub: F.line(x, 3), verb: 'Open', run: () => openPerson(F.toPerson(x)) }); };
+  // The films wait a moment for the people, who may go first; those who come later still go under them, so that Enter never opens another row
+  const who = people.now(q, found), ppl = who.list;
+  if (shown.q !== s) shown = { q: s, at: Date.now(), late: false };
+  const hold = who.asking && found.length > 0 && Date.now() - shown.at < 900;
+  if (who.asking && found.length && !hold) shown.late = true;
+  if (hold) setTimeout(() => { if (isOpen() && q.trim() === s) draw(); }, 920 - (Date.now() - shown.at));
+  const at = shown.late ? 'last' : F.place(s, ppl, [...found.map((m) => m.name), ...r.live.map((c) => cleanCh(c.name)), ...games.flatMap((g) => [g.home.name, g.away.name])]);
+  const addPeople = () => { for (const x of ppl.slice(0, 3)) add('Actors and directors', { icon: `<span class="who"><i>${esc(initials(x.name))}</i>${x.photo ? `<img src="${esc(x.photo)}" alt="" onerror="this.remove()">` : ''}</span>`, id: x.tmdb, title: x.name, sub: F.line(x, 3), verb: 'Open', run: () => openPerson(F.toPerson(x)) }); };
   if (at === 'first') addPeople();
   for (const ch of r.live.slice(0, 3)) add('Channels', { icon: tileOf(ch), title: `${ch.num ? `${ch.num} · ` : ''}${cleanCh(ch.name)}`, sub: nowLine(ch), verb: 'Watch', run: () => tune(ch), play: () => tune(ch), alt: { verb: 'Guide', run: () => go('live', { ch: ch.id }) } });
-  for (const m of found.slice(0, 3)) add('Films and series', { icon: m.poster ? `<img class="pp" src="${esc(m.poster)}" alt="">` : ic('film'), title: m.name, sub: [m.type === 'series' ? 'Series' : 'Film', m.releaseInfo || m.year || '', m.genres?.slice?.(0, 2).join(' · ') || '', m.imdbRating ? `IMDb ${m.imdbRating}` : ''].filter(Boolean).join(' · '), verb: 'Details', run: () => openTitle({ kind: m.type === 'series' ? 'series' : 'movie', id: m.id, imdb: /^tt/.test(m.id) ? m.id : '', name: m.name, poster: m.poster, year: +m.year || 0 }) });
-  if (ads?.q === s && ads.asking) add('Films and series', { icon: '<span class="spin"></span>', title: 'Asking your add-ons…', sub: '', verb: '', info: true });
+  for (const m of hold ? [] : found.slice(0, 3)) add('Films and series', { id: m.id, icon: m.poster ? `<img class="pp" src="${esc(m.poster)}" alt="">` : ic('film'), title: m.name, sub: [m.type === 'series' ? 'Series' : 'Film', m.releaseInfo || m.year || '', m.genres?.slice?.(0, 2).join(' · ') || '', m.imdbRating ? `IMDb ${m.imdbRating}` : ''].filter(Boolean).join(' · '), verb: 'Details', run: () => openTitle({ kind: m.type === 'series' ? 'series' : 'movie', id: m.id, imdb: /^tt/.test(m.id) ? m.id : '', name: m.name, poster: m.poster, year: +m.year || 0 }) });
+  if ((ads?.q === s && ads.asking) || hold) add('Films and series', { icon: '<span class="spin"></span>', title: 'Asking your add-ons…', sub: '', verb: '', info: true });
   if (at !== 'first') addPeople();
+  const why = F.trouble(who), other = out.some((x) => x.group !== 'Pages' && !x.info);
+  if (F.fold(s).length >= F.MIN && !/^\d+$/.test(s) && (why === 'failed' || (why === 'key' && !other && !noProvider() && !ads?.asking))) add('Actors and directors', { icon: ic('user'), title: why === 'failed' ? 'TMDB didn’t answer' : F.why(s, who)[0], sub: why === 'failed' ? 'Actors and directors are missing' : F.why(s, who)[1], verb: F.why(s, who)[2], stay: why === 'failed', run: () => (why === 'failed' ? (people.ask(q, true), draw()) : go('account', { open: 'tmdb' })) });
   for (const g of games.slice(1, 4)) add('Games', gameRow(g));
   for (const [t, grp, v] of SETTINGS.filter(([t]) => t.toLowerCase().includes(n))) add('Settings', { icon: ic('gear'), title: t, sub: v(), verb: 'Set', run: () => go('account', { open: grp }) });
   for (const [t, k, key] of PAGES.filter(([t]) => t.toLowerCase().includes(n))) add('Pages', { icon: ic('chevR'), title: t, sub: '', verb: 'Open', key, run: () => goPage(k) });
@@ -127,7 +136,7 @@ export function open(text = '') {
 export function close() { if (!el) return; el.remove(); el = null; }
 function draw() {
   if (!el) return;
-  const was = sel > 0 && rows[sel], same = (r) => r.group === was.group && r.title === was.title;   // (answers that come later never move his choice to another row)
+  const was = sel > 0 && rows[sel], same = (r) => r.group === was.group && r.title === was.title && r.id === was.id;   // (answers that come later never move his choice to another row)
   rows = build();
   if (was && rows.some(same)) sel = rows.findIndex(same);
   if (sel >= rows.length) sel = 0;
@@ -142,6 +151,7 @@ function mark() { el?.querySelectorAll('.pal-r').forEach((b) => b.classList.togg
 function go1(how) {
   const r = rows[sel];
   if (!r || r.info) return;
+  if (r.stay) return r.run();
   remember(q);
   close();
   if (how === 'play' && r.play) return r.play();

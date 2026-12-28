@@ -35,14 +35,18 @@ channels, on the three apps and in Windows' Ctrl K; picking one opens their page
 
 - Looked up from three letters, 450 ms after the last one (Ctrl K 200 ms), in TMDB's `/search/person` (two pages), kept a day.
 - Every word typed has to begin a word of the name, in any order, without accents (þ, ð, æ, ø too: "olafur" finds Ólafur). Someone
-  found by another name ("the rock") only if famous, one at most, from two words on. Those with neither a photo nor a title are left out.
+  found by another name ("the rock") only when nobody has the name itself, and then one famous one, from two words on. Those with neither a photo nor a title are left out.
 - The best known first. TMDB's own order isn't ("russell c" [gives Russell Crowe 17th](https://www.themoviedb.org/talk/61cacd30a284eb004237fab9)).
   The whole name typed out goes before that. Under each name the job and what they are known for, which tells two of one name apart.
 - Where they stand (`place`): first, when nothing else has the name or it is typed out whole; else over the lists of films; last when a title is
   called exactly that ("heat"), or nobody known has the name.
-- TV: rows as for films, with a round photo; a People chip with all of them; the name is offered over the keyboard too. Windows and iPhone: a
-  title page's row of faces. It is placed once per search, when the films have answered or after a second, so it never moves under the finger.
-- Without a TMDB key: only those the film search's own answers name, and what a key adds is said. TMDB not answering is said too.
+- When it is them he means, the best known is the top result (TV, Windows, iPhone), the others under it. Else a few stand as rows and more as
+  a title page's row of faces (Windows, iPhone) or behind a People chip that has them all (TV, where the name is also offered over the keyboard).
+- On Windows and iPhone the place is settled once per search, when the films have answered or after a second, so it never moves under the finger.
+- Ctrl K has three rows a group, so there the films go before the people unless it is them he means: nothing is pushed out of sight. The
+  films wait up to 0.9 s for the people; people who come later go under them, so Enter never opens another row than the one he saw.
+- Without a TMDB key: only those the film search's own answers name; when nothing is found, what a key adds and a button to add it. TMDB not
+  answering is said too, with Try again: as a card when nothing else is found, as a line where the people would stand otherwise.
 
 Not tried on the real TMDB: the test servers' people are made up.
 

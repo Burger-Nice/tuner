@@ -226,6 +226,7 @@ const BIO = 'grew up in a small harbour town and began on stage before moving to
 const PEOPLE = Array.from({ length: 40 }, (_, i) => ({ id: 5000 + i, name: `${PF[i % 10]} ${PL[Math.floor(i / 10)]}`, dept: 'Acting' }));
 PEOPLE.push(...['Ava Lind', 'Rurik Dane', 'Sofia Marsh', 'Emil Strand', 'Noor Castell', 'Hugo Finch', 'Petra Wolfe', 'Samuel Ortega'].map((name, i) => ({ id: 5100 + i, name, dept: 'Directing' })));
 PEOPLE[21].name = 'Jonas Seymour Hoffmann'; PEOPLE[34].name = 'Nadia Bonham-Lindqvist';   // (as long as real ones get)
+PEOPLE.push({ id: 5110, name: 'Heath Rowe', dept: 'Acting' });   // (nobody knows him: under a film called Heat)
 const NAMED = TITLES.filter((x) => !x.slug.startsWith('fill'));
 const castOf = (x) => (x.slug.startsWith('fill') ? [] : CH.map((character, k) => ({ p: PEOPLE[(x.i * 3 + k * 7) % 40], character, order: k })));
 const makerOf = (x) => (x.slug.startsWith('fill') ? null : PEOPLE[40 + (x.i % 8)]);
@@ -310,7 +311,7 @@ function answer(req, res, u, p) {
   if (rest === '/search/person') {   // (as TMDB: any order, twenty a page, also by a name they are called by)
     const n = String(q.get('query') || '').toLowerCase(), page = +q.get('page') || 1;
     if (n === 'broken') { J(res, {}, 500); return true; }
-    const l = PEOPLE.filter((y) => y.name.toLowerCase().includes(n.split(' ')[0]) || (y.id === 5002 && 'the captain'.startsWith(n))).reverse();
+    const l = PEOPLE.filter((y) => n.split(' ').every((w) => y.name.toLowerCase().split(/[ -]/).some((v) => v.startsWith(w))) || (y.id === 5002 && 'the captain'.startsWith(n))).reverse();
     J(res, { page, results: l.slice((page - 1) * 20, page * 20).map((y) => ({ ...personOf(y), popularity: fame(y), adult: false, known_for: NAMED.filter((x) => makerOf(x) === y || castOf(x).some((c) => c.p === y)).sort((c, d) => d.votes - c.votes).slice(0, 3).map((x) => ({ ...result(x), media_type: x.type === 'series' ? 'tv' : 'movie' })) })), total_results: l.length, total_pages: Math.ceil(l.length / 20) || 1 });
     return true;
   }

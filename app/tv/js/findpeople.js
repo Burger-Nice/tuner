@@ -3,6 +3,7 @@
 // TMDB's people search with the owner's key; without one, whoever the film search's own answers name.
 import * as TM from './tmdb.js';
 import { DEPT } from './people.js';
+import { on } from './state.js';
 
 const DAY = 864e5;
 export const MIN = 3;   // letters before anyone is looked up (as for the add-ons)
@@ -17,7 +18,8 @@ export function matches(q, name) {
 const twoWords = (q) => fold(q).includes(' ');
 const FAMOUS = 5000, KNOWN = 1000;   // ratings on the titles someone is known for, together
 // TMDB's answer -> { tmdb, name, photo, job, known: [titles], votes }, the best known first. TMDB's own order isn't by how
-// known they are ("russell c" gives Russell Crowe 17th), so it is made here. Found by another name ("the rock"): one, if famous.
+// known they are ("russell c" gives Russell Crowe 17th), so it is made here. Found by another name ("the rock"): one, if famous, and only
+// when nobody has the name itself (beside those it would look like a mistake).
 export function rank(q, results) {
   const seen = new Set(), named = [], other = [];
   for (const r of results || []) {
@@ -30,7 +32,7 @@ export function rank(q, results) {
     (matches(q, r.name) || matches(q, r.original_name) ? named : other).push(p);
   }
   const whole = (p) => (twoWords(q) && fold(p.name) === fold(q) ? 1 : 0), order = (a, b) => whole(b) - whole(a) || b.pop - a.pop || b.votes - a.votes;
-  return [...named.sort(order), ...other.filter((p) => twoWords(q) && p.votes >= FAMOUS).sort(order).slice(0, 1).map((p) => ({ ...p, alias: true }))].slice(0, 40);
+  return (named.length ? named.sort(order) : other.filter((p) => twoWords(q) && p.votes >= FAMOUS).sort(order).slice(0, 1).map((p) => ({ ...p, alias: true }))).slice(0, 40);
 }
 /** Without TMDB: those the found titles name (when they say who is in them), the most often named first. */
 export function fromTitles(q, titles) {
@@ -74,7 +76,8 @@ export function finder(changed, rest = 450) {
     };
     clearTimeout(t); t = setTimeout(go, rest);
   };
-  return {
+  on('tmdb', () => { if (!st.q) return; const q = st.q; me.ask(q, true); changed(); });   // (a key set or taken away: asked again)
+  const me = {
     ask(text, again = false) {
       const q = text.trim();
       if (same(q) && !again) return;
@@ -84,9 +87,14 @@ export function finder(changed, rest = 450) {
     /** What is known for this text. titles: the film search's answers, for when there is no key. */
     now: (text, titles) => (!same(text) ? { q: text, list: [], asking: false, failed: false } : !TM.hasKey() && fold(text).length >= MIN ? { ...st, list: fromTitles(text, titles) } : st),
   };
+  return me;
 }
-/** Why nobody is found, in words: [heading, text] */
-export const why = (q, st) => (st.failed ? ['TMDB didn\'t answer', 'Actors and directors are looked up there.'] : !TM.hasKey() ? ['Finding people needs a TMDB key', 'It is free. Add it in Account > Provider.']
-  : fold(q).length < MIN ? ['Type one more letter', `People are looked up from ${MIN} letters.`] : [`No actor or director called “${q}”`, 'Check the spelling, or try fewer letters.']);
-/** The same in one sentence, under "Nothing found". */
-export const also = (st) => (st.failed ? "TMDB didn't answer, so actors and directors couldn't be looked up." : !TM.hasKey() ? 'Finding actors and directors needs a free TMDB key: Account > Provider.' : '');
+/** What kept people from being looked up: 'failed' (TMDB didn't answer), 'key' (none, or a refused one), or '' */
+export const trouble = (st) => (st.failed ? 'failed' : !TM.hasKey() ? 'key' : '');
+const refused = () => !!TM.tmdbKey() && !TM.hasKey();
+/** Why nobody is there, in words: [heading, text, the button] */
+export const why = (q, st) => ({ failed: ['Couldn’t look up people', 'TMDB didn’t answer, so actors and directors are missing.', 'Try again'],
+  key: refused() ? ['TMDB refused the key', 'Actors and directors are looked up there. Set the key again.', 'Set the key'] : ['Finding people needs a key', 'TMDB’s key is free. With it, Search finds actors and directors too.', 'Add the key'] }[trouble(st)]
+  || (fold(q).length < MIN ? ['Type a few more letters', `People are looked up from ${MIN} letters.`, ''] : [`Nobody called “${q}”`, 'Check the spelling, or try fewer letters.', '']));
+/** One quiet line where they would stand, when something else was found. */
+export const NOTE = 'TMDB didn’t answer, so actors and directors are missing.';

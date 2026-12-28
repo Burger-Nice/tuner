@@ -25,7 +25,7 @@ async function rules(p) {
       order: names('russell c', [R(1, 'Russell Coll', 1), R(2, 'Russell Crowe', 40), R(3, 'Russell Cole', 3)]),
       whole: names('chris evan', [R(1, 'Chris Evans', 60), R(2, 'Chris Evan', 1)]),
       out: names('tom h', [R(1, 'Tom Hanks', 9), R(1, 'Tom Hanks', 9), R(2, 'Tom Ha', 1, [], { profile_path: null }), R(3, 'Tom Hx', 5, [], { adult: true }), R(4, 'Somebody Else', 99, [kf('Y', 10)])]),
-      alias: names('the rock', [R(5, 'Dwayne Johnson', 80, [kf('Jumanji', 9000)]), R(6, 'Rocky Nobody', 80, [kf('Z', 9000)])]),
+      alias: names('the rock', [R(5, 'Dwayne Johnson', 80, [kf('Jumanji', 9000)]), R(6, 'Rocky Nobody', 80, [kf('Z', 9000)])]) + names('tom h', [R(1, 'Tom Hanks', 9), R(2, 'Famous Other', 80)]),
       one: names('zendaya', [R(5, 'Famous Other', 80)]),
       place: [F.place('ida h', [P('Ida Holt')], ['Heat']), F.place('heat', [P('Heather G')], ['Heat', 'Heathers']), F.place('tom', [P('Tom Hanks')], ['Tom and Jerry']), F.place('tom', [P('Tom Nobody', 3)], ['Tom and Jerry']), F.place('tom hanks', [P('Tom Hanks')], ['Tom Hanks: a film']), F.place('fox', [P('Megan Fox')], ['Fox News']), F.place('x', [], [])].join(),
       titles: F.fromTitles('ida', [{ name: 'A', cast: ['Ida Holt', 'Bo'] }, { name: 'B', cast: ['Ida Holt'], director: ['Ida Lind'] }]).map((x) => `${x.name}/${x.job}/${x.known}`).join(' '),
@@ -36,7 +36,7 @@ async function rules(p) {
   check('the best known first, whatever order TMDB gives', r.order === 'Russell Crowe,Russell Cole,Russell Coll', r.order);
   check('the whole name typed goes before a better known one', r.whole === 'Chris Evan,Chris Evans', r.whole);
   check('left out: twice the same, nothing to tell them by, adult, another name', r.out === 'Tom Hanks', r.out);
-  check('found by another name: one, if famous, and only for two words', r.alias === 'Dwayne Johnson' && !r.one, `${r.alias} ${r.one}`);
+  check('by another name: one famous one, if nobody has it', r.alias === 'Dwayne JohnsonTom Hanks' && !r.one, `${r.alias} ${r.one}`);
   check('where they stand', r.place === 'first,last,mid,last,first,mid,', r.place);
   check('without a key: those the titles name', r.titles === 'Ida Holt/Actor/A,B Ida Lind/Director/B', r.titles); check('nothing in, nothing out', r.bad === 0);
 }
@@ -62,15 +62,16 @@ async function run(b, app) {
   const S = 'section[data-screen="search"]:not([hidden])', N = 'section[data-screen="person"]:not([hidden])';
   const ui = (f, ...a) => ev(async ({ app, f, a }) => { (await import(`/${app}/ui.js`))[f](...a); }, { app, f, a });
   const heads = () => ev((s) => [...document.querySelectorAll(`${s} .sr-res .sec-h, ${s} .sr-res .state b`)].map((x) => x.textContent).join(' | '), S);
-  const faces = () => ev((s) => [...document.querySelectorAll(`${s} .sr-who .pp`)].map((x) => `${x.querySelector('b').innerText} ${x.querySelector('small').innerText}`.replace(/\s+/g, ' ').trim()), S);
+  const faces = () => ev((s) => [...document.querySelectorAll(`${s} .sr-who [data-pi]`)].map((x) => `${x.querySelector('b').innerText} ${x.querySelector('small').innerText}`.replace(/\s+/g, ' ').trim()), S);
   const type = async (t, ms = 2200) => { await p.fill('#sr-q', t); await p.waitForTimeout(ms); };
   const press = async (sel) => { const e = await p.waitForSelector(sel, { timeout: 6000 }); if (app === 'phone') await e.tap(); else await e.click(); };
   await ui('go', 'search'); await p.waitForTimeout(700); await shot('empty');
-  await type('ida h'); await shot('name');
-  check('a name nothing else has: the people first', /^Actors and directors/.test(await heads()) && /^Ida Holt Actor \S/.test((await faces())[0]), `${await heads()} :: ${(await faces()).join(', ')}`);
-  await press(`${S} .sr-who .pp`);
-  check('a press opens their page', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Holt' && document.querySelectorAll(`${s} .poster`).length > 3, N)); await shot('person');
-  await ui('back'); await p.waitForTimeout(500); check('Back: Search, as it was', await ev(() => document.querySelector('#sr-q').value) === 'ida h' && (await faces()).length > 1);
+  await type('ida'); await shot('name');
+  check('a name nothing else has: the people first', /^Top result \| More people/.test(await heads()) && /^Ida Lindqvist Actor \S/.test((await faces())[0]), `${await heads()} :: ${(await faces()).join(', ')}`);
+  await press(`${S} .sr-who [data-pi]`);
+  check('a press opens their page', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Lindqvist' && document.querySelectorAll(`${s} .poster`).length > 3, N)); await shot('person');
+  await ui('back'); await p.waitForTimeout(500); check('Back: Search, as it was', await ev(() => document.querySelector('#sr-q').value) === 'ida' && (await faces()).length > 1);
+  await type('ida holt'); await fetch(`${H}/_tmdb/slow?ms=900`); await p.fill('#sr-q', 'ida hol'); await p.waitForTimeout(600); check('a letter deleted: those who still fit stay while it asks', /^Ida Holt/.test((await faces())[0])); await p.waitForTimeout(1500); await fetch(`${H}/_tmdb/reset`);
   await type('lin'); await shot('many'); const f = await faces(), h = await heads();
   check('a name in titles too: a row over the films', f.length > 5 && h.indexOf('Actors') < h.indexOf('Films'), `${h} :: ${f.length}`);
   check('nothing wider than the window', await ev(() => document.documentElement.scrollWidth <= innerWidth));
@@ -85,21 +86,24 @@ async function run(b, app) {
   await fetch(`${H}/_tmdb/slow?ms=700`); await ev((s) => { window.__at = []; new MutationObserver(() => { const l = [...document.querySelectorAll(`${s} .sr-res .sec-h`)].map((x) => x.textContent).join('|'); if (/Actors/.test(l) && window.__at.at(-1) !== l) window.__at.push(l); }).observe(document.querySelector(`${s} .sr-res`), { childList: true, subtree: true }); }, S);
   await type('hol', 3500); await fetch(`${H}/_tmdb/reset`);
   const at = await ev(() => window.__at); check('with slow answers the row, once there, stays in its place', at.length > 0 && new Set(at.filter((x) => /Films/.test(x)).map((x) => x.indexOf('Actors') < x.indexOf('Films'))).size === 1, at.join(' >> '));
-  await type('heat'); check('a film by that very name: the film first', !/^Actors/.test(await heads()), await heads());
+  await type('heat'); await shot('last'); check('a film by that very name: the film first', /Films and series \| Actors/.test(await heads()), await heads());
   await type('zzzz'); await shot('nobody'); check('nobody and nothing: said', /Nothing found/.test(await heads()));
-  await type('broken'); await shot('failed'); check('TMDB fails: said', await ev((s) => /TMDB didn't answer/.test(document.querySelector(`${s} .sr-res`).innerText) && !!document.querySelector('[data-act="askppl"]'), S));
+  await type('broken'); await shot('failed'); check('TMDB fails: said', await ev((s) => /TMDB didn’t answer/.test(document.querySelector(`${s} .sr-res`).innerText) && !!document.querySelector('[data-act="askppl"]'), S));
   if (app === 'desktop') {
     const rows = () => ev(() => [...document.querySelectorAll('.pal-res > *')].map((x) => [...(x.querySelector('.col') || x).childNodes].map((y) => y.textContent).join(' ')));
-    await ui('go', 'home'); await p.keyboard.press('Control+k'); await p.waitForTimeout(200); await p.keyboard.type('ida h', { delay: 40 }); await p.waitForTimeout(1500); await shot('box');
-    let r = await rows(); check('Ctrl K: the person first', /^actors and directors$/i.test(r[0]) && /^Ida Holt/.test(r[1]), r.join(' / '));
-    await p.keyboard.press('Enter'); check('Enter opens their page', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Holt', N));
+    await ui('go', 'home'); await p.keyboard.press('Control+k'); await p.waitForTimeout(200); await p.keyboard.type('ida', { delay: 40 }); await p.waitForTimeout(1500); await shot('box');
+    let r = await rows(); check('Ctrl K: the person first', /^actors and directors$/i.test(r[0]) && /^Ida Lindqvist/.test(r[1]), r.join(' / '));
+    await p.keyboard.press('Enter'); check('Enter opens their page', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Lindqvist', N));
     await p.keyboard.press('Control+k'); await p.waitForTimeout(200); await p.keyboard.type('the', { delay: 40 }); await p.keyboard.press('ArrowUp'); const was = await ev(() => document.querySelector('.pal-r.sel b').textContent); await p.waitForTimeout(1500);
     check('answers that come later leave his choice on its row', await ev(() => document.querySelector('.pal-r.sel b').textContent) === was, was);
     await p.fill('#pal-q', 'lin'); await p.waitForTimeout(1500); await shot('box-many'); r = await rows(); check('films first, then three people', r.filter((x) => /Actor|Director/.test(x) && !/^actors/i.test(x)).length === 3, r.join(' / '));
+    await p.fill('#pal-q', 'broken'); await p.waitForTimeout(1200); await shot('box-failed'); r = await rows(); check('TMDB fails: said, with Try again', /TMDB didn’t answer/.test(r.join())); await p.click('.pal-r:has-text("TMDB didn’t")'); await p.waitForTimeout(100); check('Try again keeps the box open', await ev(() => !!document.querySelector('.pal')));
+    await fetch(`${H}/_tmdb/slow?ms=1500`); await p.fill('#pal-q', 'ida'); await p.waitForTimeout(3500); await fetch(`${H}/_tmdb/reset`);
     await p.keyboard.press('Escape');
   }
   await ev(async () => (await import('/tv/js/tmdb.js')).clearKey()); await ui('go', 'search'); await type('ida holt'); await shot('nokey');
-  check('no TMDB key: what it takes', await ev((s) => /TMDB key/.test(document.querySelector(`${s} .sr-res`).innerText), S), await heads());
+  check('no TMDB key: what it takes', await ev((s) => /needs a key/.test(document.querySelector(`${s} .sr-res`).innerText), S), await heads());
+  await ev(async () => (await import('/tv/js/tmdb.js')).setKey('test-tmdb-token')); await p.waitForTimeout(1500); check('a key added: they are looked up by themselves', /^Ida Holt/.test((await faces())[0]), (await faces()).join());
   check('no errors on the page', !errs.length, errs.join(' | '));
 }
 (async () => {

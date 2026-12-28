@@ -11,10 +11,11 @@ import { nba } from '../tv/js/games.js';
 import { programmeView, videoMask } from '../tv/js/catchup.js';
 import { playLive } from '../tv/js/player.js';
 import * as AD from '../tv/js/addons.js';
-import { ic, esc, push, isShown, tileOf, crestImg, cleanCh } from './ui.js';
+import { ic, esc, go, push, isShown, tileOf, crestImg, cleanCh } from './ui.js';
 import { gameCard } from './cards.js';
 import { openTitle } from './detail.js';
 import { openPerson, personCard } from './person.js';
+import { initials } from '../tv/js/people.js';
 import * as F from '../tv/js/findpeople.js';
 
 let el, q = '', ads = null, adT = 0, chans = [], titles = [], gs = [], faces = [], stand = { q: '', at: '', done: false }, late = 0;
@@ -42,16 +43,26 @@ function missing() {
   const films = anyStreamAddon();
   return `<div class="state sr-miss"><b>${films ? 'Channels need an IPTV provider' : WORDS.searchNone[0]}</b><p>${films ? 'Teams, films and series are here already.' : WORDS.searchText}</p><div class="st-btns">${films ? '' : `<button class="ghost" data-act="films">${WORDS.setFilms}</button>`}<button class="ghost" data-act="addprov">${WORDS.add}</button></div></div>${q.trim() ? '' : teamGrid()}`;
 }
-// Actors and directors: a row of faces, first when it is them he means. Where it stands is settled once for each search, when
-// the films have answered too (or haven't for a second), so it never moves under his finger; while he types on it stays put.
+// Actors and directors: when it is them he means, the best known as the top result with the others under it; else a few as rows,
+// more as a row of faces. Where they stand is settled once for each search, when the films have answered too (or haven't for a
+// second), so they never move under his finger; while he types on they stay put.
+const faceOf = (p) => `<span class="sr-ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ''}</span>`;
+const rowOf = (p, i, top) => `<button class="sr-row${top ? ' sr-top' : ''}" data-pi="${i}">${faceOf(p)}<span class="col"><b>${esc(p.name)}</b><small>${esc(F.line(p, 3))}</small></span>${top ? ic('chevR') : ''}</button>`;
 function whoRow(ppl, names) {
-  const s = q.trim();
-  if (stand.q !== s) stand = { q: s, at: stand.q && s.startsWith(stand.q) ? stand.at : '', done: false };
+  const s = q.trim(), on = stand.q && (s.startsWith(stand.q) || stand.q.startsWith(s));
+  if (stand.q !== s) stand = { q: s, at: on ? stand.at : '', done: false };
   faces = ppl.list.slice(0, 20);
   if (!faces.length) return '';
   if (!stand.done && !ppl.asking && ((ads?.q === s && !ads.asking) || Date.now() > late)) { stand.at = F.place(q, faces, names); stand.done = true; }
-  const role = (p) => [p.job, p.known[0]].filter(Boolean).join('\n');
-  return `<div class="row dt-who sr-who"><div class="sec-h">Actors and directors</div><div class="cards pp-row">${faces.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i)).join('')}</div></div>`;
+  const top = stand.at === 'first', from = top ? 1 : 0, rest = faces.slice(from), role = (p) => [p.job, p.known[0]].filter(Boolean).join('\n');
+  const more = rest.length > 3 ? `<div class="cards pp-row">${rest.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i + from)).join('')}</div>` : rest.map((p, i) => rowOf(p, i + from)).join('');
+  return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${more ? `<div class="sec-h">${top ? 'More people' : 'Actors and directors'}</div>${more}` : ''}</div>`;
+}
+// Nothing at all: what kept people from being looked up when that may be why, else the spelling
+function nothing(ppl) {
+  const why = F.trouble(ppl), bare = noProvider() && !anyStreamAddon();
+  if (F.fold(q).length >= F.MIN && (why === 'failed' || (why === 'key' && !bare))) { const [b, t, btn] = F.why(q, ppl); return `<div class="state"><b>${esc(b)}</b><p>${esc(t)}</p><div class="st-btns"><button class="ghost" data-act="${why === 'failed' ? 'askppl' : 'addkey'}">${btn}</button></div></div>${missing()}`; }
+  return `<div class="state"><b>Nothing found</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}`;
 }
 function drawRes() {
   const box = el?.querySelector('.sr-res');
@@ -72,7 +83,8 @@ function drawRes() {
     ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Films and series</div>${ti}${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
     ${at === 'last' ? who : ''}
     ${!gs.length && !ch && !ti && !at && !ads?.asking && ppl.asking ? '<div class="note">Looking…</div>' : ''}
-    ${!gs.length && !ch && !ti && !at && !ads?.asking && !ppl.asking ? `<div class="state"><b>Nothing found</b><p>${noProvider() && !anyStreamAddon() ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}${noProvider() && !ppl.failed ? '' : ` ${F.also(ppl)}`}</p>${ppl.failed ? '<button class="ghost" data-act="askppl">Try again</button>' : ''}</div>${missing()}` : ''}`;
+    ${ppl.failed && (gs.length || ch || ti) ? `<div class="note sr-note">${F.NOTE}</div>` : ''}
+    ${!gs.length && !ch && !ti && !at && !ads?.asking && !ppl.asking ? nothing(ppl) : ''}`;
   if (x) box.querySelector('.sr-who .cards')?.scrollTo({ left: x, behavior: 'instant' });
 }
 export default {
@@ -85,10 +97,11 @@ export default {
       const ms = e.target.closest('[data-act]')?.dataset.act;
       if (ms === 'films') return filmsSheet(drawRes);
       if (ms === 'askppl') { people.ask(q, true); return drawRes(); }
+      if (ms === 'addkey') return go('account', { open: 'tmdb' });
       if (ms === 'addprov') return emit('add-provider');
       const tm = e.target.closest('[data-team]');
       if (tm) return push('team', { abbr: tm.dataset.team });
-      const w = e.target.closest('.sr-who [data-pi]');
+      const w = e.target.closest('[data-pi]');
       if (w) { const x = faces[+w.dataset.pi]; if (x) openPerson(F.toPerson(x)); return; }
       const c = e.target.closest('[data-ch]');
       if (c) { const ch = chans[+c.dataset.ch]; if (ch) playLive(ch, chans, 'All channels'); return; }
