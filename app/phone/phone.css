@@ -1288,9 +1288,11 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 /* Search: actors and directors (the top result, a few as rows, more as the title page's faces) */
 .sr-res .sr-who { margin-top: 22px; }
 .sr-who > * + .sec-h { margin-top: 22px; }
-.sr-who .pp small { white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.sr-who .pp { width: 108px; } .sr-who .pp b { min-height: 0; } .sr-who .pp b br { display: none; }   /* (a long name breaks, a short one stays on its line) */
+.sr-who .pp small { white-space: pre; }
 .sr-who .pp small.ld { color: var(--a-text-3); }
-.sr-res .state p { text-wrap: balance; } .sr-note { margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; } .sr-note .ghost { flex: none; }
+.sr-res .state p { text-wrap: balance; } .sr-note { margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; } .sr-note .ghost { position: relative; flex: none; } .sr-note .ghost::after { content: ""; position: absolute; inset: -5px 0; }
+.sr-res .state .st-btns { margin-top: 18px; }
 .sr-who .sec-h small { font: var(--ph-cap); color: var(--a-text-3); }
 .sr-ph { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0 -4px 0 0; border-radius: 50%; overflow: hidden; background: var(--a-surface-3); }   /* (the names in one line with the films') */
 .sr-ph i { font: 700 16px/1 var(--a-font-display); font-style: normal; color: var(--a-text-2); }

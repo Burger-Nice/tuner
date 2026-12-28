@@ -13,7 +13,7 @@ module.exports = async (ctx) => {
   await put('ida'); await shot('first');
   check('a name nothing else has: the top result', await ev(() => /Ida Lindqvist/.test(document.querySelector('.s-list .rrow')?.innerText || '')), (await right()).slice(0, 160));
   check('what they do and what they are known for', /Ida Lindqvist Actor ?\S+/.test(await right()));
-  check('the name is offered over the keyboard', await ev(() => [...document.querySelectorAll('[data-sugg]')].some((x) => x.dataset.sugg === 'Ida Lindqvist')));
+  check('the name is offered over the keyboard', await ev(() => [...document.querySelectorAll('.sugg .chip')].some((x) => x.textContent === 'Ida Lindqvist')));
   check('all five chips stand inside the screen', await fits() <= 912, await fits());
   await ev(() => document.querySelector('.kb [data-key="F"]').focus()); await key('ArrowRight', 1, 400); if (await ev(() => !!document.activeElement.closest('.s-scope'))) await key('ArrowDown', 1, 300);
   await shot('first-focus'); await key('Enter', 1, 1500);
@@ -39,7 +39,7 @@ module.exports = async (ctx) => {
   await p.route('**/search/person**', (r) => r.fulfill({ status: 500, body: '' })); await put('night'); await shot('failed-films'); await p.unroute('**/search/person**');
   check('films found and TMDB fails: a line over them, with Try again', /Couldn’t look up actors and directors\. ?Try again/.test(await right()), (await right()).slice(0, 260));
   await put('the captain'); check('by another name, when nobody has that one', /^All .*Ida Holt/.test(await right()) && /Captain/i.test(await ev(() => document.querySelector('.sfield').innerText)), (await right()).slice(0, 160));
-  await put('heat'); await shot('title'); check('a title by that very name comes first', /Heat ?Movie.*Heath Rowe/.test(await right()) && !/Top result/i.test(await right()), (await right()).slice(0, 200));
+  await put('heat'); await shot('title'); check('a title by that very name comes first', /Top result ?Heat ?Movie.*Heath Rowe/i.test(await right()), (await right()).slice(0, 200));
   await ev(async () => (await import('/tv/js/tmdb.js')).clearKey()); await put('ida holt'); await shot('nokey-all');
   check('no TMDB key: All says what it takes, with a button', /needs a (free )?key/.test(await right()) && await ev(() => !!document.querySelector('[data-act="addkey"]')), (await right()).slice(0, 200));
   await ev(() => document.querySelector('.s-scope [data-scope="who"]').click()); await p.waitForTimeout(400); await shot('nokey'); check('the People chip too', /needs a (free )?key/.test(await right()));

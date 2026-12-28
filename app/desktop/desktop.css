@@ -2008,7 +2008,8 @@ button.tp-nx { width: 100%; text-align: left; } button.tp-nx .mu svg { width: 16
 .sr-who .sec-h { font: 700 20px/26px var(--a-font-display); margin: 0 0 12px; padding: 0; }
 .sr-who > * + .sec-h { margin-top: 26px; }
 .sr-who .cards { margin: -6px calc(-1 * var(--gx)) 0; padding: 6px var(--gx); scroll-padding-left: var(--gx); }
-.sr-who .pp { width: 152px; }
+.sr-who .pp { width: 168px; } .sr-who .pp-row { gap: 20px; }
+.sr-who:hover:not(.at-z) .cards { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 130px), transparent calc(100% - 20px)); mask-image: linear-gradient(90deg, #000 calc(100% - 130px), transparent calc(100% - 20px)); }
 .sr-who .pp small { white-space: pre; } .sr-who .pp small.ld { color: var(--a-text-3); }
 .sr-who .ra.l { left: calc(6px - var(--gx)); } .sr-who .ra.r { right: calc(12px - var(--gx)); }
 .sr-sec .sec-h { padding: 0; }

@@ -55,8 +55,10 @@ export function place(q, list, names) {
   if (!p.alias && !names.some((n) => matches(q, n))) return 'first';
   return p.tmdb && p.votes < KNOWN ? 'last' : 'mid';
 }
+/** What someone is known for, in whole titles: as many as have room (letters), one at least */
+export const titles = (p, room = 99) => p.known.filter((_, i) => !i || p.known.slice(0, i + 1).join(', ').length <= room).join(', ');
 /** "Actor · Heat, The Departed" */
-export const line = (p, n = 2) => [p.job, p.known.slice(0, n).join(', ')].filter(Boolean).join(' · ');
+export const line = (p, room) => [p.job, titles(p, room)].filter(Boolean).join(' · ');
 export const toPerson = (p) => ({ tmdb: p.tmdb, name: p.name, photo: p.photo });
 async function ask(q) {
   const page = (n) => TM.get('/search/person', { query: q, include_adult: false, language: 'en-US', page: n }, { ttl: DAY });
@@ -95,11 +97,12 @@ const refused = () => !!TM.tmdbKey() && !TM.hasKey();
 /** Why nobody is there, in words: [heading, text, the button]. all: nothing else was found either. */
 export function why(q, st, all = false) {
   const none = `Nothing found for “${q.length > 24 ? `${q.slice(0, 23)}…` : q}”`, tr = trouble(st);
-  if (tr === 'failed' && st.again) return st.asking ? ['Looking again…', 'Asking TMDB for actors and directors.', 'Try again'] : ['Still no answer from TMDB', 'Actors and directors are looked up there. Give it a minute.', 'Try again'];
-  if (tr === 'failed') return [all ? none : 'Couldn’t look up people', 'TMDB didn’t answer, so actors and directors weren’t searched.', 'Try again'];
+  if (tr === 'failed') return [all ? none : 'Couldn’t look up people', st.asking ? 'Looking again for actors and directors…' : `${st.again ? 'Still no answer from TMDB' : 'TMDB didn’t answer'}, so actors and directors weren’t searched.`, 'Try again'];
   if (tr === 'key' && refused()) return ['TMDB refused the key', 'Actors and directors are looked up there. Set the key again.', 'Set the key'];
   if (tr === 'key') return [all ? none : 'Finding people needs a key', all ? 'Finding actors and directors needs a free key from TMDB, the film database.' : 'TMDB, the film database, gives you one for free.', 'Add the key'];
   return fold(q).length < MIN ? ['Type a few more letters', `People are looked up from ${MIN} letters.`, ''] : [`Nobody called “${q}”`, 'Check the spelling, or try fewer letters.', ''];
 }
-/** One quiet line where they would stand, when something else was found. */
-export const note = (st) => (st.asking ? 'Looking again…' : st.again ? 'Still no answer from TMDB.' : 'Couldn’t look up actors and directors.');
+/** One quiet line where they would stand, when something else was found: [the line, the button]. Without a key only when nothing found
+ *  has the name (he may mean a person), so that it doesn't stand over every search for a film. */
+export const note = (q, st, names) => (st.failed ? [failedLine(st), 'Try again'] : trouble(st) === 'key' && !st.list.length && fold(q).length >= MIN && !names.some((n) => matches(q, n)) ? ['Finding actors and directors needs a free TMDB key.', 'Add the key'] : null);
+const failedLine = (st) => (st.asking ? 'Looking again…' : st.again ? 'Still no answer from TMDB.' : 'Couldn’t look up actors and directors.');

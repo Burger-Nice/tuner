@@ -47,7 +47,7 @@ function missing() {
 // more as a row of faces. Where they stand is settled once for each search, when the films have answered too (or haven't for a
 // second), so they never move under his finger; while he types on they stay put.
 const faceOf = (p) => `<span class="sr-ph"><i>${esc(initials(p.name))}</i>${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ''}</span>`;
-const rowOf = (p, i, top) => `<button class="sr-row${top ? ' sr-top' : ''}" data-pi="${i}">${faceOf(p)}<span class="col"><b>${esc(p.name)}</b><small>${esc(F.line(p, !top && innerWidth < 600 ? 2 : 3))}</small></span>${top ? ic('chevR') : ''}</button>`;
+const rowOf = (p, i, top) => `<button class="sr-row${top ? ' sr-top' : ''}" data-pi="${i}">${faceOf(p)}<span class="col"><b>${esc(p.name)}</b><small>${esc(F.line(p, !top && innerWidth < 600 ? 34 : 99))}</small></span>${top ? ic('chevR') : ''}</button>`;
 function whoRow(ppl, names) {
   const s = q.trim(), on = stand.q && (s.startsWith(stand.q) || stand.q.startsWith(s));
   if (stand.q !== s) stand = { q: s, at: on ? stand.at : '', done: false };
@@ -56,13 +56,13 @@ function whoRow(ppl, names) {
   if (!stand.done && !ppl.asking && ((ads?.q === s && !ads.asking) || Date.now() > late)) { stand.at = F.place(q, faces, names); stand.done = true; }
   const top = stand.at === 'first', from = top ? 1 : 0, rest = faces.slice(from), role = (p) => [p.job, p.known[0]].filter(Boolean).join('\n');
   const more = rest.length > 3 ? `<div class="cards pp-row">${rest.map((p, i) => personCard({ name: p.name, photo: p.photo, role: role(p) }, i + from)).join('')}</div>` : rest.map((p, i) => rowOf(p, i + from)).join('');
-  return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${more ? `<div class="sec-h">${top ? 'More people' : 'Actors and directors'}${rest.length > 3 ? `<small>${rest.length}</small>` : ''}</div>${more}` : ''}</div>`;
+  return `<div class="row dt-who sr-who">${top ? `<div class="sec-h">Top result</div>${rowOf(faces[0], 0, true)}` : ''}${more ? `<div class="sec-h">${top ? 'More actors and directors' : 'Actors and directors'}${rest.length > 3 ? `<small>${rest.length}</small>` : ''}</div>${more}` : ''}</div>`;
 }
 // Nothing at all: what kept people from being looked up when that may be why, else the spelling
 function nothing(ppl) {
   const why = F.trouble(ppl), bare = noProvider() && !anyStreamAddon();
   if (F.fold(q).length >= F.MIN && (why === 'failed' || (why === 'key' && !bare))) { const [b, t, btn] = F.why(q.trim(), ppl, true); return `<div class="state"><b>${esc(b)}</b><p>${esc(t)}</p><div class="st-btns"><button class="ghost" data-act="${why === 'failed' ? 'askppl' : 'addkey'}">${btn}</button></div></div>${missing()}`; }
-  return `<div class="state"><b>Nothing found</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}`;
+  return `<div class="state"><b>Nothing found for “${esc(q.trim().length > 24 ? `${q.trim().slice(0, 23)}…` : q.trim())}”</b><p>${bare ? 'Rapt only has NBA teams to look through so far.' : 'Try another spelling or part of the name.'}</p></div>${missing()}`;
 }
 function drawRes() {
   const box = el?.querySelector('.sr-res');
@@ -73,14 +73,15 @@ function drawRes() {
   const n = q.trim().toLowerCase();
   gs = nba.today.filter((g) => [g.home, g.away].some((t) => `${t.name} ${window.NBA.team(t.abbr)?.city || ''} ${t.abbr}`.toLowerCase().includes(n)));
   titles = (ads?.items || []).slice(0, 30);
-  const ppl = people.now(q, ads?.items), who = whoRow(ppl, [...titles.map((m) => m.name), ...chans.map((c) => cleanCh(c.name)), ...gs.flatMap((g) => [g.home.name, g.away.name])]), at = who && stand.at;
+  const names = [...titles.map((m) => m.name), ...chans.map((c) => cleanCh(c.name)), ...gs.flatMap((g) => [g.home.name, g.away.name])];
+  const ppl = people.now(q, ads?.items), who = whoRow(ppl, names), note = ads?.asking || (noProvider() && !anyStreamAddon()) ? null : F.note(q, ppl, names), at = who && stand.at;
   const ch = chans.map((c, i) => { const p = onNow(guideNow(c)); return `<button class="sr-row" data-ch="${i}">${tileOf(c)}<span class="col"><b>${esc(cleanCh(c.name))}</b><small>${c.num ? `${c.num} · ` : ''}${p ? `${esc(programmeView(c, p).title)} · until ${hm(p.end)}` : 'Channel'}</small></span></button>`; }).join('');
   const ti = titles.map((m, i) => `<button class="sr-row" data-t="${i}"><span class="tile" style="width:40px;height:60px;border-radius:6px">${m.poster ? `<img src="${esc(m.poster)}" alt="" style="object-fit:cover;padding:0" loading="lazy">` : ''}</span><span class="col"><b>${esc(m.name)}</b><small>${m.type === 'series' ? 'Series' : 'Film'}${m.year || m.releaseInfo ? ` · ${esc(m.releaseInfo || m.year)}` : ''}</small></span></button>`).join('');
   const x = box.querySelector('.sr-who .cards')?.scrollLeft || 0;
   box.innerHTML = `${at === 'first' ? who : ''}${gs.length ? `<div class="sr-sec"><div class="sec-h">Games</div><div class="nb-grid">${gs.map((g) => gameCard(g)).join('')}</div></div>` : ''}
     ${ch ? `<div class="sr-sec"><div class="sec-h">Channels</div>${ch}</div>` : ''}
     ${at === 'mid' ? who : ''}
-    ${ppl.failed && (gs.length || ch || ti) ? `<div class="note sr-note">${F.note(ppl)}${ppl.asking ? '' : '<button class="ghost sm" data-act="askppl">Try again</button>'}</div>` : ''}
+    ${note && !who && (gs.length || ch || ti) ? `<div class="note sr-note">${note[0]}${ppl.asking ? '' : `<button class="ghost sm" data-act="${ppl.failed ? 'askppl' : 'addkey'}">${note[1]}</button>`}</div>` : ''}
     ${ti || ads?.asking ? `<div class="sr-sec"><div class="sec-h">Films and series</div>${ti}${ads?.asking ? '<div class="note">Asking your add-ons…</div>' : ''}</div>` : ''}
     ${at === 'last' ? who : ''}
     ${!gs.length && !ch && !ti && !at && !ads?.asking && ppl.asking && !ppl.failed ? '<div class="note">Looking…</div>' : ''}

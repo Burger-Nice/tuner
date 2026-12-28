@@ -75,10 +75,13 @@ html.rep .d-page{transition:none}
 .pn-fb~.d-page .pn-by{top:32px}
 /* in the TV's Search: a round photo where a film has its poster */
 .s-why b,.s-why p{text-wrap:balance}
-/* (32 px, 4 of them in the gap: the faces and the posters start on one line, and the names and titles too) */
-.s-ph{position:relative;display:grid;place-items:center;flex:none;width:32px;height:32px;margin:0 -4px 0 0;border-radius:50%;overflow:hidden;background:var(--a-surface-3)}
+/* (as tall as the row lets them be: seen from the sofa. The posters stand in the middle of the same width, so names and titles start on one line) */
+.s-list>.rrow>.mini2[style*="28px"]{margin:0 8px}
+.s-list>.ad-rh:first-child{margin-top:4px}
+.s-note{height:48px}.s-note .btn2{flex:none}
+.s-ph{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--a-surface-3)}
 .s-ph.big{width:64px;height:64px;margin:0}
 .s-ph i{font:700 14px/1 var(--a-font-display);font-style:normal;color:var(--a-text-2)}
 .s-ph.big i{font-size:20px}
 .s-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
-.s-pp .t-cap{color:var(--a-text-2)}
+.s-list .rrow .t-cap{color:var(--a-text-2)}

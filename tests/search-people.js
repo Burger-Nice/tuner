@@ -67,7 +67,7 @@ async function run(b, app) {
   const press = async (sel) => { const e = await p.waitForSelector(sel, { timeout: 6000 }); if (app === 'phone') await e.tap(); else await e.click(); };
   await ui('go', 'search'); await p.waitForTimeout(700); await shot('empty');
   await type('ida'); await shot('name');
-  check('a name nothing else has: the people first', /^Top result \| More people/.test(await heads()) && /^Ida Lindqvist Actor \S/.test((await faces())[0]), `${await heads()} :: ${(await faces()).join(', ')}`);
+  check('a name nothing else has: the people first', /^Top result \| More actors and directors/.test(await heads()) && /^Ida Lindqvist Actor \S/.test((await faces())[0]), `${await heads()} :: ${(await faces()).join(', ')}`);
   await press(`${S} .sr-who [data-pi]`);
   check('a press opens their page', await wait((s) => document.querySelector(`${s} h1`)?.textContent === 'Ida Lindqvist' && document.querySelectorAll(`${s} .poster`).length > 3, N)); await shot('person');
   await ui('back'); await p.waitForTimeout(500); check('Back: Search, as it was', await ev(() => document.querySelector('#sr-q').value) === 'ida' && (await faces()).length > 1);
@@ -109,6 +109,7 @@ async function run(b, app) {
   }
   await ev(async () => (await import('/tv/js/tmdb.js')).clearKey()); await ui('go', 'search'); await type('ida holt'); await shot('nokey');
   check('no TMDB key: what it takes', await ev((s) => /needs a (free )?key/.test(document.querySelector(`${s} .sr-res`).innerText), S), await heads());
+  await type('ida'); await shot('nokey-films'); check('films found, none by that name: a quiet line about the key', await ev((s) => /free TMDB key/.test(document.querySelector(`${s} .sr-note`)?.innerText), S)); await type('line'); check('… not over a search that films answer', await ev((s) => !document.querySelector(`${s} .sr-note`), S)); await type('ida holt');
   await ev(async () => (await import('/tv/js/tmdb.js')).setKey('test-tmdb-token')); await p.waitForTimeout(1500); check('a key added: they are looked up by themselves', /^Ida Holt/.test((await faces())[0]), (await faces()).join());
   check('no errors on the page', !errs.length, errs.join(' | '));
 }
