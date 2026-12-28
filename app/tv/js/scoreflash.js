@@ -24,7 +24,7 @@ export function flashMenu(draw) {
   onPick: (v) => { if (v === 'lights') setUp(draw); else { saveSettings({ scoreFlash: v }); draw(); if (v === 'edge') tryFlash(); } } });
 }
 
-const on = (draw) => { saveSettings({ scoreFlash: 'lights', lightsPaired: true }); draw(); lightsSheet(draw); };
+const on = (draw, fresh) => { saveSettings({ scoreFlash: 'lights', lightsPaired: true }); draw(); lightsSheet(draw, fresh); };
 const glow = (draw) => { saveSettings({ scoreFlash: 'edge' }); draw(); tryFlash(); };
 const ask = (what, o = {}) => native.lights({ what, ...o }).catch(() => ({ state: 'refused', text: 'The lights didn’t work' }));
 const hush = () => { const t = document.getElementById('toast'); if (t) t.hidden = true; };   // (what comes next says it)
@@ -84,7 +84,7 @@ async function phoneSheet(draw) {
     focus(step.querySelector('[data-act="net"]') || step.querySelector('[data-act="retry"]') || step.querySelector('[data-act="help"]'));
   };
   const late = async () => { if (at !== 'wait' && at !== 'fail' && (await ask('find')).state === 'ok') return done(); if (!open) return; if (sure?.el.isConnected) sure.close(); ov.close(); toast('Setup closed. Pick Ambilight to start again.', 5000); };
-  const done = () => { if (!open) return; saveSettings({ lightsWay: undefined, lightsSlow: undefined }); if (sure?.el.isConnected) sure.close(); ov.close(); on(draw); };
+  const done = () => { if (!open) return; if (sure?.el.isConnected) sure.close(); ov.close(); on(draw, true); };
   // (the event can be missed while the TV's box covers the app: ask once more when the app is in front again. `asked` can be missed with it)
   const look = async () => { if (open && at === 'fail' && !document.hidden) return serve(); if (open && at !== 'wait' && !document.hidden && (await ask('find')).state === 'ok') done(); };
   addEventListener('focus', look); document.addEventListener('visibilitychange', look);
@@ -130,66 +130,97 @@ async function phoneSheet(draw) {
 
 // Connected: do the lights really change? A Philips TV can answer yes to a way it then ignores, and only someone looking at
 // the wall can tell. So Rapt shows the colours slowly in one way after another (Ambilight.java) and asks, until they were seen.
-const WAYS = 3;
-async function lightsSheet(draw) {
+const WAYS = 3, sleep = (ms) => new Promise((f) => setTimeout(f, ms));
+// a lamp's colour in a word, for whoever can't tell two of them apart on a wall
+const word = (rgb) => {
+  const [r, g, b] = rgb.match(/\d+/g).map(Number), hi = Math.max(r, g, b), d = hi - Math.min(r, g, b);
+  if (d < 40) return 'white';
+  const h = 60 * (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  return h < 14 ? 'red' : h < 36 ? 'orange' : h < 66 ? 'gold' : h < 165 ? 'green' : h < 195 ? 'light blue' : h < 255 ? 'blue' : h < 310 ? 'purple' : h < 340 ? 'pink' : 'red';
+};
+async function lightsSheet(draw, fresh = false) {
   const { full } = await import('./screens/addons.js');
+  const c = colours(), one = word(lamp(c.one)), two = word(lamp(c.two)), turn = one === two ? 'turn your team’s colours' : `turn ${one}, then ${two}`, turned = one === two ? 'turned your team’s colours' : `turned ${one}, then ${two}`;
+  // (way and slow are kept, here and in the native side, only once they were seen: a sheet closed halfway changes nothing)
   const seen = () => Number.isInteger(settings().lightsWay);
-  let at = 'show', way = 0, open = true, said = '', busy = false, more = false, slow = !!settings().lightsSlow;
+  let at = '', way = 0, open = true, said = '', count = 0, busy = false, more = false, failed = 0, slow = !!settings().lightsSlow;
   const facts = [];
-  const ov = full('<div data-step></div>', { onClose: () => { open = false; draw(); } });
+  const ov = full('<div data-step aria-live="polite"></div>', { onClose: () => { open = false; draw(); } });
   const step = ov.el.querySelector('[data-step]');
-  const btn = (act, l) => `<span class="btn2 sm fx" tabindex="-1" data-act="${act}">${l}</span>`;
+  const btn = (act, l) => `<span class="btn2 sm fx" role="button" tabindex="-1" data-act="${act}">${l}</span>`;
+  const soon = () => (more ? 'Once more after this' : count ? `Starts in ${count}` : 'Now');
   const SHOW = {
-    show: () => ({ h: 'Watch the wall behind the TV', q: 'The lights should turn these two colours', b: 'Slowly, one after the other. Then they go back to following the picture.', l: 'Showing the colours now', s: more ? 'Once more after this' : `Try ${way + 1} of ${WAYS}`, spin: true, on: true, f: 'again', acts: btn('again', 'Show again') }),
-    ask: () => ({ h: 'Did the lights change colour?', q: 'They should have turned these two colours', b: way < WAYS - 1 ? 'If they didn’t, Rapt asks the TV in another way.' : 'This was the last way Rapt knows.', l: `Try ${way + 1} of ${WAYS}`, s: 'Look at the wall, not the screen', on: true, f: 'yes', acts: btn('again', 'Show again') + btn('no', 'No, they didn’t') + btn('yes', 'Yes, they did') }),
-    flash: () => ({ h: 'Ambilight works', q: slow ? 'A three-pointer: three slower flashes' : 'A three-pointer: three quick flashes', b: '<b class="sf-ask sf-next">Next, in a game: press ◀, then Sync score</b>Do it once on each channel. Flashes start after that, in time with the picture.', l: 'Almost ready', s: 'Sync the score once on each game channel', on: true, f: 'ok', acts: btn('dark', 'No flash') + btn('flash', 'Flash again') + btn('ok', 'Done') }),
-    dark: () => ({ h: 'The lights didn’t change', q: said ? `${esc(said)}` : 'Rapt tried every way it knows', b: 'Turn Ambilight on in the TV’s own settings, then try again. Or use the edge glow: it flashes around the picture.', l: 'Ambilight is connected', s: 'The code is saved: nothing to type again', on: false, f: 'retry', acts: btn('retry', 'Try again') + btn('glow', 'Use edge glow') + btn('ok', 'Close') }),
+    show: () => ({ h: 'Look at the wall behind the TV', q: `The lights should ${turn}`, b: 'Slowly, one after the other. Then they follow the picture again.', l: soon(), s: `Try ${way + 1} of ${WAYS}`, spin: true, f: 'again', acts: btn('again', 'Show again') }),
+    ask: () => ({ h: 'Did the lights change colour?', q: `They should have ${turned}`, b: way < WAYS - 1 ? 'If they didn’t, Rapt asks the TV in another way.' : 'This was the last way Rapt knows.', l: 'Not sure? Choose Show again', s: `Try ${way + 1} of ${WAYS}`, f: 'again', acts: btn('again', 'Show again') + btn('no', 'No, they didn’t') + btn('yes', 'Yes, they did') }),
+    watch: () => ({ h: slow ? 'Trying slower flashes' : 'Look at the wall behind the TV', q: 'Next: a three-pointer', b: slow ? 'Three flashes, a second each.' : 'Three quick flashes, one for each point.', l: soon(), s: slow ? 'Some lights are too slow for quick flashes' : 'As in a game', spin: true, f: 'flash', acts: btn('flash', 'Flash again') }),
+    works: () => ({ h: 'Ambilight is set up', q: 'Next, in a game: press ◀, then Sync score', b: 'Do it once on each channel. Flashes start after that, in time with the picture.', l: 'Did you see three flashes?', s: slow ? 'One second for each point' : 'One for each point', f: 'ok', acts: btn('dark', 'I didn’t see them') + btn('flash', 'Flash again') + btn('ok', 'Done') }),
+    dark: () => ({ h: said ? 'The TV’s lights didn’t answer' : 'The lights didn’t change', q: said ? esc(said) : 'Rapt tried every way it knows', b: 'Check that Ambilight is on in the TV’s own settings, then try again. Or use the edge glow: it flashes around the picture.', l: 'Nothing to type again', s: 'The TV remembers the code', off: true, f: 'retry', acts: btn('retry', 'Try again') + btn('glow', 'Use edge glow') + btn('ok', 'Close') }),
   };
   const show = (to) => {
     if (!open) return;
+    const same = to === undefined;
     at = to || at;
-    const v = SHOW[at](), c = colours();
+    const v = SHOW[at]();
+    if (same) { step.querySelector('.sf-now').textContent = v.l; return; }
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:64px">${v.h}</div>
-      <div class="abs" style="left:48px;top:118px;width:500px"><div class="t-body" style="color:var(--a-text-2)"><b class="sf-ask">${v.q}</b>${v.b}</div></div>
-      <div class="abs sf-tv${v.on ? '' : ' off'}" style="--one:${c.one};--two:${c.two}"></div>
-      <div class="card ad-wait sf-wait" data-row>${v.spin ? SPIN : ''}<div class="grow"><b>${v.l}</b><div class="sf-sub">${v.s}</div></div>${v.acts}</div>`;
-    focus(step.querySelector(v.f ? `[data-act="${v.f}"]` : '.fx'));
+      <div class="abs" style="left:48px;top:118px;width:520px"><div class="t-body" style="color:var(--a-text-2)"><b class="sf-ask">${v.q}</b>${v.b}</div></div>
+      <div class="abs sf-tv" style="--one:${lamp(c.one)};--two:${lamp(c.two)}">${v.off ? '' : '<i></i><i></i>'}</div>
+      <div class="card ad-wait sf-wait" data-row>${v.spin ? SPIN : ''}<div class="grow"><b class="sf-now">${v.l}</b><div class="sf-sub">${v.s}</div></div>${v.acts}</div>`;
+    focus(step.querySelector(`[data-act="${v.f}"]`));
   };
-  // (the TV forgot the code, or stopped answering: that is another screen's)
-  const lost = (r) => { if (r.state === 'pair') { ov.close(); saveSettings({ lightsPaired: false }); phoneSheet(draw); return true; } return false; };
-  const go = async () => {
-    said = ''; more = false; show('show');
+  // (the TV forgot the code: the phone sheet asks for a new one)
+  const lost = (r) => { if (r.state !== 'pair') return false; ov.close(); saveSettings({ lightsPaired: false }); phoneSheet(draw); return true; };
+  // time to look up from the phone or the remote, then the lights. null: closed, or handled
+  const run = async (screen, what, o) => {
+    if (busy) return null;
+    busy = true;
     let r;
-    while ((r = await ask('show', { way, ...colours() })).state === 'busy' && open) await new Promise((f) => setTimeout(f, 500));   // (a flash before it is still on)
-    if (!open) return;
+    do {
+      more = false; count = 3; show(screen);
+      for (; count && open; count--) { show(); await sleep(1000); }
+      if (!open) return null;
+      show();
+      while ((r = await ask(what, { ...o, ...c })).state === 'busy') { await sleep(500); if (!open) return null; }   // (a flash before it is still on)
+      if (!open) return null;
+    } while (more && r.state === 'ok');
+    busy = false;
+    return lost(r) ? null : r;
+  };
+  const go = async () => {
+    said = '';
+    const r = await run('show', 'show', { way });
+    if (!r) return;
     if (r.facts) facts[way] = r.facts;
-    if (lost(r)) return;
     if (r.state === 'none') { said = r.text; return dark(); }
     if (r.state !== 'ok') return next();   // (this way was refused: nothing to ask about)
-    if (more) return go();
     show('ask');
   };
   const next = () => { if (++way < WAYS) return go(); way = WAYS - 1; dark(); };
   const dark = () => { for (const f of facts) if (f) problem('lights-dark', f, { key: String(f.way) }); facts.length = 0; show('dark'); };
-  const flash = async () => { if (busy) return; busy = true; show('flash'); const r = await ask('flash', { points: 3, ...colours() }); busy = false; if (!open || at !== 'flash' || lost(r)) return; if (r.state !== 'ok' && r.state !== 'busy') { said = r.text; return dark(); } };
-  const start = () => { way = 0; facts.length = 0; slow = false; saveSettings({ lightsWay: undefined, lightsSlow: undefined }); go(); };
-  ov.el.addEventListener('click', async (e) => {
+  const flash = async () => {
+    said = '';
+    const r = await run('watch', 'flash', { points: 3 });
+    if (!r) return;
+    if (r.state !== 'ok') { failed++; said = r.text || 'The TV’s lights didn’t answer'; return dark(); }
+    failed = 0; show('works');
+  };
+  const keep = async () => { const r = await ask('keep', { way, slow }); if (r.state === 'ok') saveSettings({ lightsWay: way, lightsSlow: slow || undefined }); if (open) flash(); };
+  const start = () => { way = 0; slow = false; failed = 0; facts.length = 0; go(); };
+  ov.el.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
-    if (act === 'yes') { saveSettings({ lightsWay: way }); await ask('keep', { way, slow }); flash(); }
+    if (busy && (act === 'again' || act === 'flash')) { more = true; show(); }   // (an OK by habit only asks for them once more)
+    else if (act === 'yes') keep();
     else if (act === 'no') next();
-    else if (act === 'again') { if (at === 'ask') go(); else { more = true; show(); } }   // (while they show, an OK by habit only asks for them once more)
+    else if (act === 'again') go();
     else if (act === 'flash') flash();
-    else if (act === 'dark') {   // (the slow colours were seen: lamps that fade in miss a quick flash, so slower first, then all of it again)
-      if (busy) return;
-      if (slow) return start();
-      slow = true; way = settings().lightsWay; saveSettings({ lightsSlow: true });
-      await ask('keep', { way, slow }); flash();
-    }
-    else if (act === 'retry') start();
+    // the slow colours were seen: lamps that fade in miss a quick flash, so slower first, then all of it again
+    else if (act === 'dark') { if (slow || !seen()) start(); else { slow = true; way = settings().lightsWay; keep(); } }
+    // one flash that failed doesn't undo a way that was seen
+    else if (act === 'retry') { if (said && seen() && failed < 2) flash(); else start(); }
     else if (act === 'ok') ov.close();
     else if (act === 'glow') { ov.close(); glow(draw); }
   });
-  if (seen()) flash(); else go();
+  if (seen() && !fresh) flash(); else go();
 }
 
 export async function tryFlash(draw = () => {}) {

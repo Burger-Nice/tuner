@@ -168,7 +168,7 @@ final class Ambilight {
             Answer p = send("GET", "ambilight/power", null);
             String power = p.code == 200 ? p.json().optString("power") : "http-" + p.code;
             fact("power", power);
-            if ("Off".equalsIgnoreCase(power)) woken = send("POST", "ambilight/power", new JSONObject().put("power", "On")).code == 200;
+            if ("Off".equalsIgnoreCase(power)) { woken = true; send("POST", "ambilight/power", new JSONObject().put("power", "On")); }   // (woken also when only the answer went missing)
             for (int i = 0; i < points; i++) {
                 int c = i % 2 == 0 ? one : two;
                 long t = System.nanoTime();
@@ -184,7 +184,7 @@ final class Ambilight {
         } catch (InterruptedException e) { Thread.currentThread().interrupt();
         } catch (IOException e) { fact("error", "none"); throw new Failed("none", "The TV's lights didn't answer");
         } catch (Exception e) { fact("error", "unreadable"); throw new Failed("refused", "The TV sent something unreadable");
-        } finally { if (ours) giveBack(before, way, woken); }
+        } finally { if (ours || woken) giveBack(before, way, woken); }
     }
     private void give(int way, int c, boolean first) throws Exception {
         if (way == 2) {
@@ -249,14 +249,15 @@ final class Ambilight {
             // following the picture is what "internal" does; any other style he had (a lounge light, off) is set again, and
             // after our own lounge light every style is
             String style = before == null ? "" : before.optString("styleName");
-            if (way == 2) send("POST", "ambilight/currentconfiguration", style.isEmpty() ? new JSONObject().put("styleName", "FOLLOW_VIDEO").put("isExpert", false).put("menuSetting", "STANDARD") : before);
-            send("POST", "ambilight/mode", new JSONObject().put("current", "internal"));
+            back("ambilight/mode", new JSONObject().put("current", "internal"));
             if (!"internal".equals(send("GET", "ambilight/mode", null).json().optString("current"))) send("POST", "ambilight/mode", new JSONObject().put("current", "internal_invalid"));
-            if (way != 2 && !style.isEmpty() && !"FOLLOW_VIDEO".equals(style)) send("POST", "ambilight/currentconfiguration", before);
-            if (woken) send("POST", "ambilight/power", new JSONObject().put("power", "Off"));
+            if (way == 2 && style.isEmpty()) back("ambilight/currentconfiguration", new JSONObject().put("styleName", "FOLLOW_VIDEO").put("isExpert", false).put("menuSetting", "STANDARD"));
+            else if (way == 2 || !style.isEmpty() && !"FOLLOW_VIDEO".equals(style)) back("ambilight/currentconfiguration", before);
+            if (woken) back("ambilight/power", new JSONObject().put("power", "Off"));
             return;
         } catch (Exception ignored) {}   // (once more: the lights must not stay in the team's colours)
     }
+    private void back(String path, JSONObject o) throws IOException { if (send("POST", path, o).code >= 500) throw new IOException("busy"); }
     private static JSONObject colour(int c) throws Exception { return new JSONObject().put("r", c >> 16 & 255).put("g", c >> 8 & 255).put("b", c & 255); }
 
     // ---------- one request ----------

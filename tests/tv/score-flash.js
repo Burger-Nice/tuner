@@ -12,7 +12,7 @@ module.exports = async ({ p, shot, key, log }) => {
       platform: 'android', ready: Promise.resolve(info), info: () => info, version: async () => 'test',
       updates: { status: () => ({ state: 'current' }), check() {}, install() {}, onStatus() {} },
       player: { play: no, stop: no, command: no, onEvent() {} }, reports: no, onBack() {}, onResume() {}, exit() {}, lastCause: no, lastPlay: no,
-      lights: async (o) => { window.__asked.push(o); if (o.what === 'show') await new Promise((r) => setTimeout(r, 1800)); const s = o.what === 'find' ? window.__tv : o.what === 'show' && window.__refuse === o.way ? 'refused' : 'ok'; return { state: s, text: s === 'none' ? 'This TV doesn’t answer about its lights' : '' }; },
+      lights: async (o) => { window.__asked.push(o); if (o.what === 'show') await new Promise((r) => setTimeout(r, 300)); const s = o.what === 'find' ? window.__tv : o.what === 'show' && window.__refuse === o.way ? 'refused' : o.what === 'flash' && window.__fail ? 'none' : 'ok'; return { state: s, text: s === 'none' ? 'This TV doesn’t answer about its lights' : '' }; },
       phone: { start: async (o) => { window.__page = o; if (window.__noNet) throw Object.assign(new Error('no'), { code: 'network' }); return { address: '192.168.1.23:8790' }; }, stop: async () => { window.__page = null; }, network: async () => { window.__net = 1; return true; }, onEvent: async (f) => { window.__tell = f; return { remove() {} }; } },
     };
   });
@@ -43,25 +43,31 @@ module.exports = async ({ p, shot, key, log }) => {
   await key('Enter'); await p.waitForTimeout(300); ok('Keep connecting keeps the setup', (await line()) === 'Waiting for the four numbers' && !(await ev(() => document.querySelector('.ov [data-act="yes"]'))));
   await glow(); await p.waitForTimeout(400);   // (asked again: connecting meanwhile closes the question too)
   await tell('paired'); await p.waitForTimeout(200);
-  const until = (t) => p.waitForFunction((x) => (document.querySelector('.ad-full')?.textContent || '').includes(x), t, { timeout: 6000 }).catch(() => {}), Q = 'Did the lights change colour?';
+  const until = (t) => p.waitForFunction((x) => (document.querySelector('.ad-full')?.textContent || '').includes(x), t, { timeout: 12000 }).catch(() => {}), Q = 'Did the lights change colour?';
   const act = (a) => ev((x) => document.activeElement.dataset.act === x, a), has = (t) => ev((x) => (document.querySelector('.ad-full')?.textContent || '').includes(x), t), press = async (a) => { await ev((x) => document.querySelector(`.ad-full [data-act="${x}"]`).focus(), a); await key('Enter'); await p.waitForTimeout(400); };
   const showed = () => ev(() => window.__asked.filter((x) => x.what === 'show').map((x) => x.way).join());
   await shot('lights-showing');
-  ok('connected: the code page closes, the colours are shown in the first way', (await has('Watch the wall')) && (await showed()) === '0' && await ev(() => window.__page === null));
+  ok('connected: the code page closes, a moment to look up, both colours named', (await has('should turn blue, then gold')) && (await act('again')) && await ev(() => window.__page === null));
   await until(Q); await p.waitForTimeout(200); await shot('lights-ask');
-  ok('then asks whether the lights changed', (await has('Did the lights change colour?')) && await act('yes'));
-  await press('again'); await until(Q); ok('Show again shows the same way', (await showed()) === '0,0');
+  ok('then asks whether the lights changed; an OK by habit shows them again', (await showed()) === '0' && (await act('again')));
+  await press('again'); await key('Enter'); await p.waitForTimeout(100); ok('an OK while they show asks for them once more', await has('Once more after this')); await until(Q); ok('Show again shows the same way', (await showed()) === '0,0,0');
   await ev(() => { window.__refuse = 1; }); await press('no'); await until('Try 3 of 3'); await until(Q);
-  ok('No: the next way; one the TV refuses is passed over without a question', (await showed()) === '0,0,1,2' && await has('Did the lights change colour?') && await has('Try 3 of 3'));
+  ok('No: the next way; one the TV refuses is passed over without a question', (await showed()) === '0,0,0,1,2' && await has('Try 3 of 3'));
   await press('no'); await shot('lights-dark');
   ok('none of the ways: what to do, Try again in focus, the glow offered', (await has('The lights didn’t change')) && (await act('retry')) && await ev(() => !!document.querySelector('.ad-full [data-act="glow"]')));
-  await ev(() => { window.__refuse = -1; }); await press('retry'); await key('Enter'); await p.waitForTimeout(200); ok('an OK while they show asks for them once more', await has('Once more after this')); await until(Q); await press('no'); await until(Q);
-  await press('yes'); await shot('lights-works');
-  ok('Yes: that way is kept, and a real three-pointer follows', (await has('Ambilight works')) && (await act('ok')) && await ev(() => window.__asked.at(-2).what === 'keep' && window.__asked.at(-2).way === 1 && !window.__asked.at(-2).slow && window.__asked.at(-1).what === 'flash'));
-  await press('dark'); ok('No quick flash though the colours were seen: slower ones', (await has('three slower flashes')) && await ev(() => window.__asked.at(-2).slow === true && window.__asked.at(-2).way === 1));
-  await press('ok');
+  await ev(() => { window.__refuse = -1; }); await press('retry'); await until(Q); await press('no'); await until('Try 2 of 3'); await until(Q);
+  await press('yes'); await shot('lights-watch'); await until('Ambilight is set up'); await shot('lights-works');
+  const last = (n) => ev((i) => window.__asked.at(i), n);
+  ok('Yes: that way is kept, and a real three-pointer follows', (await act('ok')) && (await last(-2)).what === 'keep' && (await last(-2)).way === 1 && !(await last(-2)).slow && (await last(-1)).what === 'flash');
+  await press('dark'); await shot('lights-slower'); ok('no quick flash though the colours were seen: slower ones', (await has('Trying slower flashes')) && (await last(-1)).slow === true && (await last(-1)).way === 1);
+  await until('Ambilight is set up'); await press('ok');
   ok('Done: the choice is on, the page closed', (await val()) === 'Ambilight' && await ev(() => !document.querySelector('.ov') && window.__asked.at(-1).what === 'flash'));
-  ok('in Memphis’ colours', await ev(async () => { const { teamPalette } = await import('./tv/js/util.js'), c = teamPalette('MEM'), l = window.__asked.at(-1); return l.one === c.p && l.two === '#F5B112'; }));
+  await ev(() => { window.__fail = 1; document.querySelector('[data-act="flashtry"]').click(); }); await until('The TV’s lights didn’t answer');
+  await ev(() => { window.__fail = 0; }); await press('retry'); await until('Ambilight is set up');
+  ok('one flash that failed doesn’t undo the way that was seen', (await last(-1)).what === 'flash' && await has('Ambilight is set up'));
+  const n = await ev(() => window.__asked.length); await press('flash'); await key('Escape'); await p.waitForTimeout(3500);
+  ok('Back before it starts: no lights after the sheet is gone', (await ev(() => window.__asked.length)) === n && !(await ev(() => document.querySelector('.ad-full'))));
+  ok('in Memphis’ colours', await ev(async () => { const { teamPalette } = await import('./tv/js/util.js'), c = teamPalette('MEM'), l = window.__asked.findLast((x) => x.what === 'flash'); return l.one === c.p && l.two === '#F5B112'; }));
   await p.waitForTimeout(500); await shot('on');
   await pick('edge'); await key('Enter'); await p.waitForTimeout(600);
   ok('the glow', (await val()) === 'Edge glow' && await ev(() => !!document.querySelector('.sf-edge')));

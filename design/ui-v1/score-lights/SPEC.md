@@ -45,7 +45,8 @@ flash itself hasn't been seen there yet (section 5).
   the code, and from Try the flash, Rapt holds each of the team's two colours for 1.8 s and asks "Did the lights change
   colour?". No: the next way. `Ambilight.java` `play`: 0 colour, then mode `manual`; 1 mode `expert`, the colour before and
   after it; 2 the TV's own one-colour style (`FOLLOW_COLOR` or `Lounge light`, `MANUAL_HUE`). The one that was seen is kept
-  with the code and the games use it. Colours seen but no quick flash: a second for each point instead of half (`slow`).
+  with the code and the games use it (a sheet closed halfway keeps what was there). A count of 3 comes first, so he can look
+  up, and the colours are named for whoever can't tell them apart. Colours seen but no quick flash: a second for each point instead of half (`slow`).
 - Lights that are switched off (`ambilight/power`) are switched on for the flash and off again after it.
 - None of the ways seen: one `lights-dark` report for each, with codes and names only (way, style, power, mode, whether the
   TV says its lamps took the colour).

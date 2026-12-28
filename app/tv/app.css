@@ -319,8 +319,11 @@ ol.sf-steps li.on{font-size:21px;line-height:29px}
 .sf-phone .b{stroke:var(--a-pink);stroke-width:22}
 .sf-ask{display:block;margin-bottom:8px;font:600 21px/29px var(--a-font-text);color:var(--a-text-1)}
 .sf-sub{font:500 15px/20px var(--a-font-text);color:var(--a-text-2)}
-.sf-tv{left:654px;top:112px;width:220px;height:126px;box-sizing:border-box;border-radius:10px;border:4px solid var(--a-text-3);background:var(--a-bg-0);box-shadow:-34px 0 60px -6px var(--one),34px 0 60px -6px var(--two),0 -14px 50px -8px var(--one),0 14px 50px -8px var(--two)}
-.sf-tv.off{box-shadow:none}
+.sf-tv{left:654px;top:112px;width:220px;height:126px;box-sizing:border-box;border-radius:10px;border:4px solid var(--a-text-3);background:var(--a-bg-0)}
+.sf-tv i{position:absolute;inset:-4px;border-radius:10px;opacity:0;box-shadow:0 0 56px 14px var(--one);animation:sf-turn 3.6s linear infinite}
+.sf-tv i+i{box-shadow:0 0 56px 14px var(--two);animation-delay:-1.8s}
+@keyframes sf-turn{0%{opacity:0}8%,46%{opacity:.85}54%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.sf-tv i{animation:none;opacity:.5;clip-path:inset(-80px 50% -80px -80px)}.sf-tv i+i{clip-path:inset(-80px -80px -80px 50%)}}
 .sf-ask.sf-next{margin:22px 0 4px}
 .sf-note{margin-top:14px;padding-left:14px;border-left:3px solid var(--a-pink);font:500 18px/26px var(--a-font-text);color:var(--a-text-1)}
 .sf-gone{margin-top:4px;padding-left:32px;font:500 18px/26px var(--a-font-text);color:var(--a-text-2)}
