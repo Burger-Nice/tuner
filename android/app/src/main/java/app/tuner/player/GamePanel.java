@@ -53,7 +53,7 @@ final class GamePanel extends Overlay {
     }
 
     @Override void closed() { a.breaks.panelClosed(this); }
-    private boolean whole() { return brk && d != null && !hidden() && !replay(); }   // (with the scores hidden: the panel as always, where the stats would be)
+    private boolean whole() { return brk && d != null && !replay(); }
     private boolean replay() { return a.rp != null && a.rp.isGame(); }
     private boolean hidden() { return d != null && d.optBoolean("hidden") && !replay(); }
     private int tabs() { return replay() ? replayTabs().size() : liveTabs().size(); }
@@ -95,7 +95,7 @@ final class GamePanel extends Overlay {
         if (size != null && size.height != tall) { size.height = tall; box.setLayoutParams(size); }
         if (replay()) { refreshReplay(); return; }
         box.removeAllViews();
-        if (whole()) { scroll = stats.draw(d, liveTabs(), tab, page, scroll, tipoffButton(), foot == 2); return; }
+        if (whole()) { scroll = stats.draw(d, liveTabs(), tab, page, scroll, tipoffButton(), foot); return; }
         Context c = a;
         if (d == null) {
             TextView t = Ui.text(c, "Loading the game…", 16, Ui.T2, Ui.inter500);
@@ -199,7 +199,7 @@ final class GamePanel extends Overlay {
             bl.topMargin = Ui.dp(10);
             box.addView(btn, bl);
         }
-        if ((!hidden() || tipoffButton()) && !brk) {
+        if (!hidden() || tipoffButton()) {
             TextView ft = Ui.text(c, "Back closes", 14, Ui.T3, Ui.inter500);
             ft.setPadding(Ui.dp(8), Ui.dp(10), Ui.dp(8), 0);
             box.addView(ft);
@@ -569,7 +569,6 @@ final class GamePanel extends Overlay {
 
     @Override String[][] hints() {
         if (whole()) return null;   // (each key is by what it acts on: in the panel, Back under the picture)
-        if (brk && foot == 0 && !replay()) return new String[][] { { "◀ ▶", "Tabs" }, { "▼", "Reveal" } };   // (Back is under the picture)
         if (replay()) {
             String tn = tabName();
             if ("Quarters".equals(tn) || "Sources".equals(tn)) return qsel >= 0 ? new String[][] { { "OK", "Quarters".equals(tn) ? "Jump there" : "Play this" }, { "▲ ▼", "Move" }, { "Back", "Close" } }

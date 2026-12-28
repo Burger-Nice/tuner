@@ -42,6 +42,8 @@ final class BreakView {
     private final LinearLayout box;
     private JSONObject d, away, home;
     private int[] own;
+    private boolean hidden;
+    private int shown = ROWS;
     private int more;            // rows below the ones shown
     private String one = "";     // what a row is
     int most;                    // how far the list goes down
@@ -50,40 +52,44 @@ final class BreakView {
     BreakView(PlayerActivity c, LinearLayout box) { this.c = c; this.box = box; }
 
     /** Returns the place in the list, kept inside it. */
-    int draw(JSONObject d, List<String> tabs, int tab, int page, int scroll, boolean tipoff, boolean onTipoff) {
+    int draw(JSONObject d, List<String> tabs, int tab, int page, int scroll, boolean tipoff, int at) {
         this.d = d;
+        hidden = d.optBoolean("hidden");
+        shown = hidden ? ROWS + 2 : ROWS;   // (with the scores hidden no card, whose words would give it away: more rows)
         away = d.optJSONObject("away"); home = d.optJSONObject("home");
         if (away == null) away = new JSONObject();
         if (home == null) home = new JSONObject();
         own = BreakMode.tellApart(away, home);
         most = 0; more = 0; one = ""; next = "";
         score();
-        tabs(tabs, tab, onTipoff);
+        tabs(tabs, tab, at > 0);
         String t = tab < tabs.size() ? tabs.get(tab) : "";
         if ("team".equals(t)) scroll = team(scroll);
         else if ("plays".equals(t)) scroll = scoring(scroll);
         else scroll = players(t, page, scroll);
-        foot(scroll, tipoff, onTipoff);
+        foot(tipoff, at);
         return scroll;
     }
 
     // ---------- the score, and the tabs ----------
     private void score() {
         JSONArray sc = d.optJSONArray("score");
+        boolean wide = sc != null && (sc.optString(0).length() > 2 || sc.optString(1).length() > 2);   // (both a little smaller, so they match)
         LinearLayout row = row();
-        half(row, away, sc == null ? "–" : sc.optString(0), true);
+        half(row, away, hidden ? "" : sc == null ? "–" : sc.optString(0), true, wide);
         String now = c.breaks.clock(d.optString("clock"));
         LinearLayout ck = new LinearLayout(c);
         ck.setOrientation(LinearLayout.VERTICAL);
         ck.setGravity(Gravity.CENTER);
         String[] two = now.split(" ", 2);
         boolean time = two.length == 2 && two[1].matches("[\\d:.]+");
-        if (time) ck.addView(Ui.text(c, two[0], 16, Ui.T2, Ui.inter600));
+        if (time) ck.addView(Ui.text(c, two[0], 16, Ui.T2, Ui.inter600), hug());
         TextView b = Ui.line(c, time ? two[1] : now, time ? 27 : 18, Ui.T1, Ui.inter700);
         Ui.tabular(b);
-        ck.addView(b);
-        row.addView(ck, new LinearLayout.LayoutParams(Ui.dp(90), -1));
-        half(row, home, sc == null ? "–" : sc.optString(1), false);
+        ck.addView(b, hug());
+        if (hidden) ck.addView(Ui.text(c, "Score hidden", 15, Ui.T2, Ui.inter600), hug());
+        row.addView(ck, new LinearLayout.LayoutParams(Ui.dp(hidden ? 120 : wide ? 84 : 90), -1));
+        half(row, home, hidden ? "" : sc == null ? "–" : sc.optString(1), false, wide);
         box.addView(row, new LinearLayout.LayoutParams(-1, Ui.dp(76)));
         LinearLayout out = row();
         TextView l = Ui.text(c, timeouts("away"), 15, Ui.T2, Ui.inter600), r = Ui.text(c, timeouts("home"), 15, Ui.T2, Ui.inter600);
@@ -92,17 +98,17 @@ final class BreakView {
         out.addView(r, new LinearLayout.LayoutParams(0, -2, 1));
         put(out, 20, 1);
     }
-    private void half(LinearLayout row, JSONObject t, String score, boolean left) {
+    private void half(LinearLayout row, JSONObject t, String score, boolean left, boolean wide) {
         FrameLayout who = new FrameLayout(c);
         TextView ab = Ui.text(c, t.optString("abbr"), 24, Ui.T1, Ui.outfit700);   // (until the crest is there)
         ab.setGravity(Gravity.CENTER);
         who.addView(ab, new FrameLayout.LayoutParams(-1, -1));
         who.addView(face(t.optString("logo"), 152, ab), new FrameLayout.LayoutParams(-1, -1));
-        View s = new Num(c, score, score.length() > 2 ? 66 : 78);
-        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(Ui.dp(84), Ui.dp(76)), sp = new LinearLayout.LayoutParams(-2, -2);
+        View s = new Num(c, score, wide ? 62 : 78);
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(Ui.dp(wide ? 76 : 84), Ui.dp(76)), sp = new LinearLayout.LayoutParams(-2, -2);
         View gap = new View(c);
-        if (left) { row.addView(who, wp); sp.setMarginStart(Ui.dp(14)); row.addView(s, sp); row.addView(gap, new LinearLayout.LayoutParams(0, 1, 1)); }
-        else { row.addView(gap, new LinearLayout.LayoutParams(0, 1, 1)); sp.setMarginEnd(Ui.dp(14)); row.addView(s, sp); row.addView(who, wp); }
+        if (left) { row.addView(who, wp); sp.setMarginStart(Ui.dp(wide ? 10 : 14)); row.addView(s, sp); row.addView(gap, new LinearLayout.LayoutParams(0, 1, 1)); }
+        else { row.addView(gap, new LinearLayout.LayoutParams(0, 1, 1)); sp.setMarginEnd(Ui.dp(wide ? 10 : 14)); row.addView(s, sp); row.addView(who, wp); }
     }
     private String timeouts(String side) {
         String n = stat("timeoutsLeft", side);
@@ -142,18 +148,14 @@ final class BreakView {
     private int players(String side, int page, int scroll) {
         JSONObject t = d.optJSONObject("box") == null ? null : d.optJSONObject("box").optJSONObject(side), who = "home".equals(side) ? home : away;
         JSONArray rows = t == null ? null : t.optJSONArray("rows"), cols = t == null ? null : t.optJSONArray("cols");
-        if (rows == null || cols == null || rows.length() == 0) { say(d.optBoolean("loading") ? "Loading the box score…" : "No box score yet. It appears at tip-off."); return 0; }
+        if (rows == null || cols == null || rows.length() == 0) { say(d.optBoolean("loading") ? "Loading the box score…" : "The box score isn’t here yet."); return 0; }
         List<JSONArray> l = new ArrayList<>();
         for (int i = 0; i < rows.length(); i++) if (rows.optJSONArray(i) != null) l.add(rows.optJSONArray(i));
         int pts = at(cols, "PTS");
         if (pts > 0) l.sort((x, y) -> y.optInt(pts) - x.optInt(pts));
         JSONObject faces = t.optJSONObject("faces");
         if (faces == null) faces = new JSONObject();
-        JSONArray top = l.remove(0);
-        List<String> line = new ArrayList<>();
-        for (String[] k : new String[][] { { "REB", " reb" }, { "AST", " ast" }, { "FG", " shots" } }) { int at = at(cols, k[0]); if (at > 0 && !top.optString(at).isEmpty()) line.add(top.optString(at).replace('-', '/') + k[1]); }
-        JSONObject f = faces.optJSONObject(top.optString(0));
-        hero(who, f == null ? "" : f.optString("photo"), "Top scorer", f == null ? top.optString(0) : f.optString("name", top.optString(0)), android.text.TextUtils.join(" · ", line), pts > 0 ? top.optString(pts) : "", "points");
+        if (!hidden) top(who, l.remove(0), cols, faces, pts);
         List<int[]> pages = pages(cols);
         int[] at = pages.get(Math.floorMod(page, pages.size()));
         if (pages.size() > 1) next = words(cols, pages.get(Math.floorMod(page + 1, pages.size())));
@@ -162,14 +164,16 @@ final class BreakView {
         for (int i = 0; i < at.length; i++) head.addView(cell("FG".equals(cols.optString(at[i])) ? "SHOTS" : cols.optString(at[i]), 16, Ui.T3, i == at.length - 1, Ui.inter650));
         put(head, 26, 12);
         scroll = keep(l.size(), scroll, "player");
-        for (int i = scroll; i < Math.min(l.size(), scroll + ROWS); i++) {
+        for (int i = scroll; i < Math.min(l.size(), scroll + shown); i++) {
             JSONArray p = l.get(i);
             LinearLayout r = row();
             r.setBackground(line());
-            f = faces.optJSONObject(p.optString(0));
+            JSONObject f = faces.optJSONObject(p.optString(0));
             r.addView(round(f == null ? "" : f.optString("photo"), p.optString(0)), new LinearLayout.LayoutParams(Ui.dp(32), Ui.dp(32)));
             TextView n = Ui.line(c, p.optString(0), 20, Ui.T1, Ui.inter500);
             n.setPadding(Ui.dp(12), 0, Ui.dp(6), 0);
+            int wide = WIDE - 32 - 18 - 64 * at.length - 10;
+            fit(n, 20, 14, wide);
             r.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
             for (int k = 0; k < at.length; k++) {
                 boolean big = "PTS".equals(cols.optString(at[k]));
@@ -179,6 +183,12 @@ final class BreakView {
             put(r, 38, 0);
         }
         return scroll;
+    }
+    private void top(JSONObject who, JSONArray top, JSONArray cols, JSONObject faces, int pts) {
+        List<String> line = new ArrayList<>();
+        for (String[] k : new String[][] { { "REB", " reb" }, { "AST", " ast" }, { "FG", " shots" } }) { int at = at(cols, k[0]); if (at > 0 && !top.optString(at).isEmpty()) line.add(top.optString(at).replace('-', '/') + k[1]); }
+        JSONObject f = faces.optJSONObject(top.optString(0));
+        hero(who, f == null ? "" : f.optString("photo"), "Top scorer", f == null ? top.optString(0) : f.optString("name", top.optString(0)), android.text.TextUtils.join(" · ", line), pts > 0 ? top.optString(pts) : "", "points");
     }
     /** The place of a column in a row (the name is first), or 0. */
     private static int at(JSONArray cols, String k) { for (int i = 0; i < cols.length(); i++) if (k.equals(cols.optString(i))) return i + 1; return 0; }
@@ -213,7 +223,7 @@ final class BreakView {
     private static final List<String> FIRST = Arrays.asList("threePointFieldGoalPct", "totalRebounds", "assists", "totalTurnovers");
     private int team(int scroll) {
         JSONArray ts = d.optJSONArray("teamStats");
-        if (ts == null || ts.length() == 0) { say(d.optBoolean("loading") ? "Loading the team stats…" : "No team stats yet. They appear at tip-off."); return 0; }
+        if (ts == null || ts.length() == 0) { say(d.optBoolean("loading") ? "Loading the team stats…" : "The team stats aren’t here yet."); return 0; }
         List<JSONObject> l = new ArrayList<>();
         for (String k : FIRST) for (int i = 0; i < ts.length(); i++) if (ts.optJSONObject(i) != null && k.equals(ts.optJSONObject(i).optString("key"))) l.add(ts.optJSONObject(i));
         for (int i = 0; i < ts.length(); i++) {
@@ -223,9 +233,9 @@ final class BreakView {
             if ("inBonus".equals(k) && "No".equals(s.optString("away")) && "No".equals(s.optString("home"))) continue;
             l.add(s);
         }
-        shooting();
+        if (!hidden) shooting();
         scroll = keep(l.size(), scroll, "stat");
-        for (int i = scroll; i < Math.min(l.size(), scroll + ROWS); i++) {
+        for (int i = scroll; i < Math.min(l.size(), scroll + shown); i++) {
             JSONObject s = l.get(i);
             String k = s.optString("key"), x = s.optString("away"), y = s.optString("home"), what = s.optString("label");
             if ("turnoverPoints".equals(k)) { String was = x; x = y; y = was; what = "Points off turnovers"; }   // (ESPN counts what a team gave up)
@@ -270,7 +280,7 @@ final class BreakView {
         LinearLayout m = new LinearLayout(c);
         m.setOrientation(LinearLayout.VERTICAL);
         m.setGravity(Gravity.CENTER);
-        m.addView(Ui.text(c, "Shooting", 22, Ui.T1, Ui.outfit700));
+        m.addView(Ui.text(c, "Shooting", 22, Ui.T1, Ui.outfit700), hug());
         if (a >= 0 && b >= 0 && a + b > 0) { LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, Ui.dp(10)); bp.topMargin = Ui.dp(10); m.addView(new Share(c, a, b, own, a == b ? 0 : a > b ? -1 : 1), bp); }
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(0, -1, 1);
         mp.setMargins(Ui.dp(18), 0, Ui.dp(18), 0);
@@ -294,7 +304,7 @@ final class BreakView {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER);
-        l.addView(new Num(c, s, 58));
+        l.addView(new Num(c, s, 58), hug());
         if (!under.isEmpty()) l.addView(small(under));
         l.setLayoutParams(new LinearLayout.LayoutParams(-2, -1));
         return l;
@@ -306,9 +316,9 @@ final class BreakView {
         Share(Context c, double a, double b, int[] own, int better) { super(c); this.a = a; this.b = b; this.own = own; this.better = better; }
         @Override protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight(), gap = Ui.dp(4), x = (float) (a / (a + b)) * (w - gap), r = h / 2;
-            p.setColor(own[0]); p.setAlpha(better > 0 ? 120 : 255);
+            p.setColor(own[0]); p.setAlpha(better > 0 ? 155 : 255);
             if (x > 0) cv.drawRoundRect(0, 0, x, h, r, r, p);
-            p.setColor(own[1]); p.setAlpha(better < 0 ? 120 : 255);
+            p.setColor(own[1]); p.setAlpha(better < 0 ? 155 : 255);
             if (x < w - gap) cv.drawRoundRect(x + gap, 0, w, h, r, r, p);
         }
     }
@@ -323,7 +333,7 @@ final class BreakView {
         hero(t, f == null ? "" : f.optString("photo"), (b.free ? "Last points" : "Last basket") + " · " + b.clock, b.who, b.what + (b.score.isEmpty() ? "" : " for " + b.score), "+" + b.points, b.points == 1 ? "point" : "points");
         scroll = keep(l.size(), scroll, "");
         String in = b.clock.split(" ")[0];
-        for (int i = scroll; i < Math.min(l.size(), scroll + ROWS); i++) {
+        for (int i = scroll; i < Math.min(l.size(), scroll + shown); i++) {
             Basket p = l.get(i);
             LinearLayout r = row();
             if (i > scroll) r.setBackground(line());
@@ -331,7 +341,7 @@ final class BreakView {
             TextView at = Ui.line(c, p.clock.startsWith(in + " ") ? p.clock.substring(in.length() + 1) : p.clock, 17, Ui.T2, Ui.inter600);   // (from the quarter before: "Q2 0:31")
             Ui.tabular(at);
             at.setPadding(Ui.dp(12), 0, Ui.dp(12), 0);
-            r.addView(at, new LinearLayout.LayoutParams(p.clock.startsWith(in + " ") ? Ui.dp(68) : -2, -2));
+            r.addView(at, new LinearLayout.LayoutParams(p.clock.startsWith(in + " ") ? Ui.dp(78) : -2, -2));
             SpannableStringBuilder s = new SpannableStringBuilder(shortName(p.who));
             int from = s.length();
             s.append("  ").append(p.what);
@@ -454,7 +464,8 @@ final class BreakView {
         w.setOrientation(LinearLayout.VERTICAL);
         w.setGravity(Gravity.CENTER_VERTICAL);
         w.addView(Ui.line(c, over, 15, Ui.T1, Ui.inter600), new LinearLayout.LayoutParams(-1, -2));
-        TextView n = Ui.line(c, name, name.length() > 17 ? 21 : 26, Ui.T1, Ui.outfit700);
+        TextView n = Ui.line(c, name, 26, Ui.T1, Ui.outfit700);
+        fit(n, 26, 17, WIDE - 140 - 18 - 8 - 66);
         w.addView(n, new LinearLayout.LayoutParams(-1, Ui.dp(33)));
         n.setGravity(Gravity.CENTER_VERTICAL);
         w.addView(Ui.line(c, under, 16, Ui.T1, Ui.inter500), new LinearLayout.LayoutParams(-1, -2));
@@ -463,7 +474,7 @@ final class BreakView {
             LinearLayout b = new LinearLayout(c);
             b.setOrientation(LinearLayout.VERTICAL);
             b.setGravity(Gravity.CENTER);
-            b.addView(new Num(c, num, 62));
+            b.addView(new Num(c, num, 62), hug());
             b.addView(small(unit));
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -1);
             bp.setMarginStart(Ui.dp(8));
@@ -504,20 +515,28 @@ final class BreakView {
     }
 
     // ---------- the foot ----------
-    private void foot(int scroll, boolean tipoff, boolean onTipoff) {
+    private void foot(boolean tipoff, int at) {
         box.addView(new View(c), new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout l = row();
-        if (tipoff) {
-            TextView t = Ui.line(c, "From tip-off", 15, onTipoff ? Ui.INK : Ui.T1, Ui.inter650);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(Ui.dp(12), 0, Ui.dp(12), 0);
-            t.setBackground(Ui.round(onTipoff ? Ui.T1 : Ui.S2, 999));
-            l.addView(t, new LinearLayout.LayoutParams(-2, -1));
-        }
+        if (hidden) pill(l, "Reveal score", at == 1);
+        if (tipoff) pill(l, "From tip-off", at == 2);
         l.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
-        if (!next.isEmpty()) key(l, "OK", next);
-        if (most > 0) key(l, more > 0 ? "▼" : "▲", more == 0 ? "Back up" : one.isEmpty() ? "Earlier" : more + " more " + one + (more == 1 ? "" : "s"));
+        if (at > 0) key(l, "OK", at == 1 ? "Show it" : "Watch from the start");
+        else {
+            if (!next.isEmpty()) key(l, "OK", next);
+            if (hidden) { if (!tipoff || next.isEmpty()) key(l, "▼", "Reveal"); }
+            else if (most > 0) key(l, more > 0 ? "▼" : "▲", more == 0 ? "Back up" : one.isEmpty() ? "Earlier scores" : more + " more" + (tipoff ? "" : " " + one + (more == 1 ? "" : "s")));
+        }
         box.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(24)));
+    }
+    private void pill(LinearLayout l, String s, boolean on) {
+        TextView t = Ui.line(c, s, 15, on ? Ui.INK : Ui.T1, Ui.inter650);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(Ui.dp(12), 0, Ui.dp(12), 0);
+        t.setBackground(Ui.round(on ? Ui.T1 : Ui.S2, 999));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -1);
+        lp.setMarginEnd(Ui.dp(8));
+        l.addView(t, lp);
     }
     private void key(LinearLayout l, String cap, String says) {
         TextView k = Ui.kbd(c, cap);
@@ -555,13 +574,19 @@ final class BreakView {
         return u;
     }
     private int keep(int n, int scroll, String one) {
-        most = Math.max(0, n - ROWS);
+        most = Math.max(0, n - shown);
         scroll = Math.max(0, Math.min(scroll, most));
         more = most - scroll;
         this.one = one;
         return scroll;
     }
+    /** Smaller words where a long name wouldn't fit (Shai Gilgeous-Alexander). */
+    private static void fit(TextView t, float size, float least, int wide) {
+        for (; size > least; size -= .5f) { t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, size); if (t.getPaint().measureText(t.getText().toString()) <= Ui.dp(wide)) return; }
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, least);
+    }
     private void say(String s) { TextView t = Ui.text(c, s, 18, Ui.T2, Ui.inter500); put(t, 60, 24); }
+    private static LinearLayout.LayoutParams hug() { return new LinearLayout.LayoutParams(-2, -2); }   // (a column makes its children as wide as itself otherwise)
     private LinearLayout row() { LinearLayout l = new LinearLayout(c); l.setGravity(Gravity.CENTER_VERTICAL); l.setBaselineAligned(false); return l; }
     private void put(View v, int tall, int above) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(tall)); lp.topMargin = Ui.dp(above); box.addView(v, lp); }
     private static android.graphics.drawable.Drawable line() {
