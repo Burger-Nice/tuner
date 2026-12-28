@@ -3,7 +3,7 @@
 // never leaves. BreakWatchTest.java makes the same pictures.
 const path = require('path');
 (async () => {
-  const { Bar, Break, W, H, stopAt, resumedAt, runBefore, stopName, SLACK } = await import(path.join(__dirname, '../app/tv/js/breakwatch.js'));
+  const { Bar, Break, W, H, stopAt, resumedAt, runBefore, scorersBefore, stopName, SLACK } = await import(path.join(__dirname, '../app/tv/js/breakwatch.js'));
   let bad = 0;
   const ok = (n, v, more = '') => { console.log(v ? '  ok ' : 'FAIL ', n, more); if (!v) bad++; };
   // a small generator both languages can run
@@ -53,7 +53,7 @@ const path = require('path');
 
   // ESPN's plays: the real ones from the sample game
   const d = require('./fixtures/espn/summary-401909850.json');
-  const plays = d.plays.map((p) => ({ text: p.text || '', period: p.period?.number || 0, away: p.awayScore, home: p.homeScore, at: Date.parse(p.wallclock) || 0 }));
+  const plays = d.plays.map((p) => ({ text: p.text || '', period: p.period?.number || 0, away: p.awayScore, home: p.homeScore, scoring: !!p.scoringPlay, at: Date.parse(p.wallclock) || 0 }));
   const at = (iso, add = 0) => Date.parse(iso) + add * 1000;
   const S = SLACK.synced;
   ok('a timeout is a stop', stopName(stopAt(plays, at('2026-10-24T02:27:15Z', 60), S).stop) === 'Timeout');
@@ -64,6 +64,7 @@ const path = require('path');
   const q1 = stopAt(plays, at('2026-10-24T02:44:15Z', 60), S).stop, r = runBefore(plays, q1);
   ok('the run before a stop adds up', r && r.away + r.home > 0 && r.away + r.home < 60 && !r.start, JSON.stringify(r));
   const first = plays.find((x) => /timeout/i.test(x.text));
+  const who = scorersBefore(plays, q1); ok('who scored in it: three at most, most first, no more than the run', who.length === 3 && who[0].points >= who[1].points && who.reduce((n, x) => n + x.points, 0) <= r.away + r.home && /^\S\. /.test(who[0].name), JSON.stringify(who));
   ok('the first stop counts from tip-off', runBefore(plays, first).start === true, JSON.stringify(runBefore(plays, first)));
   ok('resumed: only well after play went on', !resumedAt({ stop: null, next: { at: 0 } }, 50000, 15000) && resumedAt({ stop: null, next: { at: 0 } }, 70000, 15000));
   process.exit(bad ? 1 : 0);

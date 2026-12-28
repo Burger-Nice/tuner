@@ -3,6 +3,7 @@ package app.tuner.player;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
@@ -138,6 +139,30 @@ final class BreakWatch {
             int a = Integer.parseInt(last.away) - (from == null ? 0 : Integer.parseInt(from.away)), h = Integer.parseInt(last.home) - (from == null ? 0 : Integer.parseInt(from.home));
             return a >= 0 && h >= 0 ? new int[] { a, h, from == null ? 1 : 0 } : null;
         } catch (NumberFormatException e) { return null; }
+    }
+    /** Who scored most in that run, up to three: "T. Jerome 7". The names are the plays' own first words. */
+    static List<String> scorersBefore(List<Espn.Play> plays, Espn.Play stop) {
+        java.util.LinkedHashMap<String, Integer> run = new java.util.LinkedHashMap<>();
+        boolean next = false;
+        int total = 0;
+        for (Espn.Play p : plays) {
+            if (p == stop) break;
+            boolean scored = !p.away.isEmpty() && !p.home.isEmpty();
+            if (isStop(p)) next = true;
+            else if (next && scored) { run.clear(); next = false; }
+            if (!scored) continue;
+            int now;
+            try { now = Integer.parseInt(p.away) + Integer.parseInt(p.home); } catch (NumberFormatException e) { continue; }
+            int n = now - total, i = p.text.indexOf(" makes ");
+            total = now;
+            if (p.scoring && i > 0 && n > 0) { String who = p.text.substring(0, i); Integer had = run.get(who); run.put(who, (had == null ? 0 : had) + n); }
+        }
+        List<String> out = new java.util.ArrayList<>();
+        if (stop == null) return out;
+        List<Map.Entry<String, Integer>> l = new java.util.ArrayList<>(run.entrySet());
+        l.sort((a, b) -> b.getValue() - a.getValue());
+        for (int i = 0; i < Math.min(3, l.size()); i++) out.add(l.get(i).getKey().replaceFirst("^(\\S)\\S*\\s+", "$1. ") + " " + l.get(i).getValue());
+        return out;
     }
     /** What kind of break it is, in a word or two. */
     static String name(Espn.Play p) {

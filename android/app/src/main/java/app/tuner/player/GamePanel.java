@@ -189,7 +189,7 @@ final class GamePanel extends Overlay {
             box.addView(btn, bl);
         }
         if (!hidden() || tipoffButton()) {
-            TextView ft = Ui.text(c, a.breaks.on() ? "Back brings the game back" : "Back closes", 14, Ui.T3, Ui.inter500);
+            TextView ft = Ui.text(c, a.breaks.on() ? "Back: full picture and sound" : "Back closes", 14, Ui.T3, Ui.inter500);
             ft.setPadding(Ui.dp(8), Ui.dp(10), Ui.dp(8), 0);
             box.addView(ft);
         }
@@ -556,7 +556,7 @@ final class GamePanel extends Overlay {
 
     @Override String[][] hints() {
         String[][] h = keys();
-        if (a.breaks.on()) h[h.length - 1][1] = "Back to the game";
+        if (a.breaks.on()) h[h.length - 1][1] = "Full picture and sound";
         return h;
     }
     private String[][] keys() {

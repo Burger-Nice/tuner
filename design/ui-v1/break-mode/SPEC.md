@@ -6,10 +6,10 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 
 ## What he sees
 - **Account > NBA > Break mode**, and the player's Options on a game: Off (at first), Quiet (the ads play softly), Silent. This device only.
-- In a break: the picture is small at the top left (TV 500 of 960, Windows 54%), the game panel has the rest, and under the picture stand
-  the kind of break (Timeout, End of Q1, Halftime, Break), the points since the last stop, and that the sound is down until the
-  game is back. With the scores hidden the points aren't shown.
-- The way back by hand: Back on the TV, G or "Back to the game" on Windows. Then nothing more until the bar has been seen again.
+- In a break: the picture is small at the top left (TV 500 of 960, Windows 800 px at 1920), the game panel has the rest, and under the picture stand
+  the kind of break (Timeout, End of Q1, Halftime, Break), the points since the last stop and who scored them, and that the ads
+  play softly or not at all. On Windows the panel shows a fan's columns in a break (FG, 3PT, PF, +/-) and no substitutions. With the scores hidden the points aren't shown.
+- The way back by hand: Back on the TV, G or "Full picture and sound" on Windows. Then nothing more until the bar has been seen again.
 - Opening the channels or Options in the ads keeps them quiet; the stats return after it. Another channel or closing:
   his sound is back at once. The mini player stays quiet until the break ends.
 - A panel he had open himself stays open when the game is back.
@@ -28,7 +28,7 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 - TV: `BreakMode.java` (looks with `PixelCopy` on its own thread, the picture's layout, `player.setVolume`, the note). ESPN is read every 8 s while
   it is on. A TV that refuses its picture is told so once, after 30 looks.
 - Windows: `app/desktop/breaks.js` (looks with `faces.frame`, mpv's `volume-gain` at -20 or -96 dB so his own volume stays put), the docked
-  panel at 46% (`body.brk`), the note in the player's layer.
+  panel, as wide as the controls' 800 px allow (`body.brk`), the note in the player's layer.
 
 ## Not known until a real game
 - The thresholds (`ON`, `OFF`, 30 looks) are proven on made-up broadcasts only: no real footage could be reached from the build machine. A

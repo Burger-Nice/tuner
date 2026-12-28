@@ -62,7 +62,7 @@ public class BreakWatchTest {
 
     private static Espn.Play play(String text, int period, long at, int away, int home) {
         Espn.Play p = new Espn.Play();
-        p.text = text; p.period = period; p.at = at; p.away = "" + away; p.home = "" + home;
+        p.scoring = text.contains(" makes "); p.text = text; p.period = period; p.at = at; p.away = "" + away; p.home = "" + home;
         return p;
     }
     private static final long T = 1_800_000_000_000L;
@@ -80,5 +80,6 @@ public class BreakWatchTest {
         assertEquals("Halftime", BreakWatch.name(BreakWatch.stopAt(ps, T + 900000, s).stop));
         assertArrayEquals(new int[] { 10, 8, 1 }, BreakWatch.runBefore(ps, to));
         assertArrayEquals(new int[] { 0, 3, 0 }, BreakWatch.runBefore(ps, ps.get(5)));
+        assertEquals(Arrays.asList("Bane 3"), BreakWatch.scorersBefore(ps, ps.get(5)).subList(0, 1));
     }
 }

@@ -116,6 +116,20 @@ export function runBefore(plays, stop) {
   const a = +last.away - +(from?.away || 0), h = +last.home - +(from?.home || 0);
   return a >= 0 && h >= 0 ? { away: a, home: h, start: !from } : null;
 }
+/** Who scored most in that run, up to three: [{ name: 'T. Jerome', points }]. The names are the plays' own first words. */
+export function scorersBefore(plays, stop) {
+  let run = [], next = false, total = 0;
+  for (const p of plays || []) {
+    if (p === stop) break;
+    if (isStop(p)) next = true;
+    else if (next && p.away != null && p.home != null) { run = []; next = false; }
+    if (p.away == null || p.home == null) continue;
+    const n = +p.away + +p.home - total, who = p.scoring && /^(.+?) makes /.exec(p.text || '')?.[1];
+    total = +p.away + +p.home;
+    if (who && n > 0) { const x = run.find((y) => y.who === who); if (x) x.points += n; else run.push({ who, points: n }); }
+  }
+  return stop ? run.sort((a, b) => b.points - a.points).slice(0, 3).map((x) => ({ name: x.who.replace(/^(\S)\S*\s+/, '$1. '), points: x.points })) : [];
+}
 /** What kind of break it is, in a word or two. */
 export function stopName(p) {
   const t = p?.text || '';

@@ -228,22 +228,24 @@ final class BreakMode {
         JSONObject g = a.game;
         int[] r = g == null || g.optBoolean("hidden") ? null : BreakWatch.runBefore(plays, stop);
         JSONObject aw = g == null ? null : g.optJSONObject("away"), hm = g == null ? null : g.optJSONObject("home");
-        boolean has = r != null && aw != null && hm != null;
+        boolean has = r != null && r[0] + r[1] > 0 && aw != null && hm != null;
         String since = !has ? "" : r[2] == 1 ? "So far" : "Since the last stop", run = !has ? "" : aw.optString("abbr") + " " + r[0] + " – " + r[1] + " " + hm.optString("abbr");
-        String name = BreakWatch.name(stop), quiet = ("silent".equals(mode) ? "The sound is off" : "The sound is down") + " until the game is back.";
-        String all = name + since + run + quiet;
+        String who = has ? String.join("   ", BreakWatch.scorersBefore(plays, stop)) : "";
+        String name = BreakWatch.name(stop), quiet = "silent".equals(mode) ? "The ads are silent" : "The ads are playing softly";
+        String all = name + since + run + who + quiet;
         if (all.equals(noteNow)) return;
         noteNow = all;
         note.removeAllViews();
         note.addView(Ui.text(a, name, 26, Ui.T1, Ui.outfit700));
         if (has) {
             TextView l = Ui.text(a, since, 15, Ui.T2, Ui.inter600), t = Ui.text(a, run, 36, Ui.T1, Ui.barlow);
-            l.setPadding(0, Ui.dp(12), 0, 0);
+            l.setPadding(0, Ui.dp(8), 0, 0);
             Ui.tabular(t);
             note.addView(l); note.addView(t);
+            if (!who.isEmpty()) { TextView w = Ui.line(a, who, 16, Ui.T1, Ui.inter600); Ui.tabular(w); note.addView(w); }
         }
         TextView q = Ui.text(a, quiet, 16, Ui.T2, Ui.inter500);
-        q.setPadding(0, Ui.dp(12), 0, 0);
+        q.setPadding(0, Ui.dp(8), 0, 0);
         note.addView(q);
     }
 
