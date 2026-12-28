@@ -9,4 +9,4 @@ export const BREAKS = [
 ];
 export const breakMode = () => (BREAKS.some((x) => x.v === settings().breakMode) ? settings().breakMode : 'off');
 export const breakName = () => BREAKS.find((x) => x.v === breakMode()).l;
-export const BREAK_LINE = 'During the ads in a live game, the picture shrinks beside the stats and the sound goes down';
+export const BREAK_LINE = 'Quiets and shrinks the ads in a live game and shows the stats, until play is back';

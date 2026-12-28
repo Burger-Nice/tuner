@@ -1610,7 +1610,7 @@ public class PlayerActivity extends AppCompatActivity {
                 closeOverlay();
                 showText("Score on picture: " + (bugOn() ? "On" : "Off"), 1800);
             }));
-            if (gameLinked) items.add(row("Break mode", "Quiet ads, the game small beside the stats", "off".equals(breaks.mode()) ? "Off" : "silent".equals(breaks.mode()) ? "Silent" : "Quiet", "score", () -> {
+            if (gameLinked) items.add(row("Break mode", "Quiets and shrinks the ads, shows the stats", "off".equals(breaks.mode()) ? "Off" : "silent".equals(breaks.mode()) ? "Silent" : "Quiet", "score", () -> {
                 String bm = "off".equals(breaks.mode()) ? "quiet" : "quiet".equals(breaks.mode()) ? "silent" : "off";
                 JSObject ev = event("setting");   // the same choice as Account > NBA > Break mode
                 ev.put("key", "breakMode");
@@ -1618,7 +1618,7 @@ public class PlayerActivity extends AppCompatActivity {
                 TunerPlayerPlugin.emit(ev);
                 closeOverlay();
                 breaks.mode(bm);
-                showText("off".equals(bm) ? "Break mode: Off" : "Break mode: " + ("silent".equals(bm) ? "Silent" : "Quiet") + ". Ready after about a minute of play", 4000);
+                showText("off".equals(bm) ? "Break mode: Off" : "Break mode: " + ("silent".equals(bm) ? "Silent" : "Quiet") + ". It starts working after about a minute of play", 4000);
             }));
             if (gameLinked) items.add(row("Clock test", "Can Rapt read the clock on the picture?", null, "clock", () -> { closeOverlay(); clockTest(30); }));
         } else {

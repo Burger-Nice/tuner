@@ -164,10 +164,20 @@ final class BreakWatch {
         for (int i = 0; i < Math.min(3, l.size()); i++) out.add(l.get(i).getKey().replaceFirst("^(\\S)\\S*\\s+", "$1. ") + " " + l.get(i).getValue());
         return out;
     }
-    /** What kind of break it is, in a word or two. */
+    private static final java.util.regex.Pattern WHOSE = java.util.regex.Pattern.compile("^(.+?)\\s+(?:full |short |regular |\\S*20\\S*(?: second| sec\\.?)? )?timeout", java.util.regex.Pattern.CASE_INSENSITIVE);
+    /** The run in words: "Grizzlies 17–14 since the last stop". "" when nobody scored. */
+    static String runText(int[] r, String away, String home) {
+        if (r == null || r[0] + r[1] == 0) return "";
+        String n = Math.max(r[0], r[1]) + "–" + Math.min(r[0], r[1]);
+        return (r[0] == r[1] ? n : (r[0] > r[1] ? away : home) + " " + n) + (r[2] == 1 ? " so far" : " since the last stop");
+    }
+    /** What kind of break it is: "Warriors timeout", "Halftime". */
     static String name(Espn.Play p) {
         if (p == null) return "Break";
-        if (p.text.toLowerCase(java.util.Locale.ROOT).contains("timeout")) return "Timeout";
+        if (p.text.toLowerCase(java.util.Locale.ROOT).contains("timeout")) {
+            java.util.regex.Matcher m = WHOSE.matcher(p.text);
+            return m.find() && !m.group(1).toLowerCase(java.util.Locale.ROOT).matches(".*(official|tv|media|mandatory).*") ? m.group(1) + " timeout" : "Timeout";
+        }
         if (!isStop(p)) return "Break";
         return p.period == 2 ? "Halftime" : p.period > 4 ? "End of overtime" : p.period > 0 ? "End of Q" + p.period : "Break";
     }

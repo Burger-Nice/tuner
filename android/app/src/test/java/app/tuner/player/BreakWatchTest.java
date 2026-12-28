@@ -76,7 +76,9 @@ public class BreakWatchTest {
         assertNull(BreakWatch.stopAt(ps, T + 300000, s).stop);
         assertFalse(BreakWatch.stopAt(ps, T + 300000, s).resumed(T + 300000, s));
         assertTrue(BreakWatch.stopAt(ps, T + 330000, s).resumed(T + 330000, s));
-        assertEquals("Timeout", BreakWatch.name(to));
+        assertEquals("Warriors timeout", BreakWatch.name(to));
+        assertEquals("Timeout", BreakWatch.name(play("Official Timeout", 1, T, 1, 1)));
+        assertEquals("Jazz 17–14 since the last stop", BreakWatch.runText(new int[] { 14, 17, 0 }, "Kings", "Jazz"));
         assertEquals("Halftime", BreakWatch.name(BreakWatch.stopAt(ps, T + 900000, s).stop));
         assertArrayEquals(new int[] { 10, 8, 1 }, BreakWatch.runBefore(ps, to));
         assertArrayEquals(new int[] { 0, 3, 0 }, BreakWatch.runBefore(ps, ps.get(5)));

@@ -95,7 +95,7 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   check('the ads: quiet, and the game beside the stats', s, await st());
   await p.mouse.move(2, 2); await until(async () => !(await st()).ui, 6000); await p.waitForTimeout(500); await shot('break');
   s = await st();
-  check('it says what this is and how to go back', /full picture and sound/i.test(s.note), s);
+  check('it says what this is and how to go back', /comes back by itself.*see it full/i.test(s.note), s);
   check('his own volume isn\'t touched', s.volume === 0, s.volume);
   await p.mouse.move(500, 300); await p.waitForTimeout(500); await shot('break-controls');
   check('with the controls up there is a button back to the game', (await st()).back, await st());

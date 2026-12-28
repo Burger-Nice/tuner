@@ -130,10 +130,16 @@ export function scorersBefore(plays, stop) {
   }
   return stop ? run.sort((a, b) => b.points - a.points).slice(0, 3).map((x) => ({ name: x.who.replace(/^(\S)\S*\s+/, '$1. '), points: x.points })) : [];
 }
-/** What kind of break it is, in a word or two. */
+/** The run in words: "Grizzlies 17–14 since the last stop". '' when nobody scored. */
+export function runText(r, away, home) {
+  if (!r || !(r.away + r.home)) return '';
+  const n = `${Math.max(r.away, r.home)}–${Math.min(r.away, r.home)}`;
+  return `${r.away === r.home ? n : `${r.away > r.home ? away : home} ${n}`} ${r.start ? 'so far' : 'since the last stop'}`;
+}
+/** What kind of break it is: "Warriors timeout", "Halftime". */
 export function stopName(p) {
   const t = p?.text || '';
-  if (/timeout/i.test(t)) return 'Timeout';
+  if (/timeout/i.test(t)) { const who = /^(.+?)\s+(?:full |short |regular |\S*20\S*(?: second| sec\.?)? )?timeout/i.exec(t)?.[1]; return who && !/official|tv|media|mandatory/i.test(who) ? `${who} timeout` : 'Timeout'; }
   if (!isStop(p || { text: '' })) return 'Break';
   return p.period === 2 ? 'Halftime' : p.period > 4 ? 'End of overtime' : p.period ? `End of Q${p.period}` : 'Break';
 }

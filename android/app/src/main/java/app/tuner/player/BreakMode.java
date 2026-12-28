@@ -47,6 +47,7 @@ final class BreakMode {
     private GamePanel panel;          // up because of the break
     private LinearLayout note;
     private String noteNow = "";
+    private Espn.Play why;            // the stop this break is about
 
     BreakMode(PlayerActivity a, View picture) { this.a = a; this.picture = picture; }
 
@@ -147,6 +148,7 @@ final class BreakMode {
 
     private float level() { return "silent".equals(mode) ? 0 : 0.1f; }
     private void in() {
+        why = null;
         sound(level(), 700);
         shrink();
         state("in");
@@ -223,29 +225,29 @@ final class BreakMode {
             lp.setMargins(Ui.dp(X), Ui.dp(Y + BH + 14), 0, 0);
             ((FrameLayout) picture.getParent()).addView(note, ((FrameLayout) picture.getParent()).indexOfChild(picture) + 1, lp);
         }
-        Espn.Play stop = a.breakAt().stop;
+        Espn.Play now = a.breakAt().stop;
+        if (now != null) why = now;   // (kept to the end of the break)
+        Espn.Play stop = why;
         List<Espn.Play> plays = a.breakPlays();
         JSONObject g = a.game;
-        int[] r = g == null || g.optBoolean("hidden") ? null : BreakWatch.runBefore(plays, stop);
         JSONObject aw = g == null ? null : g.optJSONObject("away"), hm = g == null ? null : g.optJSONObject("home");
-        boolean has = r != null && r[0] + r[1] > 0 && aw != null && hm != null;
-        String since = !has ? "" : r[2] == 1 ? "So far" : "Since the last stop", run = !has ? "" : aw.optString("abbr") + " " + r[0] + " – " + r[1] + " " + hm.optString("abbr");
-        String who = has ? String.join("   ", BreakWatch.scorersBefore(plays, stop)) : "";
-        String name = BreakWatch.name(stop), quiet = "silent".equals(mode) ? "The ads are silent" : "The ads are playing softly";
-        String all = name + since + run + who + quiet;
+        String run = aw == null || hm == null || g.optBoolean("hidden") ? "" : BreakWatch.runText(BreakWatch.runBefore(plays, stop), aw.optString("name"), hm.optString("name"));
+        String who = run.isEmpty() ? "" : String.join("    ", BreakWatch.scorersBefore(plays, stop));
+        String name = BreakWatch.name(stop), at = name.endsWith("imeout") ? stop.label() : "", quiet = ("silent".equals(mode) ? "The ads are silent" : "The ads are playing softly") + ". The game comes back by itself.";
+        String all = name + at + run + who + quiet;
         if (all.equals(noteNow)) return;
         noteNow = all;
         note.removeAllViews();
-        note.addView(Ui.text(a, name, 26, Ui.T1, Ui.outfit700));
-        if (has) {
-            TextView l = Ui.text(a, since, 15, Ui.T2, Ui.inter600), t = Ui.text(a, run, 36, Ui.T1, Ui.barlow);
-            l.setPadding(0, Ui.dp(8), 0, 0);
-            Ui.tabular(t);
-            note.addView(l); note.addView(t);
-            if (!who.isEmpty()) { TextView w = Ui.line(a, who, 16, Ui.T1, Ui.inter600); Ui.tabular(w); note.addView(w); }
-        }
+        LinearLayout top = new LinearLayout(a);
+        top.addView(Ui.text(a, name, 26, Ui.T1, Ui.outfit700));
+        TextView c = Ui.text(a, at, 16, Ui.T2, Ui.inter600);
+        c.setPadding(Ui.dp(10), 0, 0, 0);
+        top.addView(c);
+        note.addView(top);
+        if (!run.isEmpty()) { TextView t = Ui.line(a, run, 21, Ui.T1, Ui.outfit700); t.setPadding(0, Ui.dp(8), 0, 0); note.addView(t); }
+        if (!who.isEmpty()) { TextView w = Ui.line(a, who, 16, Ui.T2, Ui.inter600); Ui.tabular(w); w.setPadding(0, Ui.dp(4), 0, 0); note.addView(w); }
         TextView q = Ui.text(a, quiet, 16, Ui.T2, Ui.inter500);
-        q.setPadding(0, Ui.dp(8), 0, 0);
+        q.setPadding(0, Ui.dp(10), 0, 0);
         note.addView(q);
     }
 

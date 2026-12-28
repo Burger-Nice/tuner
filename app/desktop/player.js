@@ -25,6 +25,7 @@ import { lagClock, retryWait, clockRows, syncEvent, ownSubtitle, fileSub, instea
 import { isPlaceholder } from '../tv/js/copies.js';
 import * as who from './who.js';
 import * as breaks from './breaks.js';
+import { runText } from '../tv/js/breakwatch.js';
 import { BREAKS, breakMode, breakName } from '../tv/js/breakmode.js';
 import { openPerson } from './person.js';
 
@@ -841,14 +842,18 @@ function upnextHtml() {
   return `<div class="pv-upnext${counts && Date.now() - u.at < 400 ? ' new' : ''}${paused ? ' held' : ''}">${disc}<div class="col"><b>${upTitle()}</b>${name ? `<small>${esc(name)}</small>` : ''}</div>${P.wantNext ? '' : '<button class="pill noicon" data-act="upnow">Play now<span class="k">Enter</span></button>'}${no}</div>`;
 }
 // what a break says, under the picture: why it's quiet, the run since the last stop, and the way back
+const underPicture = () => { const st = stageRect(), band = pv().querySelector('.pv-band')?.getBoundingClientRect(); return st && band && layout.docked ? band.bottom - st.y - st.h : 0; };
 function breakHtml() {
   const b = breaks.about();
   if (!b || layout.mini) return '';
-  const g = P.game, r = !g || g.hidden || !b.run || !(b.run.away + b.run.home) ? null : b.run, ads = breakMode() === 'silent' ? 'The ads are silent' : 'The ads are playing softly';
-  const team = !g || g.hidden ? [] : BREAK_TEAM.map((k) => (g.teamStats || []).find((t) => t.key === k)).filter(Boolean).slice(0, 4);   // (a tall window has room)
-  const pts = r ? `${esc(g.away.abbr)} ${r.away} <i>–</i> ${r.home} ${esc(g.home.abbr)}` : '';
-  return `<div class="pv-break"><b>${esc(b.name)}</b>${r ? `<div class="rn"><small>${r.start ? 'So far' : 'Since the last stop'}</small><span>${pts}</span>${b.who?.length ? `<em>${b.who.map((w) => `<s>${esc(w.name)} <u>${w.points}</u></s>`).join('')}</em>` : ''}</div>` : ''}<p>${ads}. Press <kbd>G</kbd> for the full picture and sound.</p>${team.length ? `<table><tr class="h"><td>${esc(g.away.abbr)}</td><th></th><td>${esc(g.home.abbr)}</td></tr>${team.map((t) => `<tr><td>${esc(t.away)}</td><th>${esc(t.label)}</th><td>${esc(t.home)}</td></tr>`).join('')}</table>` : ''}</div>
-    <div class="pv-break1"><b>${esc(b.name)}</b>${r ? `<span>${pts}</span>` : ''}<p>${ads}</p></div>`;
+  const g = P.game, shown = g && !g.hidden, run = shown ? runText(b.run, g.away.name, g.home.name) : '', ads = breakMode() === 'silent' ? 'The ads are silent' : 'The ads are playing softly';
+  const title = `<b>${esc(b.name)}${b.clock ? ` <small>${esc(b.clock)}</small>` : ''}</b>`;
+  // the teams side by side, as many lines as there is room for
+  const rows = Math.max(0, Math.min(5, Math.floor((underPicture() - (uiUp || M?.pause ? 162 : 0) - 226) / 31)));
+  const team = shown ? BREAK_TEAM.map((k) => (g.teamStats || []).find((t) => t.key === k)).filter(Boolean).slice(0, rows) : [];
+  const side = (t, x, y) => `<td${+t[x] < +t[y] === !/ouls|urnovers/.test(t.key) && +t[x] !== +t[y] ? ' class="lo"' : ''}>${esc(t[x])}</td>`;
+  return `<div class="pv-break">${title}${run ? `<div class="rn">${esc(run)}</div>${b.who?.length ? `<em>${b.who.map((w) => `<s>${esc(w.name)} <u>${w.points}</u></s>`).join('')}</em>` : ''}` : ''}<p>${ads}. The game comes back by itself.<span> Press <kbd>G</kbd> to see it full.</span></p>${team.length ? `<table><tr class="h"><td>${esc(g.away.abbr)}</td><th></th><td>${esc(g.home.abbr)}</td></tr>${team.map((t) => `<tr>${side(t, 'away', 'home')}<th>${esc(t.label)}</th>${side(t, 'home', 'away')}</tr>`).join('')}</table>` : ''}</div>
+    <div class="pv-break1">${title}${run ? `<span>${esc(run)}</span>` : ''}<p>${ads}</p></div>`;
 }
 let lastHtml = '';
 // (Up next is the layer's own, not the controls': it shows while they are hidden, and stays where it is when they come)
@@ -883,8 +888,7 @@ function placeLayer() {
   const h = layout.docked && band ? band.bottom - st.y : st.h;
   Object.assign(l.style, { left: `${st.x}px`, top: `${st.y}px`, width: `${st.w}px`, height: `${h}px` });
   l.style.setProperty('--ph', `${st.h}px`);
-  const room = h - st.h >= 420;   // (what a break says fits above the controls; else a line of it)
-  l.style.setProperty('--bkt', h - st.h >= 580 ? 'table' : 'none');
+  const room = h - st.h >= 365;   // (what a break says fits above the controls; else a line of it)
   l.style.setProperty('--bk', room ? 'visible' : 'hidden'); l.style.setProperty('--bk1', room ? 'hidden' : 'visible');
 }
 function drawTrack() {
@@ -1132,7 +1136,7 @@ function options(at) {
     { label: `Picture size · ${P.fill ? 'Fill' : 'Fit'}`, icon: 'full', run: () => { P.fill = !P.fill; mset('panscan', P.fill ? 1 : 0); } },
     isGame() ? { label: 'Sync', sub: 'Match the score to the clock on the picture', icon: 'tipoff', run: syncMenu } : null,
     isGame() ? { label: breaks.active() ? 'Full picture and sound' : layout.docked ? 'Hide the game panel' : 'Game panel', icon: 'panel', key: 'G', run: () => dock() } : null,
-    isGame() && P.mode === 'live' ? { label: `Break mode · ${breakName()}`, sub: 'Quiet ads, the game small beside the stats', icon: 'mute', run: breakMenu } : null,
+    isGame() && P.mode === 'live' ? { label: `Break mode · ${breakName()}`, sub: 'Quiets and shrinks the ads, shows the stats', icon: 'mute', run: breakMenu } : null,
     P.rp && P.R.gameId && rSrc().kind === 'channel' ? { label: 'Not the game?', sub: 'Move this channel\'s replays by an hour', icon: 'hist', run: () => radio('The replay starts', [{ v: 1, l: 'Too early', sub: 'Start 1 hour later' }, { v: -1, l: 'Too late', sub: 'Start 1 hour earlier' }], null, (h) => { say(+h > 0 ? 'Moving the replay 1 hour later…' : 'Moving the replay 1 hour earlier…'); emitEvent({ type: 'not-the-game', session: P.s, source: P.R.source, hours: +h }); }) } : null,
     seg0()?.show ? { label: 'Intros in this show', sub: { auto: 'Skipped by themselves', button: 'The Skip intro button', off: 'Off' }[seg0().mode] || 'Same as Account', icon: 'tipoff', run: introMenu } : null,
     film() ? { label: 'Who is that?', sub: 'The cast, and who is on screen', icon: 'user', key: 'W', run: whoSheet } : null,
@@ -1141,7 +1145,7 @@ function options(at) {
   ];
   menu('Options', rows, { at: at && at.x ? at : null });
 }
-export function breakMenu() { radio('Break mode', BREAKS, breakMode(), (v) => { saveSettings({ breakMode: v }); if (P) say(v === 'off' ? 'Break mode is off' : 'Break mode is on. Ready after about a minute of play', 4000); }); }
+export function breakMenu() { radio('Break mode', BREAKS, breakMode(), (v) => { saveSettings({ breakMode: v }); if (P) say(v === 'off' ? 'Break mode is off' : 'Break mode is on. It starts working after about a minute of play', 4000); }); }
 function connLine() {
   const u = P.src?.url || '';
   let h = ''; try { h = new URL(u).host; } catch { /* none */ }
@@ -1390,30 +1394,33 @@ function introMenu() {
 
 // ---------- the docked game panel (SPEC 6.3; the same component serves the game page) ----------
 const BREAK_TEAM = ['timeoutsLeft', 'teamFouls', 'fieldGoalPct', 'threePointFieldGoalPct', 'totalRebounds', 'totalTurnovers', 'pointsInPaint'];
-const BREAK_COLS = ['MIN', 'PTS', 'REB', 'AST', 'FG', '3PT', 'PF', '+/-'];
+const BREAK_COLS = ['MIN', 'PTS', 'REB', 'AST', 'FG', '3PT', 'PF', '+/-'], BREAK_COLS2 = ['PTS', 'REB', 'AST', 'FG', 'PF'];   // (one team; both side by side)
 let dockTab = 'box', dockTeam = 'away';
 export function panelHtml(g, { tab = dockTab, team = dockTeam, header = true } = {}) {
   if (!g) return '<div class="gp-empty">No game data yet</div>';
-  const brk = header && breaks.active();   // (a break: the numbers a fan looks for, no substitutions)
+  const brk = header && breaks.active(), both = brk && innerWidth >= 1600;   // (a break: the numbers a fan looks for, no substitutions)
   const crest = (t) => `<span class="gp-crest" style="--te:${t.a || 'transparent'}">${crestImg({ abbr: t.abbr, logo: window.NBA?.logoFor?.(t.abbr) }, 44)}</span>`;
   const plate = g.hidden ? `<div class="gp-plate">${crest(g.away)}<div class="mid"><b class="hid">${ic('eyeOff')}Score hidden</b><small>${esc(g.started === false ? g.clock : 'The box score comes after the final buzzer')}</small></div>${crest(g.home)}</div>`
-    : `<div class="gp-plate">${crest(g.away)}<b class="sc">${esc(g.score?.[0] ?? '–')}</b><div class="mid"><small>${esc(g.clock || '')}${g.delay ? ` · as aired · ${g.delay} s behind` : ''}</small></div><b class="sc">${esc(g.score?.[1] ?? '–')}</b>${crest(g.home)}</div>`;
+    : `<div class="gp-plate">${crest(g.away)}<b class="sc">${esc(g.score?.[0] ?? '–')}</b><div class="mid"><small>${esc(g.clock || '')}${g.delay ? (brk ? `<br>${g.delay} s behind` : ` · as aired · ${g.delay} s behind`) : ''}</small></div><b class="sc">${esc(g.score?.[1] ?? '–')}</b>${crest(g.home)}</div>`;
   const tabs = [['box', 'Box score'], ['plays', 'Plays'], ['quarters', 'Quarters'], ['feeds', 'Feeds']].map(([k, l]) => `<button class="chip${tab === k ? ' sel' : ''}" data-gtab="${k}">${l}</button>`).join('');
   let body = '';
-  if (tab === 'box') {
+  const latest = () => { const l = brk ? (g.plays || []).filter((p) => !/enters the game/i.test(p.text)) : g.plays || []; return l.length ? `<div class="gp-h">Latest plays</div><div class="gp-latest">${playsHtml(l.slice(0, 6))}</div>` : ''; };
+  const table = (b, at) => (b?.rows?.length ? `<table class="gp-box"><thead><tr><th>Player</th>${at.map((i) => `<th>${esc(b.cols[i])}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr><td>${esc(r[0])}</td>${at.map((i) => `<td${brk && b.cols[i] === 'PTS' ? ' class="b"' : ''}>${esc(r[i + 1])}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<div class="gp-note">${g.loading ? 'Loading the box score…' : 'No box score yet'}</div>`);
+  const pick = (b, cols) => (b ? cols.map((c) => b.cols.indexOf(c)).filter((i) => i >= 0) : []);
+  if (tab === 'box' && both && !g.hidden) body = `<div class="gp-both">${['away', 'home'].map((k) => `<div><div class="gp-h">${esc(g[k].name)}</div>${table(g.box?.[k], pick(g.box?.[k], BREAK_COLS2))}</div>`).join('')}</div>${latest()}`;
+  else if (tab === 'box') {
     if (g.hidden) body = '<div class="gp-note">The box score comes after the final buzzer · Reveal is in ⋯</div>';
     else {
-      const b = g.box?.[team], at = !b ? [] : brk ? BREAK_COLS.map((c) => b.cols.indexOf(c)).filter((i) => i >= 0) : b.cols.slice(0, 6).map((c, i) => i);
-      body = `<div class="chips gp-team"><button class="chip${team === 'away' ? ' sel' : ''}" data-gteam="away">${esc(g.away.name)}</button><button class="chip${team === 'home' ? ' sel' : ''}" data-gteam="home">${esc(g.home.name)}</button></div>`
-        + (b?.rows?.length ? `<table class="gp-box"><thead><tr><th>Player</th>${at.map((i) => `<th>${esc(b.cols[i])}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr><td>${esc(r[0])}</td>${at.map((i) => `<td>${esc(r[i + 1])}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<div class="gp-note">${g.loading ? 'Loading the box score…' : 'No box score yet'}</div>`);
+      const b = g.box?.[team];
+      body = `<div class="chips gp-team"><button class="chip${team === 'away' ? ' sel' : ''}" data-gteam="away">${esc(g.away.name)}</button><button class="chip${team === 'home' ? ' sel' : ''}" data-gteam="home">${esc(g.home.name)}</button></div>${table(b, brk ? pick(b, BREAK_COLS) : (b?.cols || []).slice(0, 6).map((c, i) => i))}`;
     }
-    if (!g.hidden && (g.plays || []).length) body += `<div class="gp-h">Latest plays</div>${playsHtml((brk ? g.plays.filter((p) => !/enters the game/i.test(p.text)) : g.plays).slice(0, 6))}`;
+    if (!g.hidden) body += latest();
   } else if (tab === 'plays') body = g.hidden ? '<div class="gp-note">Plays are hidden by the spoiler shield</div>' : playsHtml(g.plays || []);
   else if (tab === 'quarters') {
     const R = P?.R, v = R ? replayView() : null;
     body = v ? v.chapters.map((c) => `<button class="gp-row${v.cur === c ? ' on' : ''}" data-chap="${c.at}"><b>${esc(c.key === 'tip' ? 'Tip-off' : c.label)}</b><span>${fmtTime(c.at / 1000)}</span></button>`).join('') || '<div class="gp-note">The chapters come as ESPN sends the plays</div>' : `<div class="gp-note">${g.kept ? 'From tip-off has the chapters: ' : ''}Quarters are a replay's chapters. ${g.kept ? '<button class="ghost sm" data-act="tipoff">Watch from tip-off</button>' : ''}</div>`;
   } else body = (g.feeds || []).length ? g.feeds.map((f, i) => `<button class="gp-row" data-feed="${esc(f.id)}"><b>${esc(cleanCh(f.name))}</b><span>${esc(f.label)}${i === 0 ? ' · best' : ''}</span></button>`).join('') : '<div class="gp-note">No other channel carries this game</div>';
-  return `${header ? `<div class="gp-head"><b>Game panel</b>${brk ? '' : '<span class="k">G</span>'}<span class="sp"></span><button class="ib" data-act="gmore" aria-label="More">${ic('more')}</button><button class="ib" data-act="gclose" aria-label="${brk ? 'Full picture and sound' : 'Hide the panel'}" data-tip="${brk ? 'Full picture and sound' : 'Hide the panel'} · G">${ic('close')}</button></div>` : ''}${plate}<div class="chips gp-tabs">${tabs}</div><div class="gp-body">${body}</div>`;
+  return `${header ? `<div class="gp-head"><b>${brk ? `${esc(g.away.name)} at ${esc(g.home.name)}` : 'Game panel'}</b>${brk ? '' : '<span class="k">G</span>'}<span class="sp"></span><button class="ib" data-act="gmore" aria-label="More">${ic('more')}</button><button class="ib" data-act="gclose" aria-label="${brk ? 'Full picture and sound' : 'Hide the panel'}" data-tip="${brk ? 'Full picture and sound' : 'Hide the panel'} · G">${ic('close')}</button></div>` : ''}${plate}<div class="chips gp-tabs">${tabs}</div><div class="gp-body">${body}</div>`;
 }
 const playsHtml = (list) => list.map((p) => `<div class="gp-play${p.scoring ? ' sc' : ''}"><span class="c">${esc(p.clock)}</span><span class="t">${p.scoring ? '<i></i>' : ''}${esc(p.text)}</span>${p.score ? `<b>${esc(p.score)}</b>` : ''}</div>`).join('') || '<div class="gp-note">No plays yet</div>';
 function gameView() {

@@ -60,7 +60,7 @@ async function tick() {
   } else if (key) drop();
   t = setTimeout(tick, brk.on ? 500 : 1000);
 }
-const word = (plays, stop) => ({ name: stopName(stop), run: runBefore(plays, stop), who: scorersBefore(plays, stop) });
+const word = (plays, stop) => ({ name: stopName(stop), clock: stop?.clock && stopName(stop).endsWith('imeout') ? `Q${stop.period} ${stop.clock}`.replace(/^Q([5-9])/, (_, n) => `${n > 5 ? n - 4 : ''}OT`) : '', run: runBefore(plays, stop), who: scorersBefore(plays, stop) });
 async function once(o, k) {
   const g = gameById(o.gameId), on = g?.state === 'in';
   if (!on && !brk.on) return;
