@@ -56,6 +56,8 @@ window.TUNER_TEST = true;
           }
           return b;
         };
+        const said = []; let last = null;   // (every word from the player, also the ones between two questions)
+        Object.defineProperty(window, '__break', { configurable: true, get: () => last, set: (v) => { last = v; if (v && v.state !== 'asked') said.push(v); } });
         await brk('on=1');
         await PL.playLive(ch, CA.catalog.live.items, 'All channels', { game: g.id });
         await until(() => state()?.watching, 10000);
@@ -66,6 +68,7 @@ window.TUNER_TEST = true;
         const ads = await ask((b) => b.small && b.volume <= 0.11, 45000);
         check('break mode: in the ads the sound is down and the game small', ads?.small && ads.volume <= 0.11, { b: JSON.stringify(ads) });
         await wait(700); await shot('player-break');
+        for (const t of ['other-team', 'team', 'plays']) await press(['RIGHT'], `player-break-${t}`);
         const back = await ask((b) => !b.small && b.volume === 1, 50000);
         check('break mode: the game is whole and loud again when it is back', back && !back.small && back.volume === 1 && back.share > 0.5, { b: JSON.stringify(back) });
         await shot('player-break-over');
@@ -78,7 +81,7 @@ window.TUNER_TEST = true;
         await wait(1500);
         check('break mode: and the rest of that break is left alone', !(await ask(() => true, 3000))?.small);
         await press(['RIGHT'], 'player-break-again');
-        check('break mode: the panel key quiets the ads again', !!(await ask((b) => b.small && b.volume <= 0.11, 4000))?.small);
+        check('break mode: the panel key quiets the ads again', !!(await ask((b) => b.small && b.volume <= 0.11, 4000))?.small, { b: JSON.stringify([last, ...said.slice(-4)]) });
         PL.playerCommand('break-mode', 'off');
         await brk('on=0');
         for (let k = 0; k < 3 && state()?.watching; k++) await press(['BACK'], 'player-break-closed', 1500);

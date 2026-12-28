@@ -353,6 +353,8 @@ final class BreakMode {
         JSObject e = a.event("break-state");
         e.put("state", what); e.put("looks", looks); e.put("refused", refused); e.put("dark", dark); e.put("known", bar != null && bar.known());
         e.put("share", bar == null ? -1 : bar.share); e.put("small", at > 0); e.put("volume", vol);
+        BreakWatch.At now = a.breakAt();
+        e.put("held", held); e.put("stopped", now.stop != null); e.put("resumed", now.resumed(a.breakMoment(), a.breakSlack())); e.put("live", a.breakLive()); e.put("panel", panel != null);
         e.put("grabMs", looks > 0 ? grabMs / looks : -1); e.put("thinkMs", looks > 0 ? thinkMs / looks : -1);
         TunerPlayerPlugin.emit(e);
     }
