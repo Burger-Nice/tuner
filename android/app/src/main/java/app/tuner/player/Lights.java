@@ -50,12 +50,13 @@ final class Lights {
             Secret.set(c, "lights", a.save());
         });
     }
-    static void pair(Told t) { go(t, () -> { if (tv == null) throw new Ambilight.Failed("none", "Look for the lights first"); tv.pairStart(); }); }
+    /** The TV shows its code, in a box of its own that takes the remote: PhonePage is where it is typed. */
+    static void pair(Context c, Told t) { go(t, () -> { Ambilight a = kept(c); if (a.base.isEmpty()) a.find(); a.pairStart(); }); }
     static void code(Context c, String pin, Told t) {
         go(t, () -> {
-            if (tv == null) throw new Ambilight.Failed("none", "Look for the lights first");
-            tv.pairCode(pin);
-            Secret.set(c, "lights", tv.save());
+            Ambilight a = kept(c);
+            a.pairCode(pin);
+            Secret.set(c, "lights", a.save());
         });
     }
     static void flash(Context c, int points, int one, int two, Told t) {
