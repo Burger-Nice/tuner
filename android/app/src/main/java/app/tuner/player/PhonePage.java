@@ -286,11 +286,11 @@ final class PhonePage {
 
     /** Asks the TV for its code, or gives it one, and waits for its answer: { state, text } (Lights.Told). */
     private String[] lights(boolean ask, String pin) throws InterruptedException {
-        String[] a = { "none", "The TV didn't answer. Try again." };
+        String[] a = { "none", "The TV didn't answer" };
         CountDownLatch done = new CountDownLatch(1);
         Lights.Told told = (state, text) -> { a[0] = state; a[1] = text; done.countDown(); };
         if (ask) Lights.pair(app, told); else Lights.code(app, pin, told);
-        return done.await(40, TimeUnit.SECONDS) ? a : new String[] { "none", "The TV didn't answer. Try again." };
+        return done.await(40, TimeUnit.SECONDS) ? a : new String[] { "none", "The TV didn't answer" };
     }
     /** The four numbers a Philips TV shows, as typed; else null. */
     static String lightsPin(String v) {

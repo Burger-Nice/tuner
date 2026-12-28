@@ -17,9 +17,9 @@ const colours = () => { const c = teamPalette({ abbr: favTeam() || 'MEM' }); ret
 export function flashMenu(draw) {
   radioMenu({ title: 'When your team scores', value: flashMode(), style: 'right:48px;top:120px;width:460px', rows: [
     { v: 'off', l: 'Off' },
-    { v: 'lights', l: 'Ambilight', sub: 'Flashes the lights behind the TV' },
+    { v: 'lights', l: 'Ambilight', sub: 'The lights behind the TV' },
     { v: 'edge', l: 'Glow at the edge', sub: 'Around the picture' },
-  ], extra: '<div class="t-cap" style="padding:8px 8px 2px">One pulse for each point, as the basket shows on your picture. Match the clock with Sync score on the channel first.</div>',
+  ], extra: '<div class="t-cap" style="padding:8px 8px 2px">One pulse for each point, as the basket shows on your picture. Match the clock with Sync score on the channel first. Ambilight needs your phone once, to connect.</div>',
   onPick: (v) => { if (v === 'lights') setUp(draw); else { saveSettings({ scoreFlash: v }); draw(); if (v === 'edge') tryFlash(); } } });
 }
 
@@ -33,7 +33,7 @@ async function setUp(draw) {
   if (r.state === 'ok') return on(draw);
   if (r.state === 'pair') { hush(); return phoneSheet(draw); }
   hush();
-  confirmMenu({ title: 'No answer from the lights', text: 'This TV doesn’t let apps reach its lights. A glow at the picture’s edge can do it instead: Ambilight takes its colours from there, so the wall should follow.', yes: 'Use the glow', no: 'Not now', onYes: () => glow(draw) });
+  confirmMenu({ title: 'Couldn’t reach the TV’s lights', text: 'A glow at the picture’s edge can flash instead. It needs no setup.', yes: 'Use the glow', alt: 'Try again', no: 'Not now', yesFirst: true, onYes: () => glow(draw), onAlt: () => setUp(draw) });
 }
 
 // The TV shows its code in a box of its own: it takes the remote's keys, and closing it drops the code. So the code is
@@ -43,49 +43,59 @@ async function phoneSheet(draw) {
   const token = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join('');
   const code = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
   const start = () => native.phone.start({ token, code: c, port: 8790, kind: 'lights' });
-  let c = code(), addr = '', note = '', at = 'wait', off = null, open = true;
+  let c = code(), addr = '', note = '', fresh = false, at = 'wait', off = null, open = true, sure = null;
   const LINE = {
     wait: ['Waiting for your phone', 'This closes in 10 minutes, or when you go back'],
     visit: ['Your phone is here', 'Tap Show the numbers on the TV'],
     asked: ['Type the numbers on your phone', 'Closed them? Tap Get new numbers on the phone'],
-    fail: ['The TV couldn’t open its page', 'It has to be on your home network'],
+    fail: ['The TV couldn’t open its phone page', 'The glow works without connecting'],
   };
   const ov = full('<div data-step></div>', { onClose: () => { open = false; off?.remove?.(); clearTimeout(t60); clearTimeout(t10); removeEventListener('focus', look); document.removeEventListener('visibilitychange', look); native.phone.stop(); } });
   const step = ov.el.querySelector('[data-step]');
   const show = () => {
     if (!open) return;
+    if (sure?.el.isConnected) sure.close();   // (the phone moved on: the question is old)
+    const now = { wait: 0, visit: 1, asked: 2 }[at], li = (n, t) => `<li class="${n === now ? 'on' : n < now ? 'did' : ''}">${t}</li>`;
     const url = addr ? `http://${addr}/${token}` : '';
     step.innerHTML = `<div class="abs t-head" style="left:48px;top:64px">Connect the lights with your phone</div>
-      <div class="abs" style="left:48px;top:118px;width:470px"><ol class="ad-steps"><li>Scan the code with your phone, on the same home network.</li><li>On the phone, tap <b>Show the numbers on the TV</b>.</li><li>Type the four numbers on the phone. <b>Don’t press Back</b> on the remote: that cancels them.</li></ol>${note ? `<div class="t-cap" style="margin-top:6px">${esc(note)}</div>` : ''}</div>
-      <div class="abs" style="left:616px;top:64px;width:296px;text-align:center"><div class="qrbox">${url ? qrSvg(url, 200) : '<div style="width:200px;height:200px"></div>'}</div>${url ? `<div class="t-cap" style="margin-top:10px">${esc(addr)} · code <b style="color:var(--a-text-1)">${c.slice(0, 3)} ${c.slice(3)}</b></div>` : ''}</div>
-      <div class="card ad-wait" data-row>${at === 'fail' ? '' : SPIN}<div class="grow"><b>${LINE[at][0]}</b><div class="t-cap">${LINE[at][1]}</div></div><span class="btn2 sm fx" tabindex="-1" data-act="glow">Use the glow instead</span></div>`;
-    focus(step.querySelector('[data-act="glow"]'));
+      <div class="abs" style="left:48px;top:118px;width:470px">${at === 'fail' ? '<div class="t-body" style="color:var(--a-text-2)">Check in the TV’s settings that it’s on your home network, by Wi-Fi or by cable. Then try again.</div>' : `<ol class="ad-steps sf-steps">${li(0, 'Scan this with your phone, on the same home network.')}${li(1, 'On the phone, tap <b>Show the numbers on the TV</b>.')}${li(2, 'Type the four numbers on the phone. <b>Don’t press Back</b> on the remote: that cancels them.')}</ol>`}${note ? `<div class="t-cap" style="margin-top:6px">${esc(note)}</div>` : ''}</div>
+      ${at === 'fail' ? '' : `<div class="abs sf-qr${at === 'asked' && !fresh ? ' off' : ''}" style="left:616px;top:64px;width:296px;text-align:center"><div class="qrbox">${url ? qrSvg(url, 200) : '<div style="width:200px;height:200px"></div>'}</div>${url ? `<div class="sf-by">${fresh ? 'Too many tries. New page code' : 'No camera? Open'}${fresh ? '' : ` <b>${esc(addr)}</b><br>and type the page code`} <b>${c.slice(0, 3)} ${c.slice(3)}</b></div>` : ''}</div>`}
+      <div class="card ad-wait" data-row>${at === 'fail' ? '' : SPIN}<div class="grow"><b>${LINE[at][0]}</b><div class="t-cap">${LINE[at][1]}</div></div>${at === 'fail' ? '<span class="btn2 sm fx" tabindex="-1" data-act="retry">Try again</span>' : ''}<span class="btn2 sm fx" tabindex="-1" data-act="glow">Use the glow instead</span></div>`;
+    focus(step.querySelector('[data-act="retry"]') || step.querySelector('[data-act="glow"]'));
   };
-  const done = () => { if (open) { ov.close(); on(draw); } };
+  const late = () => { if (sure?.el.isConnected) sure.close(); ov.close(); toast('Setup closed. Pick Ambilight to start again.', 5000); };
+  const done = () => { if (open) { if (sure?.el.isConnected) sure.close(); ov.close(); on(draw); } };
   // (the event can be missed while the TV's box covers the app: ask once more when the app is in front again)
   const look = async () => { if (open && at === 'asked' && !document.hidden && (await ask('find')).state === 'ok') done(); };
   addEventListener('focus', look); document.addEventListener('visibilitychange', look);
   const t60 = setTimeout(() => { if (at === 'wait') { note = 'Phone not getting through? It must be on your home network, not a guest network.'; show(); } }, 60000);
-  const t10 = setTimeout(() => { if (open) ov.close(); }, 10 * 60e3);
-  ov.el.addEventListener('click', (e) => { if (e.target.closest('[data-act="glow"]')) { ov.close(); glow(draw); } });
+  const t10 = setTimeout(() => { if (open) late(); }, 10 * 60e3);
+  ov.el.addEventListener('click', (e) => { if (e.target.closest('[data-act="retry"]')) return serve(); if (!e.target.closest('[data-act="glow"]')) return;
+    const swap = () => { if (open) ov.close(); glow(draw); };
+    // (an OK meant for the TV's box, just closed, must not end the setup)
+    if (at === 'asked') sure = confirmMenu({ title: 'Stop connecting the lights?', text: 'The glow at the picture’s edge flashes instead.', yes: 'Use the glow', no: 'Keep connecting', risky: true, onYes: swap }); else swap(); });
+  const serve = async () => {
+    at = 'wait'; show();
+    try { addr = (await start())?.address || ''; } catch { at = 'fail'; }
+    if (!open) return native.phone.stop();
+    show();
+  };
   show();
   try {
     const l = await native.phone.onEvent((e) => {
       if (!open) return;
       if (e.type === 'paired') return done();
       if (e.type === 'visit') { if (at === 'asked') return; at = 'visit'; note = ''; }
-      else if (e.type === 'asked') at = 'asked';
-      else if (e.type === 'locked') { c = code(); note = 'Too many wrong codes. Here’s a new one.'; start().catch(() => {}); }
-      else if (e.type === 'closed') return ov.close();
+      else if (e.type === 'asked') { at = 'asked'; fresh = false; }
+      else if (e.type === 'locked') { c = code(); fresh = true; start().catch(() => {}); }
+      else if (e.type === 'closed') return late();
       else return;
       show();
     });
     if (!open) { l?.remove?.(); return; }
     off = l;
-    addr = (await start())?.address || '';
-  } catch { at = 'fail'; }
-  if (!open) { native.phone.stop(); return; }
-  show();
+  } catch { at = 'fail'; return show(); }
+  serve();
 }
 
 export async function tryFlash() {

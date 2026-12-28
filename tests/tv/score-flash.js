@@ -30,10 +30,13 @@ module.exports = async ({ p, shot, key, log }) => {
   await key('Enter'); await p.waitForTimeout(700); await log('phone sheet'); await shot('phone');
   ok('the phone sheet: a QR, the page is for the lights', await ev(() => !!document.querySelector('.qrbox svg') && window.__page?.kind === 'lights') && (await line()) === 'Waiting for your phone');
   await tell('visit'); ok('the phone is here', (await line()) === 'Your phone is here');
+  await tell('locked'); await shot('phone-locked'); ok('a new page code after too many wrong ones', (await ev(() => document.querySelector('.ad-full').textContent)).includes('New page code'));
   await tell('asked'); await shot('phone-asked'); ok('the numbers are up', (await line()) === 'Type the numbers on your phone');
-  await tell('locked'); await shot('phone-locked'); ok('a new code after too many wrong ones', (await ev(() => document.querySelector('.ad-full').textContent)).includes('Here’s a new one'));
+  await key('Enter'); await p.waitForTimeout(400); await shot('phone-stop');
+  ok('an OK while the numbers are up asks first', (await val()) !== 'Glow at the edge' && await ev(() => !!document.querySelector('.ov [data-act="yes"]') && !!document.querySelector('.ad-full')));
+  await key('Escape'); await p.waitForTimeout(300); await key('Enter'); await p.waitForTimeout(400);   // (asked again: connecting meanwhile closes the question too)
   await tell('paired'); await p.waitForTimeout(500);
-  ok('connected: on, flashed, the page closed', (await val()) === 'Ambilight' && await ev(() => window.__page === null && !document.querySelector('.ad-full') && window.__asked.at(-1).what === 'flash'));
+  ok('connected: on, flashed, the page closed', (await val()) === 'Ambilight' && await ev(() => window.__page === null && !document.querySelector('.ov') && window.__asked.at(-1).what === 'flash'));
   ok('in Memphis’ colours', await ev(async () => { const { teamPalette } = await import('./tv/js/util.js'), c = teamPalette('MEM'), l = window.__asked.at(-1); return l.one === c.p && l.two === '#F5B112'; }));
   await p.waitForTimeout(500); await shot('on');
   await pick('edge'); await key('Enter'); await p.waitForTimeout(600);
@@ -45,7 +48,9 @@ module.exports = async ({ p, shot, key, log }) => {
   ok('connected behind the TV’s box, the event missed: found when Rapt is in front again', (await val()) === 'Ambilight' && !(await ev(() => document.querySelector('.ad-full'))));
   await ev(() => { window.__tv = 'pair'; window.__noNet = true; });
   await pick('lights'); await key('Enter'); await p.waitForTimeout(600); await shot('phone-no-network');
-  ok('no home network: says so', (await line()) === 'The TV couldn’t open its page');
+  ok('no home network: says so', (await line()) === 'The TV couldn’t open its phone page');
+  await ev(() => { window.__noNet = false; }); await key('Enter'); await p.waitForTimeout(500);
+  ok('Try again opens it once the TV is back on the network', (await line()) === 'Waiting for your phone' && await ev(() => !!document.querySelector('.qrbox svg')));
   await key('Enter'); await p.waitForTimeout(500);
   ok('the glow from the phone sheet', (await val()) === 'Glow at the edge' && !(await ev(() => document.querySelector('.ad-full'))));
   await ev(() => { window.__tv = 'none'; });

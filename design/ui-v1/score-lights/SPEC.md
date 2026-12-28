@@ -1,7 +1,8 @@
 # When your team scores
 
 The lights behind the owner's Philips TV (55OLED810/12, Google TV) flash in Grizzlies colours as he sees them score.
-Asked for on 24 Dec 2026. **Not tried on his TV yet**: section 5 says what only the TV can answer.
+Asked for on 24 Dec 2026. First tried on the TV on 28 Dec 2026: it answers an app on itself and asks for its code; the
+flash itself hasn't been seen there yet (section 5).
 
 ## 1. What it does
 
@@ -30,6 +31,12 @@ Asked for on 24 Dec 2026. **Not tried on his TV yet**: section 5 says what only 
 - Philips TVs answer a control protocol, JointSpace version 6, on their network address: https on 1926 after a one-time code
   shown on the screen, or on some sets http on 1925 with none. Rapt runs on the TV, so it asks `127.0.0.1` and then the TV's
   own home address, never another device. The TV signs its own certificate, so that isn't checked (this device only).
+- **The code is typed on a phone** (28 Dec 2026). The TV shows its four numbers in a box of its own, which takes the remote's
+  keys, and closing it cancels them, so a keypad on the TV can't work. The protocol is made for this: whoever pairs is
+  normally a phone, beside a TV that shows the numbers. Rapt's phone page (`PhonePage.java`, kind `lights`) is open before
+  the box appears: scan the QR, tap Show the numbers on the TV (`/<token>/pair`), type them (`/<token>/pin`). The native
+  side does all of it, because the app's page can be asleep behind the box; the page hears `asked` and `paired`, and asks
+  the lights once more when Rapt is in front again in case it missed that. No phone page: the glow is offered.
 - A flash: read `ambilight/currentconfiguration`; write one colour to `ambilight/cached` and set `ambilight/mode` to
   `manual`; the pulses; then `internal` (follow the picture). Android sets can ignore `internal` and act on a mode they don't
   know, so `internal_invalid` follows when the mode reads back wrong; a style other than FOLLOW_VIDEO is set again.
@@ -43,8 +50,9 @@ Asked for on 24 Dec 2026. **Not tried on his TV yet**: section 5 says what only 
 
 ## 5. What only the TV can answer
 
-1. Does the 55OLED810 still answer on 1926 or 1925, and to an app on itself? Reports differ (Research).
-2. Where does it show the code: over Rapt, and does Back close only that?
+1. ~~Does it answer an app on itself?~~ Yes (28 Dec 2026).
+2. ~~Where does it show the code?~~ Over Rapt, holding the remote; closing it cancels the code. Still open: do the numbers
+   stay up while a phone sends them?
 3. Does Ambilight follow the glow, and fast enough for half-second pulses?
 4. How quickly do the lights take a colour, and do they go back to following the picture?
 5. How far behind his picture is ESPN's play list on his provider?
@@ -64,6 +72,7 @@ Asked for on 24 Dec 2026. **Not tried on his TV yet**: section 5 says what only 
 ## 7. Tests
 
 `CheerTest` (never early, once each, late answers, jumps, colours, the pulse rate), `AmbilightTest` (RFC 7616's example, the
-signature), `tests/tv/score-flash.js` (the settings and the code sheet), and on the emulator the whole path against
+signature), `tests/tv/score-flash.js` (the settings, the phone sheet, and the phone's own page against a
+pretend TV), `PhonePageTest`, and on the emulator the whole path against
 `tests/mock-philips.js`, a fake TV on 1926 with its own certificate, code and sign-in. The fake is made from the same
 library, so it shows that Rapt speaks that protocol, not that this TV does.
