@@ -257,9 +257,8 @@ final class BreakMode {
         JSONObject g = a.game;
         JSONObject aw = g == null ? null : g.optJSONObject("away"), hm = g == null ? null : g.optJSONObject("home");
         boolean shown = aw != null && hm != null && !g.optBoolean("hidden");
-        int[] r = shown ? BreakWatch.runBefore(plays, stop) : null;
         BreakWatch.Lead lead = shown ? BreakWatch.leadBefore(plays, stop) : null;
-        String name = BreakWatch.name(stop), all = mode + name + java.util.Arrays.toString(r) + (lead == null ? "" : lead.pts.size() + " " + lead.end);
+        String name = BreakWatch.name(stop), all = mode + name + (lead == null ? "" : lead.pts.size() + " " + lead.end);
         if (all.equals(noteNow)) return;
         noteNow = all;
         note.removeAllViews();
@@ -288,32 +287,14 @@ final class BreakMode {
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, Ui.dp(24));
         wp.topMargin = Ui.dp(7);
         note.addView(back, wp);
-        // what each side scored since the stop before, then the biggest leads over the graph of the lead: two rows alike
-        if (r != null && r[0] + r[1] > 0) both(r[2] == 1 ? "So far" : r[2] == 2 ? "This quarter" : "Since the last timeout", aw, r[0], hm, r[1], c, 22);
+        // the lead through the game, each side's biggest on it
         if (lead != null) {
             String A = aw.optString("abbr"), H = hm.optString("abbr");
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, Ui.dp(24));
-            tp.topMargin = Ui.dp(5);
+            tp.topMargin = Ui.dp(24);
             note.addView(high(Ui.line(a, "Lead through the game", 16, Ui.T2, Ui.inter600)), tp);
-            note.addView(new Graph(a, lead, c[0], c[1], lead.now() > 0 ? A : H, A, H), new LinearLayout.LayoutParams(-1, Ui.dp(100)));
+            note.addView(new Graph(a, lead, c[0], c[1], lead.now() > 0 ? A : H, A, H), new LinearLayout.LayoutParams(-1, Ui.dp(130)));
         }
-    }
-    /** A row for the two teams: what it is, then each one's letters in its colour of the graph and its number. */
-    private void both(String what, JSONObject aw, int x, JSONObject hm, int y, int[] c, int above) {
-        LinearLayout l = row();
-        l.addView(Ui.line(a, what, 16, Ui.T2, Ui.inter600), new LinearLayout.LayoutParams(0, -2, 1));
-        for (int i = 0; i < 2; i++) {
-            String abbr = (i == 0 ? aw : hm).optString("abbr");
-            android.text.SpannableString s = new android.text.SpannableString(abbr + " " + (i == 0 ? x : y));
-            s.setSpan(new android.text.style.ForegroundColorSpan(c[i]), 0, abbr.length(), 0);
-            TextView t = Ui.line(a, "", 19, Ui.T1, Ui.inter700);
-            t.setText(s);
-            t.setGravity(Gravity.END);
-            l.addView(t, new LinearLayout.LayoutParams(Ui.dp(82), -2));
-        }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(27));
-        lp.topMargin = Ui.dp(above);
-        note.addView(l, lp);
     }
     private LinearLayout row() { LinearLayout l = new LinearLayout(a); l.setGravity(Gravity.CENTER_VERTICAL); l.setBaselineAligned(true); return l; }
     private static TextView high(TextView t) { t.setGravity(Gravity.CENTER_VERTICAL); return t; }

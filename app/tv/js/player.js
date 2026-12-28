@@ -27,7 +27,7 @@ import { ringFor, ringName as ringLabel } from './ring.js';
 import { noProvider } from './noprov.js';
 import { providerTrouble } from './session.js';
 import { go } from './router.js';
-import { teamPalette, hm } from './util.js';
+import { teamPalette, clockPalette, hm } from './util.js';
 import { flashFor } from './scoreflash.js';
 import { breakMode } from './breakmode.js';
 import { toast } from './ui.js';
@@ -259,7 +259,7 @@ function tuneAnywhere(ch) {
 // ---------- the game panel, score on picture, live games, the pinned row and the action chip ----------
 const sent = { game: '', games: '', pinned: '' };
 const chipped = new Set();
-const teamOf = (t) => { const c = teamPalette(t); return { abbr: t.abbr, name: t.name, logo: t.logo || '', p: c.p, a: c.a, fg: c.fg }; };
+const teamOf = (t) => { const c = teamPalette(t); return { abbr: t.abbr, name: t.name, logo: t.logo || '', p: c.p, a: c.a, fg: c.fg, panel: clockPalette(t).b }; };
 
 function gameData(g) {
   const v = show(g);

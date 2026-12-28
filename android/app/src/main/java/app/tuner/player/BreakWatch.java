@@ -127,22 +127,6 @@ final class BreakWatch {
         if (r.stop != null && r.next != null && r.next.at < at - slack) r.stop = null;
         return r;
     }
-    /** The points each side scored between the stop before and this one: { away, home, from: 0 a timeout, 1 the tip-off, 2 the end of a period }, or null. */
-    static int[] runBefore(List<Espn.Play> plays, Espn.Play stop) {
-        if (stop == null) return null;
-        Espn.Play from = null, last = null;
-        int was = 0;
-        for (Espn.Play p : plays) {
-            if (p == stop) break;
-            if (isStop(p) && last != null) { from = last; was = p.text.toLowerCase(java.util.Locale.ROOT).contains("timeout") ? 0 : 2; }
-            if (!p.away.isEmpty() && !p.home.isEmpty()) last = p;
-        }
-        if (last == null) return null;
-        try {
-            int a = Integer.parseInt(last.away) - (from == null ? 0 : Integer.parseInt(from.away)), h = Integer.parseInt(last.home) - (from == null ? 0 : Integer.parseInt(from.home));
-            return a >= 0 && h >= 0 ? new int[] { a, h, from == null ? 1 : was } : null;
-        } catch (NumberFormatException e) { return null; }
-    }
     /** The lead through the game until the stop: at second t[i] it became d[i] (away − home). away, home: the biggest leads. */
     static final class Lead {
         final List<int[]> pts = new java.util.ArrayList<>();

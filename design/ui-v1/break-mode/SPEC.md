@@ -7,13 +7,13 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 ## What he sees
 - **Account > NBA > Break mode**, and the player's Options on a game: Off (at first), Quiet (the ads play softly), Silent. This device only.
 - In a break: the picture is small at the top left (TV 368 of 960 and dimmed, Windows 800 px at 1600 and wider). Under it: the stop's name big ("Warriors
-  timeout"), what each side scored since the last one (TV: "This quarter MEM 17 GS 14") and a graph of the lead with the biggest leads. Never "+3" alone:
+  timeout"), what each side scored since the last one (Windows) and a graph of the lead with the biggest leads. Never "+3" alone:
   it was read as the quarter's score. Windows also names the top scorers of that stretch; on the TV that was too much to read from the sofa. The TV says
   "Quiet for the ads, game returns by itself" and has Back right under it; on Windows the foot does.
 - Beside it the game panel: the score on two plates in the teams' colours (the TV's with their crests) with the stop's clock between, timeouts left and the quarter's fouls under each,
   bigger and fewer rows (starters, then the bench; on the TV the most points first and larger). Each team has one colour that can be told apart from the other's
   (`tellApart`): the graph, the plate's foot and the letters share it. TV: no Sync tab, each key by what it acts on (tabs, OK and ▼ at the panel's foot),
-  the better team number bright, plays without the substitutions, the panel stands still from tab to tab. Windows: both teams side by side from 1320 px,
+  the better team number bright, plays without the substitutions and a trip to the line told once, the panel stands still from tab to tab. Windows: both teams side by side from 1320 px,
   All players, the latest baskets. With the scores hidden none of the points are shown.
 - The way back by hand: Back on the TV, G or "Full picture and sound" on Windows. Then nothing more until the bar has been seen again; ▶ on the TV and G on
   Windows quiet the same ads once more. On the TV CH+/−, the digits, Options and subtitles work over the stats.
