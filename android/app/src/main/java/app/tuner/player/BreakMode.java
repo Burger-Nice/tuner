@@ -221,9 +221,40 @@ final class BreakMode {
             lp.setMargins(Math.round(Ui.dp(X) * at), Math.round(Ui.dp(Y) * at), 0, 0);
         }
         picture.setLayoutParams(lp);
-        picture.setForeground(at <= 0 ? null : new android.graphics.drawable.ColorDrawable(Math.round(0x73 * at) << 24));   // (the ads a little darker than the stats; the looks are taken under it)
+        if (at > 0 && root instanceof FrameLayout) light((FrameLayout) root);
+        if (room != null) { room.setVisibility(at <= 0 ? View.GONE : View.VISIBLE); room.setAlpha(at); }
+        picture.setForeground(at <= 0 ? null : new android.graphics.drawable.ColorDrawable(Math.round(0x8C * at) << 24));   // (the ads a little darker than the stats; the looks are taken under it)
         if (x < 1) picture.postOnAnimation(moving);
     }
+
+    // ---------- the room behind it all: dark, with each team's colour behind its score ----------
+    private View room;
+    private String roomOf = "";
+    private void light(FrameLayout root) {
+        JSONObject g = a.game, aw = g == null ? null : g.optJSONObject("away"), hm = g == null ? null : g.optJSONObject("home");
+        if (room == null) { room = new View(a); root.addView(room, root.indexOfChild(picture), new FrameLayout.LayoutParams(-1, -1)); }
+        String of = aw == null || hm == null ? "none" : aw.optString("abbr") + hm.optString("abbr");
+        if (of.equals(roomOf)) return;
+        roomOf = of;
+        int[] c = "none".equals(of) ? new int[] { 0, 0 } : new int[] { glow(Ui.parse(aw.optString("p"), 0)), glow(Ui.parse(hm.optString("p"), 0)) };
+        room.setBackground(new android.graphics.drawable.ShapeDrawable(new android.graphics.drawable.shapes.RectShape()) {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.DITHER_FLAG);
+            @Override public void draw(android.graphics.Canvas cv) {
+                cv.drawColor(0xFF0C0A12);
+                for (int i = 0; i < 2; i++) {
+                    if (c[i] == 0) continue;
+                    p.setShader(new android.graphics.RadialGradient(0, 0, Ui.dp(270), new int[] { c[i], c[i] & 0xFFFFFF }, new float[] { 0, .8f }, android.graphics.Shader.TileMode.CLAMP));
+                    cv.save();
+                    cv.translate(Ui.dp(i == 0 ? 487 : 874), Ui.dp(66));
+                    cv.scale(1, .85f);
+                    cv.drawCircle(0, 0, Ui.dp(270), p);
+                    cv.restore();
+                }
+            }
+        });
+    }
+    /** A team's colour as light on the wall: a bright one much fainter than a dark one. */
+    private static int glow(int c) { double l = BreakView.light(c); return (int) (255 * (l > .3 ? .17 : l > .12 ? .4 : .55)) << 24 | c & 0xFFFFFF; }
 
     // ---------- the sound ----------
     private float vol = 1, volTo = 1;
@@ -247,7 +278,7 @@ final class BreakMode {
             note = new LinearLayout(a);
             note.setOrientation(LinearLayout.VERTICAL);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.dp(BW), -2, Gravity.TOP | Gravity.LEFT);
-            lp.setMargins(Ui.dp(X), Ui.dp(Y + BH + 7), 0, 0);
+            lp.setMargins(Ui.dp(X), Ui.dp(Y + BH + 9), 0, 0);
             ((FrameLayout) picture.getParent()).addView(note, ((FrameLayout) picture.getParent()).indexOfChild(picture) + 1, lp);
         }
         Espn.Play now = a.breakAt().stop;
@@ -258,110 +289,89 @@ final class BreakMode {
         JSONObject aw = g == null ? null : g.optJSONObject("away"), hm = g == null ? null : g.optJSONObject("home");
         boolean shown = aw != null && hm != null && !g.optBoolean("hidden");
         BreakWatch.Lead lead = shown ? BreakWatch.leadBefore(plays, stop) : null;
-        String name = BreakWatch.name(stop), all = mode + name + (lead == null ? "" : lead.pts.size() + " " + lead.end);
+        String name = BreakWatch.name(stop), all = mode + shown + name + (lead == null ? "" : lead.pts.size() + " " + lead.end);
         if (all.equals(noteNow)) return;
         noteNow = all;
         note.removeAllViews();
         int[] c = shown ? tellApart(aw, hm) : null;
         // the stop's name, and under it why it is quiet and that nothing has to be done
-        note.addView(high(Ui.line(a, name, name.length() > 22 ? 23 : 28, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-1, Ui.dp(34)));
-        LinearLayout quiet = row();
-        boolean silent = "silent".equals(mode);
-        quiet.addView(Ui.iconView(a, silent ? "mute" : "audioDown", Ui.T1, 19));
-        TextView why = Ui.line(a, silent ? "Sound off for the ads" : "Quiet for the ads", 15, Ui.T1, Ui.inter600);
-        why.setPadding(Ui.dp(7), 0, 0, 0);
-        quiet.addView(why);
-        quiet.addView(Ui.line(a, "  ·  Game returns by itself", 15, Ui.T2, Ui.inter500));
-        LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(-1, Ui.dp(22));
-        qp.topMargin = Ui.dp(4);
-        note.addView(quiet, qp);
-        LinearLayout back = row();
+        note.addView(high(Ui.line(a, name, name.length() > 22 ? 24 : 30, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-1, Ui.dp(34)));
+        note.addView(high(Ui.line(a, ("silent".equals(mode) ? "Sound is off." : "Sound is down.") + " The game returns by itself.", 16, Ui.T2, Ui.inter500)), under(23, 1));
+        LinearLayout back = new LinearLayout(a);
+        back.setGravity(Gravity.CENTER_VERTICAL);
         TextView cap = Ui.kbd(a, "Back");   // (the one key to know: brighter than the others)
         cap.setTextSize(14);
         cap.setTextColor(Ui.T1);
         cap.setBackground(Ui.round(Ui.S3, 6));
         back.addView(cap, new LinearLayout.LayoutParams(-2, Ui.dp(24)));
-        TextView whole = Ui.line(a, "Full picture and sound", 15, Ui.T1, Ui.inter650);
-        whole.setPadding(Ui.dp(8), 0, 0, 0);
+        TextView whole = Ui.line(a, "Full picture and sound", 16, Ui.T1, Ui.inter650);
+        whole.setPadding(Ui.dp(9), 0, 0, 0);
         back.addView(whole);
-        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, Ui.dp(24));
-        wp.topMargin = Ui.dp(7);
-        note.addView(back, wp);
-        // the lead through the game, each side's biggest on it
+        note.addView(back, under(24, 7));
         if (lead != null) {
-            String A = aw.optString("abbr"), H = hm.optString("abbr");
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, Ui.dp(24));
-            tp.topMargin = Ui.dp(24);
-            note.addView(high(Ui.line(a, "Lead through the game", 16, Ui.T2, Ui.inter600)), tp);
-            note.addView(new Graph(a, lead, c[0], c[1], lead.now() > 0 ? A : H, A, H), new LinearLayout.LayoutParams(-1, Ui.dp(130)));
+            note.addView(high(Ui.line(a, "Lead through the game", 16, Ui.T2, Ui.inter600)), under(22, 18));
+            note.addView(new Graph(a, lead, c, new String[] { aw.optString("name", aw.optString("abbr")), hm.optString("name", hm.optString("abbr")), aw.optString("abbr"), hm.optString("abbr") }), under(134, 7));
         }
     }
-    private LinearLayout row() { LinearLayout l = new LinearLayout(a); l.setGravity(Gravity.CENTER_VERTICAL); l.setBaselineAligned(true); return l; }
+    private static LinearLayout.LayoutParams under(int tall, int gap) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(tall)); lp.topMargin = Ui.dp(gap); return lp; }
     private static TextView high(TextView t) { t.setGravity(Gravity.CENTER_VERTICAL); return t; }
-    /** The lead from the tip-off to now: the away team above the line, the home team below, the quarters marked. */
+    /** The lead from the tip-off to now, the whole game across: the away team above the line, the home team below. */
     private static final class Graph extends View {
         private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final BreakWatch.Lead l; private final int up, down;
-        private final String ahead;
-        private final String most, least;
-        Graph(android.content.Context c, BreakWatch.Lead l, int up, int down, String who, String away, String home) { super(c); this.l = l; this.up = up; this.down = down; ahead = l.now() == 0 ? "" : who + " +" + Math.abs(l.now()); most = l.away > 0 ? away + " +" + l.away : ""; least = l.home > 0 ? home + " +" + l.home : ""; }
-        /** The room kept to the right of now, for who leads and by how much. */
-        private float now() { p.setTypeface(Ui.inter700); p.setTextSize(Ui.dp(15)); return ahead.isEmpty() ? Ui.dp(12) : p.measureText(ahead) + Ui.dp(16); }
+        private final BreakWatch.Lead l; private final int[] own; private final String[] who;   // (away, home, and their short names)
+        Graph(android.content.Context c, BreakWatch.Lead l, int[] own, String[] who) { super(c); this.l = l; this.own = own; this.who = who; }
+        private float x(float t, float w) { return t / Math.max(1, l.end) * w; }
         @Override protected void onDraw(android.graphics.Canvas cv) {
-            float full = getWidth(), end = Math.max(1, l.end), whole = Math.max(BreakWatch.endOf(4), end), w = Math.min(full * end / whole, full - now()), h = getHeight() - Ui.dp(18), room = Ui.dp(19), one = (h - 2 * room) / (Math.max(l.away, 3) + Math.max(l.home, 3)), zero = room + one * Math.max(l.away, 3);   // (the whole game across, so it shows how much is left)
-            android.graphics.Path clip = new android.graphics.Path();
-            clip.addRoundRect(0, 0, full, h, Ui.dp(6), Ui.dp(6), android.graphics.Path.Direction.CW);
-            cv.save();
-            cv.clipPath(clip);
-            p.setColor(0x10FFFFFF);
-            cv.drawRect(0, 0, full, h, p);
+            int lead = l.now(), side = lead < 0 ? 1 : 0;
+            boolean most = lead != 0 && Math.abs(lead) == (side == 0 ? l.away : l.home);   // (now is that team's biggest lead: said once, by its name)
+            float full = getWidth(), whole = Math.max(BreakWatch.endOf(4), l.end), left = full - full * l.end / whole;
+            p.setTextSize(Ui.dp(15)); p.setTypeface(Ui.inter700);
+            String now = lead == 0 ? "Tied" : most ? who[side] + " +" + Math.abs(lead) : "Now +" + Math.abs(lead);
+            if (most && p.measureText(now) + Ui.dp(12) > left) now = who[side + 2] + " +" + Math.abs(lead);
+            float w = Math.min(full - left, full - p.measureText(now) - Ui.dp(12)), foot = getHeight() - Ui.dp(24), top = Ui.dp(18), thin = Math.max(1, Ui.dp(1));
+            float below = l.home > 0 ? Ui.dp(19) : 0, one = (foot - below - top) / (Math.max(l.away, 3) + Math.max(l.home, 3)), zero = top + one * Math.max(l.away, 3);
+            p.setColor(0x0CFFFFFF);   // (still to play)
+            cv.drawRect(w, top, full, foot, p);
+            p.setColor(0x1AFFFFFF);
+            for (int n = 1; BreakWatch.endOf(n) < whole; n++) if (x(BreakWatch.endOf(n), w) < full) cv.drawRect(x(BreakWatch.endOf(n), w), top, x(BreakWatch.endOf(n), w) + thin, foot, p);
+            p.setAntiAlias(false);   // (no seams between one lead and the next)
             for (int i = 0; i < l.pts.size(); i++) {
                 int d = l.pts.get(i)[1];
-                float x0 = l.pts.get(i)[0] / end * w, x1 = i + 1 < l.pts.size() ? l.pts.get(i + 1)[0] / end * w : w, y = zero - d * one;
                 if (d == 0) continue;
-                p.setAntiAlias(false);   // (no seams between one lead and the next)
-                p.setColor(d > 0 ? up : down);
+                float x0 = x(l.pts.get(i)[0], w), x1 = i + 1 < l.pts.size() ? x(l.pts.get(i + 1)[0], w) : w, y = zero - d * one;
+                p.setColor(own[d > 0 ? 0 : 1]);
                 cv.drawRect(x0, Math.min(y, zero), x1, Math.max(y, zero), p);
             }
             p.setAntiAlias(true);
-            float now = zero - l.now() * one, by = Math.max(Ui.dp(15), Math.min(h - Ui.dp(4), now + Ui.dp(5.5f))), until = w + now();
-            boolean across = !ahead.isEmpty() && zero > by - Ui.dp(15) && zero < by + Ui.dp(4);   // (a small lead: the words beside now sit on the line)
-            p.setColor(0xC0FFFFFF);
-            cv.drawRect(0, zero, across ? w : full, zero + Math.max(1, Ui.dp(.5f)), p);
-            if (across) cv.drawRect(until, zero, full, zero + Math.max(1, Ui.dp(.5f)), p);
-            p.setColor(0x40FFFFFF);
-            for (int n = 1; BreakWatch.endOf(n) < whole; n++) {   // (the quarters as marks along the foot, out of the words' way)
-                float x = BreakWatch.endOf(n) / end * w, x1 = x + Math.max(1, Ui.dp(.5f));
-                cv.drawRect(x, h - Ui.dp(7), x1, h, p);
-            }
-            cv.restore();
-            p.setColor(Ui.T1);   // (now)
-            cv.drawCircle(w, now, Ui.dp(4), p);
-            p.setTextSize(Ui.dp(15));
-            p.setTypeface(Ui.inter700);
-            if (l.now() != 0) { p.setColor(l.now() > 0 ? up : down); cv.drawText(ahead, w + Ui.dp(8), by, p); }
-            // each one's biggest lead, by its peak (not where now's words are: then those say it)
-            for (int side = 1; side >= -1; side -= 2) {
-                String says = side > 0 ? most : least;
-                int peak = side > 0 ? l.away : -l.home;
-                if (says.isEmpty() || peak == l.now()) continue;
+            p.setColor(0x80FFFFFF);
+            cv.drawRect(0, zero, full, zero + thin, p);
+            float at = zero - lead * one, by = Math.max(Ui.dp(14), Math.min(foot - Ui.dp(3), at + Ui.dp(5.5f)));
+            p.setColor(Ui.T1);
+            cv.drawCircle(w, at, Ui.dp(5), p);
+            say(cv, now, w + Ui.dp(10), by, most ? own[side] : Ui.T1);
+            for (int s = 0; s < 2; s++) {   // (each one's biggest lead, by its peak)
+                int peak = s == 0 ? l.away : -l.home;
+                if (peak == 0 || peak == lead) continue;
                 float from = 0, to = w;
-                for (int i = 0; i < l.pts.size(); i++) if (l.pts.get(i)[1] == peak) { from = l.pts.get(i)[0] / end * w; to = i + 1 < l.pts.size() ? l.pts.get(i + 1)[0] / end * w : w; break; }
-                float wide = p.measureText(says), x = Math.max(Ui.dp(4), Math.min(full - wide - Ui.dp(4), (from + to - wide) / 2)), y = side > 0 ? zero - peak * one - Ui.dp(4) : zero - peak * one + Ui.dp(15);
-                for (int n = 1; BreakWatch.endOf(n) < whole; n++) {   // (beside a quarter's line, not over it)
-                    float line = BreakWatch.endOf(n) / end * w;
-                    if (line > x - Ui.dp(3) && line < x + wide + Ui.dp(3)) x = line - x > wide / 2 ? line - wide - Ui.dp(4) : line + Ui.dp(4);
-                }
-                if (!ahead.isEmpty() && x + wide > w - Ui.dp(6) && Math.abs(y - by) < Ui.dp(15)) x = Math.max(Ui.dp(4), w - Ui.dp(10) - wide);
-                p.setColor(side > 0 ? up : down);
-                cv.drawText(says, x, y, p);
+                for (int i = 0; i < l.pts.size(); i++) if (l.pts.get(i)[1] == peak) { from = x(l.pts.get(i)[0], w); to = i + 1 < l.pts.size() ? x(l.pts.get(i + 1)[0], w) : w; break; }
+                String says = who[s] + " +" + Math.abs(peak);
+                float wide = p.measureText(says), x = Math.max(Ui.dp(1), Math.min(full - wide - Ui.dp(1), (from + to - wide) / 2)), y = s == 0 ? zero - peak * one - Ui.dp(5) : zero - peak * one + Ui.dp(16);
+                if (x + wide > w && Math.abs(y - by) < Ui.dp(17)) x = Math.max(Ui.dp(1), w - Ui.dp(8) - wide);   // (beside now's words, not on them)
+                say(cv, says, x, y, own[s]);
             }
-            p.setColor(Ui.T2); p.setTypeface(Ui.inter600);
+            p.setColor(Ui.T3); p.setTypeface(Ui.inter600);
             for (int n = 0; BreakWatch.endOf(n) < whole; n++) {   // (each under the middle of its quarter)
                 String q = n < 4 ? "Q" + (n + 1) : n < 5 ? "OT" : (n - 3) + "OT";
-                float x0 = BreakWatch.endOf(n) / end * w, x1 = Math.min(full, BreakWatch.endOf(n + 1) / end * w), wide = p.measureText(q);
-                if (x1 - x0 > wide) cv.drawText(q, (x0 + x1 - wide) / 2, getHeight() - Ui.dp(2), p);
+                float x0 = x(BreakWatch.endOf(n), w), x1 = Math.min(full, x(BreakWatch.endOf(n + 1), w)), wide = p.measureText(q);
+                if (x1 - x0 > wide) cv.drawText(q, (x0 + x1 - wide) / 2, getHeight() - Ui.dp(4), p);
             }
+        }
+        /** Words with dark around them, so a line or a bar behind never runs through a letter. */
+        private void say(android.graphics.Canvas cv, String s, float x, float y, int color) {
+            p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(Ui.dp(5)); p.setStrokeJoin(android.graphics.Paint.Join.ROUND); p.setColor(0xFF0F0D15);
+            cv.drawText(s, x, y, p);
+            p.setStyle(android.graphics.Paint.Style.FILL); p.setColor(color);
+            cv.drawText(s, x, y, p);
         }
     }
     /** One colour each that can be told apart on the dark, bright enough for a thin line (as app/desktop/player.js). */

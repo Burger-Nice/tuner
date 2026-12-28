@@ -259,6 +259,8 @@ function tuneAnywhere(ch) {
 // ---------- the game panel, score on picture, live games, the pinned row and the action chip ----------
 const sent = { game: '', games: '', pinned: '' };
 const chipped = new Set();
+// (ESPN's image combiner: 320 px wide)
+const photo = (u) => (/^https:\/\/a\.espncdn\.com\/i\//.test(u || '') ? `https://a.espncdn.com/combiner/i?img=${u.replace('https://a.espncdn.com', '')}&w=320&h=234` : '');
 const teamOf = (t) => { const c = teamPalette(t); return { abbr: t.abbr, name: t.name, logo: t.logo || '', p: c.p, a: c.a, fg: c.fg, panel: clockPalette(t).b }; };
 
 function gameData(g) {
@@ -266,7 +268,7 @@ function gameData(g) {
   const dg = v.g, s = v.s, hid = v.hidden;
   // Under the shield no points, no shooting and no +/- (they give the scoring away), as on the NBA hub. The player shows the
   // columns a set at a time (More stats).
-  const team = (side) => { const t = boxTable(s, dg[side].abbr, hid); return { cols: t.cols, starters: t.rows.filter((r) => r.p.starter).length, rows: t.rows.map((r) => [r.p.short || r.p.name, ...r.vals]) }; };
+  const team = (side) => { const t = boxTable(s, dg[side].abbr, hid); return { cols: t.cols, starters: t.rows.filter((r) => r.p.starter).length, rows: t.rows.map((r) => [r.p.short || r.p.name, ...r.vals]), faces: Object.fromEntries(t.rows.map((r) => [r.p.short || r.p.name, { name: r.p.name, photo: photo(r.p.headshot) }])) }; };
   const feeds = feedsNow(g);
   return {
     id: g.id, title: `${g.away.name} at ${g.home.name}`,

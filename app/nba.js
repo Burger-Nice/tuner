@@ -104,6 +104,7 @@
         totals: s.totals || [],
         players: (s.athletes || []).map((a) => ({
           name: a.athlete?.displayName || '', short: a.athlete?.shortName || a.athlete?.displayName || '',
+          headshot: a.athlete?.headshot?.href || '',
           jersey: a.athlete?.jersey || '', pos: a.athlete?.position?.abbreviation || (typeof a.athlete?.position === 'string' ? a.athlete.position : ''),
           starter: !!a.starter, dnp: !!a.didNotPlay || !(a.stats || []).length, reason: a.reason || '', stats: a.stats || [],
         })),
