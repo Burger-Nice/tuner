@@ -15,7 +15,9 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   p.setDefaultTimeout(8000);
   p.on('pageerror', (e) => errs.push(e.message.slice(0, 300)));
   const art = path.join(__dirname, '../../design/ui-v1/home-final/art');
-  await p.route(/a\.espncdn\.com.*\/(mem|gs)\.png/i, (r) => { const f = path.join(art, `${/(mem|gs)\.png/i.exec(r.request().url())[1].toLowerCase()}.png`); return fs.existsSync(f) ? r.fulfill({ path: f, headers: { 'access-control-allow-origin': '*' } }) : r.continue(); });
+  await p.route(/a\.espncdn\.com.*\/(mem|gs)\.png/i, (r) => { const n = `${/(mem|gs)\.png/i.exec(r.request().url())[1].toLowerCase()}.png`, f = [path.join(art, n), path.join(process.env.FACES || art, n)].find((x) => fs.existsSync(x)); return f ? r.fulfill({ path: f, headers: { 'access-control-allow-origin': '*' } }) : r.continue(); });
+  const faces = process.env.FACES;   // (a folder of player photos by number, where ESPN can't be reached)
+  if (faces) await p.route(/headshots|combiner/, (r) => { const f = path.join(faces, `${/(\d+)\.png/.exec(r.request().url())?.[1]}.png`); return fs.existsSync(f) ? r.fulfill({ path: f, headers: { 'access-control-allow-origin': '*' } }) : r.fallback(); });
   await p.addInitScript({ path: path.join(__dirname, 'stub.js') });
   await p.addInitScript((H) => {
     window.TUNER_TEST = 1;
@@ -95,10 +97,22 @@ const check = (name, ok, detail = '') => { if (!ok) bad++; console.log(`${ok ? '
   check('the ads: quiet, and the game beside the stats', s, await st());
   await p.mouse.move(2, 2); await until(async () => !(await st()).ui, 6000); await p.waitForTimeout(500); await shot('break');
   s = await st();
-  check('it says what this is and how to go back', /until the game is back.*full picture and sound/i.test(s.note), s);
+  check('it says what this is and how to go back', /full picture and sound.*the game comes back by itself/i.test(s.note), s);
   check('his own volume isn\'t touched', s.volume === 0, s.volume);
   await p.mouse.move(500, 300); await p.waitForTimeout(500); await shot('break-controls');
   check('with the controls up there is a button back to the game', (await st()).back, await st());
+  await p.click('[data-act="gall"]'); await p.waitForTimeout(400); await shot('break-all');
+  check('the full box score is a click away, and the top players a click back', await ev(() => !!document.querySelector('.pv-dock [data-gtab="plays"]') && !document.querySelector('.bk')));
+  await p.click('[data-act="gall"]'); check('and back', await ev(() => !!document.querySelector('.bk')));
+  if (process.env.ODD) {   // (the panel's odd games, drawn from the same game with parts changed)
+    const odd = { overtime: 'g.score = ["128", "131"]; g.clock = "OT 2:09";', notable: 'g.box = null; g.plays = []; g.teamStats = [];', nophoto: 'for (const k of ["away", "home"]) g.box[k].faces = {};', names: 'g.away.name = "Trail Blazers"; g.home.name = "Timberwolves"; g.score = ["118", "121"]; g.box.away.rows[0][0] = "S. Gilgeous-Alexander"; g.box.away.rows[0][1 + g.box.away.cols.indexOf("PF")] = "5"; g.box.home.faces = {};', hidden: 'g.hidden = true;' };
+    for (const [n, code] of Object.entries(odd)) {
+      await ev(async ([c]) => { const m = await import('/desktop/player.js'), g = structuredClone(m.testGame()); new Function('g', c)(g); document.querySelector('.pv-dock').innerHTML = m.panelHtml(g); }, [code]).catch((e) => check(`odd: ${n}`, false, e.message.slice(0, 200)));
+      await shot(`odd-${n}`);
+      check(`odd game "${n}": nothing sticks out of the panel`, await ev(() => { const d = document.querySelector('.pv-dock'); return d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight + 1; }), await ev(() => { const d = document.querySelector('.pv-dock'); return [d.scrollWidth, d.clientWidth, d.scrollHeight, d.clientHeight]; }));
+    }
+  }
+  if (process.env.LOOK) { console.log(errs, bad); process.exit(0); }   // (only the pictures)
   await air('game');
   check('the game is back: full size, full sound, within 2 seconds', await isBack(2000), await st());
   await p.waitForTimeout(400); await shot('back');

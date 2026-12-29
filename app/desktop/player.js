@@ -760,7 +760,7 @@ function hintLine() {
     replay: 'Space Pause · ← → 1 min · End Back to live · G Game panel · ? All shortcuts',
   };
   // one line: what is said on the buttons too goes first
-  if (breaks.active()) return `<div class="pv-hint say">${adsWord()} until the game is back</div>`;
+  if (breaks.active()) return '';   // (the way back is there: breakHtml)
   const keep = H[k].split(' · '), room = (floatRoot('main').querySelector('.pv-bottom')?.offsetWidth || innerWidth - 96) / 7;
   for (const x of [/^F /, /^P /, /^↑/, /^C /]) if (keep.join(' · ').length > room) { const i = keep.findIndex((s) => x.test(s)); if (i > 0) keep.splice(i, 1); }
   return `<div class="pv-hint">${esc(keep.join(' · ').replace('Space Pause', M?.pause ? 'Space Play' : 'Space Pause'))}</div>`;
@@ -783,7 +783,6 @@ function buttonsHtml() {
     if (v.live && P.R.live) acts.push(`<button class="pv-act" data-act="tolive"><span class="a-live compact">Live</span>Back to live</button>`);
   } else if (live && P.game?.kept && P.game?.started) acts.push(`<button class="pv-act" data-act="tipoff">${ic('tipoff')}From tip-off</button>`);
   if (film() && paused) acts.push(who.button());
-  if (breaks.active()) acts.unshift(`<button class="pv-act on" data-act="breakback">Full picture and sound<span class="k">G</span></button>`);
   if (hasNext()) acts.push(`<button class="pv-act" data-act="next" data-tip="${esc(tip('Next episode', 'p-next'))}">Next episode ${ic('chevR')}</button>`);
   if (P.mode === 'vod' && !P.R && P.entries.length > 1) acts.push(`<button class="pv-act" data-act="eps" data-tip="${esc(tip('Episodes', 'p-eps'))}">${ic('list')}Episodes</button>`);
   const quiet = !layout.docked && breaks.canQuiet();
@@ -853,29 +852,25 @@ function upnextHtml() {
   return `<div class="pv-upnext${counts && Date.now() - u.at < 400 ? ' new' : ''}${paused ? ' held' : ''}">${disc}<div class="col"><b>${upTitle()}</b>${name ? `<small>${esc(name)}</small>` : ''}</div>${P.wantNext ? '' : '<button class="pill noicon" data-act="upnow">Play now<span class="k">Enter</span></button>'}${no}</div>`;
 }
 // what a break says, under the picture: why it's quiet, the run since the last stop, and the way back
-const underPicture = () => { const st = stageRect(), band = pv().querySelector('.pv-band')?.getBoundingClientRect(); return st && band && layout.docked ? band.bottom - st.y - st.h : 0; };
 // who led and by how much, tip-off to now: the away team above the line, the home team below, the quarters marked
 function leadSvg({ pts, end, away, home }) {
-  const top = Math.max(away, 4) + 1, h = top + Math.max(home, 4) + 1, x = (t) => Math.round((t / (end || 1)) * 1000), y = (d) => Math.round(((top - d) / h) * 100);
+  const more = (Math.max(away, 4) + Math.max(home, 4)) * 0.24, top = Math.max(away, 4) + (away ? more : 1), h = top + Math.max(home, 4) + (home ? more : 1), x = (t) => Math.round((t / (end || 1)) * 1000), y = (d) => Math.round(((top - d) / h) * 100);
   const area = (f) => `M0 ${y(0)}${pts.map(([t, d], i) => `H${x(t)}V${y(f(d))}${i === pts.length - 1 ? 'H1000' : ''}`).join('')}V${y(0)}Z`;
   const marks = [], names = []; for (let n = 0; n < 12; n++) { const t = n < 5 ? n * 720 : 2880 + (n - 4) * 300; if (t >= end - 30) break; if (n) marks.push(`<path class="q" d="M${x(t)} 0V100"/>`); if (end - t > 120) names.push(`<small style="left:${x(t) / 10}%">${n < 4 ? `Q${n + 1}` : n < 5 ? 'OT' : `${n - 3}OT`}</small>`); }
-  return `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${marks.join('')}<path class="x" d="${area((d) => Math.max(0, d))}"/><path class="y" d="${area((d) => Math.min(0, d))}"/><path class="o" d="M0 ${y(0)}H1000"/></svg>${names.join('')}`;
+  return `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${marks.join('')}<path class="x" d="${area((d) => Math.max(0, d))}"/><path class="y" d="${area((d) => Math.min(0, d))}"/><path class="o" d="M0 ${y(0)}H1000"/></svg>${[[away, 'x'], [-home, 'y']].filter(([d]) => d).map(([d, c]) => { const i = pts.findIndex(([, v]) => v === d), to = pts[i + 1]?.[0] ?? end, at = Math.min(97, Math.max(3, (pts[i][0] + to) / 2 / (end || 1) * 100)); return `<b class="${c}" style="left:${at.toFixed(1)}%;top:calc((100% - 28px) * ${y(d) / 100})">${Math.abs(d)}</b>`; }).join('')}${names.join('')}`;
 }
-const adsWord = () => (breakMode() === 'silent' ? 'The ads are silent' : 'The ads are quiet');
 const lead0 = (b) => b.lead?.pts[b.lead.pts.length - 1][1] || 0;
 function breakHtml() {
   const b = breaks.about();
   if (!b || layout.mini) return '';
   const g = P.game, shown = g && !g.hidden, run = shown ? runText(b.run, g.away.name, g.home.name) : '', tell = shown ? tellApart(g) : {};
   const title = `<b>${esc(b.name)}</b>`;
-  // all of it fits above the controls; the graph, the last but one, has what is over, and more while they're away
-  const free = underPicture() - 162, low = free < 370, tall = free - (low ? 158 : 244), by = lead0(b);
   const [, who, since] = /^(.*?\d–\d+) (.*)$/.exec(run) || [];
-  const lead = shown && b.lead, A = shown && esc(g.away.abbr), Z = shown && esc(g.home.abbr);
-  return `<div class="pv-break${low ? ' low' : ''}"${shown ? ` style="--x:${tell[g.away.abbr]};--y:${tell[g.home.abbr]}"` : ''}>${title}${run ? `<div class="rn"><small>${esc(since[0].toUpperCase() + since.slice(1))}</small>${esc(who)}</div>${b.who?.length ? `<em>${b.who.map((w) => `<s class="w" style="--te:${tell[w.team] || 'transparent'}">${esc(w.name)} <u>${w.points} pts</u></s>`).join('')}</em>` : ''}` : ''}
-    ${lead ? `<div class="ld"><h4>${by ? `<span>The lead <u>${by > 0 ? A : Z} by ${Math.abs(by)}</u></span>` : '<span>The lead <u>level</u></span>'}<span>Biggest: <u>${A} ${lead.away}</u> <u>${Z} ${lead.home}</u></span></h4><div class="gr${tall < 52 ? ' thin' : ''}" style="--g:${Math.max(36, Math.min(170, tall))}px;--r:${Math.max(70, Math.min(170, tall) + 100)}px">${leadSvg(lead)}</div></div>` : ''}</div>
-    <div class="pv-break1">${title}${run ? `<span>${esc(run)}</span>` : ''}</div>
-    <div class="pv-breakway"><p>${adsWord()} until the game is back</p><kbd>G</kbd><b>Full picture and sound</b></div>`;
+  const list = shown ? basketsOf(g).slice(0, 8) : [];
+  // (as many baskets as fit above the way back, which is one button in one place)
+  return `<div class="pv-break"><div class="hd">${title}${run ? `<div class="rn"><small>${esc(since[0].toUpperCase() + since.slice(1))}</small>${esc(who)}</div>` : ''}</div>
+    ${list.length ? `<h3>Latest baskets</h3><div class="bk-last">${list.map((p) => `<div><span class="c">${esc(p.clock)}</span><b>${esc(p.score)}</b><span class="t" style="--te:${tell[p.team] || 'transparent'}">${basket(p.n > 1 ? `${p.ft} makes ${p.n} free throws` : p.text)}</span></div>`).join('')}</div>` : ''}</div>
+    <div class="pv-breakway"><button class="pv-act on" data-act="breakback">Full picture and sound<span class="k">G</span></button><p>The game comes back by itself</p></div>`;
 }
 let lastHtml = '';
 // (Up next is the layer's own, not the controls': it shows while they are hidden, and stays where it is when they come)
@@ -910,10 +905,10 @@ function placeLayer() {
   const h = layout.docked && band ? band.bottom - st.y : st.h;
   Object.assign(l.style, { left: `${st.x}px`, top: `${st.y}px`, width: `${st.w}px`, height: `${h}px` });
   l.style.setProperty('--ph', `${st.h}px`);
-  // what a break says fits above the controls; else a line of it, and the rest only while they're away (mid)
-  const band0 = h - st.h, room = band0 >= 320, mid = !room && band0 >= 236, tall = band0 - 248;
-  l.classList.toggle('mid', mid); l.classList.toggle('nogr', mid && tall < 40); l.style.setProperty('--gm', `${tall + 18}px`);
-  l.style.setProperty('--bk', room ? 'visible' : 'hidden'); l.style.setProperty('--bk1', room ? 'hidden' : 'visible');
+  // what a break says, under the picture: what fits above the way back (80). The controls stand on the picture, so nothing here moves
+  const under = h - st.h, big = innerHeight >= 1000;
+  l.style.setProperty('--bh', `${under}px`);
+  for (const [c, on] of [['one', under < 300], ['low', !big && under < 400]]) l.classList.toggle(c, on);
 }
 function drawTrack() {
   const l = floatRoot('main').querySelector('.pv-layer');
@@ -1426,6 +1421,7 @@ const BREAK_COLS = ['PTS', 'REB', 'AST', 'FG', '3PT', 'PF'], BREAK_COLS2 = ['PTS
 let dockTab = 'box', dockTeam = 'away';
 export function panelHtml(g, { tab = dockTab, team = dockTeam, header = true } = {}) {
   if (!g) return '<div class="gp-empty">No game data yet</div>';
+  if (header && breaks.active() && !breakAll && !g.hidden) return breakPanel(g);
   const brk = header && breaks.active(), both = brk && innerWidth >= 1320, tell = brk ? tellApart(g) : null;   // (a break: the numbers a fan looks for, no substitutions)
   const crest = (t) => `<span class="gp-crest" style="--te:${tell?.[t.abbr] || t.a || 'transparent'}">${crestImg({ abbr: t.abbr, logo: window.NBA?.logoFor?.(t.abbr) }, 44)}</span>`;
   const plate = g.hidden ? `<div class="gp-plate">${crest(g.away)}<div class="mid"><b class="hid">${ic('eyeOff')}Score hidden</b><small>${esc(g.started === false ? g.clock : 'The box score comes after the final buzzer')}</small></div>${crest(g.home)}</div>`
@@ -1436,12 +1432,10 @@ export function panelHtml(g, { tab = dockTab, team = dockTeam, header = true } =
   const latest = () => { const l = brk ? (g.plays || []).filter((p) => p.scoring) : g.plays || []; return l.length ? `<div class="gp-h">Latest ${brk ? 'baskets' : 'plays'}</div><div class="gp-latest">${playsHtml(l.slice(0, brk ? 5 : 8), tell)}</div>` : ''; };
   // (in a break: the top scorer stands out, the bench is set apart, a 0 steps back)
   const top = (b) => { const i = b.cols.indexOf('PTS') + 1; return i ? Math.max(...b.rows.map((r) => +r[i] || 0)) : 0; };
-  // in a break the five starters and the two who have played most off the bench, the rest a click away
-  const some = (b) => { if (!brk || breakAll || !b?.rows || b.rows.length < 11 || b.starters !== 5) return b; const m = b.cols.indexOf('MIN') + 1, sub = b.rows.slice(5).sort((x, y) => (parseInt(y[m], 10) || 0) - (parseInt(x[m], 10) || 0)).slice(0, 2); return { ...b, of: b === g.box.home ? 'home' : 'away', rows: b.rows.filter((x, i) => i < 5 || sub.includes(x)) }; };
-  const more = () => (brk && ['away', 'home'].some((k) => some(g.box?.[k]) !== g.box?.[k] || (breakAll && g.box?.[k]?.rows.length > 10)) ? `<button class="ghost sm gp-all" data-act="gall">${breakAll ? 'Fewer players' : 'All players'}</button>` : '');
+  const some = (b) => b, more = () => (brk ? '<button class="ghost sm gp-all" data-act="gall">Top players</button>' : '');
   const table = (b, at) => (b?.rows?.length ? `<table class="gp-box"${brk ? ` style="--p:${tell[g[b === g.box.home || b.of === 'home' ? 'home' : 'away'].abbr]}"` : ''}><thead><tr><th>Player</th>${at.map((i) => `<th>${esc(b.cols[i])}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r, n) => `<tr${brk ? ` class="${n >= b.starters ? 'sub ' : ''}${n === b.starters ? 'bench ' : ''}${top(b) && +r[b.cols.indexOf('PTS') + 1] === top(b) ? 'top' : ''}"` : ''}><td>${esc(r[0])}</td>${at.map((i) => `<td${brk ? ` class="${b.cols[i] === 'PTS' ? 'b' : ''}${ZERO.test(r[i + 1]) ? ' z' : ''}"` : ''}>${brk && b.cols[i] === 'PTS' ? `<span>${esc(r[i + 1])}</span>` : esc(r[i + 1])}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<div class="gp-note">${g.loading ? 'Loading the box score…' : 'No box score yet'}</div>`);
   const pick = (b, cols) => (b ? cols.map((c) => b.cols.indexOf(c)).filter((i) => i >= 0) : []);
-  if (tab === 'box' && both && !g.hidden) body = `<div class="gp-both">${['away', 'home'].map((k) => `<div><div class="gp-h" style="--te:${tell[g[k].abbr]}">${esc(g[k].name)}</div>${table(some(g.box?.[k]), pick(g.box?.[k], innerWidth < 1580 ? BREAK_COLS2 : breakAll ? ['MIN', ...BREAK_COLS, '+/-'] : BREAK_COLS))}</div>`).join('')}</div>${latest()}`;
+  if (tab === 'box' && both && !g.hidden) body = `<div class="gp-both">${['away', 'home'].map((k) => `<div><div class="gp-h" style="--te:${tell[g[k].abbr]}">${esc(g[k].name)}</div>${table(some(g.box?.[k]), pick(g.box?.[k], innerWidth < 1580 ? BREAK_COLS2 : ['MIN', ...BREAK_COLS, '+/-']))}</div>`).join('')}</div>${latest()}`;
   else if (tab === 'box') {
     if (g.hidden) body = '<div class="gp-note">The box score comes after the final buzzer · Reveal is in ⋯</div>';
     else {
@@ -1455,6 +1449,47 @@ export function panelHtml(g, { tab = dockTab, team = dockTeam, header = true } =
     body = v ? v.chapters.map((c) => `<button class="gp-row${v.cur === c ? ' on' : ''}" data-chap="${c.at}"><b>${esc(c.key === 'tip' ? 'Tip-off' : c.label)}</b><span>${fmtTime(c.at / 1000)}</span></button>`).join('') || '<div class="gp-note">The chapters come as ESPN sends the plays</div>' : `<div class="gp-note">${g.kept ? 'From tip-off has the chapters: ' : ''}Quarters are a replay's chapters. ${g.kept ? '<button class="ghost sm" data-act="tipoff">Watch from tip-off</button>' : ''}</div>`;
   } else body = (g.feeds || []).length ? g.feeds.map((f, i) => `<button class="gp-row" data-feed="${esc(f.id)}"><b>${esc(cleanCh(f.name))}</b><span>${esc(f.label)}${i === 0 ? ' · best' : ''}</span></button>`).join('') : '<div class="gp-note">No other channel carries this game</div>';
   return `${header ? `<div class="gp-head"><b>${brk ? `${esc(g.away.name)} at ${esc(g.home.name)}` : 'Game panel'}</b>${brk ? '' : '<span class="k">G</span>'}<span class="sp"></span><button class="ib" data-act="gmore" aria-label="More">${ic('more')}</button><button class="ib" data-act="gclose" aria-label="${brk ? 'Full picture and sound' : 'Hide the panel'}" data-tip="${brk ? 'Full picture and sound' : 'Hide the panel'} · G">${ic('close')}</button></div>` : ''}${plate}<div class="chips gp-tabs">${tabs}${tab === 'box' && !g.hidden ? more() : ''}</div><div class="gp-body">${body}</div>`;
+}
+// In a break: the score, each team's top scorer and the next few, the last baskets. Everything else is behind one button.
+// (free throws of one trip to the line are one line; newest first, so the score is the first one's)
+function basketsOf(g) {
+  const last = [];
+  for (const p of (g.plays || []).filter((x) => x.scoring)) {
+    const ft = /^(.+?) makes free throw/.exec(p.text || '')?.[1], l = last[last.length - 1];
+    if (ft && l?.ft === ft && l.clock === p.clock) l.n++; else last.push({ ...p, ft, n: 1 });
+  }
+  return last;
+}
+function breakPanel(g) {
+  const tell = tellApart(g), wide = innerWidth >= 1260, room = innerHeight - 40;
+  const [per, time] = /^(\S+) (\d.*)$/.exec(breaks.about()?.clock || g.clock || '')?.slice(1) || [breaks.about()?.clock || g.clock || '', ''];
+  const crest = (t) => crestImg({ abbr: t.abbr, logo: window.NBA?.logoFor?.(t.abbr) || t.logo }, 72);
+  const big = room >= 960, rows = Math.max(3, Math.min(room >= 850 ? 5 : 4, Math.floor((room - (big ? 640 : 480)) / (big ? 52 : 38))));
+  const left = (k) => { const o = (x) => (g.teamStats || []).find((t) => t.key === x)?.[k]; return [[o('timeoutsLeft'), 'timeout', 's left'], [o('teamFouls'), 'team foul', 's']].filter(([n]) => n != null && n !== '').map(([n, w, more]) => `<small>${esc(n)} ${w}${+n === 1 ? more.replace(/^s/, '') : more}</small>`).join(''); };
+  const side = (k) => `<span class="sd ${k}"><span class="c">${crest(g[k])}</span>${wide ? `<span class="nm"><strong>${esc(g[k].name)}</strong>${left(k)}</span>` : ''}</span>`;
+  const team = (k) => {
+    const b = g.box?.[k], t = g[k], at = (c) => (b?.cols || []).indexOf(c) + 1, v = (r, c) => (at(c) ? r[at(c)] : ''), num = (r, c) => parseInt(v(r, c), 10) || 0;
+    if (!b?.rows?.length) return `<div class="bk-t"><div class="gp-note">${g.loading ? 'Loading the box score…' : 'No box score yet'}</div></div>`;
+    const list = b.rows.slice().sort((x, y) => num(y, 'PTS') - num(x, 'PTS') || num(y, 'REB') + num(y, 'AST') - num(x, 'REB') - num(x, 'AST')), top = list[0], f = b.faces?.[top[0]];
+    const fouls = (r) => (num(r, 'PF') >= 4 ? `<i>${num(r, 'PF')} fouls</i>` : '');
+    return `<div class="bk-t" style="--te:${tell[t.abbr]};--p:${t.p};--e:${t.panel || t.p}">
+      <div class="bk-hero"><span class="ph">${f?.photo ? `<img src="${esc(f.photo)}" alt="" onerror="this.parentNode.classList.add('no')">` : ''}<span class="cr">${crest(t)}</span></span>
+        <span class="tx"><small>${wide ? 'Top scorer' : `${esc(t.name)} top scorer`}</small><b>${esc(f?.name || top[0])}</b><span>${[[v(top, 'FG').replace('-', '/'), 'shots'], num(top, 'REB') > num(top, 'AST') ? [v(top, 'REB'), 'reb'] : [v(top, 'AST'), 'ast']].filter(([x]) => x).map(([x, l]) => `<span><u>${esc(x)}</u> ${l}</span>`).join('')}</span></span><span class="n">${num(top, 'PTS')}<small>points</small></span></div>
+      ${wide ? `<table><thead><tr><th>Next scorers</th>${['PTS', 'REB', 'AST', 'FG'].filter(at).map((c) => `<th>${c === 'FG' ? 'SHOTS' : c}</th>`).join('')}</tr></thead><tbody>${list.slice(1, 1 + rows).map((r) => `<tr><td><div><span>${esc(r[0])}</span>${fouls(r)}</div></td>${['PTS', 'REB', 'AST', 'FG'].filter(at).map((c) => `<td>${esc(c === 'FG' ? v(r, c).replace('-', '/') : v(r, c))}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}</div>`;
+  };
+  const L = breaks.about()?.lead, by = L ? lead0({ lead: L }) : 0;
+  return `<div class="bk${wide ? ' both' : ''}" style="--x:${tell[g.away.abbr]};--y:${tell[g.home.abbr]}">
+    <div class="bk-score">${side('away')}<b>${esc(g.score?.[0] ?? '–')}</b><div class="bk-ck"><small>${esc(per)}</small>${time ? `<strong>${esc(time)}</strong>` : ''}</div><b>${esc(g.score?.[1] ?? '–')}</b>${side('home')}</div>${wide ? '' : counts(g)}
+    <div class="bk-two">${g.box?.away?.rows?.length || g.box?.home?.rows?.length ? team('away') + team('home') : `<div class="gp-note">${g.loading ? 'Loading the box score…' : 'No box score yet'}</div>`}</div>
+    ${L ? `<div class="ld"><h3>The lead${by ? ` <u class="${by > 0 ? 'x' : 'y'}">${esc(g[by > 0 ? 'away' : 'home'].name)} by ${Math.abs(by)}</u>` : ' <u>Level</u>'}</h3><div class="gr">${leadSvg(L)}</div></div>` : ''}
+    <div class="bk-foot"><button class="ghost sm" data-act="gall">Full box score and plays</button></div></div>`;
+}
+// "Ty Jerome makes 15-foot two point shot (Al assists)": the name, and how in a few words
+function basket(text) {
+  const m = /^(.+?) makes (.*?)(?: \(.*)?$/.exec(text || '');
+  if (!m) return esc(text || '');
+  const how = m[2].replace(/three point (jumper|jump shot|shot)|three pointer/i, '3-pointer').replace(/two point (shot|jumper)/i, '$1').replace(/ jump shot/i, ' jumper').replace(/ floating jumper/i, ' floater').replace(/fade ?away (jumper|shot)/i, 'fadeaway').replace(/^free throw.*/i, 'free throw').replace(/^(driving|running|cutting|alley oop|putback) /i, '').replace(/ (driving|running|cutting) /i, ' ');
+  return `<strong>${esc(m[1])}</strong> ${esc(how)}`;
 }
 // (under each team's score in a break: what it has left)
 function counts(g) {
@@ -1472,6 +1507,7 @@ function tellApart(g) {
   return { [g.away.abbr]: up(x), [g.home.abbr]: up(y) };
 }
 const playsHtml = (list, tell = null) => list.map((p) => `<div class="gp-play${p.scoring ? ' sc' : ''}"><span class="c">${esc(p.clock)}</span>${tell ? `<span class="tm"${tell[p.team] ? ` style="--te:${tell[p.team]}"` : ''}>${esc(p.team)}</span>` : ''}<span class="t">${p.scoring && !tell ? '<i></i>' : ''}${esc(p.text.replace(/ (Full|Short) timeout$/i, ' timeout'))}${tell && p.score ? ` <b>${esc(p.score)}</b>` : ''}</span>${p.score && !tell ? `<b>${esc(p.score)}</b>` : ''}</div>`).join('') || '<div class="gp-note">No plays yet</div>';
+export const testGame = () => gameView();
 function gameView() {
   if (P?.game) return P.game;
   const g = P?.R?.gameId ? gameById(P.R.gameId) : null;
