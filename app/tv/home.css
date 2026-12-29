@@ -56,12 +56,13 @@
 .hf[data-mode="rows"] .hf-field .shade{background:linear-gradient(90deg,var(--a-bg-0) 0,rgba(21,19,29,.94) 50%,rgba(21,19,29,.7) 70%,rgba(21,19,29,.4))}
 .hf-crest{top:100px;width:152px}
 /* (crest, name and record each sit on the leaning panel's middle at their own height) */
-.hf-crest .disc{display:grid;place-items:center;width:132px;height:132px;margin:0 auto;transform:translateX(18px);border-radius:50%;background:#15131D;background:color-mix(in srgb,var(--c) 26%,#15131D)}
+.hf-crest .disc{display:grid;place-items:center;width:132px;height:132px;margin:0 auto;transform:translateX(18px);border-radius:50%;background:#15131D;background:color-mix(in srgb,var(--c) 36%,#15131D)}
 .hf-crest .disc .team{width:104px;height:104px;background:none;border:0}
 .hf-crest .disc .team img{width:100%;height:100%}
 .hf-crest .n{margin-top:10px;text-align:center;white-space:nowrap}
 .hf-crest .n b{display:block;font:700 20px/26px var(--a-font-display);color:var(--a-text-1)}
-.hf-crest .n span{display:block;font:500 14px/18px var(--a-font-text);color:var(--a-text-1);margin-top:1px;transform:translateX(-4px)}
+.hf-crest .n small{display:block;font:500 14px/17px var(--a-font-text)}
+.hf-crest .n span{display:block;font:650 17px/20px var(--a-font-text);color:var(--a-text-1);margin-top:1px;transform:translateX(-4px)}
 /* one plate, centred on the line between the teams (x 705 at this height): TIP-OFF 01:00, ON NOW Score hidden */
 .hf-score{left:545px;width:320px;top:326px;height:56px;display:flex;align-items:center;justify-content:center}
 .hf-score .chip{display:flex;align-items:center;gap:12px;height:56px;padding:0 22px;box-sizing:border-box;transform:skewX(-12deg);background:var(--kb);box-shadow:inset 5px 0 0 var(--kl),inset 0 0 0 1px rgba(243,239,230,.22);border-radius:6px}
@@ -138,7 +139,7 @@ html.rep .hf-mq,html.rep .hf-rw,html.rep .hf-stack,html.rep .hf-track,html.rep .
 .hf-peek .rt{font:700 18px/22px var(--a-font-display);color:var(--a-text-2)}
 .hf-peek .rt span{font:500 14px/18px var(--a-font-text);color:var(--a-text-3)}
 .hf-peek .rt .pk{margin-left:auto;display:inline-flex;align-items:center}
-.hf-peek .cards{display:flex;gap:24px;margin-top:6px}
+.hf-peek .cards{display:flex;gap:24px;margin-top:9px}
 .hf-peek .cards span{position:relative;flex:none;height:74px;border-radius:12px 12px 0 0;overflow:hidden;background:var(--a-surface-1);box-shadow:0 0 0 1px var(--a-border)}
 .hf-peek .pw img,.hf-peek .cards i{position:absolute;left:0;top:0;width:100%;height:111px;object-fit:cover;display:block}
 /* (the name inside the safe area, y 513, on a shade of its own) */

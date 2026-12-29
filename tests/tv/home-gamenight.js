@@ -25,7 +25,7 @@ module.exports = async (ctx) => {
   const field = await ev(() => document.querySelector('[data-screen="home"] .hf-field.vis')?.innerText.replace(/\s+/g, ' ') || '');
   console.log('field:', field);
   check('the picture is the two teams: ON NOW, Score hidden', /ON NOW/.test(field) && /Score hidden/.test(field), field);
-  check('the records under the crests "as of tip-off"', /Grizzlies \d+-\d+ · as of tip-off/.test(field));
+  check('the records under the crests "as of tip-off"', /Grizzlies \d+-\d+ as of tip-off/.test(field));
   check('the lit line is the Sharp plate', await ev(() => document.querySelector('[data-screen="home"] .hf-e.on').classList.contains('sharp')));
   const txt = await screenText(p);
   const s = spoilers(txt);

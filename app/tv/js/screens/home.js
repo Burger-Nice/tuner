@@ -233,6 +233,7 @@ function lineView(l) {
     const f = l.f, n = f.next, m = f.meta;
     v.name = f.name;
     v.facts = l.kind === 'new' ? ['New episodes', `S${n.season} · E${n.episode}`, { html: `<span class="count">${f.count} new</span>`, badge: true }] : ['Short', `S${n.season} · E${n.episode}`, m?.runtime ? `${m.runtime} min` : ''];
+    if (l.kind === 'new') v.brief = v.facts.slice(1);
     v.ey = l.kind === 'new' ? 'New episodes' : 'Something short'; v.logo = m?.logo || ''; v.big = f.name;
     v.meta = [`S${n.season} · E${n.episode}`, n.name, m?.runtime ? `${m.runtime} min` : '', m?.runtime ? `Ends ${endsAt(m.runtime)}` : ''].filter(Boolean);
     v.line = n.overview || m?.description || '';
@@ -306,7 +307,7 @@ function lineView(l) {
     v.verb = 'Set up'; v.play = false; v.right = ''; v.hold = ''; v.picture = null;
     return v;
   }
-  v.name = 'Pick what you like'; v.facts = ['3 genres start your rows']; v.ey = 'Your rows'; v.big = 'Pick what you like';
+  v.name = 'Pick what you like'; v.facts = ['3 genres start your rows']; v.brief = ['Choose 3 genres']; v.ey = 'Your rows'; v.big = 'Pick what you like';
   v.meta = ['Three genres you like start your rows']; v.line = R.picked().length ? `You picked ${R.picked().join(', ')}` : 'Comedy, anime, crime, sci-fi…';
   v.verb = 'Open'; v.play = false; v.right = ''; v.hold = '';
   v.picture = null;
@@ -314,11 +315,13 @@ function lineView(l) {
 }
 // The 42 px line: the name and its facts inside 470 px (a long name shortens first, then the facts go from the end:
 // the badge, then the fact, then the reason)
-function compactHtml(v) {
+function compactHtml(v, j) {
   let fs = v.facts.filter(Boolean);
-  const room = lines.some((l) => l.kind === 'game') ? 416 : 470 - 32;   // (on a game day the lines keep clear of the leaning panels)
+  // (under the lit game the lines stop 16 px short of the leaning panel, at their own height)
+  const lead = lines[0]?.kind === 'game' && j > 0, room = lead ? 576 - 0.2126 * (LINE_Y + j * SLOT + OPEN + 38) - 16 - 72 : 470 - 32;
   const w = () => width(v.name, NAME_F) + 12 + width(fs.map((x) => (typeof x === 'string' ? x : '3 new')).join(' · '), FACT_F) + fs.length * 4;
   if (w() > room) v = { ...v, name: R.shortName(v.name) };   // (Always Sunny, not It's Always Sunny in Philadelphia)
+  if (lead && w() > room && v.brief) fs = v.brief;   // (what matters most, said shorter: '3 new' without 'New episodes')
   while (fs.length > 1 && w() > room) fs = fs.slice(0, -1);
   return `<div class="t${v.plus ? ' plus' : ''}"><span class="nm">${v.plus ? ic('plus') : ''}${esc(v.name)}</span><small>${fs.map((x) => (typeof x === 'string' ? `<span>${esc(x)}</span>` : x.html)).join(D).replace(`${D}<span class="count">`, '<span class="count">')}</small></div>`;
 }
@@ -345,7 +348,7 @@ function drawLineup(keepKey) {
   lines.forEach((l, j) => (l.v = views[j]));
   // (only the lit line's card is in the page: the others' are kept as text and swapped in on a press, SPEC 9)
   cards = views.map(cardHtml);
-  const html = views.map((v, j) => `<div class="hf-e fx${v.sharp ? ' sharp' : ''}" tabindex="-1" data-key="${lineKey(lines[j])}" data-li="${j}"${v.row ? ` data-row-kind="${v.row}"` : ''} data-hold>${compactHtml(v)}<div class="cd"></div></div>`).join('');
+  const html = views.map((v, j) => `<div class="hf-e fx${v.sharp ? ' sharp' : ''}" tabindex="-1" data-key="${lineKey(lines[j])}" data-li="${j}"${v.row ? ` data-row-kind="${v.row}"` : ''} data-hold>${compactHtml(v, j)}<div class="cd"></div></div>`).join('');
   setHtml(mq.querySelector('.hf-lineup'), html);
   if (!touched && document.activeElement?.closest?.('.hf-lineup')) { const n = mq.querySelector('.hf-e[data-li="0"]'); if (n && n !== document.activeElement) focus(n); }
   placeLines();
@@ -369,6 +372,7 @@ function placeLines() {
 }
 function barPill() { setBar({ live: liveShown(myGame()) }); }   // (the game's own card says it another way: one LIVE on the screen)
 // The first browsing row peeks at the bottom of the Marquee (its title, reason, P− and the tops of its cards)
+const why = (r) => String(r.reason || '').replace(/ · \d+ at (\d\d:\d\d) · 0 later · none started$/, ' · all at $1');   // (no zero counts)
 function drawPeek() {
   const r0 = rows[0];
   const n = rows.length;
@@ -381,7 +385,7 @@ function drawPeek() {
   };
   const card = (x) => (r0.type === 'poster' ? `<span class="pp">${x.poster ? `<img src="${esc(posterUrl(x.poster))}" alt="" decoding="async">` : ''}</span>`
     : r0.type === 'game' ? `<span class="pg"><i style="background:${twoTeams(x)}"></i><b>${esc(gameShort(x))}</b></span>` : `<span class="pw">${wide(x)}</span>`);
-  setHtml(mq.querySelector('.hf-peek'), `<div class="rt">${esc(r0.name)}<span>${esc(r0.reason || '')}</span><span class="pk">${K.pm}Browse · ${n} row${n === 1 ? '' : 's'}</span></div><div class="cards ${r0.type}">${items.map(card).join('')}</div>`);
+  setHtml(mq.querySelector('.hf-peek'), `<div class="rt">${esc(r0.name)}<span>${esc(why(r0))}</span><span class="pk">${K.pm}Browse · ${n} row${n === 1 ? '' : 's'}</span></div><div class="cards ${r0.type}">${items.map(card).join('')}</div>`);
 }
 // The first evening without a TMDB key: one line under the lineup (SPEC 6a)
 function drawNote() {
@@ -407,8 +411,9 @@ function fieldHtml(g, quiet) {
   const clash = Math.min(Math.abs(ha - hh), 360 - Math.abs(ha - hh)) < 28 && Math.abs(la - lh) < 0.15;   // (near the same colour: the line between them already keeps a pale and a navy blue apart)
   const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), near = (x, y) => rgb(x).every((v, i) => Math.abs(v - rgb(y)[i]) < 40);
   const one = near(a.a, h.a);   // (two near-identical golds: one line)
-  let kv = clockVars(g); const kb = (kv.match(/--kb:\s*(#[0-9a-f]{6})/i) || [])[1];
-  if (kb && (near(kb, a.p) || near(kb, h.p))) kv = kv.replace(kb, '#14121C');   // (a red plate on a red panel was only its outline)
+  // the plate is near-black over any two teams (a red one on a red panel was only its outline), with the team's own line and numbers
+  const seen = (k) => { const c = (clockVars(g).match(new RegExp(`--${k}:(#[0-9a-f]{6})`, 'i')) || [])[1]; return c && Math.max(...rgb(c)) > 150 ? c : '#F3EFE6'; };
+  const kv = `--kb:#14121C;--kl:${seen('kl')};--kn:${seen('kn')}`;
   const sv = show(g), hid = sv.hidden || (shielded(g) && behindReplay(g)), row = heroRow(g);
   const live = g.state === 'in' || heldLive(g);
   let chip, plate;   // (plate: the few words beside it; none: the score itself, each number under its own team, the clock on the line between them)
@@ -418,7 +423,7 @@ function fieldHtml(g, quiet) {
   else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = null; }
   else if (hid) { chip = highlightsLead(g) ? 'ENDED' : 'REPLAY'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else { chip = 'FINAL'; plate = null; }
-  const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g))}</span></div></div>`;
+  const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g)).replace(/ · (.*)$/, '<small>$1</small>')}</span></div></div>`;
   return `<div class="away" style="--c:${a.p};--e:${a.a}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : h.p}"></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
     <div class="shade"></div>${side(g.away, 549)}${side(g.home, 750)}
     <div class="hf-score${plate == null ? ' sc' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
@@ -490,7 +495,7 @@ function drawStack() {
   let y = 0;
   const html = rows.map((r, i) => {
     const top = y; y += rowH(r.type); r.top = top;
-    return `<div class="hf-row ${r.type}" data-ri="${i}" data-rid="${esc(r.id)}" style="top:${top}px"><div class="rt">${esc(r.name)}${r.isNew ? '<span class="new">New row</span>' : ''}<span>${esc(r.reason || '')}</span></div><div class="hf-track" data-row></div></div>`;
+    return `<div class="hf-row ${r.type}" data-ri="${i}" data-rid="${esc(r.id)}" style="top:${top}px"><div class="rt">${esc(r.name)}${r.isNew ? '<span class="new">New row</span>' : ''}<span>${esc(why(r))}</span></div><div class="hf-track" data-row></div></div>`;
   }).join('') + `<div class="hf-end" style="top:${y}px">End of Home${K.pp}Back to the top</div>`;
   mounted = {};
   setHtml(rw.querySelector('.hf-stack'), html, false);

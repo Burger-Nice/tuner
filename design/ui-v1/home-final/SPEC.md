@@ -587,7 +587,9 @@ the card's words didn't line up with the lines under it, and the peek's cards we
   own, without the game the channel's name repeats (`gameCh`). Beside the crests: one plate on the line between the teams
   (`Tip-off 01:00`, `ON NOW` or `REPLAY` with `Score hidden`), or, with the score shown, each number under its own team and the clock on
   the line. Records say `as of tip-off` only while the game is hidden. LIVE is only on the NBA tab.
+- **The plate** is near-black over any two teams, with the line and numbers in the owner's team's colours.
 - **Quiet** tones both panels down to 40 %.
+- **The lines under the card** stop 16 px short of the leaning panel; one that doesn't fit says less (`S6 · E4 · 2 new` without `New episodes`).
 - **The peek** shows each card's picture and name.
 - The clash rule needs the two colours closer (brightness within .15): the line between the panels keeps navy and pale blue apart.
 - Test: `tests/tv/home-tipoff.js`. Windows and iPhone draw their own, and had none of these faults.

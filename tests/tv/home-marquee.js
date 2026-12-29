@@ -15,7 +15,7 @@ module.exports = async (ctx) => {
   check('four lines on a game day', L.length === 4, L.length);
   check('the live game first, its card open', /^\*GAME NIGHT/.test(L[0]) && /Watch live/.test(L[0]));
   check('Continue watching: Severance S2 · E3 · 21 min left', /Severance Continue · S2 · E3 · 21 min left/.test(L[1]));
-  check('New episodes with its count (Slow Horses S6 · E4, 3 new)', /Slow Horses New episodes · S6 · E4 ?3 new/.test(L[2]), L[2]);
+  check('New episodes with its count (Slow Horses S6 · E4, 3 new)', /Slow Horses (New episodes · )?S6 · E4 ?3 new/.test(L[2]), L[2]);
   check('A film for tonight, its end time', /A film for tonight · ends \d\d:\d\d/.test(L[3]));
   const geo = () => ev(() => [...document.querySelectorAll('[data-screen="home"] .hf-e')].map((e) => { const r = e.getBoundingClientRect(); return { y: Math.round(new DOMMatrix(getComputedStyle(e).transform).m42), h: Math.round(r.height), on: e.classList.contains('on'), w: e.querySelector('.t').scrollWidth }; }));
   let g = await geo();
