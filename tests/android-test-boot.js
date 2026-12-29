@@ -68,6 +68,15 @@ window.TUNER_TEST = true;
         const fl = await nat.lights({ what: 'flash', points: 3, one: '#5D76A9', two: '#F5B112' });
         const g = await lit('/_got'), c = g.got.filter((x) => x.path === 'ambilight/cached').map((x) => x.body);
         check('Ambilight: three pulses in Memphis blue and gold, then back to the picture', fl.state === 'ok' && c.length === 6 && c[0].b === 255 && c[2].r === 255 && g.mode === 'internal', { fl: JSON.stringify(fl), got: JSON.stringify(g) });
+        // (the colours held long, one way after another: Account asks which one the wall showed)
+        const W = [];
+        for (const way of [0, 1, 2]) {
+          await lit('/_clear'); if (!way) await lit('/_off');
+          const r = await nat.lights({ what: 'show', way, one: '#5D76A9', two: '#F5B112' }), x = await lit('/_got');
+          W.push({ r, sent: x.got.map((y) => y.path.slice(10) + (y.body.current || y.body.power || y.body.styleName ? `:${y.body.current || y.body.power || y.body.styleName}` : '')).join(' '), mode: x.mode, power: x.power, config: x.config.styleName });
+        }
+        check('Ambilight: three ways to give a colour, lights that were off switched on and off again, all put back', W.every((x) => x.r.state === 'ok' && x.r.facts?.ok === true && x.mode === 'internal' && x.config === 'FOLLOW_VIDEO')
+          && W[0].sent.startsWith('power:On cached mode:manual cached') && W[0].power === 'Off' && W[0].r.facts.near === true && W[1].sent.includes('cached mode:expert cached') && W[2].sent.startsWith('power:On currentconfiguration:FOLLOW_COLOR currentconfiguration:FOLLOW_COLOR'), { got: JSON.stringify(W) });
       } catch (e) { check('Ambilight: found on the TV itself', false, { error: String(e) }); }
       await press(['DPAD_RIGHT', 'DPAD_CENTER'], 'account-code', 2500);
       await until(() => /^[A-Z]{6}$/.test([...document.querySelectorAll('#agCode span')].map((x) => x.textContent).join('')), 15000);

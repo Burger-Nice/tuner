@@ -18,4 +18,10 @@ public class AmbilightTest {
     @Test public void theCodeIsSigned() throws Exception {
         assertEquals("Bs0zppuQ1CYNberfL801tznnqhY=", Ambilight.signature("1766600000", "2468"));
     }
+    @Test public void aColourAsTheTvsOwnStyle() throws Exception {
+        assertArrayEquals(new int[] { 0, 255, 255 }, Ambilight.hsv(0xFF0000));
+        assertArrayEquals(new int[] { 85, 255, 255 }, Ambilight.hsv(0x00FF00));
+        assertArrayEquals(new int[] { 170, 255, 255 }, Ambilight.hsv(0x0000FF));
+        assertArrayEquals(new int[] { 0, 0, 255 }, Ambilight.hsv(0xFFFFFF));
+    }
 }

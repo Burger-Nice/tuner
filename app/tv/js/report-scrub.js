@@ -129,6 +129,7 @@
       audioMime: T.mime, audioChannels: T.num, audioRate: T.num, audioOut: T.code, audioDecoder: T.code, tunneling: T.bool, offload: T.bool, underruns: T.num,
     },
     'sync-stopped': { code: T.code, status: T.num, phase: en('phase'), waiting: T.num, held: T.num, fails: T.num },
+    'lights-dark': { way: T.num, style: T.code, power: T.code, mode: T.code, error: T.code, ok: T.bool, near: T.bool, red: T.num, green: T.num, blue: T.num },
     'guide-empty': { channels: T.num, withEpg: T.num, fallback: T.code, offsetH: T.num },
     'addon-failed': { addon: T.addonId, resource: T.code, http: T.num, error: T.code, ms: T.num },
     manual: { what: en('what'), resumed: T.bool, container: en('container'), mime: T.mime, codecs: T.codecs, height: T.num, fps: T.num,

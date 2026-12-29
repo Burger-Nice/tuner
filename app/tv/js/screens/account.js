@@ -8,7 +8,7 @@ import { resetGuides } from '../guide.js';
 import { setShield, shieldMode, favTeam, delayFor, nba } from '../games.js';
 import { native } from '../native.js';
 import { BREAKS, BREAK_LINE, breakMode, breakName } from '../breakmode.js';
-import { FLASH, canFlash, flashMode, flashMenu, tryFlash } from '../scoreflash.js';
+import { flashLabel, canFlash, flashMode, flashMenu, tryFlash } from '../scoreflash.js';
 import { accountFacts, switchTo, signOut, removeAccount } from '../session.js';
 import { go, current } from '../router.js';
 import { focus } from '../focus.js';
@@ -167,7 +167,7 @@ function body() {
       ${row('shield', 'Spoiler shield', more(mode), 'Hides scores, leaders, records and finals everywhere until you reveal them')}
       ${row('bug', 'Score on picture', toggle(!!s.scoreBug), 'A small score in the corner while you watch a game')}
       ${native?.info?.().breaks ? row('breaks', 'Break mode', more(breakName()), BREAK_LINE) : ''}
-      ${canFlash() ? row('flash', 'When your team scores', more(FLASH[flashMode()]), 'Flash in your team’s colours as the picture shows the basket') : ''}
+      ${canFlash() ? row('flash', 'When your team scores', more(flashLabel()), 'Flash in your team’s colours as the picture shows the basket') : ''}
       ${canFlash() && flashMode() !== 'off' ? row('flashtry', 'Try the flash', more('Flash'), 'A three-pointer: three pulses') : ''}
       ${row('delays', 'Score delay', more('Per channel'), esc(named || 'Set in the player: ◀ then Sync score. New channels start at 60 s'))}
       ${row('replays', 'Replays play', more(REPLAYS[s.replaysPlay || 'channel'][0]), 'What Watch from tip-off plays. Hold OK on it lists every source')}
@@ -323,7 +323,7 @@ function act(a) {
   else if (a === 'bug') { saveSettings({ scoreBug: !s.scoreBug }); flip(!s.scoreBug); draw(); }
   else if (a === 'breaks') radioMenu({ title: 'Break mode', value: breakMode(), rows: BREAKS, extra: '<div class="t-cap" style="padding:8px 8px 2px">It learns the channel’s score bar during the first minute of play. Back brings the game back early.</div>', onPick: (v) => { saveSettings({ breakMode: v }); draw(); } });
   else if (a === 'flash') flashMenu(draw);
-  else if (a === 'flashtry') tryFlash();
+  else if (a === 'flashtry') tryFlash(draw);
   else if (a === 'delays') {
     const ds = store.get(`a:${S.acc?.id}:delays`, {});
     const ids = Object.keys(ds);

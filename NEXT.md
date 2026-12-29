@@ -1,6 +1,6 @@
 # Rapt (was airglow): next round
 
-**28 Dec 2026: Break mode on the TV and Windows, built, not released** (`design/ui-v1/break-mode/SPEC.md`). The owner picked it on 25 Dec;
+**28 Dec 2026: Break mode on the TV and Windows, released 29 Dec** (`design/ui-v1/break-mode/SPEC.md`). The owner picked it on 25 Dec;
 his TV's Clock test worked on 28 Dec. Off until he turns it on (Account > NBA). Tried on made-up broadcasts only: a real game decides
 whether the score bar is learned and the thresholds are right.
 

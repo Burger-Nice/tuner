@@ -70,13 +70,13 @@ final class Ambilight {
     }
 
     String save() {
-        try { return new JSONObject().put("base", base).put("user", user).put("key", key).toString(); } catch (Exception e) { return ""; }
+        try { return new JSONObject().put("base", base).put("user", user).put("key", key).put("way", way).put("slow", slow).toString(); } catch (Exception e) { return ""; }
     }
     /** What save() gave, kept in the TV's secure store. false when there is nothing to go on. */
     boolean load(String s) {
         try {
             JSONObject o = new JSONObject(s);
-            base = o.optString("base"); user = o.optString("user"); key = o.optString("key");
+            base = o.optString("base"); user = o.optString("user"); key = o.optString("key"); way = Math.max(0, Math.min(WAYS - 1, o.optInt("way"))); slow = o.optBoolean("slow");
             return !base.isEmpty();
         } catch (Exception e) { return false; }
     }
@@ -132,32 +132,108 @@ final class Ambilight {
 
     // ---------- the flash ----------
 
+    /**
+     * How a colour is given to the lights. A Philips set can answer 200 to a way it then ignores (28 Dec 2026: on the
+     * owner's nothing was seen), and only someone looking at the wall can tell, so Account tries them in turn and keeps the
+     * one that was seen (SPEC 3). All three are Home Assistant's: 0 a colour, then mode manual; 1 mode expert, with the
+     * colour before and after it (some sets take it only then); 2 the lounge light, a style of the TV's own.
+     */
+    static final int WAYS = 3;
+    int way;
+    /** Lamps that fade in take a second for each point: half a second went by unseen. */
+    boolean slow;
+    /** What the TV answered to the last look or flash: codes and names only, for a report. */
+    JSONObject facts = new JSONObject();
+    private String lounge = "";   // (this set's name for the style that is one colour)
+
     interface Nap { void ms(long n) throws InterruptedException; }
 
     /** One pulse a point in two colours in turn, then the lights go back to what they were doing. */
     void flash(int points, int one, int two) throws Failed { flash(points, one, two, Thread::sleep); }
-    void flash(int points, int one, int two, Nap nap) throws Failed {
+    void flash(int points, int one, int two, Nap nap) throws Failed { long p = slow ? 2 * Cheer.PULSE : Cheer.PULSE; play(way, points, one, two, p * 6 / 10, p, nap); }
+    /** Each colour held long enough that nobody can miss it, in one of the ways (0 to WAYS - 1). */
+    void show(int way, int one, int two, Nap nap) throws Failed { play(way, 2, one, two, 1800, 1800, nap); }
+
+    private void play(int way, int points, int one, int two, long on, long whole, Nap nap) throws Failed {
         JSONObject before = null;
-        boolean ours = false;
+        boolean ours = false, woken = false;
+        facts = new JSONObject();
         try {
+            fact("way", way);
             Answer a = send("GET", "ambilight/currentconfiguration", null);
             if (a.code == 401) throw new Failed("pair", "The TV wants its code again");
             if (a.code == 200) before = a.json();
+            fact("style", before == null ? "http-" + a.code : before.optString("styleName"));
+            // lights that are switched off take no colour: on for the flash, then off again
+            Answer p = send("GET", "ambilight/power", null);
+            String power = p.code == 200 ? p.json().optString("power") : "http-" + p.code;
+            fact("power", power);
+            if ("Off".equalsIgnoreCase(power)) { woken = true; send("POST", "ambilight/power", new JSONObject().put("power", "On")); }   // (woken also when only the answer went missing)
             for (int i = 0; i < points; i++) {
                 int c = i % 2 == 0 ? one : two;
                 long t = System.nanoTime();
                 ours = true;   // (also when only the answer went missing)
-                must(send("POST", "ambilight/cached", colour(c)));
-                if (i == 0) must(send("POST", "ambilight/mode", new JSONObject().put("current", "manual")));
-                rest(nap, Cheer.PULSE * 6 / 10, t);
-                must(send("POST", "ambilight/cached", colour(Cheer.dim(c, 0.12))));
-                rest(nap, Cheer.PULSE, t);
+                give(way, c, i == 0);
+                if (i == 0 && on == whole) seen(c);
+                rest(nap, on, t);
+                if (whole > on) give(way, Cheer.dim(c, 0.12), false);
+                rest(nap, whole, t);
             }
-        } catch (Failed e) { throw e;
+            fact("ok", true);
+        } catch (Failed e) { fact("error", e.code); throw e;
         } catch (InterruptedException e) { Thread.currentThread().interrupt();
-        } catch (IOException e) { throw new Failed("none", "The TV's lights didn't answer");
-        } catch (Exception e) { throw new Failed("refused", "The TV sent something unreadable");
-        } finally { if (ours) giveBack(before); }
+        } catch (IOException e) { fact("error", "none"); throw new Failed("none", "The TV's lights didn't answer");
+        } catch (Exception e) { fact("error", "unreadable"); throw new Failed("refused", "The TV sent something unreadable");
+        } finally { if (ours || woken) giveBack(before, way, woken); }
+    }
+    private void give(int way, int c, boolean first) throws Exception {
+        if (way == 2) {
+            if (lounge.isEmpty()) lounge = loungeName(send("GET", "ambilight/supportedstyles", null).json());
+            must(send("POST", "ambilight/currentconfiguration", loungeLight(lounge, c)));
+            return;
+        }
+        must(send("POST", "ambilight/cached", colour(c)));
+        if (!first) return;
+        must(send("POST", "ambilight/mode", new JSONObject().put("current", way == 1 ? "expert" : "manual")));
+        if (way == 1) must(send("POST", "ambilight/cached", colour(c)));
+    }
+    /** What the TV says its lamps show now, beside what was asked (a report's facts; the wall is what counts). */
+    private void seen(int c) {
+        try {
+            fact("mode", send("GET", "ambilight/mode", null).json().optString("current"));
+            int[] rgb = average(send("GET", "ambilight/processed", null).json());
+            if (rgb != null) { fact("red", rgb[0]); fact("green", rgb[1]); fact("blue", rgb[2]); fact("near", Math.abs(rgb[0] - (c >> 16 & 255)) + Math.abs(rgb[1] - (c >> 8 & 255)) + Math.abs(rgb[2] - (c & 255)) < 150); }
+        } catch (Exception ignored) {}   // (only for the report)
+    }
+    private void fact(String k, Object v) { try { facts.put(k, v); } catch (Exception ignored) {} }
+
+    /** The lamps' average colour in a layer / side / lamp answer; null when there are none. */
+    static int[] average(JSONObject layers) {
+        long[] sum = new long[4];
+        add(layers, sum);
+        return sum[3] == 0 ? null : new int[] { (int) (sum[0] / sum[3]), (int) (sum[1] / sum[3]), (int) (sum[2] / sum[3]) };
+    }
+    private static void add(JSONObject o, long[] sum) {
+        if (o == null) return;
+        if (o.has("r") && o.has("g") && o.has("b")) { sum[0] += o.optInt("r"); sum[1] += o.optInt("g"); sum[2] += o.optInt("b"); sum[3]++; return; }
+        for (java.util.Iterator<String> i = o.keys(); i.hasNext(); ) add(o.optJSONObject(i.next()), sum);
+    }
+    static String loungeName(JSONObject styles) {
+        JSONArray a = styles == null ? null : styles.optJSONArray("supportedStyles");
+        for (int i = 0; a != null && i < a.length(); i++) { JSONObject s = a.optJSONObject(i); if (s != null && "Lounge light".equals(s.optString("styleName"))) return "Lounge light"; }
+        return "FOLLOW_COLOR";
+    }
+    /** One colour as the TV's own style: hue, saturation and brightness from 0 to 255. */
+    static JSONObject loungeLight(String style, int c) throws Exception {
+        int[] h = hsv(c);
+        return new JSONObject().put("styleName", style).put("isExpert", true).put("speed", 2).put("colorSettings", new JSONObject().put("algorithm", "MANUAL_HUE")
+                .put("color", new JSONObject().put("hue", h[0]).put("saturation", h[1]).put("brightness", h[2]))
+                .put("colorDelta", new JSONObject().put("hue", 0).put("saturation", 0).put("brightness", 0)));
+    }
+    static int[] hsv(int c) {
+        double r = (c >> 16 & 255) / 255.0, g = (c >> 8 & 255) / 255.0, b = (c & 255) / 255.0, hi = Math.max(r, Math.max(g, b)), d = hi - Math.min(r, Math.min(g, b));
+        double h = d == 0 ? 0 : hi == r ? ((g - b) / d + 6) % 6 : hi == g ? (b - r) / d + 2 : (r - g) / d + 4;
+        return new int[] { (int) Math.round(h / 6 * 255), (int) Math.round(hi == 0 ? 0 : d / hi * 255), (int) Math.round(hi * 255) };
     }
     private static void rest(Nap nap, long until, long since) throws InterruptedException {
         long left = until - (System.nanoTime() - since) / 1000000;
@@ -168,16 +244,20 @@ final class Ambilight {
         if (a.code != 200) throw new Failed("refused", "The TV refused (" + a.code + ")");
     }
     /** Android sets can ignore "internal" (follow the picture) and act on a mode they don't know (ha-philipsjs' finding). */
-    private void giveBack(JSONObject before) {
+    private void giveBack(JSONObject before, int way, boolean woken) {
         for (int go = 0; go < 2; go++) try {
-            send("POST", "ambilight/mode", new JSONObject().put("current", "internal"));
-            if (!"internal".equals(send("GET", "ambilight/mode", null).json().optString("current"))) send("POST", "ambilight/mode", new JSONObject().put("current", "internal_invalid"));
-            // following the picture is what "internal" does; any other style he had (a lounge light, off) is set again
+            // following the picture is what "internal" does; any other style he had (a lounge light, off) is set again, and
+            // after our own lounge light every style is
             String style = before == null ? "" : before.optString("styleName");
-            if (!style.isEmpty() && !"FOLLOW_VIDEO".equals(style)) send("POST", "ambilight/currentconfiguration", before);
+            back("ambilight/mode", new JSONObject().put("current", "internal"));
+            if (!"internal".equals(send("GET", "ambilight/mode", null).json().optString("current"))) send("POST", "ambilight/mode", new JSONObject().put("current", "internal_invalid"));
+            if (way == 2 && style.isEmpty()) back("ambilight/currentconfiguration", new JSONObject().put("styleName", "FOLLOW_VIDEO").put("isExpert", false).put("menuSetting", "STANDARD"));
+            else if (way == 2 || !style.isEmpty() && !"FOLLOW_VIDEO".equals(style)) back("ambilight/currentconfiguration", before);
+            if (woken) back("ambilight/power", new JSONObject().put("power", "Off"));
             return;
         } catch (Exception ignored) {}   // (once more: the lights must not stay in the team's colours)
     }
+    private void back(String path, JSONObject o) throws IOException { if (send("POST", path, o).code >= 500) throw new IOException("busy"); }
     private static JSONObject colour(int c) throws Exception { return new JSONObject().put("r", c >> 16 & 255).put("g", c >> 8 & 255).put("b", c & 255); }
 
     // ---------- one request ----------

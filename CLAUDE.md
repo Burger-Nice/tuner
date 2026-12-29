@@ -120,7 +120,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   flash as the picture shows the basket. `js/scoreflash.js` (Account > NBA, the TV's code, Try the flash); native `Cheer.java`
   (which basket is due, never early, only on a synced channel), `Ambilight.java` (Philips' JointSpace v6, this device only),
   `Lights.java`, `Glow.java`. Tests: `CheerTest`, `AmbilightTest`, `tests/tv/score-flash.js`, `tests/mock-philips.js` (a fake
-  Philips TV; the emulator reaches it with `adb reverse`). The TV's code is typed on a phone (`PhonePage`, kind `lights`): the TV's own code box takes the remote and drops the code when it closes. The flash hasn't been seen on the real TV yet.
+  Philips TV; the emulator reaches it with `adb reverse`). The TV's code is typed on a phone (`PhonePage`, kind `lights`): the TV's own code box takes the remote and drops the code when it closes. A Philips set can answer 200 and ignore the colour, so there are three ways to give it (`Ambilight.WAYS`) and `lightsSheet` asks which one lit the wall. The flash hasn't been seen on the real TV yet (tried 28 Dec: connected, dark).
 - Break mode (`design/ui-v1/break-mode/SPEC.md`), TV and Windows: in a live game's ads the sound goes down and the picture shrinks beside the
   game panel. The rules are `js/breakwatch.js` and the TV's `BreakWatch.java`: change both. The setting: `js/breakmode.js`; Windows `app/desktop/breaks.js`,
   TV `BreakMode.java`, and `BreakView.java` its stats. Tests: `tests/breakwatch-test.js`, `BreakWatchTest`, `tests/desktop/break-mode.js <outdir>` (the fake provider's `/_break`).
