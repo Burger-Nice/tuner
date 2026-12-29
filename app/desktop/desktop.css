@@ -1197,7 +1197,7 @@ body.brk { --dock: clamp(400px, 100vw - 620px, 60vw); }   /* (what the controls'
 .pv-break s { text-decoration: none; }
 .pv-break u { text-decoration: none; font-weight: 700; color: var(--a-text-1); }
 /* the way back, where the controls come (its button is there then) */
-.pv-breakway { position: absolute; left: 48px; right: 48px; bottom: 32px; display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.pv-breakway { position: absolute; left: 48px; right: 24px; bottom: 32px; display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 .pv-layer.up .pv-breakway { display: none; }
 .pv-breakway kbd { padding: 0 11px; border-radius: 9px; border: 1px solid var(--a-border-strong); background: var(--a-surface-2); color: var(--a-text-1); font: 700 16px/32px var(--a-font-text); }
 .pv-breakway b { font: 650 17px/24px var(--a-font-text); }
