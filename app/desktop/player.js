@@ -872,7 +872,7 @@ function breakHtml() {
   return `<div class="pv-break"><div class="hd">${title}${run ? `<div class="rn"><small>${esc(since[0].toUpperCase() + since.slice(1))}</small>${esc(who)}</div>` : ''}</div>
     ${list.length ? `<h3>Latest baskets</h3><div class="bk-last">${list.map((p) => `<div><span class="c">${esc(p.clock)}</span><b>${esc(p.score)}</b><span class="t" style="--te:${tell[p.team] || 'transparent'}">${basket(p.n > 1 ? `${p.ft} makes ${p.n} free throws` : p.text)}</span></div>`).join('')}</div>` : ''}</div>
     <div class="pv-breakway"><button class="pv-act on" data-act="breakback">Full picture and sound<span class="k">G</span></button><p>Both come back when the game does</p></div>
-    <div class="pv-breaktag">${breakMode() === 'silent' ? `${ic('mute')}Sound off` : `${ic('volLow')}Sound turned down`} for the ads</div>`;
+    <div class="nohit pv-breaktag">${breakMode() === 'silent' ? `${ic('mute')}Sound off` : `${ic('volLow')}Sound turned down`} for the ads</div>`;
 }
 let lastHtml = '';
 // (Up next is the layer's own, not the controls': it shows while they are hidden, and stays where it is when they come)

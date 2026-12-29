@@ -9,8 +9,8 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 - In a break: the picture is small at the top left (TV 368 of 960 and dimmed, Windows 800 px at 1600 and wider). Under it: the stop's name big ("Warriors
   timeout"), why it is quiet, and a graph of the lead with each side's biggest one. On the TV the graph's heading is the run
   when there is one (7 or more in the last three minutes, `BreakWatch.lately`), and the top scorer's card says "9 in last 3 min" when he has just been scoring (6 or more): as
-  a headline of its own under the picture it was one thing too many. Windows says what each side scored since the last stop and names the
-  top scorers of that stretch; on the TV that was too much to read from the sofa. Never "+3" alone: it was read as the quarter's score.
+  a headline of its own under the picture it was one thing too many. Windows says what each side scored since the last stop,
+  then the latest baskets with the score after each; the graph stands in the panel. Never "+3" alone: it was read as the quarter's score.
 - Beside it on the TV (`BreakView.java`, the look of 28 Dec: he chose "Keep working on the look" over the version before it): no card around it all, only a dark room
   with each team's colour behind its score. The crests, the score, the stop's clock, the timeouts left and the quarter's fouls (or Bonus); four tabs (each team, Team stats, Scoring); then
   always one card and four rows. The card: the team's top scorer with his photo (ESPN's; the crest when there is none), or the shooting, or the last basket. The rows: the next players by
@@ -18,7 +18,10 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
   "11-foot floater"; what a basket was worth comes from the score, because ESPN calls some threes jump shots). A player with 4 fouls or more
   has them beside his name. On Team stats the better number is in its team's colour and the other grey; under the words two percentages have a track of 100 each, and two counts one bar split where their shares meet. OK shows the next four columns and says which. Keys are by what
   they act on.
-- Beside it on Windows: the score on two plates in the teams' colours, both teams side by side from 1320 px, All players, the latest baskets.
+- On Windows (`breakPanel` in `player.js`, the look of 29 Dec, the same at every window size): on the picture, "Sound turned down for the ads"; beside it the score,
+  timeouts and team fouls, each team's top scorer with a photo, three other scorers, and the graph of the lead with the biggest leads written on it. Both teams always; under
+  1260 px the ads get 47% of the width and SHOTS goes. "Full box score and plays" opens the older panel with every player, Top players goes back; the next break starts with the calm one.
+  One way back, in one place: "Full picture and sound (G)". The player's controls stand on the picture, so nothing moves when they come. A message about the channel takes the words' place.
 - Each team has one colour that can be told apart from the other's (`tellApart`). With the scores hidden none of the points are shown; on the TV the card goes, two more rows
   come, and Reveal score is at the foot.
 - The way back by hand: Back on the TV, G or "Full picture and sound" on Windows. Then nothing more until the bar has been seen again; ▶ on the TV and G on
