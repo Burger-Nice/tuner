@@ -277,11 +277,10 @@ final class BreakView {
             fit(n, 17, 13, WIDE - 256);
             n.setGravity(Gravity.CENTER);
             m.addView(n, new LinearLayout.LayoutParams(-1, Ui.dp(22)));
-            if (a >= 0 && b >= 0 && a + b > 0) {   // (of 100: a percentage as it is, a count as the team's share of both)
+            if (a >= 0 && b >= 0 && a + b > 0) {
                 LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, Ui.dp(5));
                 bp.setMargins(Ui.dp(6), Ui.dp(3), Ui.dp(6), 0);
-                double of = k.endsWith("Pct") ? 1 : 100 / (a + b);
-                m.addView(new Bars(c, a * of, b * of, own), bp);
+                m.addView(new Bars(c, a, b, k.endsWith("Pct"), own), bp);
             }
             r.addView(m, new LinearLayout.LayoutParams(0, -1, 1));
             r.addView(value(y, better == 0 ? Ui.T1 : better > 0 ? reads(own[1], 0xFF0F0D15, 8) : LESS, tries("home", shots), false), new LinearLayout.LayoutParams(Ui.dp(128), -1));
@@ -309,18 +308,12 @@ final class BreakView {
         FrameLayout card = card(new int[] { deep(Ui.parse(away.optString("p"), Ui.S2), .035), 0xFF1A1724, 0xFF1A1724, deep(Ui.parse(home.optString("p"), Ui.S2), .035) });
         LinearLayout l = row();
         l.setPadding(Ui.dp(20), 0, Ui.dp(20), 0);
-        for (boolean left : new boolean[] { true, false }) {   // (whose number it is: the crest, faint, behind it)
-            ImageView mark = face((left ? away : home).optString("logo"), 380, null);
-            mark.setAlpha(.1f);
-            FrameLayout.LayoutParams mk = new FrameLayout.LayoutParams(Ui.dp(140), Ui.dp(140), (left ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL);
-            card.addView(mark, mk);
-        }
         l.addView(big(x, made("away", "FG"), a == b ? Ui.T1 : a > b ? reads(own[0], deep(Ui.parse(away.optString("p"), Ui.S2), .035), 7) : LESS));
         LinearLayout m = new LinearLayout(c);
         m.setOrientation(LinearLayout.VERTICAL);
         m.setGravity(Gravity.CENTER);
         m.addView(Ui.text(c, "Shooting", 22, Ui.T1, Ui.outfit700), hug());
-        if (a >= 0 && b >= 0 && a + b > 0) { LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, Ui.dp(10)); bp.topMargin = Ui.dp(10); m.addView(new Bars(c, a, b, own), bp); }
+        if (a >= 0 && b >= 0 && a + b > 0) { LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, Ui.dp(10)); bp.topMargin = Ui.dp(10); m.addView(new Bars(c, a, b, true, own), bp); }
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(0, -1, 1);
         mp.setMargins(Ui.dp(18), 0, Ui.dp(18), 0);
         l.addView(m, mp);
@@ -358,20 +351,22 @@ final class BreakView {
         l.setLayoutParams(new LinearLayout.LayoutParams(-2, -1));
         return l;
     }
-    /** Two percentages from the middle out, each on a track that is 100 long, in the teams' colours. */
+    /** Two percentages from the middle out, each on a track that is 100 long; two counts as one bar, split where their shares meet. */
     private static final class Bars extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final double a, b; private final int[] own;
-        Bars(Context c, double a, double b, int[] own) { super(c); this.a = a; this.b = b; this.own = own; }
+        private final double a, b; private final boolean pct; private final int[] own;
+        Bars(Context c, double a, double b, boolean pct, int[] own) { super(c); this.a = a; this.b = b; this.pct = pct; this.own = own; }
         @Override protected void onDraw(Canvas cv) {
-            float w = getWidth(), h = getHeight(), r = h / 2, half = (w - Ui.dp(4)) / 2;
-            p.setColor(0x24FFFFFF);
-            cv.drawRoundRect(0, 0, half, h, r, r, p);
-            cv.drawRoundRect(w - half, 0, w, h, r, r, p);
+            float w = getWidth(), h = getHeight(), r = h / 2, gap = Ui.dp(4), half = (w - gap) / 2, mid = pct ? half : (float) (a / (a + b)) * (w - gap);
+            if (pct) {
+                p.setColor(0x24FFFFFF);
+                cv.drawRoundRect(0, 0, half, h, r, r, p);
+                cv.drawRoundRect(w - half, 0, w, h, r, r, p);
+            }
             p.setColor(own[0]);
-            if (a > 0) cv.drawRoundRect(half - Math.max(h, (float) a / 100 * half), 0, half, h, r, r, p);
+            if (a > 0) cv.drawRoundRect(pct ? half - Math.max(h, (float) a / 100 * half) : 0, 0, mid, h, r, r, p);
             p.setColor(own[1]);
-            if (b > 0) cv.drawRoundRect(w - half, 0, w - half + Math.max(h, (float) b / 100 * half), h, r, r, p);
+            if (b > 0) cv.drawRoundRect(mid + gap, 0, pct ? w - half + Math.max(h, (float) b / 100 * half) : w, h, r, r, p);
         }
     }
 
@@ -508,7 +503,7 @@ final class BreakView {
         if (light(end) > .03) end = deep(end, .025);
         FrameLayout card = card(new int[] { one, mix(one, end, .62f), end });
         ImageView mark = face(t.optString("logo"), 380, null);   // (the crest, faint, behind the words)
-        mark.setAlpha(.12f);
+        mark.setAlpha(.09f);
         FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(Ui.dp(190), Ui.dp(190), Gravity.END | Gravity.CENTER_VERTICAL);
         mp.setMarginEnd(Ui.dp(6));
         card.addView(mark, mp);

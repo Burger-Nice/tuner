@@ -324,8 +324,8 @@ final class BreakMode {
         // the stop's name and the way back, and under them what happened to the sound and that nothing has to be done
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = Ui.line(a, name, 22, Ui.T1, Ui.outfit700);
-        BreakView.fit(title, 22, 16, BW - 144);
+        TextView title = Ui.line(a, name, 24, Ui.T1, Ui.outfit700);
+        BreakView.fit(title, 24, 16, BW - 144);
         head.addView(high(title), new LinearLayout.LayoutParams(0, -1, 1));
         TextView cap = Ui.kbd(a, "Back");
         cap.setTextColor(Ui.T1);
@@ -339,18 +339,18 @@ final class BreakMode {
         quiet.setGravity(Gravity.CENTER_VERTICAL);
         boolean silent = "silent".equals(mode);
         android.widget.ImageView ic = new android.widget.ImageView(a);
-        ic.setImageDrawable(Ui.icon(silent ? "mute" : "audioDown", Ui.T1, 20));
+        ic.setImageDrawable(Ui.icon(silent ? "mute" : "audioDown", Ui.T2, 20));
         quiet.addView(ic, new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20)));
         String says = "Sound " + (silent ? "off" : "lowered") + ". The game returns by itself.";
-        TextView down = Ui.line(a, says, 16, Ui.T1, Ui.inter600);
+        TextView down = Ui.line(a, says, 16, Ui.T2, Ui.inter500);
         down.setPadding(Ui.dp(8), 0, 0, 0);
         quiet.addView(down);
         note.addView(quiet, under(24, 3));
         if (lead != null) {
             String A = aw.optString("name", aw.optString("abbr")), H = hm.optString("name", hm.optString("abbr"));
             BreakWatch.Late l = BreakWatch.lately(plays, stop, 180);
-            TextView over = Ui.line(a, l.run >= 7 ? (l.runAway ? A : H) + " on a " + l.run + "–0 run" : "Lead through the game", 19, Ui.T1, Ui.outfit700);   // (a run is the graph's own news)
-            BreakView.fit(over, 19, 15, BW);
+            TextView over = Ui.line(a, l.run >= 7 ? (l.runAway ? A : H) + " on a " + l.run + "–0 run" : "Lead through the game", 17, Ui.T1, Ui.outfit700);   // (a run is the graph's own news)
+            BreakView.fit(over, 17, 14, BW);
             note.addView(high(over), under(26, 16));
             note.addView(new Graph(a, lead, c, new String[] { A, H }), under(167, 6));
         }
@@ -379,12 +379,16 @@ final class BreakMode {
             float w = Math.min(full - left, full - big - Ui.dp(14)), foot = getHeight() - Ui.dp(28), top = Ui.dp(21), thin = Math.max(1, Ui.dp(1));
             float below = l.home > 0 ? Ui.dp(19) : 0, one = (foot - below - top) / (Math.max(l.away, 3) + Math.max(l.home, 3)), zero = top + one * Math.max(l.away, 3);
             p.setColor(0x20FFFFFF);
-            for (int n = 1; BreakWatch.endOf(n) < whole; n++) if (x(BreakWatch.endOf(n), w) < full) cv.drawRect(x(BreakWatch.endOf(n), w), top, x(BreakWatch.endOf(n), w) + thin, getHeight() - Ui.dp(5), p);   // (between the quarters)
+            for (int n = 1; BreakWatch.endOf(n) < whole; n++) {   // (between the quarters; not through the lead's own words)
+                float x = x(BreakWatch.endOf(n), w);
+                if (x < full) cv.drawRect(x, x > w && x < w + big + Ui.dp(18) ? Math.max(top, Math.min(foot, zero - lead * one + Ui.dp(18))) : top, x + thin, getHeight() - Ui.dp(5), p);
+            }
             p.setAntiAlias(false);   // (no seams between one lead and the next)
             for (int i = 0; i < l.pts.size(); i++) {   // (every basket: the scoring beside it shows the same leads)
                 int d = l.pts.get(i)[1];
                 if (d == 0) continue;
                 float x0 = x(l.pts.get(i)[0], w), x1 = i + 1 < l.pts.size() ? x(l.pts.get(i + 1)[0], w) : w, y = zero - d * one;
+                if (i == l.pts.size() - 1) x0 = Math.max(0, Math.min(x0, w - Ui.dp(4)));   // (the last basket can be seconds old: still seen)
                 p.setColor(own[d > 0 ? 0 : 1]);
                 cv.drawRect(x0, Math.min(y, zero), x1, Math.max(y, zero), p);
             }
@@ -395,7 +399,7 @@ final class BreakMode {
             for (float x = w + Ui.dp(8); x < full; x += Ui.dp(8)) cv.drawRect(x, zero, Math.min(full, x + Ui.dp(4)), zero + thin, p);   // (still to play)
             float at = zero - lead * one, by = Math.max(Ui.dp(26), Math.min(foot - Ui.dp(3), at + Ui.dp(10.5f)));
             p.setColor(0xFF0F0D15);
-            cv.drawCircle(w, at, Ui.dp(7), p);
+            cv.drawCircle(w, at, Ui.dp(6), p);
             p.setColor(Ui.T1);
             cv.drawCircle(w, at, Ui.dp(5), p);
             p.setTypeface(Ui.barlow); p.setTextSize(Ui.dp(30));
