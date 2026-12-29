@@ -1227,6 +1227,10 @@ body.brk { --dock: clamp(400px, 100vw - 620px, 60vw); }   /* (what the controls'
 .pv-hint.say { font-size: 15px; line-height: 24px !important; color: var(--a-text-1); }
 .pv-break1 { top: calc(var(--ph) + 24px); display: flex; align-items: baseline; gap: 18px; white-space: nowrap; overflow: hidden; }
 .pv-break1 { visibility: var(--bk1, hidden); }
+.pv-layer.mid:not(.up) .pv-break { visibility: visible; }
+.pv-layer.mid:not(.up) .pv-break1 { visibility: hidden; }
+.pv-layer.mid .pv-break .gr { height: var(--gm); transition: none; }
+.pv-layer.nogr .pv-break .gr { display: none; }
 .pv-break1 b { font: 700 20px/28px var(--a-font-display); }
 .pv-break1 span { font: 600 16px/28px var(--a-font-text); }
 /* the panel in a break: the score is the biggest thing on the screen, both teams where there's room, whole lines of plays */
@@ -1249,7 +1253,7 @@ body.brk .gp-plate .ab { font: 700 22px/1 var(--a-font-display); }
 body.brk .gp-box tr.sub td { color: var(--a-text-2); }
 body.brk .gp-box tr.top td { color: var(--a-text-1); }
 body.brk .gp-box tr.top :is(td.b, td:first-child) { font-weight: 800; }
-body.brk .gp-box tr.top td.b span { display: inline-block; margin: -4px -8px -4px 0; padding: 4px 8px; border-radius: 8px; background: var(--p); color: var(--fg); }
+body.brk .gp-box tr.top td.b span { display: inline-block; margin: -4px -8px -4px 0; padding: 4px 8px; border-radius: 8px; background: var(--p); color: #15131D; }
 body.brk .gp-play { grid-template-columns: 74px 54px minmax(0, 1fr) auto; }
 .gp-left { display: flex; justify-content: space-between; margin: -6px 0 8px; padding: 0 20px; font: 500 15px/22px var(--a-font-text); color: var(--a-text-2); }
 .gp-left div { display: flex; gap: 18px; }
