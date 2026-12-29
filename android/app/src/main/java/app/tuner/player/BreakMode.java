@@ -347,23 +347,18 @@ final class BreakMode {
         quiet.addView(down);
         note.addView(quiet, under(24, 3));
         if (lead != null) {
-            String[] story = lately(plays, stop, aw, hm);
-            note.addView(high(Ui.line(a, story[0], 15, Ui.T2, Ui.inter600)), under(20, 20));
-            TextView big = Ui.line(a, story[1], 27, Ui.T1, Ui.outfit700);
-            BreakView.fit(big, 27, 17, BW);
-            note.addView(high(big), under(34, 0));
-            note.addView(new Graph(a, lead, c, new String[] { aw.optString("name", aw.optString("abbr")), hm.optString("name", hm.optString("abbr"))}), under(131, 10));
+            String A = aw.optString("name", aw.optString("abbr")), H = hm.optString("name", hm.optString("abbr"));
+            BreakWatch.Late l = BreakWatch.lately(plays, stop, 180);
+            TextView over = Ui.line(a, l.run >= 7 ? (l.runAway ? A : H) + " on a " + l.run + "–0 run" : "Lead through the game", 19, Ui.T1, Ui.outfit700);   // (a run is the graph's own news)
+            BreakView.fit(over, 19, 15, BW);
+            note.addView(high(over), under(26, 26));
+            note.addView(new Graph(a, lead, c, new String[] { A, H }), under(157, 6));
         }
     }
-    /** The one thing worth saying about the last minutes, and what it is: a run, a player on fire, else what each side scored. */
-    private static String[] lately(List<Espn.Play> plays, Espn.Play stop, JSONObject aw, JSONObject hm) {
-        String A = aw.optString("name", aw.optString("abbr")), H = hm.optString("name", hm.optString("abbr"));
-        BreakWatch.Late l = BreakWatch.lately(plays, stop, 180);
-        if (l.run >= 7) return new String[] { "Right now", (l.runAway ? A : H) + " on a " + l.run + "–0 run" };
-        if (l.most >= 6) return new String[] { "In the last 3 minutes", l.who + ": " + l.most + " points" };
-        if (l.young) return new String[] { "The lead so far", "Early in the game" };
-        String x = A + " " + l.away, y = H + " " + l.home;
-        return new String[] { "In the last 3 minutes", l.home > l.away ? y + ", " + x : x + ", " + y };
+    /** " · 9 in last 3 min", when this player is the one who has just been scoring; else nothing. */
+    String hot(String who) {
+        BreakWatch.Late l = BreakWatch.lately(a.breakPlays(), why, 180);
+        return l.most >= 6 && who.equals(l.who) ? " · " + l.most + " in last 3 min" : "";
     }
     private static LinearLayout.LayoutParams under(int tall, int gap) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(tall)); lp.topMargin = Ui.dp(gap); return lp; }
     private static TextView high(TextView t) { t.setGravity(Gravity.CENTER_VERTICAL); return t; }
@@ -377,7 +372,7 @@ final class BreakMode {
         @Override protected void onDraw(android.graphics.Canvas cv) {
             int lead = l.now();
             float full = getWidth(), whole = Math.max(BreakWatch.endOf(4), l.end), left = full - full * l.end / whole;
-            p.setTextSize(Ui.dp(15)); p.setTypeface(Ui.inter700);
+            p.setTextSize(Ui.dp(16)); p.setTypeface(Ui.inter700);
             String now = lead == 0 ? "Tied" : "Up " + Math.abs(lead) + " now";
             float w = Math.min(full - left, full - p.measureText(now) - Ui.dp(12)), foot = getHeight() - Ui.dp(24), top = Ui.dp(18), thin = Math.max(1, Ui.dp(1));
             float below = l.home > 0 ? Ui.dp(19) : 0, one = (foot - below - top) / (Math.max(l.away, 3) + Math.max(l.home, 3)), zero = top + one * Math.max(l.away, 3);
