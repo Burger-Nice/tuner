@@ -23,6 +23,7 @@ import { ic, esc, isShown, sheet, confirm, menu, radio } from './ui.js';
 import { subSettings, saveSubSettings } from '../tv/js/subs.js';
 import { prefRow, prefAct } from '../tv/js/hostprefs.js';
 import { teamSheet, shieldSheet } from './nba.js';
+import { BREAKS, BREAK_LINE, breakMode, breakName } from '../tv/js/breakmode.js';
 import { streams } from './streams.js';
 import { groupRows, groupAct } from './acctui.js';
 import * as acct from '../tv/js/account/acct.js';
@@ -75,6 +76,7 @@ function nbaGroup() {
   return box('', [
     row({ icon: 'ball', t: 'Your team', v: esc(team ? team.name : 'None'), act: 'team' }),
     row({ icon: 'shield', t: 'Spoiler shield', s: 'Scores hidden until you\'ve watched', v: esc(shield), act: 'shield' }),
+    row({ icon: 'mute', t: 'Break mode', s: BREAK_LINE, v: breakName(), act: 'breaks' }),
     row({ icon: 'bell', t: 'Reminders', s: 'Remind me on a game is a Windows notification 10 min before tip-off, even when Rapt is closed (in the tray)', v: String(reminders.length || ''), act: 'reminders' }),
   ], 'This PC keeps its own list of games you\'ve seen: one you watched on the TV stays hidden here until you reveal it.');
 }
@@ -215,6 +217,7 @@ export default {
       if (a === 'signout') return confirm({ title: 'Sign out?', text: 'Rapt forgets this provider on this PC. Your TV stays signed in.', yes: 'Sign out', onYes: () => { signOut(true); import('./ui.js').then((u) => u.go('signin')); } });
       if (a === 'team') return teamSheet(draw);
       if (a === 'shield') return shieldSheet(draw);
+      if (a === 'breaks') return radio('Break mode', BREAKS, breakMode(), (v) => { saveSettings({ breakMode: v }); draw(); });
       if (a === 'reminders') return menu('Reminders', reminders.length ? reminders.map((r) => ({ label: r.title, sub: `${new Date(r.at).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} · click to clear`, icon: 'bell', run: () => T.reminders.clear(r.id).then((l) => { reminders = l; draw(); }) })) : [{ label: 'No reminders', sub: 'Remind me on a game sets one', info: true }]);
       if (prefAct(a, { radio, sheet, toast, draw, here: 'PC time' })) return;
       if (a === 'sounds') { saveSettings({ sounds: settings().sounds === 'off' ? 'on' : 'off' }); draw(); return; }

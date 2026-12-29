@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tests:
-        description: 'Which device tests to run (the builds always run): both (all three), tv (the Android TV emulator), phone (the iPhone simulator), windows (the Windows desktop), pointer (only its mouse part), hold (a 6-minute watch on the TV emulator) or accounts (none: the Worker only)'
+        description: 'Which device tests to run (the builds always run): both (all three), tv (the Android TV emulator), phone (the iPhone simulator), windows (the Windows desktop), pointer (only its mouse part), hold (a 6-minute watch on the TV emulator), break (its Break mode) or accounts (none: the Worker only)'
         type: choice
-        options: [both, tv, phone, windows, pointer, hold, accounts]
+        options: [both, tv, phone, windows, pointer, hold, break, accounts]
         default: both
 
 permissions:
@@ -22,7 +22,7 @@ env:
 
 jobs:
   windows:
-    if: inputs.tests != 'hold'
+    if: inputs.tests != 'hold' && inputs.tests != 'break'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -237,7 +237,7 @@ jobs:
         with: { name: test-media, path: tests/media }
 
   ios:
-    if: inputs.tests != 'hold'
+    if: inputs.tests != 'hold' && inputs.tests != 'break'
     runs-on: macos-15-intel   # (GitHub often has no Apple-silicon Mac free: "not acquired by Runner" after 15 minutes)
     needs: test-media
     env:
@@ -396,7 +396,7 @@ jobs:
         with: { name: test-media, path: tests/media }
       - name: Build the test version
         run: |
-          TUNER_TEST=tests/android-${{ inputs.tests == 'hold' && 'hold' || 'test' }}-boot.js TUNER_TEST_API=http://10.0.2.2:8899 TUNER_REPORTS_DSN=http://k@10.0.2.2:8791/1 node scripts/build-web.js tv
+          TUNER_TEST=tests/android-${{ inputs.tests == 'hold' && 'hold' || inputs.tests == 'break' && 'break' || 'test' }}-boot.js TUNER_TEST_API=http://10.0.2.2:8899 TUNER_REPORTS_DSN=http://k@10.0.2.2:8791/1 node scripts/build-web.js tv
           node scripts/fetch-faces.js --models android/app/src/main/assets/faces --must
           npx cap sync android
           cd android && ./gradlew assembleDebug --no-daemon -q -PtunerVersionCode=${{ github.run_number }} -PtunerVersionName=$VERSION -PreportsDsn=http://k@10.0.2.2:8791/1 -PreportsTest -PwhoTv
@@ -434,16 +434,16 @@ jobs:
             adb shell am start -W -n app.tuner.player/.MainActivity 2>&1 | sed 's/^/::notice title=TV test::start /'
             sleep 12
             adb shell pidof app.tuner.player | sed 's/^/::notice title=TV test::running pid /'
-            adb logcat -d -b crash 2>&1 | head -40 | sed 's/^/::notice title=TV crash::/'
-            adb logcat -d 2>&1 | grep -E "FATAL|AndroidRuntime|Capacitor/Console|chromium.*CONSOLE|E Capacitor" | head -40 | sed 's/^/::notice title=TV log::/'
+            timeout 60 adb logcat -d -b crash 2>&1 | head -40 | sed 's/^/::notice title=TV crash::/'
+            timeout 60 adb logcat -d 2>&1 | grep -E "FATAL|AndroidRuntime|Capacitor/Console|chromium.*CONSOLE|E Capacitor" | head -40 | sed 's/^/::notice title=TV log::/'
             node tests/android-shots.js 2>&1 | sed 's/^/::notice title=TV test::/'
-            adb logcat -d -b crash 2>&1 | head -60 | sed 's/^/::notice title=TV crashes in the test::/'
-            adb logcat -d -v time -s ClockReader 2>&1 | cut -c1-200 | head -30 | sed 's/^/::notice title=TV clock reader::/'
+            timeout 60 adb logcat -d -b crash 2>&1 | head -60 | sed 's/^/::notice title=TV crashes in the test::/'
+            timeout 60 adb logcat -d -v time -s ClockReader 2>&1 | cut -c1-200 | head -30 | sed 's/^/::notice title=TV clock reader::/'
             # (the test ends with a forced Java crash: start the app again so Sentry sends it to the fake ingest)
             sleep 8
             adb shell am start -W -n app.tuner.player/.MainActivity 2>&1 | tail -1 | sed 's/^/::notice title=TV test::restart /'
             sleep 20
-            adb logcat -d 2>&1 | grep -E "FATAL|AndroidRuntime|TunerPlayer|ExoPlayer|Capacitor/Console" | tail -40 | sed 's/^/::notice title=TV log end::/'
+            timeout 60 adb logcat -d 2>&1 | grep -E "FATAL|AndroidRuntime|TunerPlayer|ExoPlayer|Capacitor/Console" | tail -40 | sed 's/^/::notice title=TV log end::/'
       # (an emulator that died says why here: out of memory, a full disk, or a crash of its own)
       - name: The machine after the emulator test
         if: always()
@@ -456,7 +456,7 @@ jobs:
       # login, its address, stream paths and the planted add-on key; the probe's reports and the forced Java crash must have
       # arrived.
       - name: Check that error reports leak nothing
-        if: inputs.tests != 'hold'
+        if: inputs.tests != 'hold' && inputs.tests != 'break'
         run: |
           curl -s http://127.0.0.1:8791/_got > sentry-got.json || echo '[]' > sentry-got.json
           node -e "

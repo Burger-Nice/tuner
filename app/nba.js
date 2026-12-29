@@ -104,6 +104,7 @@
         totals: s.totals || [],
         players: (s.athletes || []).map((a) => ({
           name: a.athlete?.displayName || '', short: a.athlete?.shortName || a.athlete?.displayName || '',
+          headshot: a.athlete?.headshot?.href || '',
           jersey: a.athlete?.jersey || '', pos: a.athlete?.position?.abbreviation || (typeof a.athlete?.position === 'string' ? a.athlete.position : ''),
           starter: !!a.starter, dnp: !!a.didNotPlay || !(a.stats || []).length, reason: a.reason || '', stats: a.stats || [],
         })),
@@ -125,7 +126,7 @@
     });
     const all = (d.plays || []).map((p) => ({
       text: p.text || '', clock: p.clock?.displayValue || '', period: p.period?.number || 0,
-      away: p.awayScore, home: p.homeScore, scoring: !!p.scoringPlay, team: teamAbbr.get(String(p.team?.id)) || '', at: Date.parse(p.wallclock) || 0,
+      away: p.awayScore, home: p.homeScore, scoring: !!p.scoringPlay, points: p.scoreValue || 0, team: teamAbbr.get(String(p.team?.id)) || '', at: Date.parse(p.wallclock) || 0,
     }));
     const plays = all.slice(-60).reverse();
     // Every play in order, for a replay's as-aired score and its chapters (read only through games.js asAired()).

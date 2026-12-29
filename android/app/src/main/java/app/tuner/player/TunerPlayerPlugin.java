@@ -180,6 +180,7 @@ public class TunerPlayerPlugin extends Plugin {
         r.put("secret", true);
         // when your team scores (design/ui-v1/score-lights/SPEC.md): the lights methods, and cheer / cheerTeam for play
         r.put("lights", true);
+        r.put("breaks", true);   // Break mode (BreakMode.java)
         r.put("model", Build.MODEL);
         // error reports (design/ui-v1/error-reports/SPEC.md D5): the reports method, and the player's last diagnosis (its id)
         r.put("reports", true);
@@ -327,6 +328,7 @@ public class TunerPlayerPlugin extends Plugin {
         Boolean bug = call.getBoolean("scoreBug");
         if (bug != null) i.putExtra("scoreBug", bug.booleanValue());
         i.putExtra("cheer", call.getString("cheer", "off"));   // when your team scores: off, lights or edge
+        i.putExtra("breaks", call.getString("breaks", "off"));   // Break mode: off, quiet or silent
         i.putExtra("cheerTeam", call.getString("cheerTeam", ""));
         i.putExtra("session", session);
         i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);

@@ -23,6 +23,8 @@ import org.json.JSONObject;
  * live, then tabs for each team's box score, the plays, and Sync. Everything is at the synced delay (the app sends it
  * that way). Under the spoiler shield, for a game you are not watching: no score, no points column, no plays, and a
  * Reveal button you have to move to.
+ * <p>
+ * In a break of Break mode it stands beside the small picture, and BreakView draws it.
  */
 final class GamePanel extends Overlay {
     private final LinearLayout box;
@@ -35,26 +37,30 @@ final class GamePanel extends Overlay {
     private int qsel = -1;      // a replay's Quarters: the focused row (-1: the tabs)
     private int scroll;
     private JSONObject d;
+    private final boolean brk;   // it came with a break's ads (Break mode)
+    private final BreakView stats;
 
     GamePanel(PlayerActivity a, int firstTab) {
         super(a);
         tab = firstTab;
+        brk = a.breaks.on() && !replay();
         box = new LinearLayout(a);
+        stats = new BreakView(a, box);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(Ui.panelBg());
-        box.setPadding(Ui.dp(10), Ui.dp(12), Ui.dp(10), Ui.dp(12));
-        box.setLayoutParams(side(false, 340));
+        box.setLayoutParams(side(false, brk ? BreakView.WIDE : 340));
         root = box;
         refresh();
     }
 
+    @Override void closed() { a.breaks.panelClosed(this); }
+    private boolean whole() { return brk && d != null && !replay(); }
     private boolean replay() { return a.rp != null && a.rp.isGame(); }
     private boolean hidden() { return d != null && d.optBoolean("hidden") && !replay(); }
     private int tabs() { return replay() ? replayTabs().size() : liveTabs().size(); }
     /** Live: each team's box score, the team stats, then (not under the shield) the plays and Sync. */
     private java.util.List<String> liveTabs() {
         java.util.List<String> t = new java.util.ArrayList<>(java.util.Arrays.asList("away", "home", "team"));
-        if (!hidden()) { t.add("plays"); t.add("sync"); }
+        if (!hidden()) { t.add("plays"); if (!brk) t.add("sync"); }   // (nothing to match in the ads)
         return t;
     }
     /** The team whose box score is up ("away" / "home"), or null. */
@@ -82,8 +88,14 @@ final class GamePanel extends Overlay {
     @Override void refresh() {
         d = a.game;
         if (tab >= tabs()) tab = 0;
+        box.setBackground(whole() ? null : Ui.panelBg());
+        box.setPadding(whole() ? 0 : Ui.dp(10), whole() ? 0 : Ui.dp(12), whole() ? 0 : Ui.dp(10), whole() ? 0 : Ui.dp(12));
+        android.view.ViewGroup.LayoutParams size = box.getLayoutParams();
+        int tall = whole() ? Ui.dp(BreakView.TALL) : -2;
+        if (size != null && size.height != tall) { size.height = tall; box.setLayoutParams(size); }
         if (replay()) { refreshReplay(); return; }
         box.removeAllViews();
+        if (whole()) { scroll = stats.draw(d, liveTabs(), tab, page, scroll, tipoffButton(), foot); return; }
         Context c = a;
         if (d == null) {
             TextView t = Ui.text(c, "Loading the game…", 16, Ui.T2, Ui.inter500);
@@ -381,7 +393,7 @@ final class GamePanel extends Overlay {
         if (d == null || lt == null) return 0;
         JSONObject b = d.optJSONObject("box"), t = b == null ? null : b.optJSONObject(lt);
         JSONArray rows = t == null ? null : t.optJSONArray("rows");
-        return rows == null || rows.length() == 0 ? 0 : pages(t.optJSONArray("cols")).size();
+        return rows == null || rows.length() == 0 ? 0 : (whole() ? BreakView.pages(t.optJSONArray("cols")) : pages(t.optJSONArray("cols"))).size();
     }
 
     /** Team stats, away on the left and home on the right (the app sends only what the shield allows). */
@@ -520,7 +532,7 @@ final class GamePanel extends Overlay {
                 refresh();
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                if (feet > 0 && (hidden() || foot > 0 || scrollEnd())) {
+                if (feet > 0 && (hidden() && !whole() || foot > 0 || scrollEnd())) {
                     int next = foot == 0 ? (hidden() ? 1 : 2) : foot == 1 && tipoffButton() ? 2 : foot;
                     if (next != foot) { foot = next; refresh(); }
                     return true;
@@ -533,9 +545,10 @@ final class GamePanel extends Overlay {
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_NUMPAD_ENTER:
                 if (repeat) return true;
                 if (foot == 1) { foot = 0; a.revealGame(); return true; }
-                if (foot == 2) { foot = 0; a.closeOverlay(); a.fromTipoff(); return true; }
+                if (foot == 2) { foot = 0; if (brk) a.breaks.left(); if (a.isOpen(this)) a.closeOverlay(); a.fromTipoff(); return true; }
                 if ("sync".equals(liveTab())) { a.openSync(); return true; }
                 if (pageCount() > 1) { page++; refresh(); return true; }   // More stats
+                if (brk) return true;   // (it came by itself: only Back sends it away)
                 a.closeOverlay();
                 return true;
         }
@@ -544,6 +557,7 @@ final class GamePanel extends Overlay {
 
     /** The table or the plays are scrolled to their end (▼ then goes on to the foot button). */
     private boolean scrollEnd() {
+        if (whole()) return scroll >= stats.most;
         JSONArray rows = null;
         String lt = liveTab();
         if (d != null && "plays".equals(lt)) rows = d.optJSONArray("plays");
@@ -554,6 +568,7 @@ final class GamePanel extends Overlay {
     }
 
     @Override String[][] hints() {
+        if (whole()) return null;   // (each key is by what it acts on: in the panel, Back under the picture)
         if (replay()) {
             String tn = tabName();
             if ("Quarters".equals(tn) || "Sources".equals(tn)) return qsel >= 0 ? new String[][] { { "OK", "Quarters".equals(tn) ? "Jump there" : "Play this" }, { "▲ ▼", "Move" }, { "Back", "Close" } }

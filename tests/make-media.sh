@@ -8,6 +8,11 @@ ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=25 -f lavfi -i
 ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=25 -f lavfi -i sine=frequency=440 -t 90 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 50 -c:a aac -f hls -hls_time 2 -hls_list_size 0 -hls_segment_filename "$M/replay/seg%d.ts" "$M/replay/index.m3u8"
 # (a score bug with a running clock, 3RD 4:30 down to 4:11, for the clock test)
 ffmpeg -loglevel error -y -f lavfi -i "smptebars=size=1280x720:rate=25,drawbox=x=340:y=600:w=600:h=52:color=0x101826:t=fill,drawtext=text='MEM 71   LAL 68   3RD 4\\:%{eif\\:30-floor(t)\\:d\\:2}':x=370:y=612:fontsize=30:fontcolor=white" -f lavfi -i sine=frequency=660 -t 20 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -f mpegts "$M/live.ts"
+# (Break mode: 55 s of a "game", a busy moving picture under a score bar; 50 s of "ads" without it; 20 s of game)
+SCENE="mandelbrot=size=640x360:rate=25:start_scale=3:end_scale=0.03:end_pts=900:maxiter=200,scale=1280:720,noise=alls=4:allf=t"
+BAR="drawbox=x=430:y=600:w=420:h=68:color=0x0b1530:t=fill,drawbox=x=430:y=600:w=420:h=68:color=0xd8c08a:t=3,drawbox=x=590:y=603:w=100:h=62:color=0x101010:t=fill,drawtext=text='GS':x=450:y=622:fontsize=24:fontcolor=white,drawtext=text='54':x=525:y=612:fontsize=42:fontcolor=white,drawtext=text='MEM':x=780:y=622:fontsize=24:fontcolor=white,drawtext=text='61':x=710:y=612:fontsize=42:fontcolor=white,drawtext=text='7\\:%{eif\\:59-mod(floor(t)\\,60)\\:d\\:2}':x=605:y=612:fontsize=28:fontcolor=white,drawtext=text='3RD':x=615:y=642:fontsize=18:fontcolor=white"
+ffmpeg -loglevel error -y -f lavfi -i "$SCENE" -f lavfi -i sine=frequency=660 -f lavfi -i "testsrc2=size=1280x720:rate=25,drawbox=x=300:y=560:w=700:h=110:color=white:t=fill,drawtext=text='NEW TRUCK EVENT':x=350:y=585:fontsize=60:fontcolor=red" \
+  -filter_complex "[0:v]split[a][c];[a]trim=0:55,$BAR[g1];[2:v]trim=0:50,setpts=PTS-STARTPTS[ad];[c]trim=0:20,$BAR[g2];[g1][ad][g2]concat=n=3:v=1[v]" -map "[v]" -map 1:a -t 125 -c:v libx264 -preset ultrafast -b:v 1500k -maxrate 2500k -bufsize 3000k -pix_fmt yuv420p -g 50 -c:a aac -f mpegts "$M/break.ts"
 # The movie carries an English subtitle track, for testing the subtitle menu.
 i=0; : > "$M/subs.srt"
 while [ $i -lt 30 ]; do
