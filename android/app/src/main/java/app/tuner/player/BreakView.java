@@ -588,7 +588,7 @@ final class BreakView {
         l.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         if (at > 0) key(l, "OK", at == 1 ? "Show it" : "Watch from the start");
         else {
-            if (!next.isEmpty()) key(l, "OK", "Show " + next.toLowerCase(java.util.Locale.ROOT));
+            if (!next.isEmpty()) key(l, "OK", tipoff || hidden ? next : "Show " + next.toLowerCase(java.util.Locale.ROOT));   // (with a button on the row there is no room for more)
             if (hidden) { if (!tipoff || next.isEmpty()) key(l, "▼", "Reveal"); }
             else if (most > 0) key(l, more > 0 ? "▼" : "▲", more == 0 ? "Back up" : one.isEmpty() ? "Earlier scores" : more + " more" + (tipoff ? "" : " " + one + (more == 1 ? "" : "s")));
         }
