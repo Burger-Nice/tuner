@@ -121,6 +121,9 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   (which basket is due, never early, only on a synced channel), `Ambilight.java` (Philips' JointSpace v6, this device only),
   `Lights.java`, `Glow.java`. Tests: `CheerTest`, `AmbilightTest`, `tests/tv/score-flash.js`, `tests/mock-philips.js` (a fake
   Philips TV; the emulator reaches it with `adb reverse`). The TV's code is typed on a phone (`PhonePage`, kind `lights`): the TV's own code box takes the remote and drops the code when it closes. A Philips set can answer 200 and ignore the colour, so there are three ways to give it (`Ambilight.WAYS`) and `lightsSheet` asks which one lit the wall. The flash hasn't been seen on the real TV yet (tried 28 Dec: connected, dark).
+- Break mode (`design/ui-v1/break-mode/SPEC.md`), TV and Windows: in a live game's ads the sound goes down and the picture shrinks beside the
+  game panel. The rules are `js/breakwatch.js` and the TV's `BreakWatch.java`: change both. The setting: `js/breakmode.js`; Windows `app/desktop/breaks.js`,
+  TV `BreakMode.java`, and `BreakView.java` its stats. Tests: `tests/breakwatch-test.js`, `BreakWatchTest`, `tests/desktop/break-mode.js <outdir>` (the fake provider's `/_break`).
 - Without a TV provider (`design/ui-v1/no-provider/SPEC.md`): `js/noprov.js` (a session of its own, all the words, what moves to a
   provider added later), `js/username.js` (the letter in the corner), `js/suggest.js` (the add-on suggested after a Stremio sign-in: never one
   that finds copies, never the owner's own links), `js/startart.js`; the welcome and setup page: TV `screens/first.js`, Windows and iPhone
@@ -202,7 +205,7 @@ The whole story so far (what was asked, decided and shipped) is in `CONTEXT.md`;
   between walkthrough runs, it keeps the reports). NBA page scripts: `tests/tv/nba-{host,league,news,team}.js`, and the
   bug-hunt scripts `tests/tv/hunt-*.js`. Home: `tests/tv/home-{marquee,gamenight,rows,cold,library,curate}.js` (a fake TMDB,
   `tests/mock-tmdb.js`, on the fake provider; `home-common.js` seeds an owner-like history).
-- CI (`.github/workflows/build.yml`, `gh workflow run build.yml --ref tv-redesign [-f tests=tv|phone|windows|hold]`; `hold` is a 6.5-minute watch that checks the page behind the player stays awake; `tests=phone` skips the
+- CI (`.github/workflows/build.yml`, `gh workflow run build.yml --ref tv-redesign [-f tests=tv|phone|windows|hold|break]`; `hold` is a 6.5-minute watch that checks the page behind the player stays awake, `break` plays Break mode alone on the TV emulator; `tests=phone` skips the
   40-minute TV emulator for iPhone-only changes, `tv` skips the simulator, `windows` runs only the Windows desktop test; a change in `app/tv/js` or `app/core.js` needs both) builds Windows, Android, iOS and runs
   `tests/android-test-boot.js` on an Android TV emulator (about 57 checks; the run fails if a check fails or the test doesn't finish). Its screenshots and `reports.json` are uploaded
   to the `android-test` release as `android-test-shots.tgz`.

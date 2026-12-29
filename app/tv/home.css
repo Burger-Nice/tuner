@@ -68,7 +68,7 @@
 .hf-crest .disc .team img{width:100%;height:100%}
 .hf-crest .n{transform:translateX(5px);margin-top:10px;text-align:center;white-space:nowrap}
 .hf-crest .n b{display:block;font:700 20px/26px var(--a-font-display);color:var(--a-text-1)}
-.hf-crest .n small{display:inline;margin-left:6px;font:600 15px/18px var(--a-font-text)}
+.hf-crest .n small{display:inline;margin-left:2px;font:600 15px/18px var(--a-font-text)}
 .hf-crest .n span{display:block;font:650 17px/20px var(--a-font-text);color:var(--a-text-1);margin-top:1px}
 /* one plate, centred on the line between the teams (x 705 at this height): TIP-OFF 01:00, ON NOW Score hidden */
 .hf-score{left:545px;width:320px;top:334px;height:56px;display:flex;align-items:center;justify-content:center}

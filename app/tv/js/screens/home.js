@@ -439,7 +439,7 @@ function fieldHtml(g, quiet) {
   else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = null; }
   else if (hid) { chip = 'ENDED'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else { chip = 'FINAL'; plate = null; }
-  const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc${lift(teamPalette(t).p) !== teamPalette(t).p ? ' blk' : ''}">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g)).replace(/ · (.*)$/, '<small>$1</small>')}</span></div></div>`;
+  const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc${lift(teamPalette(t).p) !== teamPalette(t).p ? ' blk' : ''}">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g)).replace(/ · (.*)$/, ' <small>$1</small>')}</span></div></div>`;
   return `<div class="away" style="--c:${lift(a.p)};--e:${a.a}"><i class="big-c">${crest(g.away)}</i></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : lift(h.p)}"><i class="big-c">${crest(g.home)}</i></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
     <div class="shade"></div>${side(g.away, 552)}${side(g.home, 754)}
     <div class="hf-score${plate == null ? ' sc' : g.state !== 'pre' ? ' hid' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}${live ? '<i class="dot"></i>' : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;

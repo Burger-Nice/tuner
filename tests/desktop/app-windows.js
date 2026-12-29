@@ -108,6 +108,30 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     await key('Control+w');
     await sleep(800);
 
+    // Break mode (design/ui-v1/break-mode/SPEC.md) with the real mpv: every channel plays a clip with 55 s of game, 50 s of
+    // ads and 20 s of game; the sound goes down and the picture docks in the ads, and both come back
+    await fetch(`${H}/_break?on=1`);
+    await ev(async () => {
+      const [GM, PL, ST] = await Promise.all(['games', 'player', 'state'].map((m) => import(`./tv/js/${m}.js`)));
+      window.__gm = GM; ST.saveSettings({ breakMode: 'quiet' });
+      PL.playGame(GM.gameById('401909850'));
+    });
+    const brk = () => ev(() => { const s = window.__tunerTest.state().player; return s && { ...s.brk, docked: s.layout.docked }; });
+    const gainNow = () => app.evaluate(() => { const h = [...global.__airglow.hosts.values()][0]; return h?.mpv.get ? h.mpv.get('volume-gain') : null; }).catch((e) => String(e.message));
+    const knew = await wait(() => window.__tunerTest.state().player?.brk?.known, 60000);
+    check('app: break mode learns the score bar from mpv\'s picture', knew, JSON.stringify(await brk()));
+    await ev((H) => fetch(`${H}/_break?on=1&stop=1&ago=${window.__gm.delayFor(window.__gm.watch.chId) + 5}`).catch(() => fetch(`${H}/_break?on=1&stop=1`)), H);
+    const inAds = await wait(() => { const s = window.__tunerTest.state().player; return s?.brk?.on && s.layout.docked && s.brk.gain <= -20; }, 60000);
+    await sleep(3500);
+    check('app: break mode: the ads are quiet, the game beside the stats', inAds, JSON.stringify({ ...(await brk()), mpv: await gainNow() }));
+    await shot('12-break');
+    const cameBack = await wait(() => { const s = window.__tunerTest.state().player; return !s?.brk?.on && !s.layout.docked && s.brk.gain === 0; }, 75000);   // (a slow machine plays the 50 s of ads in more than 50)
+    check('app: break mode: whole and loud again when the game is back', inAds && cameBack, JSON.stringify({ ...(await brk()), mpv: await gainNow() }));
+    await shot('13-break-over');
+    await fetch(`${H}/_break?on=0`);
+    await ev(async () => (await import('./tv/js/state.js')).saveSettings({ breakMode: 'off' }));
+    await key('Control+w'); await sleep(800);
+
     // Who is that? with real faces and the real cast (NASA's portrait of the Apollo 11 crew as the film, make-media.sh): the
     // sites can be slow or refuse, so who was named is reported, not checked
     const film = { id: 'tt8760684', name: 'Apollo 11', ...(await fetch(`${H}/addon-media/k/people.json`).then((r) => r.json()).catch(() => ({}))) };
