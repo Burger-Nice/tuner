@@ -1261,6 +1261,19 @@ body.brk .gp-latest { flex: 1 0 34px; height: 0; display: flex; flex-flow: colum
 body.brk .gp-play { width: 100%; font-size: 15px; line-height: 20px; }
 .gp-both { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
 @media (max-width: 1599px) { body.brk .gp-both { gap: 20px; } body.brk .gp-both .gp-box { font-size: 16px; } body.brk .gp-both .gp-box td { padding: 8px 4px; } body.brk .gp-plate .sc { font-size: 56px; line-height: 52px; } }
+/* a small window: the crest says who it is, so the score has the room */
+@media (max-width: 1260px) {
+  body.brk .gp-plate { gap: 10px; }
+  body.brk .gp-plate .hf { gap: 8px; padding: 8px 12px 12px; }
+  body.brk .gp-plate .ab { display: none; }
+  body.brk .gp-plate .sc { font-size: 48px; line-height: 48px; }
+  body.brk .gp-plate .mid { max-width: 72px; }
+  body.brk .gp-left { padding: 0 16px; font-size: 14px; }
+  body.brk .gp-tabs { gap: 2px; }
+  body.brk .gp-tabs .chip { padding: 0 8px; }
+  body.brk .gp-tabs .gp-all { height: 30px; padding: 0 9px; font-size: 13px; white-space: nowrap; }
+  body.brk .gp-left div { gap: 10px; }
+}
 body.brk .gp-both .gp-h { margin: 4px 0 2px; font: 700 18px/24px var(--a-font-display); letter-spacing: 0; text-transform: none; color: var(--a-text-1); padding-left: 10px; border-left: 4px solid var(--te); }
 @media (min-height: 840px) { body.brk .gp-box td { padding: 9px 4px; } }
 .gp-all { margin-left: auto; }

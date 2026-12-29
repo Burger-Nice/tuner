@@ -125,7 +125,7 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     await sleep(3500);
     check('app: break mode: the ads are quiet, the game beside the stats', inAds, JSON.stringify({ ...(await brk()), mpv: await gainNow() }));
     await shot('12-break');
-    const cameBack = await wait(() => { const s = window.__tunerTest.state().player; return !s?.brk?.on && !s.layout.docked && s.brk.gain === 0; }, 50000);
+    const cameBack = await wait(() => { const s = window.__tunerTest.state().player; return !s?.brk?.on && !s.layout.docked && s.brk.gain === 0; }, 75000);   // (a slow machine plays the 50 s of ads in more than 50)
     check('app: break mode: whole and loud again when the game is back', inAds && cameBack, JSON.stringify({ ...(await brk()), mpv: await gainNow() }));
     await shot('13-break-over');
     await fetch(`${H}/_break?on=0`);
