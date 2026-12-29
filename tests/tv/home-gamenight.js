@@ -19,7 +19,7 @@ module.exports = async (ctx) => {
   const L = await HC.lineup(p);
   console.log(L.join('\n'));
   check('the game is the first line, lit', /^\*GAME NIGHT/.test(L[0]) && (await HC.focusKey(p)) === 'line:game');
-  check('its line: when it tipped off, the channel', /Tipped off \d\d:\d\d On NBA League Pass/.test(L[0]), L[0]);
+  check('its line: when it tipped off, the channel', /Started at \d\d:\d\d On NBA League Pass/.test(L[0]), L[0]);
   check('the records are not said twice (they are under the crests)', !/as of tip-off/.test(L[0]), L[0]);
   check('Watch live · → From tip-off · Hold Reveal, more', /Watch live/.test(L[0]) && /From tip-off/.test(L[0]) && /Reveal, more/.test(L[0]));
   const field = await ev(() => document.querySelector('[data-screen="home"] .hf-field.vis')?.innerText.replace(/\s+/g, ' ') || '');

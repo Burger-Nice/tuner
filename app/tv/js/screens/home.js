@@ -274,7 +274,7 @@ function lineView(l) {
       v.verb = 'Resume'; v.play = true; v.right = row.kind === 'behind' ? 'Back to live' : 'From tip-off'; v.hold = 'Sources, more';
     } else if (live) {
       v.facts = ['On now', chShort(ch?.name || g.tv[0] || ''), hid ? 'Score hidden' : ''];
-      v.meta = [hid ? `Tipped off ${hm(g.date)}` : margin(g, 'lead')]; v.sub = on;   // (the score, or that it is hidden, is beside the crests, once)
+      v.meta = [hid ? `Started at ${hm(g.date)}` : margin(g, 'lead')]; v.sub = on;   // (the score, or that it is hidden, is beside the crests, once)
       v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : noProvider() ? 'Teams, more' : 'Sources, more';
       if (noProvider()) { v.facts = ['On now', hid ? 'Score hidden' : '']; v.sub = ''; v.meta[0] = 'Live score, stats and play-by-play'; v.verb = 'Game page'; v.play = false; v.right = WORDS.addWatch; v.hold = ''; }
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
@@ -384,7 +384,7 @@ function placeLines() {
 }
 function barPill() { setBar({ live: liveShown(myGame()) }); }   // (the game's own card says it another way: one LIVE on the screen)
 // The first browsing row peeks at the bottom of the Marquee (its title, reason, P− and the tops of its cards)
-const why = (r) => String(r.reason || '').replace(/ · \d+ at (\d\d:\d\d) · 0 later · none started$/, ' · all at $1');   // (no zero counts)
+const why = (r) => String(r.reason || '').replace(/ · \d+ at (\d\d:\d\d) · 0 later · none started$/, ' · all at $1').replace(/^Where you are, and what is new · /, '');   // (no zero counts)
 function drawPeek() {
   const r0 = rows[0];
   const n = rows.length;
@@ -422,7 +422,7 @@ function fieldHtml(g, quiet) {
   const [ha, la] = hue(a.p), [hh, lh] = hue(h.p);
   const clash = Math.min(Math.abs(ha - hh), 360 - Math.abs(ha - hh)) < 28 && Math.abs(la - lh) < 0.15;   // (near the same colour: the line between them already keeps a pale and a navy blue apart)
   const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), near = (x, y) => rgb(x).every((v, i) => Math.abs(v - rgb(y)[i]) < 40);
-  const lift = (x) => (Math.max(...rgb(x)) < 16 ? '#2A2B32' : x);   // (black: the Spurs, the Nets. Darker than the page it read as a hole, so the panel is charcoal and its disc the black)
+  const lift = (x) => (Math.max(...rgb(x)) < 16 ? '#3A3C44' : x);   // (black: the Spurs, the Nets. Darker than the page it read as a hole, so the panel is charcoal and its disc the black)
   const one = near(a.a, h.a);   // (two near-identical golds: one line)
   // the plate is near-black over any two teams (a red one on a red panel was only its outline), with the team's own line and numbers
   const seen = (k) => { const c = (clockVars(g).match(new RegExp(`--${k}:(#[0-9a-f]{6})`, 'i')) || [])[1]; return c && Math.max(...rgb(c)) > 150 ? c : '#F3EFE6'; };

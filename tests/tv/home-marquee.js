@@ -23,7 +23,7 @@ module.exports = async (ctx) => {
   check('the lines under it sit 166 px lower (300, 342, 384)', g[1].y === 300 && g[2].y === 342 && g[3].y === 384, g.map((x) => x.y).join(' '));
   check('every name and its facts fit the 470 px lineup', g.every((x) => x.w <= 438), g.map((x) => x.w).join(' '));
   const peek = await ev(() => document.querySelector('[data-screen="home"] .hf-peek').innerText.replace(/\s+/g, ' '));
-  check('the peek: the first row, its reason and P− Browse', /^Continue watching Where you are, and what is new .* P− Browse · \d+ rows/.test(peek), peek);
+  check('the peek: the first row, its reason and P− Browse', /^Continue watching \d+ shows? P− Browse · \d+ rows/.test(peek), peek);
   const pill = () => ev(() => { const p = document.querySelector('#topbar [data-tab="nba"] .a-live'); return { seen: !!p && getComputedStyle(p).visibility !== 'hidden', movies: Math.round(document.querySelector('#topbar [data-tab="movie"]')?.getBoundingClientRect().x || 0) }; });
   const p0 = await pill();
   check('the NBA tab says LIVE (the game\'s card doesn\'t)', p0.seen, JSON.stringify(p0));

@@ -60,25 +60,25 @@
 .hf-crest{z-index:0}
 .hf-crest .disc{display:grid;place-items:center;width:132px;height:132px;margin:0 auto;transform:translateX(12px);border-radius:50%;background:#15131D;background:color-mix(in srgb,var(--c) 30%,#15131D);box-shadow:0 0 0 1px rgba(243,239,230,.14)}
 .hf-crest .disc.blk{background:#0E0E12}
-.hf-crest .disc .team{width:112px;height:112px;background:none;border:0}
+.hf-crest .disc .team{width:100px;height:100px;background:none;border:0}
 .hf-crest .disc .team img{width:100%;height:100%}
 .hf-crest .n{margin-top:10px;text-align:center;white-space:nowrap}
 .hf-crest .n b{display:block;font:700 20px/26px var(--a-font-display);color:var(--a-text-1)}
-.hf-crest .n small{display:block;font:600 15px/18px var(--a-font-text)}
-.hf-crest .n b{transform:translateX(-7px)}.hf-crest .n span{transform:translateX(-11px);display:block;font:650 17px/20px var(--a-font-text);color:var(--a-text-1);margin-top:1px}
+.hf-crest .n small{opacity:.85;margin-top:2px;display:block;font:600 15px/18px var(--a-font-text)}
+.hf-crest .n{transform:translateX(4px)}.hf-crest .n span{display:block;font:650 17px/20px var(--a-font-text);color:var(--a-text-1);margin-top:1px}
 /* one plate, centred on the line between the teams (x 705 at this height): TIP-OFF 01:00, ON NOW Score hidden */
-.hf-score{left:545px;width:320px;top:326px;height:56px;display:flex;align-items:center;justify-content:center}
+.hf-score{left:545px;width:320px;top:334px;height:56px;display:flex;align-items:center;justify-content:center}
 .hf-score .chip{display:flex;align-items:center;gap:12px;height:56px;padding:0 22px;box-sizing:border-box;transform:skewX(-12deg);background:var(--kb);box-shadow:inset 5px 0 0 var(--kl),inset 0 0 0 1px rgba(243,239,230,.22);border-radius:6px}
 .hf-score .chip>b{transform:skewX(12deg);font:italic 800 36px/1 var(--a-font-live);color:var(--kn);letter-spacing:.01em;white-space:nowrap}
 .hf-score .chip>small{transform:skewX(12deg);display:flex;align-items:center;gap:7px;font:650 16px/20px var(--a-font-text);color:var(--a-chalk,#F3EFE6);white-space:nowrap}
 .hf-score .chip .ic{width:16px;height:16px}
-/* the score shown: each number under its own team, on the line that leans with the panels (crest 640, name 621, number 602),
+/* the score shown: each number under its own team, on the line that leans with the panels (crest 640, name 632, number 610),
    and the clock under them on the line between the teams (x 697 at this height) */
 .hf-score.sc{left:537px;top:380px;height:36px}
 .hf-score.sc .chip{height:36px;min-width:104px;justify-content:center;padding:0 10px 0 13px}
-.hf-score.sc .chip>b{font-size:22px}
-.hf-score.sc em{position:absolute;top:-74px;left:10px;width:110px;text-align:center;font:italic 800 68px/68px var(--a-font-live);color:var(--a-text-1);font-variant-numeric:tabular-nums}
-.hf-score.sc em:last-child{left:212px}
+.hf-score.sc .chip>b{font-size:25px}
+.hf-score.sc em{position:absolute;top:-72px;left:18px;width:110px;text-align:center;font:italic 800 68px/68px var(--a-font-live);color:var(--a-text-1);font-variant-numeric:tabular-nums}
+.hf-score.sc em:last-child{left:220px}
 .hf-score .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--a-live,#FF4D4D);transform:skewX(12deg);margin-right:-4px}
 .hf[data-mode="rows"] .hf-crest,.hf[data-mode="rows"] .hf-score{display:none}
 /* no picture: a channel's logo on a flat field; a title without a backdrop: its poster upright on its glow */
@@ -135,7 +135,7 @@ html.rep .hf-mq,html.rep .hf-rw,html.rep .hf-stack,html.rep .hf-track,html.rep .
 .hf-e.on.sharp:focus::after{right:-3px;border-left:0;border-radius:0 11px 11px 0}
 .hf-e.on.sharp .cd{position:absolute;left:16px;right:20px;top:14px;bottom:12px;z-index:2}
 .hf-e.on.sharp .hint{left:0;bottom:0}
-.hf-e.on.sharp .big{margin:6px 0 6px;max-width:440px;font-size:44px;line-height:46px}
+.hf-e.on.sharp .big{margin:6px 0 6px;max-width:440px;font-size:48px;line-height:46px}
 .hf-e.on.sharp .big.long{font-size:32px}
 .hf-e.on.sharp .meta{font:600 18px/22px var(--a-font-text);color:var(--a-text-1)}
 .hf-e.on.sharp .line{font-size:16px}
