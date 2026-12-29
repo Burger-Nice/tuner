@@ -59,17 +59,29 @@ final class Lights {
             Secret.set(c, "lights", a.save());
         });
     }
+    /** The colours, held long, in one way of asking (Ambilight.WAYS): Account asks whether the wall showed them. */
+    static void show(Context c, int way, int one, int two, Told t) {
+        if (!flashing.compareAndSet(false, true)) { t.told("busy", ""); return; }
+        go((s, x) -> { flashing.set(false); t.told(s, x); }, () -> { Ambilight a = kept(c); try { again(c, a, () -> a.show(way, one, two, Thread::sleep)); } finally { facts = a.facts.toString(); } });
+    }
+    /** The way that was seen on the wall: the games use it. */
+    static void keep(Context c, int way, boolean slow, Told t) { go(t, () -> { Ambilight a = kept(c); a.way = Math.max(0, Math.min(Ambilight.WAYS - 1, way)); a.slow = slow; Secret.set(c, "lights", a.save()); }); }
+    /** What the TV answered to the last show(), as JSON. */
+    static volatile String facts = "{}";
     static void flash(Context c, int points, int one, int two, Told t) {
         if (!flashing.compareAndSet(false, true)) { t.told("busy", ""); return; }   // (one is still on: two baskets in two seconds are one flash)
         go((s, x) -> { flashing.set(false); t.told(s, x); }, () -> {
             Ambilight a = kept(c);
             if (a.base.isEmpty()) throw new Ambilight.Failed("none", "The lights aren't set up");
-            try { a.flash(points, one, two); }
-            catch (Ambilight.Failed e) {
-                // its address at home can be another one today: look once more for the next basket
-                if ("none".equals(e.code)) try { if (a.find()) Secret.set(c, "lights", a.save()); } catch (Exception ignored) {}
-                throw e;
-            }
+            again(c, a, () -> a.flash(points, one, two));
         });
+    }
+    /** Its address at home can be another one today: after no answer, look once more for the next time. */
+    private static void again(Context c, Ambilight a, Job j) throws Exception {
+        try { j.run(); }
+        catch (Ambilight.Failed e) {
+            if ("none".equals(e.code)) try { if (a.find()) Secret.set(c, "lights", a.save()); } catch (Exception ignored) {}
+            throw e;
+        }
     }
 }

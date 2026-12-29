@@ -92,7 +92,7 @@ function bridge() {
       set: async (key, value) => { if (!(await ready).secret) throw new Error('no secret store'); await TP.secretSet({ key, value }); },
       clear: (key) => TP.secretClear({ key }).catch(() => {}),
     },
-    // the lights behind a Philips TV (scoreflash.js): { what: find | flash } -> { state, text }; once info() says lights
+    // the lights behind a Philips TV (scoreflash.js): { what: find | flash | show | keep } -> { state, text, facts }; once info() says lights
     lights: (o) => TP.lights(o),
     onBack: (f) => AppPlugin.addListener('backButton', f),
     onResume: (f) => resumeSubs.push(f),

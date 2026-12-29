@@ -3,7 +3,7 @@
 // Home Assistant uses describes these sets: "internal" is ignored until an unknown mode is sent, and a write of colours
 // takes the lights over. What happened to the lights: GET http://127.0.0.1:1924/_got; the code on "screen": /_pin; /_close is Back on the TV's
 // code box, which drops the code, as the owner's set does (28 Dec 2026);
-// /_open?1 answers without a sign-in; /_reset forgets everything.
+// /_off switches the lights off; /_clear forgets what they did; /_open?1 answers without a sign-in; /_reset forgets everything.
 // Run: node tests/mock-philips.js   (needs openssl, for the TV's own certificate)
 const http = require('http'), https = require('https'), crypto = require('crypto'), fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
@@ -12,8 +12,8 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mock-philips-'));
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '30', '-subj', '/CN=Philips TV', '-keyout', `${dir}/k.pem`, '-out', `${dir}/c.pem`], { stdio: 'ignore' });
 
 const md5 = (s) => crypto.createHash('md5').update(s).digest('hex');
-let got, mode, config, users, asked, open;
-const reset = () => { got = []; mode = 'internal'; config = { styleName: 'FOLLOW_VIDEO', isExpert: false, menuSetting: 'STANDARD' }; users = {}; asked = null; open = false; };
+let got, mode, config, users, asked, open, power, lamps;
+const reset = () => { got = []; mode = 'internal'; config = { styleName: 'FOLLOW_VIDEO', isExpert: false, menuSetting: 'STANDARD' }; users = {}; asked = null; open = false; power = 'On'; lamps = { r: 9, g: 9, b: 9 }; };
 reset();
 const nonce = crypto.randomBytes(12).toString('hex');
 
@@ -39,9 +39,11 @@ function tv(req, res, body) {
     return say(200, { error_id: 'SUCCESS', error_text: 'Pairing completed' });
   }
   if (!open && !signedIn(req)) return who();
-  if (req.method === 'GET') return p === 'ambilight/mode' ? say(200, { current: mode }) : p === 'ambilight/currentconfiguration' ? say(200, config) : say(404);
+  if (req.method === 'GET') return p === 'ambilight/mode' ? say(200, { current: mode }) : p === 'ambilight/currentconfiguration' ? say(200, config) : p === 'ambilight/power' ? say(200, { power }) : p === 'ambilight/processed' ? say(200, { layer1: { left: { 0: lamps, 1: lamps }, top: { 0: lamps } } })
+    : p === 'ambilight/supportedstyles' ? say(200, { supportedStyles: [{ styleName: 'FOLLOW_VIDEO' }, { styleName: 'FOLLOW_COLOR' }] }) : say(404);
   got.push({ at: Date.now(), path: p, body });
-  if (p === 'ambilight/cached') mode = 'manual';
+  if (p === 'ambilight/cached') { mode = 'manual'; if (power === 'On') lamps = body; }
+  else if (p === 'ambilight/power') power = body.power;
   else if (p === 'ambilight/mode') { if (body.current === 'internal_invalid') mode = 'internal'; else if (body.current !== 'internal') mode = body.current; }
   else if (p === 'ambilight/currentconfiguration') config = body;
   else return say(404);
@@ -54,9 +56,11 @@ http.createServer(read((req, res, o) => {
   if (req.url === '/_reset') reset();
   if (req.url === '/_close') asked = null;
   if (req.url === '/_open') open = true;
+  if (req.url === '/_off') power = 'Off';
+  if (req.url === '/_clear') got = [];
   if (req.url === '/_config') config = o;
   res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-  res.end(JSON.stringify(req.url === '/_pin' ? { pin: asked?.pin || '' } : { got, mode, config }));
+  res.end(JSON.stringify(req.url === '/_pin' ? { pin: asked?.pin || '' } : { got, mode, config, power }));
 })).listen(1924);
 fs.rmSync(dir, { recursive: true, force: true });
 console.log('fake Philips TV: https :1926, http :1925, what the lights did :1924/_got');

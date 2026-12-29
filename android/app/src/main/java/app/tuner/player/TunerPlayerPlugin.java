@@ -218,14 +218,17 @@ public class TunerPlayerPlugin extends Plugin {
     public void secretClear(PluginCall call) { Secret.clear(getContext(), call.getString("key", "acct")); call.resolve(); }
 
     // ---------- the lights behind a Philips TV (Ambilight.java; Account > NBA > When your team scores) ----------
-    /** what: find, flash (with points and the colours one, two). Answers { state, text }. The TV's code goes through the phone page (kind "lights"). */
+    /** what: find, flash (with points and the colours one, two), show (the colours in one way) or keep (that way; slow: a second a point). Answers { state, text, facts }. The TV's code goes through the phone page (kind "lights"). */
     @PluginMethod
     public void lights(PluginCall call) {
         Context c = getContext();
-        Lights.Told told = (state, text) -> { JSObject r = new JSObject(); r.put("state", state); r.put("text", text); call.resolve(r); };
+        Lights.Told told = (state, text) -> { JSObject r = new JSObject(); r.put("state", state); r.put("text", text); if ("show".equals(call.getString("what"))) try { r.put("facts", new JSObject(Lights.facts)); } catch (Exception ignored) {} call.resolve(r); };
+        int one = Cheer.lamp(Cheer.parse(call.getString("one"), 0x5D76A9)), two = Cheer.lamp(Cheer.parse(call.getString("two"), 0xF5B112)), way = Math.max(0, Math.min(Ambilight.WAYS - 1, call.getInt("way", 0)));
         switch (call.getString("what", "")) {
             case "find": Lights.find(c, told); break;
-            case "flash": Lights.flash(c, Math.max(1, Math.min(3, call.getInt("points", 3))), Cheer.lamp(Cheer.parse(call.getString("one"), 0x5D76A9)), Cheer.lamp(Cheer.parse(call.getString("two"), 0xF5B112)), told); break;
+            case "flash": Lights.flash(c, Math.max(1, Math.min(3, call.getInt("points", 3))), one, two, told); break;
+            case "show": Lights.show(c, way, one, two, told); break;
+            case "keep": Lights.keep(c, way, call.getBoolean("slow", false), told); break;
             default: call.reject("what?");
         }
     }
@@ -523,6 +526,7 @@ public class TunerPlayerPlugin extends Plugin {
     public void startPhonePage(PluginCall call) {
         String token = call.getString("token", ""), code = call.getString("code", ""), kind = call.getString("kind", "link");
         Integer port = call.getInt("port", 8790);
+        PhonePage.turn(call.getString("turn", ""));
         Context ctx = getContext();
         new Thread(() -> {
             try {

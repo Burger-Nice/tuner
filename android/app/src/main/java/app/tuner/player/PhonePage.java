@@ -75,6 +75,10 @@ final class PhonePage {
         this.emit = emit;
     }
 
+    private static volatile String turn = "turn your team’s colours";
+    /** What the wall will do, in the app's words ("turn blue, then gold"): letters and commas only, as it goes into the page. */
+    static void turn(String v) { turn = v != null && v.matches("turn [a-z ,’]{3,60}") ? v : "turn your team’s colours"; }
+
     /** Starts it, or (running already) swaps the code and token and gives it 10 more minutes. Returns "ip:port". */
     static synchronized String start(Context ctx, String token, String code, int port, Consumer<JSObject> emit) throws IOException { return start(ctx, token, code, port, "link", emit); }
     static synchronized String start(Context ctx, String token, String code, int port, String kind, Consumer<JSObject> emit) throws IOException {
@@ -225,7 +229,7 @@ final class PhonePage {
             if ("GET".equals(r.method) && ("/".equals(r.path) || ("/" + tok).equals(r.path))) {
                 boolean withToken = !"/".equals(r.path) && same(r.path.substring(1), tok);
                 emit(withToken ? "here" : "visit", null);   // (visit: the page that asks for the 6-digit code)
-                String html = page.replace("__TOKEN__", withToken ? tok : "").replace("__KIND__", kind);
+                String html = page.replace("__TOKEN__", withToken ? tok : "").replace("__KIND__", kind).replace("__TURN__", turn);
                 send(out, 200, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8));
                 return;
             }
