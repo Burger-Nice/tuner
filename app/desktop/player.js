@@ -858,7 +858,7 @@ function leadSvg({ pts, end, away, home }) {
   const more = (Math.max(away, 4) + Math.max(home, 4)) * 0.24, top = Math.max(away, 4) + (away ? more : 1), h = top + Math.max(home, 4) + (home ? more : 1), x = (t) => Math.round((t / (end || 1)) * 985), y = (d) => Math.round(((top - d) / h) * 100);
   const now = pts[pts.length - 1][1], area = (f) => `M0 ${y(0)}${pts.map(([t, d], i) => `H${x(t)}V${y(f(d))}${i === pts.length - 1 ? 'H985' : ''}`).join('')}V${y(0)}Z`;
   const marks = [], names = []; for (let n = 0; n < 12; n++) { const t = n < 5 ? n * 720 : 2880 + (n - 4) * 300; if (t >= end - 30) break; if (n) marks.push(`<path class="q" d="M${x(t)} 0V100"/>`); if (end - t > 120) names.push(`<small style="left:${x(t) / 10}%">${n < 4 ? `Q${n + 1}` : n < 5 ? 'OT' : `${n - 3}OT`}</small>`); }
-  return `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${marks.join('')}<path class="x" d="${area((d) => Math.max(0, d))}"/><path class="y" d="${area((d) => Math.min(0, d))}"/><path class="o" d="M0 ${y(0)}H1000"/></svg><i class="now ${now < 0 ? 'y' : 'x'}" style="top:calc((100% - 28px) * ${y(now) / 100})"></i>${[[away, 'x'], [-home, 'y']].filter(([d]) => d).map(([d, c]) => { const i = pts.findIndex(([, v]) => v === d), to = pts[i + 1]?.[0] ?? end, at = Math.min(97, Math.max(3, (x(pts[i][0]) + x(to)) / 20)); return `<b class="${c}" style="left:${at.toFixed(1)}%;top:calc((100% - 28px) * ${y(d) / 100})">+${Math.abs(d)}</b>`; }).join('')}${names.join('')}`;
+  return `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${marks.join('')}<path class="x" d="${area((d) => Math.max(0, d))}"/><path class="y" d="${area((d) => Math.min(0, d))}"/><path class="o" d="M0 ${y(0)}H1000"/></svg><i class="now ${now < 0 ? 'y' : 'x'}" style="top:calc((100% - 28px) * ${y(now) / 100})"></i>${[[away, 'x'], [-home, 'y']].filter(([d]) => d).map(([d, c]) => { const i = pts.findIndex(([, v]) => v === d), to = pts[i + 1]?.[0] ?? end, at = Math.min(97, Math.max(3, (x(pts[i][0]) + x(to)) / 20)); return `<b class="${c}" style="left:${at.toFixed(1)}%;top:calc((100% - 28px) * ${y(d) / 100})">by ${Math.abs(d)}</b>`; }).join('')}${names.join('')}`;
 }
 const lead0 = (b) => b.lead?.pts[b.lead.pts.length - 1][1] || 0;
 function breakHtml() {
@@ -871,7 +871,8 @@ function breakHtml() {
   // (as many baskets as fit above the way back, which is one button in one place)
   return `<div class="pv-break"><div class="hd">${title}${run ? `<div class="rn"><small>${esc(since[0].toUpperCase() + since.slice(1))}</small>${esc(who)}</div>` : ''}</div>
     ${list.length ? `<h3>Latest baskets</h3><div class="bk-last">${list.map((p) => `<div><span class="c">${esc(p.clock)}</span><b>${esc(p.score)}</b><span class="t" style="--te:${tell[p.team] || 'transparent'}">${basket(p.n > 1 ? `${p.ft} makes ${p.n} free throws` : p.text)}</span></div>`).join('')}</div>` : ''}</div>
-    <div class="pv-breakway"><button class="pv-act on" data-act="breakback">Full picture and sound<span class="k">G</span></button><p><strong>${breakMode() === 'silent' ? 'Sound off' : 'Sound down'} for the ads</strong>Comes back with the game</p></div>`;
+    <div class="pv-breakway"><button class="pv-act on" data-act="breakback">Full picture and sound<span class="k">G</span></button><p>Both come back when the game does</p></div>
+    <div class="pv-breaktag">${breakMode() === 'silent' ? `${ic('mute')}Sound off` : `${ic('volLow')}Sound turned down`} for the ads</div>`;
 }
 let lastHtml = '';
 // (Up next is the layer's own, not the controls': it shows while they are hidden, and stays where it is when they come)
@@ -1465,9 +1466,9 @@ function breakPanel(g) {
   const tell = tellApart(g), wide = innerWidth >= 1260, room = innerHeight - 40;
   const [per, time] = /^(\S+) (\d.*)$/.exec(breaks.about()?.clock || g.clock || '')?.slice(1) || [breaks.about()?.clock || g.clock || '', ''];
   const crest = (t) => crestImg({ abbr: t.abbr, logo: window.NBA?.logoFor?.(t.abbr) || t.logo }, 72);
-  const big = room >= 960, rows = Math.max(room < 640 ? 2 : 3, Math.min(room >= 850 ? 5 : 4, Math.floor((room - (big ? 640 : 480)) / (big ? 52 : 38))));
+  const rows = 3;   // (a glance: the rest is in the full box score)
   const left = (k) => { const o = (x) => (g.teamStats || []).find((t) => t.key === x)?.[k]; return [[o('timeoutsLeft'), 'timeout', 's left'], [o('teamFouls'), 'team foul', 's']].filter(([n]) => n != null && n !== '' && n !== '–').map(([n, w, more]) => `<small>${esc(n)} ${w}${+n === 1 ? more.replace(/^s/, '') : more}</small>`).join(''); };
-  const side = (k) => `<span class="sd ${k}"><span class="c">${crest(g[k])}</span>${wide ? `<span class="nm"><strong>${esc(g[k].name)}</strong>${left(k)}</span>` : ''}</span>`;
+  const side = (k) => `<span class="sd ${k}"><span class="c">${crest(g[k])}</span><span class="nm"><strong>${esc(g[k].name)}</strong>${left(k)}</span></span>`;
   const cols = ['PTS', 'REB', 'AST', ...(wide ? ['FG'] : [])];
   const team = (k) => {
     const b = g.box?.[k], t = g[k], at = (c) => (b?.cols || []).indexOf(c) + 1, v = (r, c) => (at(c) ? r[at(c)] : ''), num = (r, c) => parseInt(v(r, c), 10) || 0;
@@ -1477,13 +1478,13 @@ function breakPanel(g) {
     return `<div class="bk-t" style="--te:${tell[t.abbr]};--p:${t.p};--e:${t.panel || t.p}">
       <div class="bk-hero"><span class="ph">${f?.photo ? `<img src="${esc(f.photo)}" alt="" onerror="this.parentNode.classList.add('no')">` : ''}<span class="cr">${crest(t)}</span></span>
         <span class="tx"><small>Top scorer</small><b>${esc((innerWidth >= 1200 && f?.name) || top[0])}</b><span>${[[v(top, 'FG').replace('-', '/'), 'shots'], num(top, 'REB') > num(top, 'AST') ? [v(top, 'REB'), 'reb'] : [v(top, 'AST'), 'ast']].filter(([x]) => x).map(([x, l]) => `<span><u>${esc(x)}</u> ${l}</span>`).join('')}</span></span><span class="n">${num(top, 'PTS')}<small>points</small></span></div>
-      <table><thead><tr><th>Next scorers</th>${cols.filter(at).map((c) => `<th>${c === 'FG' ? 'SHOTS' : c}</th>`).join('')}</tr></thead><tbody>${list.slice(1, 1 + rows).map((r) => `<tr><td><div><span>${esc(r[0])}</span>${fouls(r)}</div></td>${cols.filter(at).map((c) => `<td>${esc(c === 'FG' ? v(r, c).replace('-', '/') : v(r, c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      <table><thead><tr><th>Other scorers</th>${cols.filter(at).map((c) => `<th>${c === 'FG' ? 'SHOTS' : c}</th>`).join('')}</tr></thead><tbody>${list.slice(1, 1 + rows).map((r) => `<tr><td><div><span>${esc(r[0])}</span>${fouls(r)}</div></td>${cols.filter(at).map((c) => `<td>${esc(c === 'FG' ? v(r, c).replace('-', '/') : v(r, c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   };
   const L = breaks.about()?.lead, by = L ? lead0({ lead: L }) : 0;
   return `<div class="bk${wide ? ' both' : ''}" style="--x:${tell[g.away.abbr]};--y:${tell[g.home.abbr]}">
-    <div class="bk-score${(g.score || []).some((n) => +n > 99) ? ' c3' : ''}">${side('away')}<b>${esc(g.score?.[0] ?? '–')}</b><div class="bk-ck"><small>${esc(per)}</small>${time ? `<strong>${esc(time)}</strong>` : ''}</div><b>${esc(g.score?.[1] ?? '–')}</b>${side('home')}</div>${wide ? '' : `<div class="bk-left">${['away', 'home'].map((k) => `<div><strong>${esc(g[k].name)}</strong>${left(k)}</div>`).join('')}</div>`}
+    <div class="bk-score${(g.score || []).some((n) => +n > 99) ? ' c3' : ''}">${side('away')}<b>${esc(g.score?.[0] ?? '–')}</b><div class="bk-ck"><small>${esc(per)}</small>${time ? `<strong>${esc(time)}</strong>` : ''}</div><b>${esc(g.score?.[1] ?? '–')}</b>${side('home')}</div>
     <div class="bk-two">${g.box?.away?.rows?.length || g.box?.home?.rows?.length ? team('away') + team('home') : `<div class="gp-note">${g.loading ? 'Loading the box score…' : 'No box score yet'}</div>`}</div>
-    ${L ? `<div class="ld"><h3>The lead${by ? ` <u class="${by > 0 ? 'x' : 'y'}">${esc(g[by > 0 ? 'away' : 'home'].name)} by ${Math.abs(by)}</u>` : ' <u>Level</u>'}${wide ? `<span><i class="x">▲</i> ${esc(g.away.name)} ahead <i class="y">▼</i> ${esc(g.home.name)} ahead</span>` : ''}</h3><div class="gr">${leadSvg(L)}</div></div>` : ''}
+    ${L ? `<div class="ld"><h3>The lead${by ? ` <u class="${by > 0 ? 'x' : 'y'}">${esc(g[by > 0 ? 'away' : 'home'].name)} by ${Math.abs(by)}</u>` : ' <u>Level</u>'}<span><i class="x">▲</i> ${esc(g.away.name)}${wide ? ' ahead' : ''} <i class="y">▼</i> ${esc(g.home.name)}${wide ? ' ahead' : ''}</span></h3><div class="gr">${leadSvg(L)}</div></div>` : ''}
     <div class="bk-foot"><button class="ghost sm" data-act="gall">Full box score and plays</button></div></div>`;
 }
 // "Ty Jerome makes 15-foot two point shot (Al assists)": the name, and how in a few words

@@ -1197,9 +1197,11 @@ body.brk { --dock: clamp(400px, 100vw - 620px, 60vw); }   /* (what the controls'
 .pv-break u { text-decoration: none; font-weight: 700; color: var(--a-text-1); }
 /* the way back: one button, in one place whether the controls are up or not (they stand above it) */
 .pv-breakway { position: absolute; left: 32px; right: 32px; bottom: 24px; display: flex; align-items: center; gap: 16px; white-space: nowrap; }
-.pv-breakway p { margin: 0; font: 500 14px/20px var(--a-font-text); color: var(--a-text-2); overflow: hidden; text-overflow: ellipsis; }
-.pv-breakway strong { display: block; font-weight: 650; color: var(--a-text-1); }
+.pv-breakway p { margin: 0; font: 500 15px/20px var(--a-font-text); color: var(--a-text-2); overflow: hidden; text-overflow: ellipsis; }
+.pv-breaktag { position: absolute; left: 32px; top: 24px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px 0 12px; border-radius: 999px; background: rgba(21,19,29,.86); color: var(--a-text-1); font: 650 15px/20px var(--a-font-text); white-space: nowrap; }   /* (on the ads, where the change is) */
+.pv-breaktag svg { width: 20px; height: 20px; }
 .pv-breakway .pv-act { flex: none; }
+.pv-layer.low .pv-break { bottom: 74px; }
 .pv-layer.brk .pv-bottom { left: 32px; right: 32px; bottom: calc(var(--bh) + 16px); }   /* (the controls stand on the picture) */
 .pv-layer.brk .pv-scrim-b { bottom: var(--bh); height: 190px; }
 /* the lead through the game: the room that's left */
@@ -1221,7 +1223,8 @@ body.brk { --dock: clamp(400px, 100vw - 620px, 60vw); }   /* (what the controls'
 .bk .gr svg :is(.q, .o) { fill: none; stroke: rgba(255,255,255,.22); vector-effect: non-scaling-stroke; }
 .bk .gr svg .o { stroke: rgba(255,255,255,.5); }
 .pv-break h3 { flex: none; margin: 22px 0 4px; font: 700 18px/24px var(--a-font-display); }
-.pv-layer.low .pv-break h3 { margin: 12px 0 0; font-size: 17px; }
+.pv-layer.low .pv-break h3 { margin: 10px 0 0; font-size: 17px; }
+.pv-layer.low .bk-last > div { height: 34px; }
 .pv-layer.one .pv-break h3 { display: none; }
 .pv-layer.one .pv-break .bk-last { margin-top: 6px; }
 .pv-layer.low .pv-break { top: calc(var(--ph) + 16px); }
@@ -1249,9 +1252,6 @@ body.brk { --dock: clamp(400px, 100vw - 620px, 60vw); }   /* (what the controls'
 .bk-ck small { display: block; font: 600 16px/20px var(--a-font-text); color: var(--a-text-2); }
 .bk-ck strong { display: block; font: 700 28px/32px var(--a-font-text); }
 body.brk .bk .gp-left { margin: 8px 0 0; padding: 0; font-size: 15px; line-height: 20px; }
-.bk-left { display: flex; justify-content: space-between; margin-top: 6px; }
-.bk-left div:last-child { text-align: right; }
-.bk-left small { display: block; font: 500 14px/18px var(--a-font-text); color: var(--a-text-2); }
 .bk-score.c3 > b { font-size: 64px; }
 .bk-two { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
 .bk .bk-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -1305,16 +1305,42 @@ body.brk .bk .gp-left { margin: 8px 0 0; padding: 0; font-size: 15px; line-heigh
   .bk .bk-hero .tx > span { font-size: 14px; }
   .bk .bk-hero .n { padding: 0 14px 0 6px; }
 }
+@media (min-width: 1260px) and (max-height: 999px) {
+  .bk th { font-size: 15px; line-height: 20px; }
+  .bk td { height: 42px; }
+  .bk table { font-size: 18px; }
+  .bk td i, .bk-score .nm small, .bk .ld h3 span, .bk .gr small { font-size: 15px; }
+}
+@media (min-width: 1500px) and (min-height: 840px) and (max-height: 999px) {
+  .bk-hero { height: 126px; }
+  .bk .bk-hero .ph { width: 118px; height: 116px; }
+  .bk .bk-hero .ph > img { width: 118px; height: 116px; }
+  .bk-hero .tx small { font-size: 15px; }
+  .bk .bk-hero .tx b { font-size: 23px; line-height: 30px; }
+  .bk .bk-hero .tx > span { font-size: 16px; line-height: 22px; }
+  .bk .bk-hero .n { font-size: 56px; line-height: 50px; }
+  .bk table { font-size: 19px; }
+  .bk td { height: 48px; }
+  .bk td:nth-child(2) { font-size: 22px; }
+  .bk h3, .pv-break h3 { font-size: 20px; }
+  .pv-break .bk-last > div { font-size: 17px; height: 40px; grid-template-columns: 82px 76px minmax(0, 1fr); }
+}
 @media (max-width: 1259px) {
   .bk { padding: 14px 20px 24px; }
-  .bk-score .c, .bk-score .c * { width: 60px !important; height: 60px !important; }
-  .bk-score > b { font-size: 60px; line-height: 60px; }
-  .bk-score .sd { flex: none; }
-  .bk-ck { flex: 1; }
+  .bk-score { gap: 8px; }
+  .bk-score .sd { gap: 8px; }
+  .bk-score .c, .bk-score .c * { width: 46px !important; height: 46px !important; }
+  .bk-score .nm strong { font-size: 16px; line-height: 20px; }
+  .bk-score .nm small { font-size: 13px; line-height: 17px; }
+  .bk-score > b { font-size: 56px; line-height: 54px; }
+  .bk-score.c3 > b { font-size: 42px; }
+  .bk-ck { min-width: 56px; }
+  .bk-ck small { font-size: 14px; line-height: 18px; }
+  .bk-ck strong { font-size: 22px; line-height: 26px; }
   .bk :is(td, th) { width: 37px; }
   .bk td i { margin: 0 2px 0 7px; font-size: 13px; }
-  .bk-left strong { font: 700 16px/20px var(--a-font-display); }
-  .bk .bk-two { margin-top: 12px; gap: 20px; }
+  .bk .bk-two { margin-top: 16px; gap: 20px; }
+  .bk .ld h3 span { font-size: 13px; }
   .bk-hero { height: 84px; border-left-width: 4px; }
   .bk .bk-hero .ph { width: 76px; height: 78px; margin-right: 2px; }
   .bk .bk-hero .ph > img { height: 78px; width: 78px; }
@@ -1325,36 +1351,44 @@ body.brk .bk .gp-left { margin: 8px 0 0; padding: 0; font-size: 15px; line-heigh
   .bk table { margin-top: 6px; font-size: 16px; }
   .bk td { height: 34px; }
   .bk-last > div { font-size: 15px; height: 36px; grid-template-columns: 70px 60px minmax(0, 1fr); }
+  .pv-breakway p { white-space: normal; font-size: 14px; line-height: 18px; }
   .bk h3 { margin: 12px 0 0; font-size: 16px; }
   .bk-foot { margin-top: 6px; }
 }
 @media (min-height: 1000px) and (min-width: 1260px) {
   .bk-score .c, .bk-score .c * { width: 92px !important; height: 92px !important; }
   .bk-score { gap: 30px; }
-  .bk-score .nm strong { font-size: 26px; line-height: 34px; }
-  .bk-score .nm small { font-size: 18px; line-height: 24px; }
+  .bk-score .nm strong { font-size: 28px; line-height: 36px; }
+  .bk-score .nm small { font-size: 19px; line-height: 25px; }
   .bk-score > b, .bk-score.c3 > b { font-size: 100px; line-height: 92px; }
   .bk-ck { min-width: 100px; }
   .bk-ck small { font-size: 20px; line-height: 24px; }
   .bk-ck strong { font-size: 36px; line-height: 42px; }
-  .bk-hero { height: 128px; }
-  .bk-hero .ph { width: 146px; height: 120px; }
-  .bk-hero .ph > img { height: 120px; width: 164px; }
-  .bk-hero .tx small { font-size: 16px; line-height: 20px; }
-  .bk-hero .tx b { font-size: 26px; line-height: 34px; }
-  .bk-hero .tx > span { font-size: 18px; line-height: 24px; }
-  .bk-hero .n { font-size: 60px; line-height: 54px; padding-right: 20px; }
-  .bk-hero .n small { font-size: 15px; line-height: 18px; }
-  .bk table { font-size: 20px; }
-  .bk th { font-size: 17px; line-height: 22px; }
-  .bk td { height: 52px; }
-  .bk td:nth-child(2) { font-size: 23px; }
-  .bk td i { font-size: 16px; }
-  .bk h3, .pv-break h3 { font-size: 22px; line-height: 28px; }
-  .bk .gr small, .bk .gr b, .bk .ld h3 span { font-size: 17px; }
+  .bk-two { margin-top: 28px; }
+  .bk-hero { height: 160px; }
+  .bk-hero .ph { width: 176px; height: 150px; }
+  .bk-hero .ph > img { height: 150px; width: 205px; }
+  .bk-hero .ph .cr, .bk-hero .ph .cr * { width: 96px !important; height: 96px !important; }
+  .bk-hero .tx small { font-size: 19px; line-height: 24px; }
+  .bk-hero .tx b { font-size: 30px; line-height: 40px; }
+  .bk-hero .tx > span { font-size: 21px; line-height: 28px; }
+  .bk-hero .n { font-size: 76px; line-height: 66px; padding-right: 24px; }
+  .bk-hero .n small { font-size: 18px; line-height: 22px; }
+  .bk table { font-size: 23px; line-height: 28px; margin-top: 16px; }
+  .bk th { font-size: 18px; line-height: 24px; }
+  .bk :is(td, th) { width: 66px; }
+  .bk :is(td, th):nth-child(5) { width: 88px; }
+  .bk td { height: 58px; }
+  .bk td:nth-child(2) { font-size: 27px; }
+  .bk td i { font-size: 18px; line-height: 24px; }
+  .bk h3, .pv-break h3 { font-size: 24px; line-height: 28px; }
+  .bk .gr small, .bk .gr b, .bk .ld h3 span { font-size: 19px; line-height: 24px; }
+  .bk .ld i { font-size: 14px; }
+  .pv-breaktag { height: 44px; padding: 0 20px 0 14px; font-size: 19px; }
+  .pv-breaktag svg { width: 24px; height: 24px; }
   .bk-foot .sm { height: 44px; padding: 0 20px; font-size: 16px; }
   .pv-breakway .pv-act { height: 44px; font-size: 16px; }
-  .bk-last > div { height: 50px; font-size: 19px; grid-template-columns: 92px 88px minmax(0, 1fr); }
+  .bk-last > div { height: 54px; font-size: 21px; line-height: 26px; grid-template-columns: 104px 96px minmax(0, 1fr); }
 }
 /* the panel in a break: the score is the biggest thing on the screen, both teams where there's room, whole lines of plays */
 body.brk .gp-plate { justify-content: center; gap: 16px; }
