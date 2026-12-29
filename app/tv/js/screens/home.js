@@ -405,19 +405,20 @@ function fieldHtml(g, quiet) {
   const hue = (hex) => { const [r, gg, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; if (!d) return [0, mx]; const hh = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; return [(hh * 60 + 360) % 360, mx]; };
   const [ha, la] = hue(a.p), [hh, lh] = hue(h.p);
   const clash = Math.min(Math.abs(ha - hh), 360 - Math.abs(ha - hh)) < 28 && Math.abs(la - lh) < 0.15;   // (near the same colour: the line between them already keeps a pale and a navy blue apart)
+  const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), one = rgb(a.a).every((v, i) => Math.abs(v - rgb(h.a)[i]) < 40);   // (two near-identical golds: one line)
   const sv = show(g), hid = sv.hidden || (shielded(g) && behindReplay(g)), row = heroRow(g);
   const live = g.state === 'in' || heldLive(g);
-  let chip, plate;   // (no plate: the score itself, each number under its own team, the clock on the line between them)
+  let chip, plate;   // (plate: the few words beside it; none: the score itself, each number under its own team, the clock on the line between them)
   if (g.state === 'pre') { chip = hm(g.date); plate = 'Tip-off'; }
   else if (row?.kind === 'behind' || row?.kind === 'resume') { chip = esc(row.pos?.chapter || 'REPLAY'); plate = hid ? `${ic('eyeOff', 'xs')}Score hidden` : 'You stopped here'; }
   else if (live && hid) { chip = 'ON NOW'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = null; }
   else if (hid) { chip = highlightsLead(g) ? 'ENDED' : 'REPLAY'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else { chip = 'FINAL'; plate = null; }
-  const side = (t, x) => `<div class="hf-crest" style="left:${x}px"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g))}</span></div></div>`;
-  return `<div class="away" style="--c:${a.p};--e:${a.a}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : h.p}"></div><div class="edge"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
+  const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g))}</span></div></div>`;
+  return `<div class="away" style="--c:${a.p};--e:${a.a}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : h.p}"></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
     <div class="shade"></div>${side(g.away, 581)}${side(g.home, 768)}
-    <div class="hf-score${plate == null ? ' sc' : ''}" style="${clockVars(g)}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip"><b>${chip}</b></span>${plate == null ? `<em>${esc(g.home.score)}</em>` : `<span class="plate"><span class="s">${plate}</span></span>`}</div>`;
+    <div class="hf-score${plate == null ? ' sc' : ''}" style="${clockVars(g)}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
 }
 
 // ---------- the rows (SPEC 3, 4, 6) ----------

@@ -584,8 +584,8 @@ the card's words didn't line up with the lines under it, and the peek's cards we
   the team's second colour. They come out from under the top bar and fade out by y 440: the menu and the first row sit on plain canvas.
 - **The card**: its left edge is straight, on the lines' own edge, so all words start at x 72; its right edge leans with the panels.
 - **Each fact once.** The card: when (`Starts in 2 h 49 min`, `Tipped off 01:00`, `Full game replay`) and `On <channel>` on a line of its
-  own, without the game the channel's name repeats (`gameCh`). Beside the crests: two equal halves meeting on the line between the teams
-  (`01:00` · `Tip-off`, `ON NOW` or `REPLAY` · `Score hidden`), or, with the score shown, each number under its own team and the clock on
+  own, without the game the channel's name repeats (`gameCh`). Beside the crests: one plate on the line between the teams
+  (`Tip-off 01:00`, `ON NOW` or `REPLAY` with `Score hidden`), or, with the score shown, each number under its own team and the clock on
   the line. Records say `as of tip-off` only while the game is hidden. LIVE is only on the NBA tab.
 - **Quiet** tones both panels down to 40 %.
 - **The peek** shows each card's picture and name.
