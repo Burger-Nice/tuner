@@ -177,11 +177,17 @@ final class Espn {
         return s;
     }
 
-    private static long wall(String iso) {
+    private static final java.util.regex.Pattern ISO = java.util.regex.Pattern.compile("(\\d{4})-(\\d\\d)-(\\d\\d)T(\\d\\d):(\\d\\d)(?::(\\d\\d)(\\.\\d+)?)?(?:Z|([+-])(\\d\\d):?(\\d\\d))");
+    private static int num(java.util.regex.Matcher m, int g) { return m.group(g) == null ? 0 : Integer.parseInt(m.group(g)); }
+    static long wall(String iso) {
         if (iso == null || iso.isEmpty()) return 0;
-        try { return java.time.Instant.parse(iso).toEpochMilli(); } catch (Exception e) {
-            try { return java.time.OffsetDateTime.parse(iso).toInstant().toEpochMilli(); } catch (Exception e2) { return 0; }
-        }
+        java.util.regex.Matcher m = ISO.matcher(iso);   // (java.time is only there from Android 8)
+        if (!m.matches()) return 0;
+        java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        c.clear();
+        c.set(num(m, 1), num(m, 2) - 1, num(m, 3), num(m, 4), num(m, 5), num(m, 6));
+        long ms = m.group(7) == null ? 0 : Math.round(Double.parseDouble("0" + m.group(7)) * 1000), off = m.group(8) == null ? 0 : (num(m, 9) * 60L + num(m, 10)) * 60000;
+        return c.getTimeInMillis() + ms - ("-".equals(m.group(8)) ? -off : off);
     }
 
     /** Sync's clock list, as games.js recentClocks: plays with a wallclock in the 8 minutes up to `seenAt`, newest first,

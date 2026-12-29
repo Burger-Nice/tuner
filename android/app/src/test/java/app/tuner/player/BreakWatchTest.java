@@ -92,5 +92,10 @@ public class BreakWatchTest {
         BreakWatch.Late t = BreakWatch.lately(l, l.get(8), 180);   // (the stop at 3:00: what came after 6:00)
         assertEquals("8 3, run 8 true, Al 6, false", t.away + " " + t.home + ", run " + t.run + " " + t.runAway + ", " + t.who + " " + t.most + ", " + t.young);
         org.junit.Assert.assertTrue(BreakWatch.lately(l, l.get(1), 200).young);
+        // ESPN read again: the same stop is another object, and what came after it still doesn't count
+        for (int i = 0; i < l.size(); i++) l.get(i).id = "p" + i;
+        Espn.Play old = new Espn.Play(); old.id = "p8"; old.period = 1; old.clock = "3:00";
+        assertEquals(8, BreakWatch.lately(l, old, 180).away);
+        assertEquals(8, BreakWatch.leadBefore(l, old).now());
     }
 }

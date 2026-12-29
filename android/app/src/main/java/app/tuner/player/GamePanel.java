@@ -532,7 +532,7 @@ final class GamePanel extends Overlay {
                 refresh();
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                if (feet > 0 && (hidden() || foot > 0 || scrollEnd())) {
+                if (feet > 0 && (hidden() && !whole() || foot > 0 || scrollEnd())) {
                     int next = foot == 0 ? (hidden() ? 1 : 2) : foot == 1 && tipoffButton() ? 2 : foot;
                     if (next != foot) { foot = next; refresh(); }
                     return true;
@@ -545,7 +545,7 @@ final class GamePanel extends Overlay {
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_NUMPAD_ENTER:
                 if (repeat) return true;
                 if (foot == 1) { foot = 0; a.revealGame(); return true; }
-                if (foot == 2) { foot = 0; a.closeOverlay(); a.fromTipoff(); return true; }
+                if (foot == 2) { foot = 0; if (brk) a.breaks.left(); if (a.isOpen(this)) a.closeOverlay(); a.fromTipoff(); return true; }
                 if ("sync".equals(liveTab())) { a.openSync(); return true; }
                 if (pageCount() > 1) { page++; refresh(); return true; }   // More stats
                 if (brk) return true;   // (it came by itself: only Back sends it away)

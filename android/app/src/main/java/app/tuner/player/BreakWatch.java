@@ -139,11 +139,11 @@ final class BreakWatch {
     static Late lately(List<Espn.Play> plays, Espn.Play stop, int seconds) {
         Late l = new Late();
         int end = -1, a = 0, h = 0;
-        for (Espn.Play p : plays) { int t = second(p); if (t >= 0) end = Math.max(end, t); if (p == stop) break; }
+        for (Espn.Play p : plays) { int t = second(p); if (t >= 0) end = Math.max(end, t); if (same(p, stop)) break; }
         l.young = end < seconds;
         java.util.Map<String, Integer> by = new java.util.HashMap<>();
         for (Espn.Play p : plays) {
-            if (p == stop) break;
+            if (same(p, stop)) break;
             int t = second(p), x, y;
             if (t < 0 || p.away.isEmpty() || p.home.isEmpty()) continue;
             try { x = Math.max(a, Integer.parseInt(p.away)); y = Math.max(h, Integer.parseInt(p.home)); } catch (NumberFormatException e) { continue; }
@@ -164,13 +164,15 @@ final class BreakWatch {
         }
         return l;
     }
+    /** The same play, also when ESPN was read again meanwhile (each reading makes its plays anew). */
+    private static boolean same(Espn.Play p, Espn.Play stop) { return p == stop || stop != null && !p.id.isEmpty() && p.id.equals(stop.id); }
     static Lead leadBefore(List<Espn.Play> plays, Espn.Play stop) {
         Lead l = new Lead();
         l.pts.add(new int[] { 0, 0 });
         for (Espn.Play p : plays) {
             int t = second(p);
             if (t >= 0) l.end = Math.max(l.end, t);
-            if (p == stop) break;
+            if (same(p, stop)) break;
             if (t < 0 || p.away.isEmpty() || p.home.isEmpty()) continue;
             int d;
             try { d = Integer.parseInt(p.away) - Integer.parseInt(p.home); } catch (NumberFormatException e) { continue; }

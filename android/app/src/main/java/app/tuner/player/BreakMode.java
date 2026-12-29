@@ -84,6 +84,8 @@ final class BreakMode {
             else { brk.wave(); held = true; out(false); a.showText("Full picture and sound until the next break", 3500); state("waved"); }
         });
     }
+    /** He starts the game from its tip-off instead: the break is over without a word. */
+    void left() { if (!brk.on) return; brk.wave(); held = false; out(false); state("left"); }
     private boolean held;             // he took the game back, and the ads are still on
     /** ▶ in a break he took the game back from: the ads quiet once more. False when there is nothing to quiet. */
     boolean again() {
@@ -94,8 +96,8 @@ final class BreakMode {
         state("again");
         return true;
     }
-    /** The clock when play stopped, or the one the panel has. */
-    String clock(String now) { return why != null && BreakWatch.name(why).endsWith("imeout") ? why.label() : now; }
+    /** The clock when play stopped, or the one the panel has ("Live": with the score hidden, overtime isn't told). */
+    String clock(String now) { return !"Live".equals(now) && why != null && BreakWatch.name(why).endsWith("imeout") ? why.label() : now; }
     private void hideNote() { if (note != null) note.setVisibility(View.GONE); noteNow = ""; }
 
     private final Runnable tick = this::tick;
@@ -316,7 +318,9 @@ final class BreakMode {
         JSONObject aw = g == null ? null : g.optJSONObject("away"), hm = g == null ? null : g.optJSONObject("home");
         boolean shown = aw != null && hm != null && !g.optBoolean("hidden");
         BreakWatch.Lead lead = shown ? BreakWatch.leadBefore(plays, stop) : null;
-        String name = BreakWatch.name(stop), all = mode + shown + name + (lead == null ? "" : lead.pts.size() + " " + lead.end);
+        String name = BreakWatch.name(stop);
+        if (g != null && g.optBoolean("hidden") && stop != null && stop.period >= 4 && name.startsWith("End of")) name = "Break";   // (it only goes on after that when it is tied)
+        String all = mode + shown + name + (lead == null ? "" : lead.pts.size() + " " + lead.end);
         if (all.equals(noteNow)) return;
         noteNow = all;
         note.removeAllViews();
@@ -357,6 +361,7 @@ final class BreakMode {
     }
     /** " · 9 in last 3 min", when this player is the one who has just been scoring; else nothing. */
     String hot(String who) {
+        if (why == null) return "";   // (no stop to count from: the newest plays can be ahead of the picture)
         BreakWatch.Late l = BreakWatch.lately(a.breakPlays(), why, 180);
         return l.most >= 6 && who.equals(l.who) ? " · " + l.most + " in last 3 min" : "";
     }

@@ -450,7 +450,7 @@ final class BreakView {
             int worth = total(b.score);   // (the score says it best: ESPN can call a three a "29-foot jump shot")
             for (int k = i + 1; worth > 0 && k <= ps.length(); k++) {
                 JSONObject q = ps.optJSONObject(k);
-                if (q == null || q.optBoolean("scoring")) { worth = q == null || total(q.optString("score")) < 0 ? 0 : worth - total(q.optString("score")); break; }
+                if (q == null || q.optBoolean("scoring")) { worth = q == null || total(q.optString("score")) < 0 ? p.optInt("points") : worth - total(q.optString("score")); break; }
             }
             boolean three = worth == 3 || worth != 2 && p.optString("text").contains("three point");
             b.points = b.free ? 1 : three ? 3 : 2;
@@ -594,7 +594,7 @@ final class BreakView {
         if (at > 0) key(l, "OK", at == 1 ? "Show it" : "Watch from the start");
         else {
             if (!next.isEmpty()) key(l, "OK", tipoff || hidden ? next : "Show " + next.toLowerCase(java.util.Locale.ROOT));   // (with a button on the row there is no room for more)
-            if (hidden) { if (!tipoff || next.isEmpty()) key(l, "▼", "Reveal"); }
+            if (hidden) { if (!tipoff || next.isEmpty()) key(l, "▼", more > 0 ? more + " more" : "Reveal"); }
             else if (most > 0) key(l, more > 0 ? "▼" : "▲", more == 0 ? "Back up" : one.isEmpty() ? "Earlier scores" : more + " more" + (tipoff ? "" : " " + one + (more == 1 ? "" : "s")));
         }
         box.addView(l, new LinearLayout.LayoutParams(-1, Ui.dp(24)));

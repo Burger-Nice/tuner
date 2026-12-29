@@ -259,6 +259,16 @@ function tuneAnywhere(ch) {
 // ---------- the game panel, score on picture, live games, the pinned row and the action chip ----------
 const sent = { game: '', games: '', pinned: '' };
 const chipped = new Set();
+// (two team-mates can share a short name, "J. Williams": each is then under his whole name, and the short one has no face)
+const facesOf = (rows) => {
+  const out = {}, short = (r) => r.p.short || r.p.name;
+  for (const r of rows) {
+    const two = rows.filter((x) => short(x) === short(r)).length > 1;
+    out[two ? r.p.name : short(r)] = { name: r.p.name, photo: photo(r.p.headshot) };
+    if (two) out[short(r)] = { name: short(r), photo: '' };
+  }
+  return out;
+};
 // (ESPN's image combiner: 320 px wide)
 const photo = (u) => (/^https:\/\/a\.espncdn\.com\/i\//.test(u || '') ? `https://a.espncdn.com/combiner/i?img=${u.replace('https://a.espncdn.com', '')}&w=320&h=234` : '');
 const teamOf = (t) => { const c = teamPalette(t); return { abbr: t.abbr, name: t.name, logo: t.logo || '', p: c.p, a: c.a, fg: c.fg, panel: clockPalette(t).b }; };
@@ -268,7 +278,7 @@ function gameData(g) {
   const dg = v.g, s = v.s, hid = v.hidden;
   // Under the shield no points, no shooting and no +/- (they give the scoring away), as on the NBA hub. The player shows the
   // columns a set at a time (More stats).
-  const team = (side) => { const t = boxTable(s, dg[side].abbr, hid); return { cols: t.cols, starters: t.rows.filter((r) => r.p.starter).length, rows: t.rows.map((r) => [r.p.short || r.p.name, ...r.vals]), faces: Object.fromEntries(t.rows.map((r) => [r.p.short || r.p.name, { name: r.p.name, photo: photo(r.p.headshot) }])) }; };
+  const team = (side) => { const t = boxTable(s, dg[side].abbr, hid); return { cols: t.cols, starters: t.rows.filter((r) => r.p.starter).length, rows: t.rows.map((r) => [r.p.short || r.p.name, ...r.vals]), faces: facesOf(t.rows) }; };
   const feeds = feedsNow(g);
   return {
     id: g.id, title: `${g.away.name} at ${g.home.name}`,
@@ -279,7 +289,7 @@ function gameData(g) {
     box: { away: team('away'), home: team('home') }, teamStats: teamStatsOf(s, dg, hid),
     // (the player reads ESPN itself while it's in front, as this page runs slowly behind it: where, and how fresh this is)
     espn: espnBase(), asOf: s?.at || 0,
-    plays: hid ? [] : (s?.plays || []).slice(0, 40).map((p) => ({ clock: `${ordinal(p.period)} ${p.clock}`, team: p.team || '', text: p.text || '', scoring: !!p.scoring, score: p.scoring ? `${p.away}–${p.home}` : '' })),
+    plays: hid ? [] : (s?.plays || []).slice(0, 40).map((p) => ({ clock: `${ordinal(p.period)} ${p.clock}`, team: p.team || '', text: p.text || '', scoring: !!p.scoring, score: p.scoring ? `${p.away}–${p.home}` : '', points: p.points || 0 })),
     feeds: feeds.map((f, i) => ({ id: String(f.ch.id), name: f.ch.name, num: f.ch.num || 0, logo: f.ch.logo || '', label: `Feed ${i + 1} of ${feeds.length}${f.why === 'Your pick' ? ' · Your pick' : ''}` })),
     shieldLabel: shieldMode() === 'all' ? 'All games' : 'My team', loading: !s,
     // catch-up 6.6 / 6.9: From tip-off on a kept channel (no game state: only whether it has started, and when)
