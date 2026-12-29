@@ -17,7 +17,7 @@ module.exports = async (ctx) => {
   await ev(() => window.__tunerTest.go('home')); await HC.waitRows(p, 4); await p.waitForTimeout(2500);
   let L = await HC.lineup(p);
   console.log(L.join('\n'));
-  check('the lines: the game first (it is live), a pick for tonight, Pick what you like', L.length === 3 && /GAME NIGHT/.test(L[0]) && /Popular now · a pick for tonight/.test(L[1]) && /Pick what you like/.test(L[2]), L.length);
+  check('the lines: the game first (it is live), a pick for tonight, Pick what you like', L.length === 3 && /LIVE NOW/.test(L[0]) && /Popular now · a pick for tonight/.test(L[1]) && /Pick what you like/.test(L[2]), L.length);
   await key('ArrowDown', 1, 1100);
   const pick = await ev(() => document.querySelector('[data-screen="home"] .hf-e.on .cd').innerText.replace(/\s+/g, ' '));
   check('the pick: POPULAR NOW · A PICK FOR TONIGHT, Details (no ▶)', /POPULAR NOW · A PICK FOR TONIGHT/i.test(pick) && /Details/.test(pick) && await ev(() => !!document.querySelector('[data-screen="home"] .hf-e.on .hf-pill.noicon')), pick);

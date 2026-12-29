@@ -38,7 +38,7 @@ import { analyse, known, capFor, glowOf, logoInfo, logoHtml, logoFailed, logoKno
 import { createPicture, posterUrl, bgUrl } from '../canvas.js';
 
 // ---------- geometry (SPEC 3) ----------
-const LINE_Y = 92, SLOT = 42, CARD_H = 192, OPEN = CARD_H + 8 - SLOT;   // the lit line opens 158 px in place
+const LINE_Y = 92, SLOT = 42, CARD_H = 192, OPEN = CARD_H + 16 - SLOT;   // the lit line opens 166 px in place
 const ROW_Y = 244;                                                       // the focused row's title
 const CARD = { poster: [124, 186, 148], wide: [198, 111, 222], channel: [198, 111, 222], door: [198, 111, 222], note: [420, 111, 444], game: [272, 124, 296] };
 const rowH = (type) => 46 + CARD[type][1] + 14;                          // title + gap, the cards, 14 px to the next title
@@ -134,12 +134,22 @@ const PLAY = '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>';
 const pill = (verb, play) => `<span class="hf-pill${play ? '' : ' noicon'}">${play ? PLAY : ''}${esc(verb)}</span>`;
 const short = (n) => ({ 'Trail Blazers': 'Blazers', Timberwolves: 'Wolves', Mavericks: 'Mavs', Cavaliers: 'Cavs' }[n] || n);
 const pct = (p) => (p?.d ? Math.min(100, (p.t / p.d) * 100) : 0);
+const dayWord = () => { const h = new Date().getHours(); return h >= 5 && h < 17 ? 'today' : 'tonight'; };
 const endsAt = (min) => hm(Date.now() + min * 60e3);
 const dur = (min) => (min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m` : `${min} min`);
 // The zap ring is the group you tuned from: favourites when it's a favourite, else every channel.
 const tune = (ch) => ch && playLive(ch, ringFor(ch), ringName(ch));
 // a channel's name short enough for a line of facts: "US: ESPN HD" -> ESPN HD, "NBA 01: Memphis Grizzlies @ …" -> NBA 01
 const chShort = (n) => { let s = cleanCh(n); const m = s.match(/^([^:]{2,10}):\s/); if (m && s.length > 22) s = m[1]; return s.length > 24 ? `${s.slice(0, 22).replace(/\s+\S*$/, '')}…` : s; };
+// a game's channel on the game's own card, which has a line for it: its whole name, without the game it repeats
+// ("Super League Plus 03: San Antonio Spurs at Memphis Grizzlies" -> Super League Plus 03)
+function gameCh(g) {
+  const ch = bestChannel(g);
+  if (!ch) return g.tv[0] || '';
+  const s = cleanCh(ch.name), m = s.match(/^(.{2,}?)\s*(?::|\||\s[-–])\s+(.+)$/), low = m ? m[2].toLowerCase() : '';
+  const words = (t) => [t.name, t.abbr].filter(Boolean).map((x) => x.toLowerCase());
+  return m && ([...words(g.away), ...words(g.home)].some((x) => new RegExp(`(^|[^a-z0-9])${x.replace(/[^a-z0-9 ]/g, '.')}($|[^a-z0-9])`).test(low)) || /\s(@|vs?\.?|at)\s/.test(` ${low} `)) ? m[1].trim() : s;
+}
 
 // metas by IMDb id (logos, backdrops, episode names), asked once; a row or line that waits for one redraws when it lands
 const metas = new Map();
@@ -184,12 +194,18 @@ function contPicture({ kind, imdb, name, year, tmdb, still, poster, meta }) {
   return poster ? { kind: 'glow', url: poster, key: `gl:${poster}` } : { kind: 'flat', key: 'flat' };
 }
 
+// 'Grizzlies won by 12' (only where the score may show)
+function margin(g) {
+  const d = +g.away.score - +g.home.score;
+  return d ? `${(d > 0 ? g.away : g.home).name} won by ${Math.abs(d)}` : 'Final';
+}
+const startsIn = (t) => tipsIn(t).replace(/^Tips off/, 'Starts');   // (beside a clock that says Tip-off)
 const gameShort = (g) => `${short(g.away.name)} at ${short(g.home.name)}`;
-// the record as he may see it: stamped "as of tip-off" while the game is on or hidden (SPEC 8)
+// the record as he may see it: stamped "as of tip-off" while the game is hidden (SPEC 8, 8a)
 function recLine(t, g) {
   const r = recordFor(t).text;
   if (!r) return '';
-  return g.state !== 'pre' && (show(g).hidden || g.state === 'in') ? `${r} · as of tip-off` : r;
+  return g.state !== 'pre' && (show(g).hidden || (shielded(g) && behindReplay(g))) ? `${r} · as of tip-off` : r;
 }
 
 const lineKey = (l) => `line:${l.kind}`;
@@ -223,6 +239,7 @@ function lineView(l) {
     const f = l.f, n = f.next, m = f.meta;
     v.name = f.name;
     v.facts = l.kind === 'new' ? ['New episodes', `S${n.season} · E${n.episode}`, { html: `<span class="count">${f.count} new</span>`, badge: true }] : ['Short', `S${n.season} · E${n.episode}`, m?.runtime ? `${m.runtime} min` : ''];
+    if (l.kind === 'new') v.brief = v.facts.slice(1);
     v.ey = l.kind === 'new' ? 'New episodes' : 'Something short'; v.logo = m?.logo || ''; v.big = f.name;
     v.meta = [`S${n.season} · E${n.episode}`, n.name, m?.runtime ? `${m.runtime} min` : '', m?.runtime ? `Ends ${endsAt(m.runtime)}` : ''].filter(Boolean);
     v.line = n.overview || m?.description || '';
@@ -233,8 +250,8 @@ function lineView(l) {
   if (l.kind === 'film') {
     const it = l.it;
     v.name = it.name;
-    v.facts = l.cold ? ['Popular now', 'a pick for tonight'] : ['A film for tonight', it.runtime ? `ends ${endsAt(it.runtime)}` : ''];
-    v.ey = l.cold ? 'Popular now · a pick for tonight' : 'A film for tonight'; v.logo = it.logo || ''; v.big = it.name;
+    v.facts = l.cold ? ['Popular now', `a pick for ${dayWord()}`] : [`A film for ${dayWord()}`, it.runtime ? `ends ${endsAt(it.runtime)}` : ''];
+    v.ey = l.cold ? `Popular now · a pick for ${dayWord()}` : `A film for ${dayWord()}`; v.logo = it.logo || ''; v.big = it.name;
     v.metaHtml = fitParts([[it.year ? String(it.year) : ''], [(it.genres || []).slice(0, 2), 'g'], [it.runtime ? dur(it.runtime) : ''], [it.runtime ? `Ends ${endsAt(it.runtime)}` : '', 3], [it.rating ? `IMDb ${it.rating.toFixed(1)}` : '']]);
     v.line = it.overview || '';
     v.verb = 'Details'; v.play = false; v.right = 'More popular films'; v.hold = 'Play now, Save';
@@ -244,38 +261,37 @@ function lineView(l) {
   if (l.kind === 'game') {
     const g = l.g, sv = show(g), hid = sv.hidden || (shielded(g) && behindReplay(g)), row = heroRow(g), ch = bestChannel(g);
     v.name = gameShort(g); v.big = `${g.away.name} at ${g.home.name}`; v.sharp = true; v.row = row?.kind || '';
-    v.ey = row?.kind === 'morning' || row?.kind === 'looking' || (g.state === 'post' && Date.now() - g.date > 6 * 3600e3) ? 'Last night' : 'Game night';
-    const chName = chShort(ch?.name || g.tv[0] || '');
+    v.ey = row?.kind === 'morning' || row?.kind === 'looking' || (g.state === 'post' && Date.now() - g.date > 6 * 3600e3) ? 'Last night' : g.state === 'in' || heldLive(g) ? 'Live now' : 'Game night';
+    const chN = gameCh(g), on = chN ? `On ${chN}` : '';
     const live = g.state === 'in' || heldLive(g);
-    v.live = live && !(row?.kind === 'behind');
     if (g.state === 'pre') {
       v.facts = [lineData.hist === false ? 'Your team' : 'Tonight', hm(g.date)];
-      v.meta = [`Tip-off ${hm(g.date)}`, tipsIn(g.date), chName];
-      v.verb = g.date - Date.now() < 3 * 3600e3 && ch ? 'Watch pre-game' : 'Game page'; v.play = v.verb !== 'Game page'; v.right = 'Guide'; v.hold = ch ? 'Watch, more' : 'Teams, more';
+      v.meta = [startsIn(g.date)]; v.sub = on;   // (the time is beside the crests, once)
+      v.verb = g.date - Date.now() < 3 * 3600e3 && ch ? 'Watch pre-game' : 'Game page'; v.play = v.verb !== 'Game page'; v.right = 'Guide'; v.hold = ch ? 'More' : 'Teams, more';
     } else if (row?.kind === 'behind' || row?.kind === 'resume') {
       v.facts = ['Replay', row.pos?.chapter ? `Stopped in ${row.pos.chapter}` : 'Started', 'Score hidden'];
-      v.meta = [row.kind === 'behind' ? 'Live' : 'Replay', row.pos?.chapter ? `You stopped in ${row.pos.chapter}` : 'You started it', 'Score hidden'];
+      v.meta = [row.kind === 'behind' ? 'Live' : 'Replay', row.pos?.chapter ? `You stopped in ${row.pos.chapter}` : 'You started it'];
       v.verb = 'Resume'; v.play = true; v.right = row.kind === 'behind' ? 'Back to live' : 'From tip-off'; v.hold = 'Sources, more';
     } else if (live) {
-      v.facts = ['On now', chName, hid ? 'Score hidden' : ''];
-      v.meta = ['On now', chName, hid ? { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` } : ''];   // (the score is on the plate beside the crests, once)
+      v.facts = ['On now', chShort(ch?.name || g.tv[0] || ''), hid ? 'Score hidden' : ''];
+      v.meta = [`Started at ${hm(g.date)}`]; v.sub = on;   // (the score, or that it is hidden, is beside the crests, once)
       v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : noProvider() ? 'Teams, more' : 'Sources, more';
-      if (noProvider()) { v.facts = ['On now', hid ? 'Score hidden' : '']; v.meta.splice(1, 1); v.meta[0] = 'Live score, stats and play-by-play'; v.verb = 'Game page'; v.play = false; v.right = WORDS.addWatch; v.hold = ''; }
+      if (noProvider()) { v.facts = ['On now', hid ? 'Score hidden' : '']; v.sub = ''; v.meta[0] = 'Live score, stats and play-by-play'; v.verb = 'Game page'; v.play = false; v.right = WORDS.addWatch; v.hold = ''; }
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden'];
-      v.meta = ['Replay', row.kind === 'looking' ? 'Looking for a replay' : 'From tip-off, no spoilers', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }];
+      v.meta = [row.kind === 'looking' ? 'Looking for a replay' : 'Full game replay'];
       v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.play = row.kind === 'morning'; v.right = row.kind === 'looking' && hasHighlights(g) ? 'Highlights' : 'Game page'; v.hold = 'Reveal';   // (three hints beside 'Watch from tip-off': no room for more)
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
-      v.meta = hid ? ['Ended', { html: `<span class="hf-hid">${ic('eyeOff', 'xs')}Score hidden</span>` }] : ['Final'];
+      v.meta = [hid ? 'Ended' : margin(g)];
       v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : hasHighlights(g) ? 'Highlights' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
     if (highlightsLead(g)) { if (row) v.facts = ['Last night', 'Score hidden']; if (hid) v.meta = ['Ended']; v.verb = highlightsMain(g).label; v.play = !highlightsNote(g); v.right = highlightsOpened(g) ? 'Reveal score' : 'Game page'; v.hold = 'More'; if (highlightsNote(g)) v.meta.push(highlightsNote(g).line); }   // (no room for a longer hint)
     const ra = recLine(g.away, g), rh = recLine(g.home, g);
     // the morning after: where the replay is and until when ("US: ESPN HD · replays until Thu 29 · late")
-    if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
-    else v.line = '';   // (the records are under the crests)
+    if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = (row.src.kind === 'channel' ? 'On ' : '') + sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/replays until/, 'until').replace(/ · late$/, '');
+    else v.line = v.sub || '';   // (the channel; the records are under the crests)
     v.picture = { kind: 'game', g, key: `g:${g.id}:${g.state}:${hid}:${hid ? '' : `${g.period}:${g.clock}:${g.away.score}:${g.home.score}`}:${ra}:${rh}` };
     return v;
   }
@@ -297,7 +313,7 @@ function lineView(l) {
     v.verb = 'Set up'; v.play = false; v.right = ''; v.hold = ''; v.picture = null;
     return v;
   }
-  v.name = 'Pick what you like'; v.facts = ['3 genres start your rows']; v.ey = 'Your rows'; v.big = 'Pick what you like';
+  v.name = 'Pick what you like'; v.facts = ['3 genres start your rows']; v.brief = ['Choose 3 genres']; v.ey = 'Your rows'; v.big = 'Pick what you like';
   v.meta = ['Three genres you like start your rows']; v.line = R.picked().length ? `You picked ${R.picked().join(', ')}` : 'Comedy, anime, crime, sci-fi…';
   v.verb = 'Open'; v.play = false; v.right = ''; v.hold = '';
   v.picture = null;
@@ -305,11 +321,13 @@ function lineView(l) {
 }
 // The 42 px line: the name and its facts inside 470 px (a long name shortens first, then the facts go from the end:
 // the badge, then the fact, then the reason)
-function compactHtml(v) {
+function compactHtml(v, j) {
   let fs = v.facts.filter(Boolean);
-  const room = 470 - 32;
+  // (under the lit game the lines stop 16 px short of the leaning panel, at their own height)
+  const lead = lines[0]?.kind === 'game' && j > 0, room = lead ? 576 - 0.2126 * (lineY(j) + 38) - 16 - 72 : 470 - 32;
   const w = () => width(v.name, NAME_F) + 12 + width(fs.map((x) => (typeof x === 'string' ? x : '3 new')).join(' · '), FACT_F) + fs.length * 4;
   if (w() > room) v = { ...v, name: R.shortName(v.name) };   // (Always Sunny, not It's Always Sunny in Philadelphia)
+  if (lead && w() > room && v.brief) fs = v.brief;   // (what matters most, said shorter: '3 new' without 'New episodes')
   while (fs.length > 1 && w() > room) fs = fs.slice(0, -1);
   return `<div class="t${v.plus ? ' plus' : ''}"><span class="nm">${v.plus ? ic('plus') : ''}${esc(v.name)}</span><small>${fs.map((x) => (typeof x === 'string' ? `<span>${esc(x)}</span>` : x.html)).join(D).replace(`${D}<span class="count">`, '<span class="count">')}</small></div>`;
 }
@@ -320,7 +338,7 @@ function cardHtml(v) {
     hints.push(`<span>${K.right}${esc(v.right)}</span>`);
   if (v.hold && (v.right === 'Reveal score' || R.hintShown(v.kind, 'hold'))) hints.push(`<span>${K.hold}${esc(v.hold)}</span>`);
   const off = S.offline ? '<div class="off">Needs a connection to play</div>' : '';
-  return `<div class="ey">${esc(v.ey)}${v.live ? '<span class="a-live compact">Live</span>' : ''}</div>${title}
+  return `<div class="ey">${v.ey === 'Live now' ? '<i class="on"></i>' : ''}${esc(v.ey)}</div>${title}
     <div class="meta" data-fit>${v.metaHtml || facts(v.meta || [])}</div>${v.line ? `<div class="line">${esc(fitWords(v.line, 434))}</div>` : ''}${v.bar != null ? `<div class="bar"><i style="width:${v.bar}%"></i></div>` : ''}${off}
     <div class="hint${v.right === 'Reveal score' ? ' tight' : ''}">${hints.join('')}</div>`;
 }
@@ -336,7 +354,7 @@ function drawLineup(keepKey) {
   lines.forEach((l, j) => (l.v = views[j]));
   // (only the lit line's card is in the page: the others' are kept as text and swapped in on a press, SPEC 9)
   cards = views.map(cardHtml);
-  const html = views.map((v, j) => `<div class="hf-e fx${v.sharp ? ' sharp' : ''}" tabindex="-1" data-key="${lineKey(lines[j])}" data-li="${j}"${v.row ? ` data-row-kind="${v.row}"` : ''} data-hold>${compactHtml(v)}<div class="cd"></div></div>`).join('');
+  const html = views.map((v, j) => `<div class="hf-e fx${v.sharp ? ' sharp' : ''}"${v.sharp && lines[j].g ? ` style="--tc:${lift(teamPalette(lines[j].g.away).p)}"` : ''} tabindex="-1" data-key="${lineKey(lines[j])}" data-li="${j}"${v.row ? ` data-row-kind="${v.row}"` : ''} data-hold>${compactHtml(v, j)}<div class="cd"></div></div>`).join('');
   setHtml(mq.querySelector('.hf-lineup'), html);
   if (!touched && document.activeElement?.closest?.('.hf-lineup')) { const n = mq.querySelector('.hf-e[data-li="0"]'); if (n && n !== document.activeElement) focus(n); }
   placeLines();
@@ -345,31 +363,44 @@ function drawLineup(keepKey) {
   // (each logo's ink box is asked once: a redraw when it lands, not on every redraw, which looped every 80 ms)
   for (const v of views) if (v.logo && !inkAsked.has(v.logo)) { inkAsked.add(v.logo); logoInfo(v.logo).then(() => logoLanded(v.logo)); }
 }
+// Where a line under the lit one sits. Under the lit game a short list opens up, so it ends near the first row like a full one
+// (the panels beside it are as tall either way).
+function lineY(j) {
+  const base = LINE_Y + j * SLOT + (j > lit ? OPEN : 0) + (j === lit ? 4 : 0);
+  return lit === 0 && j > 0 && lines[0]?.kind === 'game' && lines.length < 4 ? base + (lines.length === 3 ? j * 14 : 24) : base;
+}
 function placeLines() {
   const box = mq.querySelector('.hf-lineup');
   box.querySelectorAll('.hf-e').forEach((n, j) => {
     n.classList.toggle('on', j === lit);
     const cd = n.querySelector('.cd'), want = j === lit ? cards[j] || '' : '';
     if (cd && cd._html !== want) { cd.innerHTML = want; cd._html = want; fitMeta(cd, 434); }
-    const y = LINE_Y + j * SLOT + (j > lit ? OPEN : 0) + (j === lit ? 4 : 0);
+    const y = lineY(j);
     n.style.transform = `translateY(${y}px)`;
   });
   if (mode === 'mq') { const v = lines[lit]?.v; if (v) wantPicture(v.picture, { now: !drawnOnce }); }
   drawnOnce = true;
   barPill();
 }
-// the NBA tab drops its LIVE pill while the game is the lit line (two pills at most, SPEC 8)
-export const gameLit = () => !!el && !el.hidden && mode === 'mq' && lines[lit]?.kind === 'game';
-function barPill() { setBar({ live: liveShown(myGame()), liveQuiet: gameLit() }); }
+function barPill() { setBar({ live: liveShown(myGame()) }); }   // (the game's own card says it another way: one LIVE on the screen)
 // The first browsing row peeks at the bottom of the Marquee (its title, reason, P− and the tops of its cards)
+const why = (r) => String(r.reason || '').replace(/ · \d+ at (\d\d:\d\d) · 0 later · none started$/, ' · all at $1').replace(/^Where you are, and what is new · /, '');   // (no zero counts)
 function drawPeek() {
   const r0 = rows[0];
   const n = rows.length;
   if (!r0) { setHtml(mq.querySelector('.hf-peek'), ''); return; }
-  const items = rowItems(r0).slice(0, 7);
+  // (a title that has a line above it isn't shown again right under it, as long as a full peek is left)
+  const said = new Set(lines.slice(0, 4).map((l) => l.v?.big).filter(Boolean)), all = rowItems(r0);
+  const rest = r0.type === 'wide' ? all.filter((x) => !said.has(wideArt(x).title)) : all;
+  const items = (rest.length > 4 ? rest : all).slice(0, 7);
+  const wide = (x) => {
+    if (r0.type !== 'wide') return `<b>${esc(x.label || (x.name ? chShort(x.name) : ''))}</b>`;
+    const w = wideArt(x);
+    return `${w.bg ? `<i style="background:${w.bg}"></i>` : w.art ? `<img src="${esc(w.art)}" alt="" decoding="async">` : ''}<b>${esc(w.title)}</b>`;
+  };
   const card = (x) => (r0.type === 'poster' ? `<span class="pp">${x.poster ? `<img src="${esc(posterUrl(x.poster))}" alt="" decoding="async">` : ''}</span>`
-    : r0.type === 'game' ? '<span class="pg"></span>' : '<span class="pw"></span>');
-  setHtml(mq.querySelector('.hf-peek'), `<div class="rt">${esc(r0.name)}<span>${esc(r0.reason || '')}</span><span class="pk">${K.pm}Browse · ${n} row${n === 1 ? '' : 's'}</span></div><div class="cards ${r0.type}">${items.map(card).join('')}</div>`);
+    : r0.type === 'game' ? `<span class="pg"><i style="background:${twoTeams(x)}"></i><b>${esc(gameShort(x))}</b></span>` : `<span class="pw">${wide(x)}</span>`);
+  setHtml(mq.querySelector('.hf-peek'), `<div class="rt">${esc(r0.name)}<span>${esc(why(r0))}</span><span class="pk">${K.pm}Browse · ${n} row${n === 1 ? '' : 's'}</span></div><div class="cards ${r0.type}">${items.map(card).join('')}</div>`);
 }
 // The first evening without a TMDB key: one line under the lineup (SPEC 6a)
 function drawNote() {
@@ -380,32 +411,38 @@ function drawNote() {
     if (d == null) store.set('hfKeyNote', R.dayNo());
     show = d == null || d === R.dayNo();
   }
-  const y = LINE_Y + lines.length * SLOT + OPEN + 10;
-  box.hidden = !show || y > 440;
+  const y = LINE_Y + lines.length * SLOT + OPEN;
+  box.hidden = !show || y > 426;
   if (show) { box.style.top = `${y}px`; box.innerHTML = 'Add your TMDB key for better rows · Account &gt; Provider'; }
 }
 
 // ---------- the picture (two layers, a 200 ms crossfade after a 600 ms rest; SPEC 3, 9): js/canvas.js ----------
 const wantPicture = (spec, o) => pic.want(spec, o);
 // Game night: the picture is the two teams (their real primaries, darkened for chalk), the crests, the score group
+const lift = (x) => (Math.max(...[1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16))) < 16 ? '#3A3C44' : x);   // (black: the Spurs, the Nets. Darker than the page it read as a hole, so the panel is charcoal and its disc the black)
 function fieldHtml(g, quiet) {
   const a = teamPalette(g.away), h = teamPalette(g.home);
   const hue = (hex) => { const [r, gg, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; if (!d) return [0, mx]; const hh = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; return [(hh * 60 + 360) % 360, mx]; };
   const [ha, la] = hue(a.p), [hh, lh] = hue(h.p);
-  const clash = Math.min(Math.abs(ha - hh), 360 - Math.abs(ha - hh)) < 28 && Math.abs(la - lh) < 0.25;
+  const clash = Math.min(Math.abs(ha - hh), 360 - Math.abs(ha - hh)) < 28 && Math.abs(la - lh) < 0.15;   // (near the same colour: the line between them already keeps a pale and a navy blue apart)
+  const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), near = (x, y) => rgb(x).every((v, i) => Math.abs(v - rgb(y)[i]) < 40);
+  const one = near(a.a, h.a);   // (two near-identical golds: one line)
+  // the plate is near-black over any two teams (a red one on a red panel was only its outline), with the team's own line and numbers
+  const seen = (k) => { const c = (clockVars(g).match(new RegExp(`--${k}:(#[0-9a-f]{6})`, 'i')) || [])[1]; return c && Math.max(...rgb(c)) > 150 ? c : '#F3EFE6'; };
+  const kv = `--kb:#14121C;--kl:${seen('kl')};--kn:${seen('kn')}`;
   const sv = show(g), hid = sv.hidden || (shielded(g) && behindReplay(g)), row = heroRow(g);
   const live = g.state === 'in' || heldLive(g);
-  let chip, plate;
-  if (g.state === 'pre') { chip = hm(g.date); plate = `Tip-off${bestChannel(g) ? ` · ${esc(chShort(bestChannel(g).name))}` : g.tv[0] ? ` · ${esc(g.tv[0])}` : ''}`; }
-  else if (row?.kind === 'behind' || row?.kind === 'resume') { chip = esc(row.pos?.chapter || 'REPLAY'); plate = 'You stopped here'; }
-  else if (live && hid) { chip = 'ON NOW'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
-  else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = `<b>${esc(g.away.abbr)} ${esc(g.away.score)} – ${esc(g.home.score)} ${esc(g.home.abbr)}</b>`; }
-  else if (hid) { chip = highlightsLead(g) ? 'ENDED' : 'REPLAY'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
-  else { chip = 'FINAL'; plate = `<b>${esc(g.away.abbr)} ${esc(g.away.score)} – ${esc(g.home.score)} ${esc(g.home.abbr)}</b>`; }
-  const side = (t, x) => `<div class="hf-crest" style="left:${x}px"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g))}</span></div></div>`;
-  return `<div class="away" style="--c:${a.p}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : h.p}"></div><div class="edge"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
-    <div class="shade"></div><div class="shade2"></div>${side(g.away, 586)}${side(g.home, 762)}
-    <div class="hf-score" style="${clockVars(g)}"><span class="chip"><b>${chip}</b></span><span class="plate"><span class="s">${plate}</span></span></div>`;
+  let chip, plate;   // (plate: the few words beside it; none: the score itself, each number under its own team, the clock on the line between them)
+  if (g.state === 'pre') { chip = hm(g.date); plate = 'Tip-off'; }
+  else if (row?.kind === 'behind' || row?.kind === 'resume') { chip = esc(row.pos?.chapter || 'REPLAY'); plate = hid ? `${ic('eyeOff', 'xs')}Score hidden` : 'You stopped here'; }
+  else if (live && hid) { chip = `${ic('eyeOff')}Score hidden`; plate = ''; }
+  else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = null; }
+  else if (hid) { chip = `${ic('eyeOff')}Score hidden`; plate = ''; }
+  else { chip = 'FINAL'; plate = null; }
+  const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc${lift(teamPalette(t).p) !== teamPalette(t).p ? ' blk' : ''}">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g)).replace(/ · (.*)$/, ' <small>$1</small>')}</span></div></div>`;
+  return `<div class="away" style="--c:${lift(a.p)};--e:${a.a}"><i class="big-c">${crest(g.away)}</i></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : lift(h.p)}"><i class="big-c">${crest(g.home)}</i></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
+    <div class="shade"></div>${side(g.away, 552)}${side(g.home, 754)}
+    <div class="hf-score${plate == null ? ' sc' : g.state !== 'pre' ? ' hid' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}${live && plate == null ? '<i class="dot"></i>' : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
 }
 
 // ---------- the rows (SPEC 3, 4, 6) ----------
@@ -416,18 +453,30 @@ function posterCard(it, i, near) {
   return `<div class="hf-p fx${it.poster ? '' : ' txt'}" tabindex="-1" data-i="${i}" data-key="t:${esc(it.kind)}:${esc(it.id)}" data-hold>${art}${it.poster ? '' : `<small>No poster</small><b>${esc(it.name)}</b>`}</div>`;
 }
 const seeAll = (r, i) => `<div class="hf-p all fx" tabindex="-1" data-i="${i}" data-key="all:${esc(r.id)}"><span>${ic('chevR')}</span><b>See all</b></div>`;
+// what a Continue watching card shows: its picture (or a game's two colours) and its name; the peek's cards too
+const twoTeams = (g) => `linear-gradient(120deg,${teamPalette(g.away).p} 0 48%,${teamPalette(g.home).p} 52% 100%)`;
+function wideArt(x) {
+  const small = (u) => String(u || '').replace('/background/medium/', '/background/small/');
+  if (!x.cont) return { art: small(x.show.meta?.background), title: x.show.name };
+  const p = x.cont, it = p.item, mk = it.kind === 'movie' ? videoMask(it) : null;
+  if (it.kind === 'rp' || mk) {
+    const g = it.game;
+    return { bg: g ? twoTeams(g) : '', title: mk ? mk.title : g ? gameShort(g) : it.title || it.name };
+  }
+  const ep = it.kind === 'episode', type = ep ? 'series' : 'movie', imdb = imdbOfItem(it), m = metaOf(type, imdb), loading = metas.get(`${type}:${imdb}`) instanceof Promise;
+  const art = (ep && p.t > 30 ? it.still : '') || m?.background || (loading ? '' : backdropFor(type, imdb, ep ? it.seriesName || it._title : it._title || it.name, +it.year || 0, it.tmdb)) || it.poster;   // (an episode not started: the show's backdrop)
+  return { art: art ? sized(small(art), 500) : '', title: ep ? it.seriesName || m?.name || '' : it._title || it.name };
+}
 function wideCard(x, i, near) {
   if (x.cont) {
     const p = x.cont, it = p.item;
     if (it.kind === 'rp' || (it.kind === 'movie' && videoMask(it))) {
-      const g = it.game, mk = videoMask(it);
-      return `<div class="hf-w fx rp" tabindex="-1" data-i="${i}" data-key="p:${esc(it.kind)}:${esc(it.id)}" data-hold>${g ? `<div class="tm" style="background:linear-gradient(120deg,${teamPalette(g.away).p} 0 48%,${teamPalette(g.home).p} 52% 100%)"></div>` : ''}<div class="sy"></div><b class="nm">${esc(mk ? mk.title : g ? `${short(g.away.name)} at ${short(g.home.name)}` : it.title || it.name)}</b><div class="ln">${esc(it.pos?.chapter ? `Stopped in ${it.pos.chapter}` : 'Replay')}</div><div class="pb"><i style="width:${pct(p)}%"></i></div></div>`;
+      const { bg, title } = wideArt(x);
+      return `<div class="hf-w fx rp" tabindex="-1" data-i="${i}" data-key="p:${esc(it.kind)}:${esc(it.id)}" data-hold>${bg ? `<div class="tm" style="background:${bg}"></div>` : ''}<div class="sy"></div><b class="nm">${esc(title)}</b><div class="ln">${esc(it.pos?.chapter ? `Stopped in ${it.pos.chapter}` : 'Replay')}</div><div class="pb"><i style="width:${pct(p)}%"></i></div></div>`;
     }
     const ep = it.kind === 'episode', m = metaOf(ep ? 'series' : 'movie', imdbOfItem(it));
-    const loading = metas.get(`${ep ? 'series' : 'movie'}:${imdbOfItem(it)}`) instanceof Promise;
-    const art = (ep && p.t > 30 ? it.still : '') || m?.background || (loading ? '' : backdropFor(ep ? 'series' : 'movie', imdbOfItem(it), ep ? it.seriesName || it._title : it._title || it.name, +it.year || 0, it.tmdb)) || it.poster;   // (an episode not started: the show's backdrop)
-    const title = ep ? it.seriesName || m?.name || '' : it._title || it.name;
-    return `<div class="hf-w fx" tabindex="-1" data-i="${i}" data-key="p:${esc(it.kind)}:${esc(it.id)}" data-hold>${art ? `<img ${near ? 'src' : 'data-src'}="${esc(sized(String(art).replace('/background/medium/', '/background/small/'), 500))}" alt="">` : ''}<div class="sy"></div>
+    const { art, title } = wideArt(x);
+    return `<div class="hf-w fx" tabindex="-1" data-i="${i}" data-key="p:${esc(it.kind)}:${esc(it.id)}" data-hold>${art ? `<img ${near ? 'src' : 'data-src'}="${esc(art)}" alt="">` : ''}<div class="sy"></div>
       ${okLogo(m?.logo) ? `<img class="lg" src="${esc(m.logo)}" alt=""${logoCors(m.logo)}>` : `<b class="nm">${esc(title)}</b>`}<div class="ln">${ep ? `S${it.season} · E${it.ep}` : 'Film'}<span> · ${esc(leftText(p.d - p.t))}</span></div><div class="pb"><i style="width:${pct(p)}%"></i></div></div>`;
   }
   const f = x.show, m = f.meta;
@@ -462,7 +511,7 @@ function drawStack() {
   let y = 0;
   const html = rows.map((r, i) => {
     const top = y; y += rowH(r.type); r.top = top;
-    return `<div class="hf-row ${r.type}" data-ri="${i}" data-rid="${esc(r.id)}" style="top:${top}px"><div class="rt">${esc(r.name)}${r.isNew ? '<span class="new">New row</span>' : ''}<span>${esc(r.reason || '')}</span></div><div class="hf-track" data-row></div></div>`;
+    return `<div class="hf-row ${r.type}" data-ri="${i}" data-rid="${esc(r.id)}" style="top:${top}px"><div class="rt">${esc(r.name)}${r.isNew ? '<span class="new">New row</span>' : ''}<span>${esc(why(r))}</span></div><div class="hf-track" data-row></div></div>`;
   }).join('') + `<div class="hf-end" style="top:${y}px">End of Home${K.pp}Back to the top</div>`;
   mounted = {};
   setHtml(rw.querySelector('.hf-stack'), html, false);
@@ -1039,8 +1088,7 @@ export default {
   entry: (root) => (mode === 'rows' ? cardEl() : null) || root.querySelector(`.hf-e[data-li="${lit}"]`) || root.querySelector('.hf-e'),
   key: onKey,
   back: onBack,
-  leave() { setBar({ live: liveShown(myGame()), liveQuiet: false }); },
-  gameLit,   // (main.js: the NBA tab's LIVE pill stays hidden while this is true)
+  leave() { barPill(); },
   toTop() { if (mode === 'rows') setMode('mq'); lit = 0; placeLines(); },
 };
 // What's on now on the Channels row and the channel line: a couple at a time, after the launch

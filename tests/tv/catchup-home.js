@@ -4,7 +4,7 @@
 //     until when
 //  2. Hold OK on it: the sources sheet; OK there plays (window.__replay); you stop in Q3: Resume, → From tip-off, "You
 //     stopped in Q3", and Continue watching' card "Stopped in Q3" (no minutes left)
-//  3. live, not started (02:00, Q2): Watch live, → From tip-off, Hold Reveal, more; ON NOW / Score hidden, no clock
+//  3. live, not started (02:00, Q2): Watch live, → From tip-off, Hold Reveal, more; Score hidden, no clock
 //  4. Right (From tip-off) → leave in Q1 → Home (02:35): Resume, → Back to live, "You stopped in Q1"; Back to live
 //     asks first (Stay in the replay focused)
 // Run: node tests/tv/drive.js <out> catchup-home
@@ -29,7 +29,7 @@ module.exports = async (ctx) => {
   ok('morning after: the game line lit, LAST NIGHT, Watch from tip-off', (await kind()) === 'morning' && /line:game/.test(await focused()) && /LAST NIGHT/i.test(await line()) && /Watch from tip-off/.test(await line()));
   ok('Score hidden, → Game page', /Score hidden/.test(await line()) && /Game page/.test(await line()));
   ok('the replay: the channel and until when', /ESPN.*replays until Thu 29( Oct)? · late/.test(await line()), await line());
-  ok('the picture: REPLAY / Score hidden', /REPLAY/.test(await field()) && /Score hidden/.test(await field()), await field());
+  ok('the picture: Score hidden', /Score hidden/i.test(await field()), await field());
   await sweep('home, the morning after');
   await shot('home-replay');
   // ---------- 2. the sources sheet, play, stop in Q3 ----------
@@ -62,7 +62,7 @@ module.exports = async (ctx) => {
   await home();
   console.log('line:', await line(), '| kind', await kind(), '| focus', await focused());
   ok('live with a replay: Watch live, → From tip-off, Hold Reveal, more', (await kind()) === 'live-tipoff' && /Watch live/.test(await line()) && /From tip-off/.test(await line()) && /Reveal, more/.test(await line()));
-  ok('the picture: ON NOW / Score hidden, no clock', /ON NOW/.test(await field()) && /Score hidden/.test(await field()) && !/Q2|6:41/.test(await field()), await field());
+  ok('the picture: Score hidden, no clock', /Score hidden/i.test(await field()) && !/Q2|6:41/.test(await field()), await field());
   await sweep('home, live');
   await shot('home-live-tipoff');
   // ---------- 4. From tip-off, leave in Q1 ----------

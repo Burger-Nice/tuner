@@ -1,5 +1,8 @@
 # Rapt (was airglow): next round
 
+**29 Dec 2026: the TV's Home on a game night redrawn, not released.** From the owner's photo of the real TV ("the whole thing looks off"):
+`design/ui-v1/home-final/SPEC.md` 8a. Test: `tests/tv/home-tipoff.js`. Not seen on the real TV yet.
+
 **28 Dec 2026: Break mode on the TV and Windows, released 29 Dec** (`design/ui-v1/break-mode/SPEC.md`). The owner picked it on 25 Dec;
 his TV's Clock test worked on 28 Dec. Off until he turns it on (Account > NBA). Tried on made-up broadcasts only: a real game decides
 whether the score bar is learned and the thresholds are right.

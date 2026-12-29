@@ -271,8 +271,8 @@ Other states (no mock, the rules):
 | Top bar | the app's, y 32–72: mark, Search, Home, Live, NBA, Movies, Series, Saved, the clock, the avatar. While the game is the lit line the NBA tab carries **no** pill |
 | Lineup | x 56, y 92, 470 wide, a `[data-col]`; lines are **42 px slots** and the lit line is its **card, 192 px, opened in place** (+ 4 px margins), so the lines under the lit one sit 158 px lower than they would and every press moves them by that same distance with a 200 ms `translateY` (the lines are one layer each; nothing else lays out). **Three lines** (Continue, New in your shows, the pick for tonight), **four on a game day** (the game first when it is live or within 3 h of tip-off, else last). Unfocused lines **Outfit 700 30/34** chalk at 66 % + the facts in Inter 500 16 (`New episodes · S6 · E4`), padding 2/16; a line's name and facts stay inside the 470 px (a long name shortens first: `Trail Blazers` becomes `Blazers`, then the channel goes, then the reason); the count chip (`3 new`, surface-2, 12 px 650) after the facts. The lit line is replaced by its card (next row) |
 | The lit line's card | **in the lit line's slot, 470 × 192**, radius 18, the ring (5 px white, 2 px canvas gap), the glow colour at 45 % to canvas at 22 %: eyebrow 14 px caps pink-text (`CONTINUE WATCHING`, `NEW EPISODES`, `A FILM FOR TONIGHT`, `GAME NIGHT`); the **logo, 56 px of ink, 340 wide at most** (Cinemeta `logo` cropped to its alpha box when fetched, chalk when black), else the name Outfit 700 34/40 (30 when longer than 18 characters); meta 15/20 text-2 with badges (section 12's shortening rule); the title's line 15/20 (one line, ellipsis at 434 px); the bar 280 × 4; the hint row at the plate's bottom: the **pill** (gradient, 30 high, ink, Outfit 700 15, the verb; a ▶ only on play verbs) · `→` key cap + word · `Hold` + words |
-| The peek | y 462: the first row's title (Outfit 700 18 text-2) with its reason and, at the right (ending at x 912), `P− Browse · 15 rows`; the top of its cards at 85 % (art may bleed; a game card shows its status line only, never half a name) |
-| Game night | the fields: away x 0 to the split, home from the split, the split at 12° at 83 % (x 797 at the top); each field the team's real primary darkened for 4.5:1 chalk (`#12173F` Memphis navy with the Beale Street blue edge; Portland `#B9302F` with its black edge); the left shade (canvas to clear by x 576) under the lineup; crests 150 in the neutral disc at x 586 and x 762, y 118, names Outfit 700 24 and the record 14 under; the score group at x 582, y 392: the chip (gradient, 56 high, 12°, `ON NOW` Barlow 800 italic 34) and the plate (`Score hidden` with the eye-off) ending before x 912; the lit line is the Sharp plate (12°) |
+| The peek | y 444 (462 until 29 Dec 2026): the first row's title (Outfit 700 18 text-2) with its reason and, at the right (ending at x 912), `P− Browse · 15 rows`; the tops of its cards, 74 px, each with its picture (a game: its two teams' colours) and its name above y 513 (section 8a) |
+| Game night | **redrawn 29 Dec 2026, section 8a.** Before: the fields: away x 0 to the split, home from the split, the split at 12° at 83 % (x 797 at the top); each field the team's real primary darkened for 4.5:1 chalk (`#12173F` Memphis navy with the Beale Street blue edge; Portland `#B9302F` with its black edge); the left shade (canvas to clear by x 576) under the lineup; crests 150 in the neutral disc at x 586 and x 762, y 118, names Outfit 700 24 and the record 14 under; the score group at x 582, y 392: the chip (gradient, 56 high, 12°, `ON NOW` Barlow 800 italic 34) and the plate (`Score hidden` with the eye-off) ending before x 912; the lit line is the Sharp plate (12°) |
 | No picture | the flat field (`.flat`, the logo's colour, else bg-1) with the channel's logo 120 px tall at x 560, y 120 (the facts live in the plate or the column, never repeated on the field); for a title without a backdrop: the poster upright, 114 × 171 at x 640, y 80, on a flat glow of its colour (`.glow`) |
 
 **The rows (`02`, `03`, `08`)**
@@ -573,6 +573,31 @@ The rules of home-v2 3.2 hold with these changes:
   reads `Grizzlies at Trail Blazers · Score hidden`).
 
 ---
+
+### 8a. Game night, redrawn (29 Dec 2026)
+
+The owner sent a photo of Home on the real TV before Spurs at Grizzlies: "the whole thing looks off man we gotta improve that". The channel's
+name ran out of its box, a line was cut mid-letter, tip-off was said three times, a black team was a hole beside a bright wedge,
+the card's words didn't line up with the lines under it, and the peek's cards were blank (they were drawn that way).
+
+- **Three shapes, one angle.** The card, then the two teams as equal panels (206 px apart, 12°), each with its own edge line in
+  the team's second colour. They come out from under the top bar and fade out by y 440: the menu and the first row sit on plain canvas.
+- **The card**: its left edge is straight, on the lines' own edge, so all words start at x 72; its right edge leans with the panels.
+- **Each fact once.** The card: when (`Starts in 2 h 49 min`, `Started at 01:00`, `Full game replay`) and `On <channel>` on a line of its
+  own, without the game the channel's name repeats (`gameCh`). Beside the crests: one plate on the line between the teams
+  (`Tip-off 01:00`, `SCORE HIDDEN`; that the game is on is said by the card's eyebrow, `LIVE NOW`), or, with the score shown, each number under its own team (centred
+  with its name, x 634 and 836) and the clock below them on the line, with the live dot. Records say `as of tip-off` only while the game is hidden. LIVE is only on the NBA tab.
+- **Each panel** carries its team's crest again, very large and faint (6 %, gone before the names), behind the disc.
+- **The peek** leaves out a title that already has a line above it, as long as five or more cards are left.
+- **A film for tonight** says `for today` between 05:00 and 17:00.
+- **The plate** is near-black over any two teams, with the line and numbers in the owner's team's colours.
+- **A black team** (the Spurs, the Nets) gets a charcoal panel with its black in the disc: real black is darker than the page and read as a hole.
+- **A short list** (one or two lines) opens up under the card instead of leaving a gap above the first row.
+- **Quiet** tones both panels down to about half.
+- **The lines under the card** stop 16 px short of the leaning panel; one that doesn't fit says less (`S6 · E4 · 2 new` without `New episodes`).
+- **The peek** shows each card's picture and name.
+- The clash rule needs the two colours closer (brightness within .15): the line between the panels keeps navy and pale blue apart.
+- Test: `tests/tv/home-tipoff.js`. Windows and iPhone draw their own, and had none of these faults.
 
 ## 9. Performance (the Philips 55OLED810, Chrome 113-class WebView)
 
