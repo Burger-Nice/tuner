@@ -341,7 +341,7 @@ final class BreakMode {
         android.widget.ImageView ic = new android.widget.ImageView(a);
         ic.setImageDrawable(Ui.icon(silent ? "mute" : "audioDown", Ui.T1, 20));
         quiet.addView(ic, new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20)));
-        String says = "Ads are " + (silent ? "silent" : "quiet") + ". The game returns by itself.";
+        String says = "Sound " + (silent ? "off" : "lowered") + ". The game returns by itself.";
         TextView down = Ui.line(a, says, 16, Ui.T1, Ui.inter600);
         down.setPadding(Ui.dp(8), 0, 0, 0);
         quiet.addView(down);
@@ -364,7 +364,6 @@ final class BreakMode {
     private static TextView high(TextView t) { t.setGravity(Gravity.CENTER_VERTICAL); return t; }
     /** The lead from the tip-off to now, the whole game across: the away team above the line, the home team below. */
     private static final class Graph extends View {
-        private static final float STEP = 30;   // seconds
         private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final BreakWatch.Lead l; private final int[] own; private final String[] who;   // (away, home)
         Graph(android.content.Context c, BreakWatch.Lead l, int[] own, String[] who) { super(c); this.l = l; this.own = own; this.who = who; }
@@ -374,22 +373,19 @@ final class BreakMode {
             float full = getWidth(), whole = Math.max(BreakWatch.endOf(4), l.end), left = full - full * l.end / whole;
             p.setTextSize(Ui.dp(16)); p.setTypeface(Ui.inter700);
             String now = lead == 0 ? "Tied" : "Up " + Math.abs(lead);
-            p.setTypeface(Ui.barlow); p.setTextSize(Ui.dp(34));
+            p.setTypeface(Ui.barlow); p.setTextSize(Ui.dp(30));
             float big = p.measureText(now);
             p.setTypeface(Ui.inter700); p.setTextSize(Ui.dp(16));
-            float w = Math.min(full - left, full - big - Ui.dp(14)), foot = getHeight() - Ui.dp(24), top = Ui.dp(21), thin = Math.max(1, Ui.dp(1));
+            float w = Math.min(full - left, full - big - Ui.dp(14)), foot = getHeight() - Ui.dp(28), top = Ui.dp(21), thin = Math.max(1, Ui.dp(1));
             float below = l.home > 0 ? Ui.dp(19) : 0, one = (foot - below - top) / (Math.max(l.away, 3) + Math.max(l.home, 3)), zero = top + one * Math.max(l.away, 3);
-            p.setColor(0x40FFFFFF);
-            for (int n = 1; BreakWatch.endOf(n) < whole; n++) if (x(BreakWatch.endOf(n), w) < full) cv.drawRect(x(BreakWatch.endOf(n), w), getHeight() - Ui.dp(18), x(BreakWatch.endOf(n), w) + thin, getHeight() - Ui.dp(4), p);   // (between the quarters' names)
+            p.setColor(0x20FFFFFF);
+            for (int n = 1; BreakWatch.endOf(n) < whole; n++) if (x(BreakWatch.endOf(n), w) < full) cv.drawRect(x(BreakWatch.endOf(n), w), top, x(BreakWatch.endOf(n), w) + thin, getHeight() - Ui.dp(5), p);   // (between the quarters)
             p.setAntiAlias(false);   // (no seams between one lead and the next)
-            int i = 0, d = 0;
-            for (float t = 0; t < l.end; t += STEP) {   // (each step the biggest lead in it: thinner ones are only noise from the sofa)
-                int most = d;
-                for (; i < l.pts.size() && l.pts.get(i)[0] < t + STEP; i++) { d = l.pts.get(i)[1]; if (Math.abs(d) > Math.abs(most) || most == 0) most = d; }
-                if (t + STEP >= l.end) most = lead;
-                if (most == 0) continue;
-                float x0 = x(t, w), x1 = x(Math.min(l.end, t + STEP), w), y = zero - most * one;
-                p.setColor(own[most > 0 ? 0 : 1]);
+            for (int i = 0; i < l.pts.size(); i++) {   // (every basket: the scoring beside it shows the same leads)
+                int d = l.pts.get(i)[1];
+                if (d == 0) continue;
+                float x0 = x(l.pts.get(i)[0], w), x1 = i + 1 < l.pts.size() ? x(l.pts.get(i + 1)[0], w) : w, y = zero - d * one;
+                p.setColor(own[d > 0 ? 0 : 1]);
                 cv.drawRect(x0, Math.min(y, zero), x1, Math.max(y, zero), p);
             }
             p.setAntiAlias(true);
@@ -397,12 +393,12 @@ final class BreakMode {
             cv.drawRect(0, zero, w, zero + thin, p);
             p.setColor(0x40FFFFFF);
             for (float x = w + Ui.dp(8); x < full; x += Ui.dp(8)) cv.drawRect(x, zero, Math.min(full, x + Ui.dp(4)), zero + thin, p);   // (still to play)
-            float at = zero - lead * one, by = Math.max(Ui.dp(26), Math.min(foot - Ui.dp(3), at + Ui.dp(12)));
+            float at = zero - lead * one, by = Math.max(Ui.dp(26), Math.min(foot - Ui.dp(3), at + Ui.dp(10.5f)));
             p.setColor(0xFF0F0D15);
             cv.drawCircle(w, at, Ui.dp(7), p);
             p.setColor(Ui.T1);
             cv.drawCircle(w, at, Ui.dp(5), p);
-            p.setTypeface(Ui.barlow); p.setTextSize(Ui.dp(34));
+            p.setTypeface(Ui.barlow); p.setTextSize(Ui.dp(30));
             say(cv, now, w + Ui.dp(12), by, lead == 0 ? Ui.T1 : own[lead > 0 ? 0 : 1]);
             p.setTypeface(Ui.inter700); p.setTextSize(Ui.dp(16));
             for (int s = 0; s < 2; s++) {   // (each one's biggest lead, by its peak)
