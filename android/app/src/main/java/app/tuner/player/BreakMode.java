@@ -322,23 +322,26 @@ final class BreakMode {
         note.removeAllViews();
         int[] c = shown ? tellApart(aw, hm) : null;
         // the stop's name, and under it why it is quiet and that nothing has to be done
-        note.addView(high(Ui.line(a, name, name.length() > 22 ? 24 : 30, Ui.T1, Ui.outfit700)), new LinearLayout.LayoutParams(-1, Ui.dp(34)));
-        note.addView(high(Ui.line(a, ("silent".equals(mode) ? "Sound is off." : "Sound is down.") + " The game returns by itself.", 16, Ui.T2, Ui.inter500)), under(23, 1));
+        TextView title = Ui.line(a, name, 24, Ui.T1, Ui.outfit700);
+        BreakView.fit(title, 24, 18, BW);
+        note.addView(high(title), new LinearLayout.LayoutParams(-1, Ui.dp(30)));
         LinearLayout back = new LinearLayout(a);
         back.setGravity(Gravity.CENTER_VERTICAL);
-        TextView cap = Ui.kbd(a, "Back");   // (the one key to know: brighter than the others)
-        cap.setTextSize(14);
+        back.addView(Ui.line(a, ("silent".equals(mode) ? "Silent" : "Quiet") + " until the game returns", 15, Ui.T2, Ui.inter500), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView cap = Ui.kbd(a, "Back");
         cap.setTextColor(Ui.T1);
         cap.setBackground(Ui.round(Ui.S3, 6));
         back.addView(cap, new LinearLayout.LayoutParams(-2, Ui.dp(24)));
-        TextView whole = Ui.line(a, "Full picture and sound", 16, Ui.T1, Ui.inter650);
-        whole.setPadding(Ui.dp(9), 0, 0, 0);
+        TextView whole = Ui.line(a, "Full screen", 15, Ui.T2, Ui.inter500);
+        whole.setPadding(Ui.dp(8), 0, 0, 0);
         back.addView(whole);
-        note.addView(back, under(24, 7));
+        note.addView(back, under(24, 2));
         if (lead != null) {
-            note.addView(high(Ui.line(a, lately(plays, stop, aw, hm), 18, Ui.T1, Ui.inter700)), under(24, 12));
-            note.addView(high(Ui.line(a, "Lead through the game", 15, Ui.T2, Ui.inter500)), under(20, 3));
-            note.addView(new Graph(a, lead, c, new String[] { aw.optString("name", aw.optString("abbr")), hm.optString("name", hm.optString("abbr"))}), under(121, 2));
+            TextView story = Ui.line(a, lately(plays, stop, aw, hm), 25, Ui.T1, Ui.outfit700);
+            BreakView.fit(story, 25, 17, BW);
+            note.addView(high(story), under(32, 22));
+            note.addView(high(Ui.line(a, "Lead through the game", 15, Ui.T2, Ui.inter500)), under(20, 6));
+            note.addView(new Graph(a, lead, c, new String[] { aw.optString("name", aw.optString("abbr")), hm.optString("name", hm.optString("abbr"))}), under(130, 4));
         }
     }
     /** The one thing worth saying about the last minutes: a run, a player on fire, else what each side scored. */
@@ -346,7 +349,7 @@ final class BreakMode {
         String A = aw.optString("name", aw.optString("abbr")), H = hm.optString("name", hm.optString("abbr"));
         BreakWatch.Late l = BreakWatch.lately(plays, stop, 180);
         if (l.run >= 7) return (l.runAway ? A : H) + " on a " + l.run + "–0 run";
-        if (l.most >= 6) return l.who + ": " + l.most + " points in 3 minutes";
+        if (l.most >= 6) return l.who.substring(l.who.indexOf(' ') + 1) + ": " + l.most + " points in 3 minutes";
         if (l.young) return "Early in the game";
         String x = A + " " + l.away, y = H + " " + l.home;
         return (x.length() + y.length() > 20 ? "Last 3 min: " : "Last 3 minutes: ") + (l.home > l.away ? y + ", " + x : x + ", " + y);
@@ -369,7 +372,10 @@ final class BreakMode {
             p.setColor(0x08FFFFFF);   // (still to play)
             cv.drawRect(w, top, full, foot, p);
             p.setColor(0x1AFFFFFF);
-            for (int n = 1; BreakWatch.endOf(n) < whole; n++) if (x(BreakWatch.endOf(n), w) < full) cv.drawRect(x(BreakWatch.endOf(n), w), top, x(BreakWatch.endOf(n), w) + thin, foot, p);
+            for (int n = 1; BreakWatch.endOf(n) < whole; n++) if (x(BreakWatch.endOf(n), w) < full) {
+                float x = x(BreakWatch.endOf(n), w), words = zero - lead * one + Ui.dp(12);
+                cv.drawRect(x, x > w && x < w + Ui.dp(14) + p.measureText(now) ? Math.min(foot, words) : top, x + thin, foot, p);   // (not through now's words)
+            }
             p.setAntiAlias(false);   // (no seams between one lead and the next)
             for (int i = 0; i < l.pts.size(); i++) {
                 int d = l.pts.get(i)[1];

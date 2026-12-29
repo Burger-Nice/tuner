@@ -7,13 +7,15 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
 ## What he sees
 - **Account > NBA > Break mode**, and the player's Options on a game: Off (at first), Quiet (the ads play softly), Silent. This device only.
 - In a break: the picture is small at the top left (TV 368 of 960 and dimmed, Windows 800 px at 1600 and wider). Under it: the stop's name big ("Warriors
-  timeout"), why it is quiet, and a graph of the lead with each side's biggest one. Windows also says what each side scored since the last stop and names the
+  timeout"), why it is quiet, and a graph of the lead with each side's biggest one. The TV says the one thing worth
+  saying about the last three minutes (`BreakWatch.lately`): a run of 7 or more, a player with 6 or more, else each side's points. Windows says what each side scored since the last stop and names the
   top scorers of that stretch; on the TV that was too much to read from the sofa. Never "+3" alone: it was read as the quarter's score.
 - Beside it on the TV (`BreakView.java`, the look of 28 Dec: he chose "Keep working on the look" over the version before it): no card around it all, only a dark room
-  with each team's colour behind its score. The crests, the score, the stop's clock and the timeouts left; four tabs (each team, Team stats, Scoring); then
+  with each team's colour behind its score. The crests, the score, the stop's clock, the timeouts left and the quarter's fouls (or Bonus); four tabs (each team, Team stats, Scoring); then
   always one card and four rows. The card: the team's top scorer with his photo (ESPN's; the crest when there is none), or the shooting, or the last basket. The rows: the next players by
-  points, two teams' numbers as one bar split where their shares meet, or the baskets before it (a trip to the line told once; ESPN's "11-foot driving floating jump shot" as
-  "11-foot floater"; what a basket was worth comes from the score, because ESPN calls some threes jump shots). OK shows the next four columns and says which. Keys are by what
+  points, two teams' numbers with bars, or the baskets before it (a trip to the line told once; ESPN's "11-foot driving floating jump shot" as
+  "11-foot floater"; what a basket was worth comes from the score, because ESPN calls some threes jump shots). A player with 4 fouls or more
+  has them beside his name. Two percentages have a track of 100 each, two counts share one bar; the better number is the bright one. OK shows the next four columns and says which. Keys are by what
   they act on.
 - Beside it on Windows: the score on two plates in the teams' colours, both teams side by side from 1320 px, All players, the latest baskets.
 - Each team has one colour that can be told apart from the other's (`tellApart`). With the scores hidden none of the points are shown; on the TV the card goes, two more rows
