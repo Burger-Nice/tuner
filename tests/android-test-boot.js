@@ -76,7 +76,7 @@ window.TUNER_TEST = true;
           W.push({ r, sent: x.got.map((y) => y.path.slice(10) + (y.body.current || y.body.power || y.body.styleName ? `:${y.body.current || y.body.power || y.body.styleName}` : '')).join(' '), mode: x.mode, power: x.power, config: x.config.styleName });
         }
         check('Ambilight: three ways to give a colour, lights that were off switched on and off again, all put back', W.every((x) => x.r.state === 'ok' && x.r.facts?.ok === true && x.mode === 'internal' && x.config === 'FOLLOW_VIDEO')
-          && W[0].sent.startsWith('power:On cached mode:manual cached') && W[0].power === 'Off' && W[0].r.facts.near === true && W[1].sent.includes('cached mode:expert cached') && W[2].sent.startsWith('currentconfiguration:FOLLOW_COLOR currentconfiguration:FOLLOW_COLOR'), { got: JSON.stringify(W) });
+          && W[0].sent.startsWith('power:On cached mode:manual cached') && W[0].power === 'Off' && W[0].r.facts.near === true && W[1].sent.includes('cached mode:expert cached') && W[2].sent.startsWith('power:On currentconfiguration:FOLLOW_COLOR currentconfiguration:FOLLOW_COLOR'), { got: JSON.stringify(W) });
       } catch (e) { check('Ambilight: found on the TV itself', false, { error: String(e) }); }
       await press(['DPAD_RIGHT', 'DPAD_CENTER'], 'account-code', 2500);
       await until(() => /^[A-Z]{6}$/.test([...document.querySelectorAll('#agCode span')].map((x) => x.textContent).join('')), 15000);
