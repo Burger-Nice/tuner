@@ -341,8 +341,8 @@ final class BreakMode {
         android.widget.ImageView ic = new android.widget.ImageView(a);
         ic.setImageDrawable(Ui.icon(silent ? "mute" : "audioDown", Ui.T1, 20));
         quiet.addView(ic, new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20)));
-        String says = (silent ? "Sound off" : "Sound down") + " until the game is back";
-        TextView down = Ui.line(a, says, 17, Ui.T1, Ui.inter600);
+        String says = "Sound is " + (silent ? "off" : "down") + ". The game returns by itself.";
+        TextView down = Ui.line(a, says, 16, Ui.T1, Ui.inter600);
         down.setPadding(Ui.dp(8), 0, 0, 0);
         quiet.addView(down);
         note.addView(quiet, under(24, 3));
@@ -376,8 +376,6 @@ final class BreakMode {
             String now = lead == 0 ? "Tied" : "Up " + Math.abs(lead) + " now";
             float w = Math.min(full - left, full - p.measureText(now) - Ui.dp(12)), foot = getHeight() - Ui.dp(24), top = Ui.dp(18), thin = Math.max(1, Ui.dp(1));
             float below = l.home > 0 ? Ui.dp(19) : 0, one = (foot - below - top) / (Math.max(l.away, 3) + Math.max(l.home, 3)), zero = top + one * Math.max(l.away, 3);
-            p.setColor(0x08FFFFFF);   // (still to play)
-            cv.drawRect(w, top, full, foot, p);
             p.setColor(0x40FFFFFF);
             for (int n = 1; BreakWatch.endOf(n) < whole; n++) if (x(BreakWatch.endOf(n), w) < full) cv.drawRect(x(BreakWatch.endOf(n), w), getHeight() - Ui.dp(18), x(BreakWatch.endOf(n), w) + thin, getHeight() - Ui.dp(4), p);   // (between the quarters' names)
             p.setAntiAlias(false);   // (no seams between one lead and the next)
@@ -393,7 +391,9 @@ final class BreakMode {
             }
             p.setAntiAlias(true);
             p.setColor(0x80FFFFFF);
-            cv.drawRect(0, zero, full, zero + thin, p);
+            cv.drawRect(0, zero, w, zero + thin, p);
+            p.setColor(0x40FFFFFF);
+            for (float x = w + Ui.dp(8); x < full; x += Ui.dp(8)) cv.drawRect(x, zero, Math.min(full, x + Ui.dp(4)), zero + thin, p);   // (still to play)
             float at = zero - lead * one, by = Math.max(Ui.dp(14), Math.min(foot - Ui.dp(3), at + Ui.dp(5.5f)));
             p.setColor(Ui.T1);
             cv.drawCircle(w, at, Ui.dp(5), p);

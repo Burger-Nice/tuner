@@ -41,7 +41,7 @@ window.TUNER_TEST = true;
       await until(() => $('[data-act="done"]') || state()?.screen === 'home', 30000);
       if ($('[data-act="done"]')) await tap('[data-act="done"]', 2000);
       const t0 = Date.now();
-      // Break mode (design/ui-v1/break-mode/SPEC.md): every channel plays a clip with 55 s of game, 35 s of ads and 20 s of
+      // Break mode (design/ui-v1/break-mode/SPEC.md): every channel plays a clip with 55 s of game, 50 s of ads and 20 s of
       // game (tests/make-media.sh); the player learns the score bar, goes quiet and small in the ads, and comes back
       try {
         await until(() => window.__tunerTest && state()?.screen === 'home', 10000);
@@ -70,7 +70,7 @@ window.TUNER_TEST = true;
         check('break mode: in the ads the sound is down and the game small', ads?.small && ads.volume <= 0.11, { b: JSON.stringify(ads) });
         await wait(700); await shot('player-break');
         for (const [t, k] of [['other-team', ['DPAD_RIGHT']], ['team', ['DPAD_RIGHT']], ['plays', ['DPAD_RIGHT']]]) await press(k, `player-break-${t}`);
-        const back = await ask((b) => !b.small && b.volume === 1, 50000);
+        const back = await ask((b) => !b.small && b.volume === 1, 65000);
         check('break mode: the game is whole and loud again when it is back', back && !back.small && back.volume === 1 && back.share > 0.5, { b: JSON.stringify(back) });
         await shot('player-break-over');
         // the clip starts over: in its next ads, Back is the way back to the game, and it stays back

@@ -108,7 +108,7 @@ module.exports = async function appFlows(OUT, report, check, plan, { grab, scree
     await key('Control+w');
     await sleep(800);
 
-    // Break mode (design/ui-v1/break-mode/SPEC.md) with the real mpv: every channel plays a clip with 55 s of game, 35 s of
+    // Break mode (design/ui-v1/break-mode/SPEC.md) with the real mpv: every channel plays a clip with 55 s of game, 50 s of
     // ads and 20 s of game; the sound goes down and the picture docks in the ads, and both come back
     await fetch(`${H}/_break?on=1`);
     await ev(async () => {
