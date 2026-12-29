@@ -42,7 +42,7 @@
 .hf-field .away,.hf-field .home{top:0;bottom:0;background:var(--c);transform:skewX(-12deg);transform-origin:top}
 .hf-field .away{left:576px;width:206px;box-sizing:border-box;border-left:3px solid var(--e)}
 .hf-field .home{left:782px;right:-200px}
-.hf-field.quiet .away,.hf-field.quiet .home{opacity:.4}
+.hf-field.quiet .away,.hf-field.quiet .home{opacity:.52}
 .hf-field.quiet .edge{opacity:.6}
 .hf-field.quiet .hf-crest .disc{background:#24212D}
 .hf-field .edge{top:0;bottom:0;left:777px;width:10px;transform:skewX(-12deg);transform-origin:top}
@@ -55,14 +55,15 @@
 .hf[data-mode="mq"] .hf-field.vis~.hf-sx,.hf[data-mode="mq"] .hf-field.vis~.hf-sy{opacity:0}
 .hf[data-mode="rows"] .hf-field .shade{background:linear-gradient(90deg,var(--a-bg-0) 0,rgba(21,19,29,.94) 50%,rgba(21,19,29,.7) 70%,rgba(21,19,29,.4))}
 .hf-crest{top:100px;width:152px}
-/* (crest, name and record each sit on the leaning panel's middle at their own height) */
-.hf-crest .disc{display:grid;place-items:center;width:132px;height:132px;margin:0 auto;transform:translateX(18px);border-radius:50%;background:#15131D;background:color-mix(in srgb,var(--c) 36%,#15131D)}
+/* (the panel leans, so the crest sits a little right of the name under it) */
+.hf-crest .disc{display:grid;place-items:center;width:132px;height:132px;margin:0 auto;transform:translateX(12px);border-radius:50%;background:#15131D;background:color-mix(in srgb,var(--c) 36%,#15131D)}
+.hf-crest .disc.blk{background:#08080B}
 .hf-crest .disc .team{width:104px;height:104px;background:none;border:0}
 .hf-crest .disc .team img{width:100%;height:100%}
 .hf-crest .n{margin-top:10px;text-align:center;white-space:nowrap}
 .hf-crest .n b{display:block;font:700 20px/26px var(--a-font-display);color:var(--a-text-1)}
 .hf-crest .n small{display:block;font:500 14px/17px var(--a-font-text)}
-.hf-crest .n span{display:block;font:650 17px/20px var(--a-font-text);color:var(--a-text-1);margin-top:1px;transform:translateX(-4px)}
+.hf-crest .n span{display:block;font:650 17px/20px var(--a-font-text);color:var(--a-text-1);margin-top:1px}
 /* one plate, centred on the line between the teams (x 705 at this height): TIP-OFF 01:00, ON NOW Score hidden */
 .hf-score{left:545px;width:320px;top:326px;height:56px;display:flex;align-items:center;justify-content:center}
 .hf-score .chip{display:flex;align-items:center;gap:12px;height:56px;padding:0 22px;box-sizing:border-box;transform:skewX(-12deg);background:var(--kb);box-shadow:inset 5px 0 0 var(--kl),inset 0 0 0 1px rgba(243,239,230,.22);border-radius:6px}

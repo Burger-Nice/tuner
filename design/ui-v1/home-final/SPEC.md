@@ -583,12 +583,14 @@ the card's words didn't line up with the lines under it, and the peek's cards we
 - **Three shapes, one angle.** The card, then the two teams as equal panels (206 px apart, 12°), each with its own edge line in
   the team's second colour. They come out from under the top bar and fade out by y 440: the menu and the first row sit on plain canvas.
 - **The card**: its left edge is straight, on the lines' own edge, so all words start at x 72; its right edge leans with the panels.
-- **Each fact once.** The card: when (`Starts in 2 h 49 min`, `Tipped off 01:00`, `Full game replay`) and `On <channel>` on a line of its
+- **Each fact once.** The card: when (`Starts in 2 h 49 min`, `Tipped off 01:00` while hidden, else `Grizzlies lead by 4`, `Full game replay`) and `On <channel>` on a line of its
   own, without the game the channel's name repeats (`gameCh`). Beside the crests: one plate on the line between the teams
   (`Tip-off 01:00`, `ON NOW` or `REPLAY` with `Score hidden`), or, with the score shown, each number under its own team and the clock on
   the line. Records say `as of tip-off` only while the game is hidden. LIVE is only on the NBA tab.
 - **The plate** is near-black over any two teams, with the line and numbers in the owner's team's colours.
-- **Quiet** tones both panels down to 40 %.
+- **A black team** (the Spurs, the Nets) gets a charcoal panel with its black in the disc: real black is darker than the page and read as a hole.
+- **A short list** (one or two lines) opens up under the card instead of leaving a gap above the first row.
+- **Quiet** tones both panels down to about half.
 - **The lines under the card** stop 16 px short of the leaning panel; one that doesn't fit says less (`S6 · E4 · 2 new` without `New episodes`).
 - **The peek** shows each card's picture and name.
 - The clash rule needs the two colours closer (brightness within .15): the line between the panels keeps navy and pale blue apart.

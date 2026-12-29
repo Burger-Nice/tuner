@@ -193,6 +193,11 @@ function contPicture({ kind, imdb, name, year, tmdb, still, poster, meta }) {
   return poster ? { kind: 'glow', url: poster, key: `gl:${poster}` } : { kind: 'flat', key: 'flat' };
 }
 
+// 'Grizzlies lead by 4', 'Grizzlies won by 12', 'All square at 55' (only where the score may show)
+function margin(g, verb) {
+  const d = +g.away.score - +g.home.score;
+  return d ? `${(d > 0 ? g.away : g.home).name} ${verb} by ${Math.abs(d)}` : verb === 'lead' ? `All square at ${+g.home.score || 0}` : 'Final';
+}
 const startsIn = (t) => tipsIn(t).replace(/^Tips off/, 'Starts');   // (beside a clock that says Tip-off)
 const gameShort = (g) => `${short(g.away.name)} at ${short(g.home.name)}`;
 // the record as he may see it: stamped "as of tip-off" while the game is hidden (SPEC 8, 8a)
@@ -268,7 +273,7 @@ function lineView(l) {
       v.verb = 'Resume'; v.play = true; v.right = row.kind === 'behind' ? 'Back to live' : 'From tip-off'; v.hold = 'Sources, more';
     } else if (live) {
       v.facts = ['On now', chShort(ch?.name || g.tv[0] || ''), hid ? 'Score hidden' : ''];
-      v.meta = [`Tipped off ${hm(g.date)}`]; v.sub = on;   // (the score, or that it is hidden, is beside the crests, once)
+      v.meta = [hid ? `Tipped off ${hm(g.date)}` : margin(g, 'lead')]; v.sub = on;   // (the score, or that it is hidden, is beside the crests, once)
       v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : noProvider() ? 'Teams, more' : 'Sources, more';
       if (noProvider()) { v.facts = ['On now', hid ? 'Score hidden' : '']; v.sub = ''; v.meta[0] = 'Live score, stats and play-by-play'; v.verb = 'Game page'; v.play = false; v.right = WORDS.addWatch; v.hold = ''; }
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
@@ -277,7 +282,7 @@ function lineView(l) {
       v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.play = row.kind === 'morning'; v.right = row.kind === 'looking' && hasHighlights(g) ? 'Highlights' : 'Game page'; v.hold = 'Reveal';   // (three hints beside 'Watch from tip-off': no room for more)
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
-      v.meta = [hid ? 'Ended' : 'Final'];
+      v.meta = [hid ? 'Ended' : margin(g, 'won')];
       v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : hasHighlights(g) ? 'Highlights' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
@@ -318,7 +323,7 @@ function lineView(l) {
 function compactHtml(v, j) {
   let fs = v.facts.filter(Boolean);
   // (under the lit game the lines stop 16 px short of the leaning panel, at their own height)
-  const lead = lines[0]?.kind === 'game' && j > 0, room = lead ? 576 - 0.2126 * (LINE_Y + j * SLOT + OPEN + 38) - 16 - 72 : 470 - 32;
+  const lead = lines[0]?.kind === 'game' && j > 0, room = lead ? 576 - 0.2126 * (lineY(j) + 38) - 16 - 72 : 470 - 32;
   const w = () => width(v.name, NAME_F) + 12 + width(fs.map((x) => (typeof x === 'string' ? x : '3 new')).join(' · '), FACT_F) + fs.length * 4;
   if (w() > room) v = { ...v, name: R.shortName(v.name) };   // (Always Sunny, not It's Always Sunny in Philadelphia)
   if (lead && w() > room && v.brief) fs = v.brief;   // (what matters most, said shorter: '3 new' without 'New episodes')
@@ -357,13 +362,19 @@ function drawLineup(keepKey) {
   // (each logo's ink box is asked once: a redraw when it lands, not on every redraw, which looped every 80 ms)
   for (const v of views) if (v.logo && !inkAsked.has(v.logo)) { inkAsked.add(v.logo); logoInfo(v.logo).then(() => logoLanded(v.logo)); }
 }
+// Where a line under the lit one sits. Under the lit game a short list opens up, so it ends near the first row like a full one
+// (the panels beside it are as tall either way).
+function lineY(j) {
+  const base = LINE_Y + j * SLOT + (j > lit ? OPEN : 0) + (j === lit ? 4 : 0);
+  return lit === 0 && j > 0 && lines[0]?.kind === 'game' && lines.length < 4 ? base + (lines.length === 3 ? j * 14 : 24) : base;
+}
 function placeLines() {
   const box = mq.querySelector('.hf-lineup');
   box.querySelectorAll('.hf-e').forEach((n, j) => {
     n.classList.toggle('on', j === lit);
     const cd = n.querySelector('.cd'), want = j === lit ? cards[j] || '' : '';
     if (cd && cd._html !== want) { cd.innerHTML = want; cd._html = want; fitMeta(cd, 434); }
-    const y = LINE_Y + j * SLOT + (j > lit ? OPEN : 0) + (j === lit ? 4 : 0);
+    const y = lineY(j);
     n.style.transform = `translateY(${y}px)`;
   });
   if (mode === 'mq') { const v = lines[lit]?.v; if (v) wantPicture(v.picture, { now: !drawnOnce }); }
@@ -410,6 +421,7 @@ function fieldHtml(g, quiet) {
   const [ha, la] = hue(a.p), [hh, lh] = hue(h.p);
   const clash = Math.min(Math.abs(ha - hh), 360 - Math.abs(ha - hh)) < 28 && Math.abs(la - lh) < 0.15;   // (near the same colour: the line between them already keeps a pale and a navy blue apart)
   const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), near = (x, y) => rgb(x).every((v, i) => Math.abs(v - rgb(y)[i]) < 40);
+  const lift = (x) => (Math.max(...rgb(x)) < 16 ? '#2A2B32' : x);   // (black: the Spurs, the Nets. Darker than the page it read as a hole, so the panel is charcoal and its disc the black)
   const one = near(a.a, h.a);   // (two near-identical golds: one line)
   // the plate is near-black over any two teams (a red one on a red panel was only its outline), with the team's own line and numbers
   const seen = (k) => { const c = (clockVars(g).match(new RegExp(`--${k}:(#[0-9a-f]{6})`, 'i')) || [])[1]; return c && Math.max(...rgb(c)) > 150 ? c : '#F3EFE6'; };
@@ -423,9 +435,9 @@ function fieldHtml(g, quiet) {
   else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = null; }
   else if (hid) { chip = highlightsLead(g) ? 'ENDED' : 'REPLAY'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else { chip = 'FINAL'; plate = null; }
-  const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g)).replace(/ · (.*)$/, '<small>$1</small>')}</span></div></div>`;
-  return `<div class="away" style="--c:${a.p};--e:${a.a}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : h.p}"></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
-    <div class="shade"></div>${side(g.away, 549)}${side(g.home, 750)}
+  const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc${lift(teamPalette(t).p) !== teamPalette(t).p ? ' blk' : ''}">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g)).replace(/ · (.*)$/, '<small>$1</small>')}</span></div></div>`;
+  return `<div class="away" style="--c:${lift(a.p)};--e:${a.a}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : lift(h.p)}"></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
+    <div class="shade"></div>${side(g.away, 552)}${side(g.home, 754)}
     <div class="hf-score${plate == null ? ' sc' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
 }
 
