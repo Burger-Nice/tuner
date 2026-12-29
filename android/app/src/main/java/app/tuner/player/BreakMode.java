@@ -336,34 +336,37 @@ final class BreakMode {
         back.addView(whole);
         note.addView(back, under(24, 7));
         if (lead != null) {
-            note.addView(high(Ui.line(a, lately(plays, stop, aw, hm), 16, Ui.T1, Ui.inter650)), under(22, 18));
-            note.addView(new Graph(a, lead, c, new String[] { aw.optString("name", aw.optString("abbr")), hm.optString("name", hm.optString("abbr")), aw.optString("abbr"), hm.optString("abbr") }), under(134, 7));
+            note.addView(high(Ui.line(a, lately(plays, stop, aw, hm), 18, Ui.T1, Ui.inter700)), under(24, 12));
+            note.addView(high(Ui.line(a, "Lead through the game", 15, Ui.T2, Ui.inter500)), under(20, 3));
+            note.addView(new Graph(a, lead, c, new String[] { aw.optString("name", aw.optString("abbr")), hm.optString("name", hm.optString("abbr"))}), under(121, 2));
         }
     }
-    /** What the last minutes brought, the one ahead in them first: "Last 3 minutes: Grizzlies 9, Warriors 2". */
+    /** The one thing worth saying about the last minutes: a run, a player on fire, else what each side scored. */
     private static String lately(List<Espn.Play> plays, Espn.Play stop, JSONObject aw, JSONObject hm) {
-        int[] n = BreakWatch.lately(plays, stop, 180);
-        if (n == null) return "Lead through the game";
-        String x = aw.optString("name", aw.optString("abbr")) + " " + n[0], y = hm.optString("name", hm.optString("abbr")) + " " + n[1];
-        return (x.length() + y.length() > 28 ? "Last 3 min: " : "Last 3 minutes: ") + (n[1] > n[0] ? y + ", " + x : x + ", " + y);
+        String A = aw.optString("name", aw.optString("abbr")), H = hm.optString("name", hm.optString("abbr"));
+        BreakWatch.Late l = BreakWatch.lately(plays, stop, 180);
+        if (l.run >= 7) return (l.runAway ? A : H) + " on a " + l.run + "–0 run";
+        if (l.most >= 6) return l.who + ": " + l.most + " points in 3 minutes";
+        if (l.young) return "Early in the game";
+        String x = A + " " + l.away, y = H + " " + l.home;
+        return (x.length() + y.length() > 20 ? "Last 3 min: " : "Last 3 minutes: ") + (l.home > l.away ? y + ", " + x : x + ", " + y);
     }
     private static LinearLayout.LayoutParams under(int tall, int gap) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(tall)); lp.topMargin = Ui.dp(gap); return lp; }
     private static TextView high(TextView t) { t.setGravity(Gravity.CENTER_VERTICAL); return t; }
     /** The lead from the tip-off to now, the whole game across: the away team above the line, the home team below. */
     private static final class Graph extends View {
         private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final BreakWatch.Lead l; private final int[] own; private final String[] who;   // (away, home, and their short names)
+        private final BreakWatch.Lead l; private final int[] own; private final String[] who;   // (away, home)
         Graph(android.content.Context c, BreakWatch.Lead l, int[] own, String[] who) { super(c); this.l = l; this.own = own; this.who = who; }
         private float x(float t, float w) { return t / Math.max(1, l.end) * w; }
         @Override protected void onDraw(android.graphics.Canvas cv) {
-            int lead = l.now(), side = lead < 0 ? 1 : 0;
+            int lead = l.now();
             float full = getWidth(), whole = Math.max(BreakWatch.endOf(4), l.end), left = full - full * l.end / whole;
             p.setTextSize(Ui.dp(15)); p.setTypeface(Ui.inter700);
-            String now = lead == 0 ? "Tied now" : who[side] + " by " + Math.abs(lead) + " now";
-            if (lead != 0 && p.measureText(now) + Ui.dp(12) > left) now = who[side + 2] + " by " + Math.abs(lead);
+            String now = lead == 0 ? "Tied" : "Now +" + Math.abs(lead);
             float w = Math.min(full - left, full - p.measureText(now) - Ui.dp(12)), foot = getHeight() - Ui.dp(24), top = Ui.dp(18), thin = Math.max(1, Ui.dp(1));
             float below = l.home > 0 ? Ui.dp(19) : 0, one = (foot - below - top) / (Math.max(l.away, 3) + Math.max(l.home, 3)), zero = top + one * Math.max(l.away, 3);
-            p.setColor(0x0CFFFFFF);   // (still to play)
+            p.setColor(0x08FFFFFF);   // (still to play)
             cv.drawRect(w, top, full, foot, p);
             p.setColor(0x1AFFFFFF);
             for (int n = 1; BreakWatch.endOf(n) < whole; n++) if (x(BreakWatch.endOf(n), w) < full) cv.drawRect(x(BreakWatch.endOf(n), w), top, x(BreakWatch.endOf(n), w) + thin, foot, p);
@@ -387,7 +390,7 @@ final class BreakMode {
                 if (peak == 0 || peak == lead) continue;
                 float from = 0, to = w;
                 for (int i = 0; i < l.pts.size(); i++) if (l.pts.get(i)[1] == peak) { from = x(l.pts.get(i)[0], w); to = i + 1 < l.pts.size() ? x(l.pts.get(i + 1)[0], w) : w; break; }
-                String says = who[s] + " by " + Math.abs(peak);
+                String says = who[s] + " +" + Math.abs(peak);
                 float wide = p.measureText(says), x = Math.max(Ui.dp(1), Math.min(full - wide - Ui.dp(1), (from + to - wide) / 2)), y = s == 0 ? zero - peak * one - Ui.dp(5) : zero - peak * one + Ui.dp(16);
                 if (x + wide > w && Math.abs(y - by) < Ui.dp(17)) x = Math.max(Ui.dp(1), w - Ui.dp(8) - wide);   // (beside now's words, not on them)
                 say(cv, says, x, y, own[s]);

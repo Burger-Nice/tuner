@@ -133,18 +133,36 @@ final class BreakWatch {
         int end, away, home;
         int now() { return pts.get(pts.size() - 1)[1]; }
     }
-    /** What each side scored in the last game seconds before the stop, or null where the game is younger than that. */
-    static int[] lately(List<Espn.Play> plays, Espn.Play stop, int seconds) {
-        int end = -1, a = 0, h = 0, a0 = 0, h0 = 0;
+    /** The last game seconds before the stop: each side's points, the points nobody answered, and who scored most. */
+    static final class Late { int away, home, run, most; boolean runAway, young; String who = ""; }
+    private static final java.util.regex.Pattern SCORER = java.util.regex.Pattern.compile("(.+?) makes .*");
+    static Late lately(List<Espn.Play> plays, Espn.Play stop, int seconds) {
+        Late l = new Late();
+        int end = -1, a = 0, h = 0;
         for (Espn.Play p : plays) { int t = second(p); if (t >= 0) end = Math.max(end, t); if (p == stop) break; }
-        if (end < seconds) return null;
+        l.young = end < seconds;
+        java.util.Map<String, Integer> by = new java.util.HashMap<>();
         for (Espn.Play p : plays) {
             if (p == stop) break;
-            int t = second(p);
+            int t = second(p), x, y;
             if (t < 0 || p.away.isEmpty() || p.home.isEmpty()) continue;
-            try { int x = Integer.parseInt(p.away), y = Integer.parseInt(p.home); if (t <= end - seconds) { a0 = Math.max(a0, x); h0 = Math.max(h0, y); } a = Math.max(a, x); h = Math.max(h, y); } catch (NumberFormatException e) { }
+            try { x = Math.max(a, Integer.parseInt(p.away)); y = Math.max(h, Integer.parseInt(p.home)); } catch (NumberFormatException e) { continue; }
+            int up = x - a, down = y - h;
+            a = x; h = y;
+            if (up + down == 0) continue;
+            if (up > 0 && down > 0) l.run = 0;   // (a play of ESPN's missing: whose came first isn't known)
+            else { boolean mine = up > 0; l.run = mine == l.runAway ? l.run + up + down : up + down; l.runAway = mine; }
+            if (t <= end - seconds) continue;
+            l.away += up; l.home += down;
+            java.util.regex.Matcher m = SCORER.matcher(p.text);
+            if (m.matches() && up + down <= 3) {
+                Integer had = by.get(m.group(1));
+                int now = (had == null ? 0 : had) + up + down;
+                by.put(m.group(1), now);
+                if (now > l.most) { l.most = now; l.who = m.group(1); }
+            }
         }
-        return new int[] { Math.max(0, a - a0), Math.max(0, h - h0) };
+        return l;
     }
     static Lead leadBefore(List<Espn.Play> plays, Espn.Play stop) {
         Lead l = new Lead();

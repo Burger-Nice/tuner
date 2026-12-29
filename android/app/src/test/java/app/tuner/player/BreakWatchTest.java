@@ -86,9 +86,11 @@ public class BreakWatchTest {
     /** What each side scored in the last three minutes of the game, from the score at each play. */
     @Test public void latelyCountsTheLastMinutes() {
         java.util.List<Espn.Play> l = new java.util.ArrayList<>();
-        String[][] all = { { "12:00", "0", "0" }, { "9:00", "6", "4" }, { "6:10", "10", "9" }, { "6:00", "12", "9" }, { "5:00", "12", "12" }, { "3:30", "15", "12" }, { "3:00", "", "" }, { "2:00", "20", "20" } };
-        for (String[] x : all) { Espn.Play p = new Espn.Play(); p.period = 1; p.clock = x[0]; p.away = x[1]; p.home = x[2]; l.add(p); }
-        org.junit.Assert.assertArrayEquals(new int[] { 3, 3 }, BreakWatch.lately(l, l.get(6), 180));   // (the stop at 3:00: from 6:00 on, that play before it)
-        org.junit.Assert.assertNull(BreakWatch.lately(l, l.get(1), 200));
+        String[][] all = { { "12:00", "0", "0", "" }, { "9:00", "6", "4", "" }, { "6:10", "10", "9", "" }, { "6:00", "12", "9", "Al makes layup" }, { "5:00", "12", "12", "Bo makes 25-foot three pointer (Cy assists)" },
+                { "4:30", "15", "12", "Al makes 25-foot three pointer" }, { "4:00", "18", "12", "Al makes 26-foot three pointer" }, { "3:30", "20", "12", "Dee makes free throw 2 of 2" }, { "3:00", "", "", "Timeout" }, { "2:00", "30", "30", "Bo makes layup" } };
+        for (String[] x : all) { Espn.Play p = new Espn.Play(); p.period = 1; p.clock = x[0]; p.away = x[1]; p.home = x[2]; p.text = x[3]; l.add(p); }
+        BreakWatch.Late t = BreakWatch.lately(l, l.get(8), 180);   // (the stop at 3:00: what came after 6:00)
+        assertEquals("8 3, run 8 true, Al 6, false", t.away + " " + t.home + ", run " + t.run + " " + t.runAway + ", " + t.who + " " + t.most + ", " + t.young);
+        org.junit.Assert.assertTrue(BreakWatch.lately(l, l.get(1), 200).young);
     }
 }
