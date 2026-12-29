@@ -50,7 +50,7 @@
 .hf-field .edge i:first-child{left:0}.hf-field .edge i:last-child{right:0}
 .hf-field .edge.one i:first-child{display:none}
 .hf-field .edge.one i:last-child{left:2px;right:auto;width:6px}
-.hf-field .shade{inset:0;background:linear-gradient(180deg,var(--a-bg-0) 64px,rgba(21,19,29,0) 108px,rgba(21,19,29,0) 300px,rgba(21,19,29,.8) 400px,var(--a-bg-0) 440px)}
+.hf-field .shade{inset:0;background:linear-gradient(180deg,var(--a-bg-0) 56px,rgba(21,19,29,.72) 76px,rgba(21,19,29,.3) 98px,rgba(21,19,29,0) 128px,rgba(21,19,29,0) 300px,rgba(21,19,29,.8) 400px,var(--a-bg-0) 440px)}
 .hf-sx,.hf-sy{transition:opacity 200ms var(--a-ease)}
 .hf[data-mode="mq"] .hf-field.vis~.hf-sx,.hf[data-mode="mq"] .hf-field.vis~.hf-sy{opacity:0}
 .hf[data-mode="rows"] .hf-field .shade{background:linear-gradient(90deg,var(--a-bg-0) 0,rgba(21,19,29,.94) 50%,rgba(21,19,29,.7) 70%,rgba(21,19,29,.4))}
@@ -64,7 +64,7 @@
 .hf-crest .disc .team img{width:100%;height:100%}
 .hf-crest .n{margin-top:10px;text-align:center;white-space:nowrap}
 .hf-crest .n b{display:block;font:700 20px/26px var(--a-font-display);color:var(--a-text-1)}
-.hf-crest .n small{opacity:.85;margin-top:2px;display:block;font:600 15px/18px var(--a-font-text)}
+.hf-crest .n small{margin-top:2px;display:block;font:600 15px/18px var(--a-font-text)}
 .hf-crest .n{transform:translateX(4px)}.hf-crest .n span{display:block;font:650 17px/20px var(--a-font-text);color:var(--a-text-1);margin-top:1px}
 /* one plate, centred on the line between the teams (x 705 at this height): TIP-OFF 01:00, ON NOW Score hidden */
 .hf-score{left:545px;width:320px;top:334px;height:56px;display:flex;align-items:center;justify-content:center}
@@ -72,13 +72,16 @@
 .hf-score .chip>b{transform:skewX(12deg);font:italic 800 36px/1 var(--a-font-live);color:var(--kn);letter-spacing:.01em;white-space:nowrap}
 .hf-score .chip>small{transform:skewX(12deg);display:flex;align-items:center;gap:7px;font:650 16px/20px var(--a-font-text);color:var(--a-chalk,#F3EFE6);white-space:nowrap}
 .hf-score .chip .ic{width:16px;height:16px}
-/* the score shown: each number under its own team, on the line that leans with the panels (crest 640, name 632, number 610),
+/* the score shown: each number under its own team, centred with its name (x 632 and 834),
    and the clock under them on the line between the teams (x 697 at this height) */
 .hf-score.sc{left:537px;top:380px;height:36px}
 .hf-score.sc .chip{height:36px;min-width:104px;justify-content:center;padding:0 10px 0 13px}
 .hf-score.sc .chip>b{font-size:25px}
-.hf-score.sc em{position:absolute;top:-72px;left:18px;width:110px;text-align:center;font:italic 800 68px/68px var(--a-font-live);color:var(--a-text-1);font-variant-numeric:tabular-nums}
-.hf-score.sc em:last-child{left:220px}
+.hf-score.sc em{position:absolute;top:-72px;left:40px;width:110px;text-align:center;font:italic 800 68px/68px var(--a-font-live);color:var(--a-text-1);font-variant-numeric:tabular-nums}
+.hf-score.sc em:last-child{left:242px}
+.hf-score.hid .chip{height:46px;padding:0 18px;gap:10px}
+.hf-score.hid .chip>b{font-size:28px}
+.hf-field.quiet .hf-score .chip{filter:saturate(.7) brightness(.92)}
 .hf-score .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--a-live,#FF4D4D);transform:skewX(12deg);margin-right:-4px}
 .hf[data-mode="rows"] .hf-crest,.hf[data-mode="rows"] .hf-score{display:none}
 /* no picture: a channel's logo on a flat field; a title without a backdrop: its poster upright on its glow */
@@ -135,7 +138,7 @@ html.rep .hf-mq,html.rep .hf-rw,html.rep .hf-stack,html.rep .hf-track,html.rep .
 .hf-e.on.sharp:focus::after{right:-3px;border-left:0;border-radius:0 11px 11px 0}
 .hf-e.on.sharp .cd{position:absolute;left:16px;right:20px;top:14px;bottom:12px;z-index:2}
 .hf-e.on.sharp .hint{left:0;bottom:0}
-.hf-e.on.sharp .big{margin:6px 0 6px;max-width:440px;font-size:48px;line-height:46px}
+.hf-e.on.sharp .big{margin:7px 0 8px;max-width:440px;font-size:48px;line-height:46px}
 .hf-e.on.sharp .big.long{font-size:32px}
 .hf-e.on.sharp .meta{font:600 18px/22px var(--a-font-text);color:var(--a-text-1)}
 .hf-e.on.sharp .line{font-size:16px}

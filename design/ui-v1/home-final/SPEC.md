@@ -585,8 +585,9 @@ the card's words didn't line up with the lines under it, and the peek's cards we
 - **The card**: its left edge is straight, on the lines' own edge, so all words start at x 72; its right edge leans with the panels.
 - **Each fact once.** The card: when (`Starts in 2 h 49 min`, `Started at 01:00` while hidden, else `Grizzlies lead by 4`, `Full game replay`) and `On <channel>` on a line of its
   own, without the game the channel's name repeats (`gameCh`). Beside the crests: one plate on the line between the teams
-  (`Tip-off 01:00`, `ON NOW` or `REPLAY` with `Score hidden`), or, with the score shown, each number under its own team (on the slant: crest
-  x 640, name 632, number 610) and the clock below them on the line, with the live dot. Records say `as of tip-off` only while the game is hidden. LIVE is only on the NBA tab.
+  (`Tip-off 01:00`, `ON NOW` or `REPLAY` with `Score hidden`), or, with the score shown, each number under its own team (centred
+  with its name, x 632 and 834) and the clock below them on the line, with the live dot. Records say `as of tip-off` only while the game is hidden. LIVE is only on the NBA tab.
+- **The peek** leaves out a title that already has a line above it, as long as five or more cards are left.
 - **A film for tonight** says `for today` between 05:00 and 17:00.
 - **The plate** is near-black over any two teams, with the line and numbers in the owner's team's colours.
 - **A black team** (the Spurs, the Nets) gets a charcoal panel with its black in the disc: real black is darker than the page and read as a hole.

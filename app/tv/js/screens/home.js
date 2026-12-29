@@ -389,7 +389,10 @@ function drawPeek() {
   const r0 = rows[0];
   const n = rows.length;
   if (!r0) { setHtml(mq.querySelector('.hf-peek'), ''); return; }
-  const items = rowItems(r0).slice(0, 7);
+  // (a title that has a line above it isn't shown again right under it, as long as a full peek is left)
+  const said = new Set(lines.slice(0, 4).map((l) => l.v?.big).filter(Boolean)), all = rowItems(r0);
+  const rest = r0.type === 'wide' ? all.filter((x) => !said.has(wideArt(x).title)) : all;
+  const items = (rest.length > 4 ? rest : all).slice(0, 7);
   const wide = (x) => {
     if (r0.type !== 'wide') return `<b>${esc(x.label || (x.name ? chShort(x.name) : ''))}</b>`;
     const w = wideArt(x);
@@ -439,7 +442,7 @@ function fieldHtml(g, quiet) {
   const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc${lift(teamPalette(t).p) !== teamPalette(t).p ? ' blk' : ''}">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g)).replace(/ · (.*)$/, '<small>$1</small>')}</span></div></div>`;
   return `<div class="away" style="--c:${lift(a.p)};--e:${a.a}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : lift(h.p)}"></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
     <div class="shade"></div>${side(g.away, 552)}${side(g.home, 754)}
-    <div class="hf-score${plate == null ? ' sc' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}${live ? '<i class="dot"></i>' : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
+    <div class="hf-score${plate == null ? ' sc' : g.state !== 'pre' ? ' hid' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}${live ? '<i class="dot"></i>' : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
 }
 
 // ---------- the rows (SPEC 3, 4, 6) ----------
