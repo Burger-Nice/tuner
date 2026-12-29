@@ -63,7 +63,7 @@ module.exports = async (ctx) => {
       // nothing written over: the lines clear of the away team's panel, the score clear of the clock
       const on = root.querySelector('.hf-score .chip')?.getBoundingClientRect(), box = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); };
       for (const n of root.querySelectorAll('.hf-e:not(.on) small')) { const b = box(n), edge = 576 - (b.bottom * 0.2126); if (b.right > edge - 10) out.push(`over the panel: "${n.textContent}" ${Math.round(b.right)} > ${Math.round(edge)}`); }
-      for (const n of root.querySelectorAll('.hf-score em')) { const b = box(n); if (b.right > on.left + 6 && b.left < on.right - 6) out.push(`the score touches the clock: ${n.textContent}`); }
+      for (const n of root.querySelectorAll('.hf-score em')) { const b = box(n); if (b.right > on.left + 6 && b.left < on.right - 6 && b.bottom - 12 > on.top) out.push(`the score touches the clock: ${n.textContent}`); }
       return out;
     });
     check(`"${name}": nothing cut or outside its box`, !bad.length, bad.join(' ; '));

@@ -134,6 +134,7 @@ const PLAY = '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>';
 const pill = (verb, play) => `<span class="hf-pill${play ? '' : ' noicon'}">${play ? PLAY : ''}${esc(verb)}</span>`;
 const short = (n) => ({ 'Trail Blazers': 'Blazers', Timberwolves: 'Wolves', Mavericks: 'Mavs', Cavaliers: 'Cavs' }[n] || n);
 const pct = (p) => (p?.d ? Math.min(100, (p.t / p.d) * 100) : 0);
+const dayWord = () => { const h = new Date().getHours(); return h >= 5 && h < 17 ? 'today' : 'tonight'; };
 const endsAt = (min) => hm(Date.now() + min * 60e3);
 const dur = (min) => (min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m` : `${min} min`);
 // The zap ring is the group you tuned from: favourites when it's a favourite, else every channel.
@@ -249,8 +250,8 @@ function lineView(l) {
   if (l.kind === 'film') {
     const it = l.it;
     v.name = it.name;
-    v.facts = l.cold ? ['Popular now', 'a pick for tonight'] : ['A film for tonight', it.runtime ? `ends ${endsAt(it.runtime)}` : ''];
-    v.ey = l.cold ? 'Popular now · a pick for tonight' : 'A film for tonight'; v.logo = it.logo || ''; v.big = it.name;
+    v.facts = l.cold ? ['Popular now', `a pick for ${dayWord()}`] : [`A film for ${dayWord()}`, it.runtime ? `ends ${endsAt(it.runtime)}` : ''];
+    v.ey = l.cold ? `Popular now · a pick for ${dayWord()}` : `A film for ${dayWord()}`; v.logo = it.logo || ''; v.big = it.name;
     v.metaHtml = fitParts([[it.year ? String(it.year) : ''], [(it.genres || []).slice(0, 2), 'g'], [it.runtime ? dur(it.runtime) : ''], [it.runtime ? `Ends ${endsAt(it.runtime)}` : '', 3], [it.rating ? `IMDb ${it.rating.toFixed(1)}` : '']]);
     v.line = it.overview || '';
     v.verb = 'Details'; v.play = false; v.right = 'More popular films'; v.hold = 'Play now, Save';
@@ -438,7 +439,7 @@ function fieldHtml(g, quiet) {
   const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc${lift(teamPalette(t).p) !== teamPalette(t).p ? ' blk' : ''}">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g)).replace(/ · (.*)$/, '<small>$1</small>')}</span></div></div>`;
   return `<div class="away" style="--c:${lift(a.p)};--e:${a.a}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : lift(h.p)}"></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
     <div class="shade"></div>${side(g.away, 552)}${side(g.home, 754)}
-    <div class="hf-score${plate == null ? ' sc' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
+    <div class="hf-score${plate == null ? ' sc' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}${live ? '<i class="dot"></i>' : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
 }
 
 // ---------- the rows (SPEC 3, 4, 6) ----------
