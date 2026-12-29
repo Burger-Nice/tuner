@@ -1,5 +1,8 @@
 # Rapt (was airglow): next round
 
+**29 Dec 2026: the TV's Home on a game night redrawn, not released.** From the owner's photo of the real TV ("the whole thing looks off"):
+`design/ui-v1/home-final/SPEC.md` 8a. Test: `tests/tv/home-tipoff.js`. Not seen on the real TV yet.
+
 **26 Dec 2026: Who is that?, on Windows first (0.4.301; the owner: "the cast thing works").** Next: W closes the list again (it stacked another; `player.js` `oneMenu`). On the TV since 28 Dec 2026 (the owner chose it at 8.3; built with `-PwhoTv`, which CI always passes; what is left: `who/SPEC.md` 7). The owner picked it from the ideas: pause a film or an episode and see who is
 on screen (`design/ui-v1/who/SPEC.md`, how often it is right in section 5). The iPhone's part (the cast under the paused picture) is
 built but off (`CAST_HERE` in `phone/player.js`; the tests turn it on): the owner wants it released once it reaches 8.5. Not tried on the real TV (it may refuse to share an HDR picture; then only the cast shows).

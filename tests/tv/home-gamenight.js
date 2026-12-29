@@ -1,6 +1,6 @@
 // Game night on Home with the shield on (design/ui-v1/home-final/SPEC.md 0.10, 0.11, 8; mock 04): the Grizzlies at the
 // Jazz live (Tue 27 Oct 02:00, hidden): the game is the first line, its card the Sharp plate; the picture is the two
-// teams with ON NOW and Score hidden, no quarter, no clock, both records "as of tip-off"; the NBA tab drops its pill;
+// teams with ON NOW and Score hidden, no quarter, no clock, both records "as of tip-off"; the NBA tab has the only LIVE pill;
 // Hold OK offers Reveal score with its one-step confirm (Keep hidden focused); Right is From tip-off; the NBA row's card
 // for the hidden game says hidden. Then the morning after: LAST NIGHT · Replay · Score hidden, Watch from tip-off.
 // Run: node tests/tv/drive.js <out> home-gamenight
@@ -19,7 +19,7 @@ module.exports = async (ctx) => {
   const L = await HC.lineup(p);
   console.log(L.join('\n'));
   check('the game is the first line, lit', /^\*GAME NIGHT/.test(L[0]) && (await HC.focusKey(p)) === 'line:game');
-  check('its line: On now · the channel · Score hidden', /On now · .* · Score hidden/.test(L[0]), L[0]);
+  check('its line: when it tipped off, the channel', /Tipped off \d\d:\d\d On NBA League Pass/.test(L[0]), L[0]);
   check('the records are not said twice (they are under the crests)', !/as of tip-off/.test(L[0]), L[0]);
   check('Watch live · → From tip-off · Hold Reveal, more', /Watch live/.test(L[0]) && /From tip-off/.test(L[0]) && /Reveal, more/.test(L[0]));
   const field = await ev(() => document.querySelector('[data-screen="home"] .hf-field.vis')?.innerText.replace(/\s+/g, ' ') || '');
@@ -31,7 +31,7 @@ module.exports = async (ctx) => {
   const s = spoilers(txt);
   check('shield sweep: no score, no result', !s.length, s.join(' ; '));
   check('no quarter and no clock anywhere on Home', !/\b(Q[1-4]|1ST|2ND|3RD|4TH|HALF)\b|\b6:41\b/i.test(txt), (txt.match(/\b(Q[1-4]|1ST|2ND|3RD|4TH|HALF)\b|\b6:41\b/i) || [])[0]);
-  check('the NBA tab shows no LIVE pill while the game is lit (its room kept)', await ev(() => { const p = document.querySelector('#topbar [data-tab="nba"] .a-live'); return !p || getComputedStyle(p).visibility === 'hidden'; }));
+  check('LIVE is said once, on the NBA tab (no empty gap in the bar)', await ev(() => { const v = [...document.querySelectorAll('#topbar .a-live, [data-screen="home"] .hf-mq .a-live')].filter((x) => x.offsetParent && getComputedStyle(x).visibility !== 'hidden'); return v.length === 1 && !!v[0].closest('[data-tab="nba"]'); }));
   await shot('gamenight');
   // Hold OK: Reveal score, then its confirm with Keep hidden focused
   await HC.hold(p);
@@ -43,7 +43,7 @@ module.exports = async (ctx) => {
   check('the confirm: Reveal Grizzlies at Jazz? · Keep hidden focused', /Reveal Grizzlies at Jazz\?/.test(conf) && /Keep hidden/.test(await ev(() => document.activeElement.textContent)), conf);
   await shot('gamenight-reveal');
   await key('Enter', 1, 700);
-  check('Keep hidden: still hidden', /Score hidden/.test((await HC.lineup(p))[0]));
+  check('Keep hidden: still hidden', /Score hidden/.test(await ev(() => document.querySelector('[data-screen="home"] .hf-field.vis').innerText)));
   // the NBA row: the hidden game's card says hidden
   await key('PageDown', 1, 1500);
   const gc = await ev((id) => document.querySelector(`[data-screen="home"] .gc[data-g="${id}"]`)?.innerText.replace(/\s+/g, ' ') || '', JAZZ);
@@ -63,7 +63,7 @@ module.exports = async (ctx) => {
   await home();
   const M = await HC.lineup(p);
   console.log(M.join('\n'));
-  check('the morning after: LAST NIGHT, Replay, Score hidden, Watch from tip-off', /^\*LAST NIGHT/.test(M[0]) && /Score hidden/.test(M[0]) && /Watch from tip-off/.test(M[0]), M[0]);
+  check('the morning after: LAST NIGHT, No spoilers, Watch from tip-off', /^\*LAST NIGHT/.test(M[0]) && /No spoilers/.test(M[0]) && /Watch from tip-off/.test(M[0]), M[0]);
   const s3 = spoilers(await screenText(p));
   check('shield sweep: the morning after', !s3.length, s3.join(' ; '));
   await shot('gamenight-morning');

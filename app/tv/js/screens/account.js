@@ -169,7 +169,7 @@ function body() {
       ${canFlash() && flashMode() !== 'off' ? row('flashtry', 'Try the flash', more('Flash'), 'A three-pointer: three pulses') : ''}
       ${row('delays', 'Score delay', more('Per channel'), esc(named || 'Set in the player: ◀ then Sync score. New channels start at 60 s'))}
       ${row('replays', 'Replays play', more(REPLAYS[s.replaysPlay || 'channel'][0]), 'What Watch from tip-off plays. Hold OK on it lists every source')}
-      ${row('gamenight', 'Game night on Home', more(s.gameNight === 'quiet' ? 'Quiet' : 'Full'), 'Full: the picture is the two teams. Quiet keeps their colours to the right third')}`;
+      ${row('gamenight', 'Game night on Home', more(s.gameNight === 'quiet' ? 'Quiet' : 'Full'), 'Full: the picture is the two teams. Quiet tones their colours down')}`;
   }
   if (group === 'languages') {
     // design/ui-v1/subtitles/SPEC.md 6.2 (account-languages)
