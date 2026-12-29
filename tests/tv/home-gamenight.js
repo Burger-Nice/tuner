@@ -63,7 +63,7 @@ module.exports = async (ctx) => {
   await home();
   const M = await HC.lineup(p);
   console.log(M.join('\n'));
-  check('the morning after: LAST NIGHT, No spoilers, Watch from tip-off', /^\*LAST NIGHT/.test(M[0]) && /No spoilers/.test(M[0]) && /Watch from tip-off/.test(M[0]), M[0]);
+  check('the morning after: LAST NIGHT, Full game replay, Watch from tip-off', /^\*LAST NIGHT/.test(M[0]) && /Full game replay/.test(M[0]) && /Watch from tip-off/.test(M[0]), M[0]);
   const s3 = spoilers(await screenText(p));
   check('shield sweep: the morning after', !s3.length, s3.join(' ; '));
   await shot('gamenight-morning');

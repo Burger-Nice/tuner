@@ -195,11 +195,11 @@ function contPicture({ kind, imdb, name, year, tmdb, still, poster, meta }) {
 
 const startsIn = (t) => tipsIn(t).replace(/^Tips off/, 'Starts');   // (beside a clock that says Tip-off)
 const gameShort = (g) => `${short(g.away.name)} at ${short(g.home.name)}`;
-// the record as he may see it: stamped "as of tip-off" while the game is on or hidden (SPEC 8)
+// the record as he may see it: stamped "as of tip-off" while the game is hidden (SPEC 8, 8a)
 function recLine(t, g) {
   const r = recordFor(t).text;
   if (!r) return '';
-  return g.state !== 'pre' && (show(g).hidden || g.state === 'in') ? `${r} · as of tip-off` : r;
+  return g.state !== 'pre' && (show(g).hidden || (shielded(g) && behindReplay(g))) ? `${r} · as of tip-off` : r;
 }
 
 const lineKey = (l) => `line:${l.kind}`;
@@ -272,7 +272,7 @@ function lineView(l) {
       if (noProvider()) { v.facts = ['On now', hid ? 'Score hidden' : '']; v.sub = ''; v.meta[0] = 'Live score, stats and play-by-play'; v.verb = 'Game page'; v.play = false; v.right = WORDS.addWatch; v.hold = ''; }
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
       v.facts = ['Last night', 'Replay', 'Score hidden'];
-      v.meta = [row.kind === 'looking' ? 'Looking for a replay' : 'No spoilers'];
+      v.meta = [row.kind === 'looking' ? 'Looking for a replay' : 'Full game replay'];
       v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.play = row.kind === 'morning'; v.right = row.kind === 'looking' && hasHighlights(g) ? 'Highlights' : 'Game page'; v.hold = 'Reveal';   // (three hints beside 'Watch from tip-off': no room for more)
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
@@ -283,7 +283,7 @@ function lineView(l) {
     if (highlightsLead(g)) { if (row) v.facts = ['Last night', 'Score hidden']; if (hid) v.meta = ['Ended']; v.verb = highlightsMain(g).label; v.play = !highlightsNote(g); v.right = highlightsOpened(g) ? 'Reveal score' : 'Game page'; v.hold = 'More'; if (highlightsNote(g)) v.meta.push(highlightsNote(g).line); }   // (no room for a longer hint)
     const ra = recLine(g.away, g), rh = recLine(g.home, g);
     // the morning after: where the replay is and until when ("US: ESPN HD · replays until Thu 29 · late")
-    if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/replays until/, 'until').replace(/ · late$/, '');
+    if ((row?.kind === 'morning' || row?.kind === 'resume') && row.src) v.line = (row.src.kind === 'channel' ? 'On ' : '') + sourceCaption(row.src, { short: false }).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/replays until/, 'until').replace(/ · late$/, '');
     else v.line = v.sub || '';   // (the channel; the records are under the crests)
     v.picture = { kind: 'game', g, key: `g:${g.id}:${g.state}:${hid}:${hid ? '' : `${g.period}:${g.clock}:${g.away.score}:${g.home.score}`}:${ra}:${rh}` };
     return v;
@@ -407,18 +407,17 @@ function fieldHtml(g, quiet) {
   const clash = Math.min(Math.abs(ha - hh), 360 - Math.abs(ha - hh)) < 28 && Math.abs(la - lh) < 0.15;   // (near the same colour: the line between them already keeps a pale and a navy blue apart)
   const sv = show(g), hid = sv.hidden || (shielded(g) && behindReplay(g)), row = heroRow(g);
   const live = g.state === 'in' || heldLive(g);
-  const score = `${esc(g.away.score)} – ${esc(g.home.score)}`;   // (each number on its own team's side)
-  let chip, plate;
+  let chip, plate;   // (no plate: the score itself, each number under its own team, the clock on the line between them)
   if (g.state === 'pre') { chip = hm(g.date); plate = 'Tip-off'; }
   else if (row?.kind === 'behind' || row?.kind === 'resume') { chip = esc(row.pos?.chapter || 'REPLAY'); plate = hid ? `${ic('eyeOff', 'xs')}Score hidden` : 'You stopped here'; }
   else if (live && hid) { chip = 'ON NOW'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
-  else if (live) { chip = score; plate = `<b>${/half/i.test(g.detail) ? 'Halftime' : `${ordinal(g.period)} ${esc(g.clock || '')}`}</b>`; }
+  else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = null; }
   else if (hid) { chip = highlightsLead(g) ? 'ENDED' : 'REPLAY'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
-  else { chip = score; plate = '<b>Final</b>'; }
+  else { chip = 'FINAL'; plate = null; }
   const side = (t, x) => `<div class="hf-crest" style="left:${x}px"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g))}</span></div></div>`;
   return `<div class="away" style="--c:${a.p};--e:${a.a}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : h.p}"></div><div class="edge"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
     <div class="shade"></div>${side(g.away, 581)}${side(g.home, 768)}
-    <div class="hf-score" style="${clockVars(g)}"><span class="chip"><b>${chip}</b></span><span class="plate"><span class="s">${plate}</span></span></div>`;
+    <div class="hf-score${plate == null ? ' sc' : ''}" style="${clockVars(g)}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip"><b>${chip}</b></span>${plate == null ? `<em>${esc(g.home.score)}</em>` : `<span class="plate"><span class="s">${plate}</span></span>`}</div>`;
 }
 
 // ---------- the rows (SPEC 3, 4, 6) ----------

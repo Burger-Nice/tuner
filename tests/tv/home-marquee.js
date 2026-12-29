@@ -1,6 +1,6 @@
 // Home's Marquee (design/ui-v1/home-final/SPEC.md 3, 4, 12): four big lines on a game day (the live game first, then
 // Continue watching, New episodes with its count, A film for tonight), the lit line opened as its card in place (the
-// lines under it 158 px lower, the ones above never moving), the picture after a 600 ms rest, the peek of the first row
+// lines under it 166 px lower, the ones above never moving), the picture after a 600 ms rest, the peek of the first row
 // with P−, Right / Hold / Up, and the safe area.
 // Run: node tests/tv/drive.js <out> home-marquee   (mocks: 01-evening; the fake ESPN's live Grizzlies game is the game)
 const HC = require('./home-common.js');
@@ -20,13 +20,13 @@ module.exports = async (ctx) => {
   const geo = () => ev(() => [...document.querySelectorAll('[data-screen="home"] .hf-e')].map((e) => { const r = e.getBoundingClientRect(); return { y: Math.round(new DOMMatrix(getComputedStyle(e).transform).m42), h: Math.round(r.height), on: e.classList.contains('on'), w: e.querySelector('.t').scrollWidth }; }));
   let g = await geo();
   check('the lit card: 192 px at y 96', g[0].on && g[0].h === 192 && g[0].y === 96, JSON.stringify(g[0]));
-  check('the lines under it sit 158 px lower (292, 334, 376)', g[1].y === 292 && g[2].y === 334 && g[3].y === 376, g.map((x) => x.y).join(' '));
+  check('the lines under it sit 166 px lower (300, 342, 384)', g[1].y === 300 && g[2].y === 342 && g[3].y === 384, g.map((x) => x.y).join(' '));
   check('every name and its facts fit the 470 px lineup', g.every((x) => x.w <= 438), g.map((x) => x.w).join(' '));
   const peek = await ev(() => document.querySelector('[data-screen="home"] .hf-peek').innerText.replace(/\s+/g, ' '));
   check('the peek: the first row, its reason and P− Browse', /^Continue watching Where you are, and what is new .* P− Browse · \d+ rows/.test(peek), peek);
   const pill = () => ev(() => { const p = document.querySelector('#topbar [data-tab="nba"] .a-live'); return { seen: !!p && getComputedStyle(p).visibility !== 'hidden', movies: Math.round(document.querySelector('#topbar [data-tab="movie"]')?.getBoundingClientRect().x || 0) }; });
   const p0 = await pill();
-  check('the NBA tab shows no LIVE pill while the game is lit', !p0.seen, JSON.stringify(p0));
+  check('the NBA tab says LIVE (the game\'s card doesn\'t)', p0.seen, JSON.stringify(p0));
   await shot('marquee-game');
   // Down: the card closes on the game and opens on Severance; the line above (the game) doesn't move
   const pic = () => ev(() => document.querySelector('[data-screen="home"] .hf-bd.vis img')?.getAttribute('src') || (document.querySelector('[data-screen="home"] .hf-field.vis') ? 'field' : ''));
@@ -36,7 +36,7 @@ module.exports = async (ctx) => {
   await p.waitForTimeout(900);
   const at900 = await pic();
   const p1 = await pill();
-  check('Down: the LIVE pill shows in the room it kept (the tabs after it do not move)', p1.seen && p1.movies === p0.movies, `${JSON.stringify(p0)} → ${JSON.stringify(p1)}`);
+  check('Down: the LIVE pill stays, the tabs do not move', p1.seen && p1.movies === p0.movies, `${JSON.stringify(p0)} → ${JSON.stringify(p1)}`);
   g = await geo();
   check('Down: Severance lit at y 138, the game stays at 92', g[1].on && g[1].y === 138 && g[0].y === 92, g.map((x) => x.y).join(' '));
   check('Continue watching: the full picture behind, no poster box', !(await ev(() => document.querySelector('[data-screen="home"] .hf-flat.vis .pst'))), at900);

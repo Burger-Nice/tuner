@@ -51,7 +51,8 @@
 .hf[data-mode="mq"] .hf-field.vis~.hf-sx,.hf[data-mode="mq"] .hf-field.vis~.hf-sy{opacity:0}
 .hf[data-mode="rows"] .hf-field .shade{background:linear-gradient(90deg,var(--a-bg-0) 0,rgba(21,19,29,.94) 50%,rgba(21,19,29,.7) 70%,rgba(21,19,29,.4))}
 .hf-crest{top:100px;width:152px}
-.hf-crest .disc{display:grid;place-items:center;width:114px;height:114px;margin:7px auto 0;border-radius:50%;background:rgba(21,19,29,.86)}
+/* (the disc sits a little right of the name: the panel leans, so its middle is further right up there) */
+.hf-crest .disc{display:grid;place-items:center;width:114px;height:114px;margin:7px auto 0;transform:translateX(9px);border-radius:50%;background:rgba(21,19,29,.86)}
 .hf-crest .disc .team{width:90px;height:90px;background:none;border:0}
 .hf-crest .disc .team img{width:100%;height:100%}
 .hf-crest .n{margin-top:10px;text-align:center;white-space:nowrap}
@@ -63,10 +64,14 @@
 .hf-score .chip>b{transform:skewX(12deg);font:italic 800 34px/1 var(--a-font-live);color:var(--kn);letter-spacing:.01em;white-space:nowrap}
 /* (two equal halves that meet on the line: one over each team) */
 .hf-score .chip,.hf-score .plate{flex:1 1 0;min-width:0;box-sizing:border-box;justify-content:center}
-.hf-score .plate{display:flex;align-items:center;height:56px;padding:0 14px;transform:skewX(-12deg);background:var(--a-surface-1);border-radius:6px}
+.hf-score .plate{display:flex;align-items:center;height:56px;padding:0 14px;transform:skewX(-12deg);background:var(--a-surface-1);box-shadow:inset 0 0 0 1px rgba(243,239,230,.16);border-radius:6px}
+/* the score shown: 55 [Q2 6:41] 51 */
+.hf-score.sc{left:560px;width:324px;gap:0}
+.hf-score.sc .chip{flex:none;min-width:132px;height:44px;padding:0 14px}
+.hf-score.sc .chip>b{font-size:24px}
+.hf-score.sc em{flex:1 1 0;text-align:center;font:italic 800 48px/56px var(--a-font-live);color:var(--a-text-1);font-variant-numeric:tabular-nums}
 .hf-score .plate::before{content:none}   /* (ui.css's .plate draws a second leaning box) */
 .hf-score .plate .s{transform:skewX(12deg);font:600 15px/18px var(--a-font-text);color:var(--a-text-1);white-space:nowrap;display:flex;align-items:center;gap:8px}
-.hf-score .plate .s b{font:700 19px/22px var(--a-font-text);color:var(--a-text-1);font-variant-numeric:tabular-nums}
 .hf-score .plate .ic{width:16px;height:16px}
 .hf[data-mode="rows"] .hf-crest,.hf[data-mode="rows"] .hf-score{display:none}
 /* no picture: a channel's logo on a flat field; a title without a backdrop: its poster upright on its glow */
@@ -125,7 +130,8 @@ html.rep .hf-mq,html.rep .hf-rw,html.rep .hf-stack,html.rep .hf-track,html.rep .
 .hf-e.on.sharp .hint{left:0;bottom:0}
 .hf-e.on.sharp .big{margin:7px 0 5px;max-width:460px;font-size:38px;line-height:42px}
 .hf-e.on.sharp .big.long{font-size:30px}
-.hf-e.on.sharp .meta{color:var(--a-text-1)}
+.hf-e.on.sharp .meta{font:600 18px/22px var(--a-font-text);color:var(--a-text-1)}
+.hf-e.on.sharp .line{font-size:16px}
 /* the peek: the first row's title, its reason, P− and the tops of its cards */
 .hf-peek{position:absolute;left:56px;top:444px;width:856px}
 .hf-peek .rt,.hf-row .rt{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
