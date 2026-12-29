@@ -15,7 +15,7 @@ Clock test showed that it hands over its picture (30 of 30 looks, 21 ms each).
   always one card and four rows. The card: the team's top scorer with his photo (ESPN's; the crest when there is none), or the shooting, or the last basket. The rows: the next players by
   points, two teams' numbers with bars, or the baskets before it (a trip to the line told once; ESPN's "11-foot driving floating jump shot" as
   "11-foot floater"; what a basket was worth comes from the score, because ESPN calls some threes jump shots). A player with 4 fouls or more
-  has them beside his name. Two percentages have a track of 100 each, two counts share one bar; the better number is the bright one. OK shows the next four columns and says which. Keys are by what
+  has them beside his name. The bars start from the middle: a percentage against 100, a count against a little more than the greater one; the better one is in its team's colour, the other grey. OK shows the next four columns and says which. Keys are by what
   they act on.
 - Beside it on Windows: the score on two plates in the teams' colours, both teams side by side from 1320 px, All players, the latest baskets.
 - Each team has one colour that can be told apart from the other's (`tellApart`). With the scores hidden none of the points are shown; on the TV the card goes, two more rows
