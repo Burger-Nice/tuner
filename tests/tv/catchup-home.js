@@ -29,7 +29,7 @@ module.exports = async (ctx) => {
   ok('morning after: the game line lit, LAST NIGHT, Watch from tip-off', (await kind()) === 'morning' && /line:game/.test(await focused()) && /LAST NIGHT/i.test(await line()) && /Watch from tip-off/.test(await line()));
   ok('Score hidden, → Game page', /Score hidden/.test(await line()) && /Game page/.test(await line()));
   ok('the replay: the channel and until when', /ESPN.*replays until Thu 29( Oct)? · late/.test(await line()), await line());
-  ok('the picture: REPLAY / Score hidden', /REPLAY/.test(await field()) && /Score hidden/.test(await field()), await field());
+  ok('the picture: ENDED / Score hidden', /ENDED/.test(await field()) && /Score hidden/.test(await field()), await field());
   await sweep('home, the morning after');
   await shot('home-replay');
   // ---------- 2. the sources sheet, play, stop in Q3 ----------

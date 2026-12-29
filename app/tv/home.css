@@ -55,31 +55,30 @@
 .hf[data-mode="mq"] .hf-field.vis~.hf-sx,.hf[data-mode="mq"] .hf-field.vis~.hf-sy{opacity:0}
 .hf[data-mode="rows"] .hf-field .shade{background:linear-gradient(90deg,var(--a-bg-0) 0,rgba(21,19,29,.94) 50%,rgba(21,19,29,.7) 70%,rgba(21,19,29,.4))}
 .hf-crest{top:100px;width:152px}
-/* (the panel leans, so the crest sits a little right of the name under it) */
-.hf-crest::before{content:"";position:absolute;z-index:-1;left:-22px;top:-40px;width:220px;height:212px;background:radial-gradient(closest-side,rgba(255,255,255,.2),rgba(255,255,255,0))}
+.hf-crest::before{content:"";position:absolute;z-index:-1;left:-34px;top:-40px;width:220px;height:212px;background:radial-gradient(closest-side,rgba(255,255,255,.13),rgba(255,255,255,0))}
 .hf-crest{z-index:0}
-.hf-crest .disc{display:grid;place-items:center;width:132px;height:132px;margin:0 auto;transform:translateX(12px);border-radius:50%;background:#15131D;background:color-mix(in srgb,var(--c) 30%,#15131D);box-shadow:0 0 0 1px rgba(243,239,230,.14)}
+.hf-crest .disc{display:grid;place-items:center;width:132px;height:132px;margin:0 auto;border-radius:50%;background:#15131D;background:color-mix(in srgb,var(--c) 30%,#15131D);box-shadow:0 0 0 1px rgba(243,239,230,.14)}
 .hf-crest .disc.blk{background:#0E0E12}
 .hf-crest .disc .team{width:100px;height:100px;background:none;border:0}
 .hf-crest .disc .team img{width:100%;height:100%}
 .hf-crest .n{margin-top:10px;text-align:center;white-space:nowrap}
 .hf-crest .n b{display:block;font:700 20px/26px var(--a-font-display);color:var(--a-text-1)}
 .hf-crest .n small{margin-top:2px;display:block;font:600 15px/18px var(--a-font-text)}
-.hf-crest .n{transform:translateX(4px)}.hf-crest .n span{display:block;font:650 17px/20px var(--a-font-text);color:var(--a-text-1);margin-top:1px}
+.hf-crest .n span{display:block;font:650 17px/20px var(--a-font-text);color:var(--a-text-1);margin-top:1px}
 /* one plate, centred on the line between the teams (x 705 at this height): TIP-OFF 01:00, ON NOW Score hidden */
 .hf-score{left:545px;width:320px;top:334px;height:56px;display:flex;align-items:center;justify-content:center}
-.hf-score .chip{display:flex;align-items:center;gap:12px;height:56px;padding:0 22px;box-sizing:border-box;transform:skewX(-12deg);background:var(--kb);box-shadow:inset 5px 0 0 var(--kl),inset 0 0 0 1px rgba(243,239,230,.22);border-radius:6px}
-.hf-score .chip>b{transform:skewX(12deg);font:italic 800 36px/1 var(--a-font-live);color:var(--kn);letter-spacing:.01em;white-space:nowrap}
+.hf-score .chip{display:flex;align-items:center;gap:12px;height:48px;padding:0 20px;box-sizing:border-box;transform:skewX(-12deg);background:var(--kb);box-shadow:inset 5px 0 0 var(--kl),inset 0 0 0 1px rgba(243,239,230,.22);border-radius:6px}
+.hf-score .chip>b{transform:skewX(12deg);font:italic 800 32px/1 var(--a-font-live);color:var(--kn);letter-spacing:.01em;white-space:nowrap}
 .hf-score .chip>small{transform:skewX(12deg);display:flex;align-items:center;gap:7px;font:650 16px/20px var(--a-font-text);color:var(--a-chalk,#F3EFE6);white-space:nowrap}
 .hf-score .chip .ic{width:16px;height:16px}
-/* the score shown: each number under its own team, centred with its name (x 632 and 834),
+/* the score shown: each number under its own team, centred with its name (x 628 and 830),
    and the clock under them on the line between the teams (x 697 at this height) */
-.hf-score.sc{left:537px;top:380px;height:36px}
+.hf-score.sc{left:537px;top:384px;height:36px}
 .hf-score.sc .chip{height:36px;min-width:104px;justify-content:center;padding:0 10px 0 13px}
 .hf-score.sc .chip>b{font-size:25px}
-.hf-score.sc em{position:absolute;top:-72px;left:40px;width:110px;text-align:center;font:italic 800 68px/68px var(--a-font-live);color:var(--a-text-1);font-variant-numeric:tabular-nums}
-.hf-score.sc em:last-child{left:242px}
-.hf-score.hid .chip{height:46px;padding:0 18px;gap:10px}
+.hf-score.sc em{position:absolute;top:-83px;left:36px;width:110px;text-align:center;font:italic 800 68px/68px var(--a-font-live);color:var(--a-text-1);font-variant-numeric:tabular-nums}
+.hf-score.sc em:last-child{left:238px}
+.hf-score.hid .chip{padding:0 18px;gap:10px}
 .hf-score.hid .chip>b{font-size:28px}
 .hf-field.quiet .hf-score .chip{filter:saturate(.7) brightness(.92)}
 .hf-score .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--a-live,#FF4D4D);transform:skewX(12deg);margin-right:-4px}
@@ -139,7 +138,9 @@ html.rep .hf-mq,html.rep .hf-rw,html.rep .hf-stack,html.rep .hf-track,html.rep .
 .hf-e.on.sharp .cd{position:absolute;left:16px;right:20px;top:14px;bottom:12px;z-index:2}
 .hf-e.on.sharp .hint{left:0;bottom:0}
 .hf-e.on.sharp .big{margin:7px 0 8px;max-width:440px;font-size:48px;line-height:46px}
-.hf-e.on.sharp .big.long{font-size:32px}
+.hf-e.on.sharp .big.long{font-size:32px;line-height:42px}
+/* (the away team's colour comes in from the panel's side) */
+.hf-e.on.sharp::after{background:linear-gradient(90deg,#23202C 40%,color-mix(in srgb,var(--tc,#23202C) 24%,#23202C))}
 .hf-e.on.sharp .meta{font:600 18px/22px var(--a-font-text);color:var(--a-text-1)}
 .hf-e.on.sharp .line{font-size:16px}
 /* the peek: the first row's title, its reason, P− and the tops of its cards */

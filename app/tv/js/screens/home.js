@@ -354,7 +354,7 @@ function drawLineup(keepKey) {
   lines.forEach((l, j) => (l.v = views[j]));
   // (only the lit line's card is in the page: the others' are kept as text and swapped in on a press, SPEC 9)
   cards = views.map(cardHtml);
-  const html = views.map((v, j) => `<div class="hf-e fx${v.sharp ? ' sharp' : ''}" tabindex="-1" data-key="${lineKey(lines[j])}" data-li="${j}"${v.row ? ` data-row-kind="${v.row}"` : ''} data-hold>${compactHtml(v, j)}<div class="cd"></div></div>`).join('');
+  const html = views.map((v, j) => `<div class="hf-e fx${v.sharp ? ' sharp' : ''}"${v.sharp && lines[j].g ? ` style="--tc:${lift(teamPalette(lines[j].g.away).p)}"` : ''} tabindex="-1" data-key="${lineKey(lines[j])}" data-li="${j}"${v.row ? ` data-row-kind="${v.row}"` : ''} data-hold>${compactHtml(v, j)}<div class="cd"></div></div>`).join('');
   setHtml(mq.querySelector('.hf-lineup'), html);
   if (!touched && document.activeElement?.closest?.('.hf-lineup')) { const n = mq.querySelector('.hf-e[data-li="0"]'); if (n && n !== document.activeElement) focus(n); }
   placeLines();
@@ -419,13 +419,13 @@ function drawNote() {
 // ---------- the picture (two layers, a 200 ms crossfade after a 600 ms rest; SPEC 3, 9): js/canvas.js ----------
 const wantPicture = (spec, o) => pic.want(spec, o);
 // Game night: the picture is the two teams (their real primaries, darkened for chalk), the crests, the score group
+const lift = (x) => (Math.max(...[1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16))) < 16 ? '#3A3C44' : x);   // (black: the Spurs, the Nets. Darker than the page it read as a hole, so the panel is charcoal and its disc the black)
 function fieldHtml(g, quiet) {
   const a = teamPalette(g.away), h = teamPalette(g.home);
   const hue = (hex) => { const [r, gg, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; if (!d) return [0, mx]; const hh = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; return [(hh * 60 + 360) % 360, mx]; };
   const [ha, la] = hue(a.p), [hh, lh] = hue(h.p);
   const clash = Math.min(Math.abs(ha - hh), 360 - Math.abs(ha - hh)) < 28 && Math.abs(la - lh) < 0.15;   // (near the same colour: the line between them already keeps a pale and a navy blue apart)
   const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), near = (x, y) => rgb(x).every((v, i) => Math.abs(v - rgb(y)[i]) < 40);
-  const lift = (x) => (Math.max(...rgb(x)) < 16 ? '#3A3C44' : x);   // (black: the Spurs, the Nets. Darker than the page it read as a hole, so the panel is charcoal and its disc the black)
   const one = near(a.a, h.a);   // (two near-identical golds: one line)
   // the plate is near-black over any two teams (a red one on a red panel was only its outline), with the team's own line and numbers
   const seen = (k) => { const c = (clockVars(g).match(new RegExp(`--${k}:(#[0-9a-f]{6})`, 'i')) || [])[1]; return c && Math.max(...rgb(c)) > 150 ? c : '#F3EFE6'; };
@@ -437,7 +437,7 @@ function fieldHtml(g, quiet) {
   else if (row?.kind === 'behind' || row?.kind === 'resume') { chip = esc(row.pos?.chapter || 'REPLAY'); plate = hid ? `${ic('eyeOff', 'xs')}Score hidden` : 'You stopped here'; }
   else if (live && hid) { chip = 'ON NOW'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = null; }
-  else if (hid) { chip = highlightsLead(g) ? 'ENDED' : 'REPLAY'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
+  else if (hid) { chip = 'ENDED'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else { chip = 'FINAL'; plate = null; }
   const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc${lift(teamPalette(t).p) !== teamPalette(t).p ? ' blk' : ''}">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g)).replace(/ · (.*)$/, '<small>$1</small>')}</span></div></div>`;
   return `<div class="away" style="--c:${lift(a.p)};--e:${a.a}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : lift(h.p)}"></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
