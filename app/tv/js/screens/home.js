@@ -261,7 +261,7 @@ function lineView(l) {
   if (l.kind === 'game') {
     const g = l.g, sv = show(g), hid = sv.hidden || (shielded(g) && behindReplay(g)), row = heroRow(g), ch = bestChannel(g);
     v.name = gameShort(g); v.big = `${g.away.name} at ${g.home.name}`; v.sharp = true; v.row = row?.kind || '';
-    v.ey = row?.kind === 'morning' || row?.kind === 'looking' || (g.state === 'post' && Date.now() - g.date > 6 * 3600e3) ? 'Last night' : 'Game night';
+    v.ey = row?.kind === 'morning' || row?.kind === 'looking' || (g.state === 'post' && Date.now() - g.date > 6 * 3600e3) ? 'Last night' : g.state === 'in' || heldLive(g) ? 'Live now' : 'Game night';
     const chN = gameCh(g), on = chN ? `On ${chN}` : '';
     const live = g.state === 'in' || heldLive(g);
     if (g.state === 'pre') {
@@ -338,7 +338,7 @@ function cardHtml(v) {
     hints.push(`<span>${K.right}${esc(v.right)}</span>`);
   if (v.hold && (v.right === 'Reveal score' || R.hintShown(v.kind, 'hold'))) hints.push(`<span>${K.hold}${esc(v.hold)}</span>`);
   const off = S.offline ? '<div class="off">Needs a connection to play</div>' : '';
-  return `<div class="ey">${esc(v.ey)}</div>${title}
+  return `<div class="ey">${v.ey === 'Live now' ? '<i class="on"></i>' : ''}${esc(v.ey)}</div>${title}
     <div class="meta" data-fit>${v.metaHtml || facts(v.meta || [])}</div>${v.line ? `<div class="line">${esc(fitWords(v.line, 434))}</div>` : ''}${v.bar != null ? `<div class="bar"><i style="width:${v.bar}%"></i></div>` : ''}${off}
     <div class="hint${v.right === 'Reveal score' ? ' tight' : ''}">${hints.join('')}</div>`;
 }
@@ -435,14 +435,14 @@ function fieldHtml(g, quiet) {
   let chip, plate;   // (plate: the few words beside it; none: the score itself, each number under its own team, the clock on the line between them)
   if (g.state === 'pre') { chip = hm(g.date); plate = 'Tip-off'; }
   else if (row?.kind === 'behind' || row?.kind === 'resume') { chip = esc(row.pos?.chapter || 'REPLAY'); plate = hid ? `${ic('eyeOff', 'xs')}Score hidden` : 'You stopped here'; }
-  else if (live && hid) { chip = 'ON NOW'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
+  else if (live && hid) { chip = `${ic('eyeOff')}Score hidden`; plate = ''; }
   else if (live) { chip = /half/i.test(g.detail) ? 'HALF' : `${ordinal(g.period)} ${esc(g.clock || '')}`; plate = null; }
-  else if (hid) { chip = 'ENDED'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
+  else if (hid) { chip = `${ic('eyeOff')}Score hidden`; plate = ''; }
   else { chip = 'FINAL'; plate = null; }
   const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc${lift(teamPalette(t).p) !== teamPalette(t).p ? ' blk' : ''}">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g)).replace(/ · (.*)$/, ' <small>$1</small>')}</span></div></div>`;
   return `<div class="away" style="--c:${lift(a.p)};--e:${a.a}"><i class="big-c">${crest(g.away)}</i></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : lift(h.p)}"><i class="big-c">${crest(g.home)}</i></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
     <div class="shade"></div>${side(g.away, 552)}${side(g.home, 754)}
-    <div class="hf-score${plate == null ? ' sc' : g.state !== 'pre' ? ' hid' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}${live ? '<i class="dot"></i>' : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
+    <div class="hf-score${plate == null ? ' sc' : g.state !== 'pre' ? ' hid' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}${live && plate == null ? '<i class="dot"></i>' : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
 }
 
 // ---------- the rows (SPEC 3, 4, 6) ----------

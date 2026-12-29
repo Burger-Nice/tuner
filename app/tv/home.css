@@ -44,7 +44,7 @@
 .hf-field .home{left:782px;right:-200px}
 /* the team's own crest, very large and faint, in its panel (behind everything, no words of its own) */
 .hf-field .away,.hf-field .home{overflow:hidden}
-.hf-field .big-c{position:absolute;top:48px;left:-20px;width:340px;height:340px;opacity:.09;transform:skewX(12deg);filter:grayscale(1) brightness(1.7)}
+.hf-field .big-c{position:absolute;top:48px;left:-20px;width:340px;height:340px;opacity:.06;-webkit-mask:linear-gradient(#000 45%,transparent 68%);mask:linear-gradient(#000 45%,transparent 68%);transform:skewX(12deg);filter:grayscale(1) brightness(1.7)}
 .hf-field .big-c .team{width:100%;height:100%;border:0;background:none;color:transparent}
 .hf-field .big-c .team img{width:100%;height:100%}
 .hf-field.quiet .away,.hf-field.quiet .home{opacity:.52}
@@ -62,29 +62,30 @@
 .hf-crest{top:100px;width:152px}
 .hf-crest::before{content:"";position:absolute;z-index:-1;left:-34px;top:-40px;width:220px;height:212px;background:radial-gradient(closest-side,rgba(255,255,255,.13),rgba(255,255,255,0))}
 .hf-crest{z-index:0}
-.hf-crest .disc{display:grid;place-items:center;width:124px;height:124px;margin:4px auto;transform:translateX(9px);border-radius:50%;background:#15131D;background:color-mix(in srgb,var(--c) 30%,#15131D);box-shadow:0 0 0 1px rgba(243,239,230,.14)}
+.hf-crest .disc{display:grid;place-items:center;width:132px;height:132px;margin:0 auto;transform:translateX(6px);border-radius:50%;background:#15131D;background:color-mix(in srgb,var(--c) 30%,#15131D);box-shadow:0 0 0 1px rgba(243,239,230,.14)}
 .hf-crest .disc.blk{background:#0E0E12}
-.hf-crest .disc .team{width:98px;height:98px;background:none;border:0}
+.hf-crest .disc .team{width:102px;height:102px;background:none;border:0}
 .hf-crest .disc .team img{width:100%;height:100%}
-.hf-crest .n{transform:translateX(5px);margin-top:10px;text-align:center;white-space:nowrap}
+.hf-crest .n{transform:translateX(6px);margin-top:10px;text-align:center;white-space:nowrap}
 .hf-crest .n b{display:block;font:700 20px/26px var(--a-font-display);color:var(--a-text-1)}
 .hf-crest .n small{display:inline;margin-left:2px;font:600 15px/18px var(--a-font-text)}
 .hf-crest .n span{display:block;font:650 17px/20px var(--a-font-text);color:var(--a-text-1);margin-top:1px}
 /* one plate, centred on the line between the teams (x 705 at this height): TIP-OFF 01:00, ON NOW Score hidden */
-.hf-score{left:545px;width:320px;top:334px;height:56px;display:flex;align-items:center;justify-content:center}
+.hf-score{left:545px;width:320px;top:338px;height:56px;display:flex;align-items:center;justify-content:center}
 .hf-score .chip{display:flex;align-items:center;gap:12px;height:48px;padding:0 20px;box-sizing:border-box;transform:skewX(-12deg);background:var(--kb);box-shadow:inset 5px 0 0 var(--kl),inset 0 0 0 1px rgba(243,239,230,.22);border-radius:6px}
 .hf-score .chip>b{transform:skewX(12deg);font:italic 800 32px/1 var(--a-font-live);color:var(--kn);letter-spacing:.01em;white-space:nowrap}
 .hf-score .chip>small{transform:skewX(12deg);display:flex;align-items:center;gap:7px;font:650 16px/20px var(--a-font-text);color:var(--a-chalk,#F3EFE6);white-space:nowrap}
 .hf-score .chip .ic{width:16px;height:16px}
-/* the score shown: each number under its own team, centred with its name (x 630 and 832),
+/* the score shown: each number under its own team, centred with its name (x 634 and 836),
    and the clock under them on the line between the teams (x 697 at this height) */
 .hf-score.sc{left:537px;top:384px;height:36px}
 .hf-score.sc .chip{height:36px;min-width:104px;justify-content:center;padding:0 10px 0 13px}
 .hf-score.sc .chip>b{font-size:25px}
-.hf-score.sc em{position:absolute;top:-86px;left:31px;width:122px;text-align:center;font:italic 800 76px/76px var(--a-font-live);color:var(--a-text-1);font-variant-numeric:tabular-nums}
-.hf-score.sc em:last-child{left:233px}
+.hf-score.sc em{position:absolute;top:-86px;left:36px;width:122px;text-align:center;font:italic 800 76px/76px var(--a-font-live);color:var(--a-text-1);font-variant-numeric:tabular-nums}
+.hf-score.sc em:last-child{left:238px}
 .hf-score.hid .chip{padding:0 18px;gap:10px}
-.hf-score.hid .chip>b{font-size:28px}
+.hf-score.hid .chip>b{font-size:28px;display:flex;align-items:center;gap:10px;text-transform:uppercase}
+.hf-score.hid .chip>b .ic{width:22px;height:22px}
 .hf-field.quiet .hf-score .chip{filter:saturate(.7) brightness(.92)}
 .hf-score .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--a-live,#FF4D4D);transform:skewX(12deg);margin-right:-4px}
 .hf[data-mode="rows"] .hf-crest,.hf[data-mode="rows"] .hf-score{display:none}
@@ -119,6 +120,7 @@ html.rep .hf-mq,html.rep .hf-rw,html.rep .hf-stack,html.rep .hf-track,html.rep .
 @keyframes hf-in{from{opacity:.4}to{opacity:1}}
 .hf-e .ey{font:650 14px/16px var(--a-font-text);letter-spacing:.12em;text-transform:uppercase;color:var(--a-pink-text);display:flex;align-items:center;gap:10px;white-space:nowrap;height:16px}
 .hf-e .ey .a-live{letter-spacing:.08em}
+.hf-e .ey .on{width:9px;height:9px;border-radius:50%;background:#FF4D4D;margin-right:-3px}
 .hf-e .hf-lg{display:block;height:56px;max-width:340px;width:auto;object-fit:contain;object-position:left center;margin:6px 0 4px}
 .hf-e span.hf-lg{position:relative;overflow:hidden;margin:6px 0 4px}
 .hf-e .big{font:700 34px/40px var(--a-font-display);color:var(--a-text-1);margin:6px 0 6px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:434px}
