@@ -341,7 +341,7 @@ final class BreakMode {
         android.widget.ImageView ic = new android.widget.ImageView(a);
         ic.setImageDrawable(Ui.icon(silent ? "mute" : "audioDown", Ui.T1, 20));
         quiet.addView(ic, new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20)));
-        String says = "Sound is " + (silent ? "off" : "down") + ". The game returns by itself.";
+        String says = "Ads are " + (silent ? "silent" : "quiet") + ". The game returns by itself.";
         TextView down = Ui.line(a, says, 16, Ui.T1, Ui.inter600);
         down.setPadding(Ui.dp(8), 0, 0, 0);
         quiet.addView(down);
@@ -351,8 +351,8 @@ final class BreakMode {
             BreakWatch.Late l = BreakWatch.lately(plays, stop, 180);
             TextView over = Ui.line(a, l.run >= 7 ? (l.runAway ? A : H) + " on a " + l.run + "–0 run" : "Lead through the game", 19, Ui.T1, Ui.outfit700);   // (a run is the graph's own news)
             BreakView.fit(over, 19, 15, BW);
-            note.addView(high(over), under(26, 26));
-            note.addView(new Graph(a, lead, c, new String[] { A, H }), under(157, 6));
+            note.addView(high(over), under(26, 16));
+            note.addView(new Graph(a, lead, c, new String[] { A, H }), under(167, 6));
         }
     }
     /** " · 9 in last 3 min", when this player is the one who has just been scoring; else nothing. */
@@ -373,8 +373,11 @@ final class BreakMode {
             int lead = l.now();
             float full = getWidth(), whole = Math.max(BreakWatch.endOf(4), l.end), left = full - full * l.end / whole;
             p.setTextSize(Ui.dp(16)); p.setTypeface(Ui.inter700);
-            String now = lead == 0 ? "Tied" : "Up " + Math.abs(lead) + " now";
-            float w = Math.min(full - left, full - p.measureText(now) - Ui.dp(12)), foot = getHeight() - Ui.dp(24), top = Ui.dp(18), thin = Math.max(1, Ui.dp(1));
+            String now = lead == 0 ? "Tied" : "Up " + Math.abs(lead);
+            p.setTypeface(Ui.barlow); p.setTextSize(Ui.dp(34));
+            float big = p.measureText(now);
+            p.setTypeface(Ui.inter700); p.setTextSize(Ui.dp(16));
+            float w = Math.min(full - left, full - big - Ui.dp(14)), foot = getHeight() - Ui.dp(24), top = Ui.dp(21), thin = Math.max(1, Ui.dp(1));
             float below = l.home > 0 ? Ui.dp(19) : 0, one = (foot - below - top) / (Math.max(l.away, 3) + Math.max(l.home, 3)), zero = top + one * Math.max(l.away, 3);
             p.setColor(0x40FFFFFF);
             for (int n = 1; BreakWatch.endOf(n) < whole; n++) if (x(BreakWatch.endOf(n), w) < full) cv.drawRect(x(BreakWatch.endOf(n), w), getHeight() - Ui.dp(18), x(BreakWatch.endOf(n), w) + thin, getHeight() - Ui.dp(4), p);   // (between the quarters' names)
@@ -394,18 +397,22 @@ final class BreakMode {
             cv.drawRect(0, zero, w, zero + thin, p);
             p.setColor(0x40FFFFFF);
             for (float x = w + Ui.dp(8); x < full; x += Ui.dp(8)) cv.drawRect(x, zero, Math.min(full, x + Ui.dp(4)), zero + thin, p);   // (still to play)
-            float at = zero - lead * one, by = Math.max(Ui.dp(14), Math.min(foot - Ui.dp(3), at + Ui.dp(5.5f)));
+            float at = zero - lead * one, by = Math.max(Ui.dp(26), Math.min(foot - Ui.dp(3), at + Ui.dp(12)));
+            p.setColor(0xFF0F0D15);
+            cv.drawCircle(w, at, Ui.dp(7), p);
             p.setColor(Ui.T1);
             cv.drawCircle(w, at, Ui.dp(5), p);
-            say(cv, now, w + Ui.dp(10), by, Ui.T1);
+            p.setTypeface(Ui.barlow); p.setTextSize(Ui.dp(34));
+            say(cv, now, w + Ui.dp(12), by, lead == 0 ? Ui.T1 : own[lead > 0 ? 0 : 1]);
+            p.setTypeface(Ui.inter700); p.setTextSize(Ui.dp(16));
             for (int s = 0; s < 2; s++) {   // (each one's biggest lead, by its peak)
                 int peak = s == 0 ? l.away : -l.home;
                 if (peak == 0 || peak == lead) continue;
                 float from = 0, to = w;
                 for (int k = 0; k < l.pts.size(); k++) if (l.pts.get(k)[1] == peak) { from = x(l.pts.get(k)[0], w); to = k + 1 < l.pts.size() ? x(l.pts.get(k + 1)[0], w) : w; break; }
                 String says = who[s] + " up " + Math.abs(peak);
-                float wide = p.measureText(says), x = Math.max(Ui.dp(1), Math.min(full - wide - Ui.dp(1), (from + to - wide) / 2)), y = s == 0 ? zero - peak * one - Ui.dp(5) : zero - peak * one + Ui.dp(16);
-                if (x + wide > w && Math.abs(y - by) < Ui.dp(17)) x = Math.max(Ui.dp(1), w - Ui.dp(8) - wide);   // (beside now's words, not on them)
+                float wide = p.measureText(says), x = Math.max(Ui.dp(1), Math.min(full - wide - Ui.dp(1), (from + to - wide) / 2)), y = s == 0 ? zero - peak * one - Ui.dp(7) : zero - peak * one + Ui.dp(16);
+                if (x + wide > w && y > by - Ui.dp(40) && y < by + Ui.dp(17)) x = Math.max(Ui.dp(1), w - Ui.dp(8) - wide);   // (beside now's words, not on them)
                 say(cv, says, x, y, own[s]);
             }
             p.setColor(Ui.T3); p.setTypeface(Ui.inter600);
