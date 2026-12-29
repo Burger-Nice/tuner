@@ -873,7 +873,7 @@ function breakHtml() {
   const [, who, since] = /^(.*?\d–\d+) (.*)$/.exec(run) || [];
   const lead = shown && b.lead, A = shown && esc(g.away.abbr), Z = shown && esc(g.home.abbr);
   return `<div class="pv-break${low ? ' low' : ''}"${shown ? ` style="--x:${tell[g.away.abbr]};--y:${tell[g.home.abbr]}"` : ''}>${title}${run ? `<div class="rn"><small>${esc(since[0].toUpperCase() + since.slice(1))}</small>${esc(who)}</div>${b.who?.length ? `<em>${b.who.map((w) => `<s class="w" style="--te:${tell[w.team] || 'transparent'}">${esc(w.name)} <u>${w.points} pts</u></s>`).join('')}</em>` : ''}` : ''}
-    ${lead ? `<div class="ld"><h4>${by ? `<span>The lead <u>${by > 0 ? A : Z} by ${Math.abs(by)}</u></span>` : '<span>The lead <u>level</u></span>'}<span>Biggest: <u>${A} ${lead.away}</u> <u>${Z} ${lead.home}</u></span></h4><div class="gr${tall < 52 ? ' thin' : ''}" style="--g:${Math.max(36, Math.min(170, tall))}px">${leadSvg(lead)}</div></div>` : ''}</div>
+    ${lead ? `<div class="ld"><h4>${by ? `<span>The lead <u>${by > 0 ? A : Z} by ${Math.abs(by)}</u></span>` : '<span>The lead <u>level</u></span>'}<span>Biggest: <u>${A} ${lead.away}</u> <u>${Z} ${lead.home}</u></span></h4><div class="gr${tall < 52 ? ' thin' : ''}" style="--g:${Math.max(36, Math.min(170, tall))}px;--r:${Math.max(70, Math.min(170, tall) + 100)}px">${leadSvg(lead)}</div></div>` : ''}</div>
     <div class="pv-break1">${title}${run ? `<span>${esc(run)}</span>` : ''}</div>
     <div class="pv-breakway"><p>${adsWord()} until the game is back</p><kbd>G</kbd><b>Full picture and sound</b></div>`;
 }
@@ -912,7 +912,7 @@ function placeLayer() {
   l.style.setProperty('--ph', `${st.h}px`);
   // what a break says fits above the controls; else a line of it, and the rest only while they're away (mid)
   const band0 = h - st.h, room = band0 >= 320, mid = !room && band0 >= 236, tall = band0 - 248;
-  l.classList.toggle('mid', mid); l.classList.toggle('nogr', mid && tall < 48); l.style.setProperty('--gm', `${tall + 18}px`);
+  l.classList.toggle('mid', mid); l.classList.toggle('nogr', mid && tall < 40); l.style.setProperty('--gm', `${tall + 18}px`);
   l.style.setProperty('--bk', room ? 'visible' : 'hidden'); l.style.setProperty('--bk1', room ? 'hidden' : 'visible');
 }
 function drawTrack() {
