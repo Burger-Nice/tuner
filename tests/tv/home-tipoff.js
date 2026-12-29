@@ -60,6 +60,10 @@ module.exports = async (ctx) => {
       }
       const pl = root.querySelector('.hf-field.vis .plate'), s = pl?.querySelector('.s');
       if (pl && s && s.getBoundingClientRect().right > pl.getBoundingClientRect().right - 8) out.push('the plate is narrower than its words');
+      // nothing written over: the lines clear of the away team's panel, the score clear of the clock
+      const on = root.querySelector('.hf-score .chip')?.getBoundingClientRect(), box = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); };
+      for (const n of root.querySelectorAll('.hf-e:not(.on) small')) { const b = box(n), edge = 576 - (b.bottom * 0.2126); if (b.right > edge) out.push(`over the panel: "${n.textContent}" ${Math.round(b.right)} > ${Math.round(edge)}`); }
+      for (const n of root.querySelectorAll('.hf-score em')) { const b = box(n); if (b.right > on.left + 6 && b.left < on.right - 6) out.push(`the score touches the clock: ${n.textContent}`); }
       return out;
     });
     check(`"${name}": nothing cut or outside its box`, !bad.length, bad.join(' ; '));

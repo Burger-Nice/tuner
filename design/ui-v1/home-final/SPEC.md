@@ -580,7 +580,7 @@ The owner sent a photo of Home on the real TV before Spurs at Grizzlies: "the wh
 name ran out of its box, a line was cut mid-letter, tip-off was said three times, a black team was a hole beside a bright wedge,
 the card's words didn't line up with the lines under it, and the peek's cards were blank (they were drawn that way).
 
-- **Three shapes, one angle.** The card, then the two teams as equal panels (184 px apart at the top, 12°), each with its own edge line in
+- **Three shapes, one angle.** The card, then the two teams as equal panels (206 px apart, 12°), each with its own edge line in
   the team's second colour. They come out from under the top bar and fade out by y 440: the menu and the first row sit on plain canvas.
 - **The card**: its left edge is straight, on the lines' own edge, so all words start at x 72; its right edge leans with the panels.
 - **Each fact once.** The card: when (`Starts in 2 h 49 min`, `Tipped off 01:00`, `Full game replay`) and `On <channel>` on a line of its

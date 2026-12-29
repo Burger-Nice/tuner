@@ -40,10 +40,12 @@
 .hf-field{background:var(--a-bg-0)}
 .hf-field>*{position:absolute}
 .hf-field .away,.hf-field .home{top:0;bottom:0;background:var(--c);transform:skewX(-12deg);transform-origin:top}
-.hf-field .away{left:616px;width:184px;box-sizing:border-box;border-left:3px solid var(--e)}
-.hf-field .home{left:800px;right:-200px}
+.hf-field .away{left:576px;width:206px;box-sizing:border-box;border-left:3px solid var(--e)}
+.hf-field .home{left:782px;right:-200px}
 .hf-field.quiet .away,.hf-field.quiet .home{opacity:.4}
-.hf-field .edge{top:0;bottom:0;left:795px;width:10px;transform:skewX(-12deg);transform-origin:top}
+.hf-field.quiet .edge{opacity:.6}
+.hf-field.quiet .hf-crest .disc{background:#24212D}
+.hf-field .edge{top:0;bottom:0;left:777px;width:10px;transform:skewX(-12deg);transform-origin:top}
 .hf-field .edge i{position:absolute;top:0;bottom:0;width:5px}
 .hf-field .edge i:first-child{left:0}.hf-field .edge i:last-child{right:0}
 .hf-field .edge.one i:first-child{display:none}
@@ -53,15 +55,15 @@
 .hf[data-mode="mq"] .hf-field.vis~.hf-sx,.hf[data-mode="mq"] .hf-field.vis~.hf-sy{opacity:0}
 .hf[data-mode="rows"] .hf-field .shade{background:linear-gradient(90deg,var(--a-bg-0) 0,rgba(21,19,29,.94) 50%,rgba(21,19,29,.7) 70%,rgba(21,19,29,.4))}
 .hf-crest{top:100px;width:152px}
-/* (the disc sits a little right of the name: the panel leans, so its middle is further right up there) */
-.hf-crest .disc{display:grid;place-items:center;width:114px;height:114px;margin:7px auto 0;transform:translateX(9px);border-radius:50%;background:#15131D;background:color-mix(in srgb,var(--c) 26%,#15131D)}
-.hf-crest .disc .team{width:90px;height:90px;background:none;border:0}
+/* (crest, name and record each sit on the leaning panel's middle at their own height) */
+.hf-crest .disc{display:grid;place-items:center;width:132px;height:132px;margin:0 auto;transform:translateX(18px);border-radius:50%;background:#15131D;background:color-mix(in srgb,var(--c) 26%,#15131D)}
+.hf-crest .disc .team{width:104px;height:104px;background:none;border:0}
 .hf-crest .disc .team img{width:100%;height:100%}
 .hf-crest .n{margin-top:10px;text-align:center;white-space:nowrap}
 .hf-crest .n b{display:block;font:700 20px/26px var(--a-font-display);color:var(--a-text-1)}
-.hf-crest .n span{display:block;font:500 14px/18px var(--a-font-text);color:var(--a-text-1);margin-top:1px}
-/* one plate, centred on the line between the teams (x 722 at this height): TIP-OFF 01:00, ON NOW Score hidden */
-.hf-score{left:562px;width:320px;top:326px;height:56px;display:flex;align-items:center;justify-content:center}
+.hf-crest .n span{display:block;font:500 14px/18px var(--a-font-text);color:var(--a-text-1);margin-top:1px;transform:translateX(-4px)}
+/* one plate, centred on the line between the teams (x 705 at this height): TIP-OFF 01:00, ON NOW Score hidden */
+.hf-score{left:545px;width:320px;top:326px;height:56px;display:flex;align-items:center;justify-content:center}
 .hf-score .chip{display:flex;align-items:center;gap:12px;height:56px;padding:0 22px;box-sizing:border-box;transform:skewX(-12deg);background:var(--kb);box-shadow:inset 5px 0 0 var(--kl),inset 0 0 0 1px rgba(243,239,230,.22);border-radius:6px}
 .hf-score .chip>b{transform:skewX(12deg);font:italic 800 36px/1 var(--a-font-live);color:var(--kn);letter-spacing:.01em;white-space:nowrap}
 .hf-score .chip>small{transform:skewX(12deg);display:flex;align-items:center;gap:7px;font:650 16px/20px var(--a-font-text);color:var(--a-chalk,#F3EFE6);white-space:nowrap}
@@ -69,8 +71,8 @@
 /* the score shown: 55 [Q2 6:41] 51, each number under its own team (the panels lean, so a little left of its name) */
 .hf-score.sc .chip{height:40px;min-width:104px;justify-content:center;padding:0 10px 0 13px}
 .hf-score.sc .chip>b{font-size:22px}
-.hf-score.sc em{position:absolute;top:-4px;left:10px;width:110px;text-align:center;font:italic 800 60px/64px var(--a-font-live);color:var(--a-text-1);font-variant-numeric:tabular-nums}
-.hf-score.sc em:last-child{left:200px}
+.hf-score.sc em{position:absolute;top:-6px;left:-8px;width:110px;text-align:center;font:italic 800 68px/68px var(--a-font-live);color:var(--a-text-1);font-variant-numeric:tabular-nums}
+.hf-score.sc em:last-child{left:216px}
 .hf[data-mode="rows"] .hf-crest,.hf[data-mode="rows"] .hf-score{display:none}
 /* no picture: a channel's logo on a flat field; a title without a backdrop: its poster upright on its glow */
 .hf-flat{background:var(--flat,var(--a-bg-1))}
@@ -116,7 +118,7 @@ html.rep .hf-mq,html.rep .hf-rw,html.rep .hf-stack,html.rep .hf-track,html.rep .
 /* the game's line: the Sharp plate. Its left edge stands straight on the lines' own left edge, so its words start where
    theirs do; its right edge leans the 12° of the team panels beside it. Two solid boxes make the shape (no clip, no
    filter): ::before the straight left half, ::after the leaning right half; the ring is the same line round both. */
-.hf-e.on.sharp{width:500px;background:none;overflow:visible}
+.hf-e.on.sharp{width:460px;background:none;overflow:visible}
 .hf-e.on.sharp::before,.hf-e.on.sharp::after{content:"";position:absolute;top:0;bottom:0;background:#23202C}
 .hf-e.on.sharp::before{z-index:1;left:0;width:300px;border-radius:14px 0 0 14px}
 .hf-e.on.sharp::after{left:160px;right:0;border-radius:0 8px 8px 0;transform:skewX(-12deg);transform-origin:bottom}
@@ -126,7 +128,7 @@ html.rep .hf-mq,html.rep .hf-rw,html.rep .hf-stack,html.rep .hf-track,html.rep .
 .hf-e.on.sharp:focus::after{right:-3px;border-left:0;border-radius:0 11px 11px 0}
 .hf-e.on.sharp .cd{position:absolute;left:16px;right:20px;top:14px;bottom:12px;z-index:2}
 .hf-e.on.sharp .hint{left:0;bottom:0}
-.hf-e.on.sharp .big{margin:6px 0 3px;max-width:460px;font-size:44px;line-height:46px}
+.hf-e.on.sharp .big{margin:6px 0 3px;max-width:440px;font-size:44px;line-height:46px}
 .hf-e.on.sharp .big.long{font-size:32px}
 .hf-e.on.sharp .meta{font:600 18px/22px var(--a-font-text);color:var(--a-text-1)}
 .hf-e.on.sharp .line{font-size:16px}
@@ -140,7 +142,7 @@ html.rep .hf-mq,html.rep .hf-rw,html.rep .hf-stack,html.rep .hf-track,html.rep .
 .hf-peek .cards span{position:relative;flex:none;height:74px;border-radius:12px 12px 0 0;overflow:hidden;background:var(--a-surface-1);box-shadow:0 0 0 1px var(--a-border)}
 .hf-peek .pw img,.hf-peek .cards i{position:absolute;left:0;top:0;width:100%;height:111px;object-fit:cover;display:block}
 /* (the name inside the safe area, y 513, on a shade of its own) */
-.hf-peek .cards b{position:absolute;left:0;right:0;top:0;height:74px;box-sizing:border-box;padding:17px 12px 0;font:700 15px/20px var(--a-font-display);color:var(--a-text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(180deg,rgba(21,19,29,.1),rgba(21,19,29,.66) 24%,rgba(21,19,29,.66) 56%,rgba(21,19,29,.2))}
+.hf-peek .cards b{position:absolute;left:0;right:0;top:0;height:74px;box-sizing:border-box;padding:17px 12px 0;font:700 15px/20px var(--a-font-display);color:var(--a-text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(180deg,rgba(21,19,29,.1),rgba(21,19,29,.72) 24%,rgba(21,19,29,.72) 56%,rgba(21,19,29,.2))}
 .hf-peek .pp{width:124px}.hf-peek .pw{width:198px}.hf-peek .pg{width:272px}
 .hf-peek .pp img{width:124px;height:186px;object-fit:cover;object-position:top;display:block}
 .hf-note{position:absolute;left:72px;font:500 14px/18px var(--a-font-text);color:var(--a-text-3);white-space:nowrap}

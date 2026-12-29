@@ -316,7 +316,7 @@ function lineView(l) {
 // the badge, then the fact, then the reason)
 function compactHtml(v) {
   let fs = v.facts.filter(Boolean);
-  const room = 470 - 32;
+  const room = lines.some((l) => l.kind === 'game') ? 416 : 470 - 32;   // (on a game day the lines keep clear of the leaning panels)
   const w = () => width(v.name, NAME_F) + 12 + width(fs.map((x) => (typeof x === 'string' ? x : '3 new')).join(' · '), FACT_F) + fs.length * 4;
   if (w() > room) v = { ...v, name: R.shortName(v.name) };   // (Always Sunny, not It's Always Sunny in Philadelphia)
   while (fs.length > 1 && w() > room) fs = fs.slice(0, -1);
@@ -405,7 +405,10 @@ function fieldHtml(g, quiet) {
   const hue = (hex) => { const [r, gg, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; if (!d) return [0, mx]; const hh = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; return [(hh * 60 + 360) % 360, mx]; };
   const [ha, la] = hue(a.p), [hh, lh] = hue(h.p);
   const clash = Math.min(Math.abs(ha - hh), 360 - Math.abs(ha - hh)) < 28 && Math.abs(la - lh) < 0.15;   // (near the same colour: the line between them already keeps a pale and a navy blue apart)
-  const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), one = rgb(a.a).every((v, i) => Math.abs(v - rgb(h.a)[i]) < 40);   // (two near-identical golds: one line)
+  const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), near = (x, y) => rgb(x).every((v, i) => Math.abs(v - rgb(y)[i]) < 40);
+  const one = near(a.a, h.a);   // (two near-identical golds: one line)
+  let kv = clockVars(g); const kb = (kv.match(/--kb:\s*(#[0-9a-f]{6})/i) || [])[1];
+  if (kb && (near(kb, a.p) || near(kb, h.p))) kv = kv.replace(kb, '#14121C');   // (a red plate on a red panel was only its outline)
   const sv = show(g), hid = sv.hidden || (shielded(g) && behindReplay(g)), row = heroRow(g);
   const live = g.state === 'in' || heldLive(g);
   let chip, plate;   // (plate: the few words beside it; none: the score itself, each number under its own team, the clock on the line between them)
@@ -417,8 +420,8 @@ function fieldHtml(g, quiet) {
   else { chip = 'FINAL'; plate = null; }
   const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g))}</span></div></div>`;
   return `<div class="away" style="--c:${a.p};--e:${a.a}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : h.p}"></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
-    <div class="shade"></div>${side(g.away, 581)}${side(g.home, 768)}
-    <div class="hf-score${plate == null ? ' sc' : ''}" style="${clockVars(g)}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
+    <div class="shade"></div>${side(g.away, 549)}${side(g.home, 750)}
+    <div class="hf-score${plate == null ? ' sc' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
 }
 
 // ---------- the rows (SPEC 3, 4, 6) ----------
