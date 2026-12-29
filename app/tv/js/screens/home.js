@@ -194,10 +194,10 @@ function contPicture({ kind, imdb, name, year, tmdb, still, poster, meta }) {
   return poster ? { kind: 'glow', url: poster, key: `gl:${poster}` } : { kind: 'flat', key: 'flat' };
 }
 
-// 'Grizzlies lead by 4', 'Grizzlies won by 12', 'All square at 55' (only where the score may show)
-function margin(g, verb) {
+// 'Grizzlies won by 12' (only where the score may show)
+function margin(g) {
   const d = +g.away.score - +g.home.score;
-  return d ? `${(d > 0 ? g.away : g.home).name} ${verb} by ${Math.abs(d)}` : verb === 'lead' ? `All square at ${+g.home.score || 0}` : 'Final';
+  return d ? `${(d > 0 ? g.away : g.home).name} won by ${Math.abs(d)}` : 'Final';
 }
 const startsIn = (t) => tipsIn(t).replace(/^Tips off/, 'Starts');   // (beside a clock that says Tip-off)
 const gameShort = (g) => `${short(g.away.name)} at ${short(g.home.name)}`;
@@ -274,7 +274,7 @@ function lineView(l) {
       v.verb = 'Resume'; v.play = true; v.right = row.kind === 'behind' ? 'Back to live' : 'From tip-off'; v.hold = 'Sources, more';
     } else if (live) {
       v.facts = ['On now', chShort(ch?.name || g.tv[0] || ''), hid ? 'Score hidden' : ''];
-      v.meta = [hid ? `Started at ${hm(g.date)}` : margin(g, 'lead')]; v.sub = on;   // (the score, or that it is hidden, is beside the crests, once)
+      v.meta = [`Started at ${hm(g.date)}`]; v.sub = on;   // (the score, or that it is hidden, is beside the crests, once)
       v.verb = 'Watch live'; v.play = true; v.right = row?.kind === 'live-tipoff' || replaysOf(g)?.length ? 'From tip-off' : 'Game page'; v.hold = hid ? 'Reveal, more' : noProvider() ? 'Teams, more' : 'Sources, more';
       if (noProvider()) { v.facts = ['On now', hid ? 'Score hidden' : '']; v.sub = ''; v.meta[0] = 'Live score, stats and play-by-play'; v.verb = 'Game page'; v.play = false; v.right = WORDS.addWatch; v.hold = ''; }
     } else if (row?.kind === 'morning' || row?.kind === 'looking') {
@@ -283,7 +283,7 @@ function lineView(l) {
       v.verb = row.kind === 'morning' ? 'Watch from tip-off' : 'Game page'; v.play = row.kind === 'morning'; v.right = row.kind === 'looking' && hasHighlights(g) ? 'Highlights' : 'Game page'; v.hold = 'Reveal';   // (three hints beside 'Watch from tip-off': no room for more)
     } else {
       v.facts = hid ? ['Ended', 'Score hidden'] : ['Final', `${g.away.score}–${g.home.score}`];
-      v.meta = [hid ? 'Ended' : margin(g, 'won')];
+      v.meta = [hid ? 'Ended' : margin(g)];
       v.verb = 'Game page'; v.play = false; v.right = replaysOf(g)?.length ? 'Watch again' : hasHighlights(g) ? 'Highlights' : ''; v.hold = hid ? 'Reveal, more' : 'Teams, more';
     }
     // nothing to watch but its highlights (no replay, and the provider keeps no recordings)
@@ -440,7 +440,7 @@ function fieldHtml(g, quiet) {
   else if (hid) { chip = 'ENDED'; plate = `${ic('eyeOff', 'xs')}Score hidden`; }
   else { chip = 'FINAL'; plate = null; }
   const side = (t, x) => `<div class="hf-crest" style="left:${x}px;--c:${teamPalette(t).p}"><span class="disc${lift(teamPalette(t).p) !== teamPalette(t).p ? ' blk' : ''}">${crest(t)}</span><div class="n"><b>${esc(t.name)}</b><span>${esc(recLine(t, g)).replace(/ · (.*)$/, '<small>$1</small>')}</span></div></div>`;
-  return `<div class="away" style="--c:${lift(a.p)};--e:${a.a}"></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : lift(h.p)}"></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
+  return `<div class="away" style="--c:${lift(a.p)};--e:${a.a}"><i class="big-c">${crest(g.away)}</i></div><div class="home${quiet ? ' quiet' : ''}" style="--c:${clash ? 'var(--a-surface-1)' : lift(h.p)}"><i class="big-c">${crest(g.home)}</i></div><div class="edge${one ? ' one' : ''}"><i style="background:${a.a}"></i><i style="background:${h.a}"></i></div>
     <div class="shade"></div>${side(g.away, 552)}${side(g.home, 754)}
     <div class="hf-score${plate == null ? ' sc' : g.state !== 'pre' ? ' hid' : ''}" style="${kv}">${plate == null ? `<em>${esc(g.away.score)}</em>` : ''}<span class="chip">${g.state === 'pre' ? `<small>${plate}</small>` : ''}${live ? '<i class="dot"></i>' : ''}<b>${chip}</b>${g.state !== 'pre' && plate ? `<small>${plate}</small>` : ''}</span>${plate == null ? `<em>${esc(g.home.score)}</em>` : ''}</div>`;
 }

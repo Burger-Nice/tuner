@@ -583,10 +583,11 @@ the card's words didn't line up with the lines under it, and the peek's cards we
 - **Three shapes, one angle.** The card, then the two teams as equal panels (206 px apart, 12°), each with its own edge line in
   the team's second colour. They come out from under the top bar and fade out by y 440: the menu and the first row sit on plain canvas.
 - **The card**: its left edge is straight, on the lines' own edge, so all words start at x 72; its right edge leans with the panels.
-- **Each fact once.** The card: when (`Starts in 2 h 49 min`, `Started at 01:00` while hidden, else `Grizzlies lead by 4`, `Full game replay`) and `On <channel>` on a line of its
+- **Each fact once.** The card: when (`Starts in 2 h 49 min`, `Started at 01:00`, `Full game replay`) and `On <channel>` on a line of its
   own, without the game the channel's name repeats (`gameCh`). Beside the crests: one plate on the line between the teams
   (`Tip-off 01:00`, `ON NOW` or `ENDED` with `Score hidden`), or, with the score shown, each number under its own team (centred
-  with its name, x 628 and 830, the crest too) and the clock below them on the line, with the live dot. Records say `as of tip-off` only while the game is hidden. LIVE is only on the NBA tab.
+  with its name, x 630 and 832) and the clock below them on the line, with the live dot. Records say `as of tip-off` only while the game is hidden. LIVE is only on the NBA tab.
+- **Each panel** carries its team's crest again, very large and faint (9 %), behind the disc.
 - **The peek** leaves out a title that already has a line above it, as long as five or more cards are left.
 - **A film for tonight** says `for today` between 05:00 and 17:00.
 - **The plate** is near-black over any two teams, with the line and numbers in the owner's team's colours.
