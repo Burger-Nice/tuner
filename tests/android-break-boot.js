@@ -31,9 +31,10 @@ window.TUNER_TEST = true;
       // sign in to the fake provider, by clicks on the page itself (no remote: the emulator's home screen can swallow a key)
       const tap = async (sel, ms = 700) => { await until(() => $(sel), 15000); $(sel)?.click(); await wait(ms); };
       localStorage.setItem('tuner.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tuner.settings') || '{}'), nbaTeam: 'MEM' })) ?? localStorage.setItem('tuner.settingsAt', JSON.stringify({ nbaTeam: 1 }));   // (a fan of the Grizzlies: someone new has no team until they pick one)
-      await tap('[data-act="noacct"]'); await tap('[data-act="hubtv"]');
-      await tap('[data-act="type"]');
-      await until(() => $('#fServer'), 10000);
+      for (let k = 0; k < 4 && !$('#fServer'); k++) {   // (on a slow machine a tap can come before the page listens)
+        for (const act of ['noacct', 'hubtv', 'type']) if ($(`[data-act="${act}"]`)) await tap(`[data-act="${act}"]`);
+        await until(() => $('#fServer'), 5000);
+      }
       $('#fServer').value = `${API}/get.php?username=demo&password=demo`;
       $('#fServer').dispatchEvent(new Event('focusout', { bubbles: true }));
       await tap('[data-act="signin"]', 2000);
