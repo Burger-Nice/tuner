@@ -869,11 +869,11 @@ function breakHtml() {
   const g = P.game, shown = g && !g.hidden, run = shown ? runText(b.run, g.away.name, g.home.name) : '', tell = shown ? tellApart(g) : {};
   const title = `<b>${esc(b.name)}</b>`;
   // all of it fits above the controls; the graph, the last but one, has what is over, and more while they're away
-  const free = underPicture() - 162, low = free < 400, by = lead0(b);
+  const free = underPicture() - 162, low = free < 400, tall = free - (low ? 158 : 244), by = lead0(b);
   const [, who, since] = /^(.*?\d–\d+) (.*)$/.exec(run) || [];
   const lead = shown && b.lead, A = shown && esc(g.away.abbr), Z = shown && esc(g.home.abbr);
   return `<div class="pv-break${low ? ' low' : ''}"${shown ? ` style="--x:${tell[g.away.abbr]};--y:${tell[g.home.abbr]}"` : ''}>${title}${run ? `<div class="rn"><small>${esc(since[0].toUpperCase() + since.slice(1))}</small>${esc(who)}</div>${b.who?.length ? `<em>${b.who.map((w) => `<s class="w" style="--te:${tell[w.team] || 'transparent'}">${esc(w.name)} <u>${w.points} pts</u></s>`).join('')}</em>` : ''}` : ''}
-    ${lead ? `<div class="ld"><h4>${by ? `<span>The lead <u>${by > 0 ? A : Z} by ${Math.abs(by)}</u></span>` : '<span>The lead <u>level</u></span>'}<span>Biggest: <u>${A} ${lead.away}</u> <u>${Z} ${lead.home}</u></span></h4><div class="gr" style="--g:${Math.max(36, Math.min(170, free - (low ? 158 : 244)))}px">${leadSvg(lead)}</div></div>` : ''}</div>
+    ${lead ? `<div class="ld"><h4>${by ? `<span>The lead <u>${by > 0 ? A : Z} by ${Math.abs(by)}</u></span>` : '<span>The lead <u>level</u></span>'}<span>Biggest: <u>${A} ${lead.away}</u> <u>${Z} ${lead.home}</u></span></h4><div class="gr${tall < 52 ? ' thin' : ''}" style="--g:${Math.max(36, Math.min(170, tall))}px">${leadSvg(lead)}</div></div>` : ''}</div>
     <div class="pv-break1">${title}${run ? `<span>${esc(run)}</span>` : ''}</div>
     <div class="pv-breakway"><p>Ads ${breakMode() === 'silent' ? 'silent' : 'quiet'} until the game is back</p><kbd>G</kbd><b>Full picture and sound</b></div>`;
 }
